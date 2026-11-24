@@ -143,3 +143,77 @@ body:has(.admin-shell) .material-icons {
 .admin-shell a[class*='ui-btn'] {
   text-decoration: none;
 }
+
+/* ---- Product editor: main column + sticky side column -------------------- */
+.product-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.product-editor__full {
+  grid-column: 1 / -1;
+}
+
+.product-editor__main,
+.product-editor__side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+@media (min-width: 1100px) {
+  .product-editor {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .product-editor__side {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .product-editor {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+}
+
+/* ---- Compact admin density: less padding, tighter rhythm ----------------- */
+.admin-shell {
+  .ui-card-pad {
+    padding: 1rem 1.125rem;
+  }
+
+  ui-card > section > header {
+    padding: 0.75rem 1.125rem;
+  }
+
+  ui-card > section > header h3 {
+    font-size: 0.9375rem;
+  }
+
+  .ui-label {
+    margin-bottom: 0.25rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .admin-shell {
+    .ui-card-pad {
+      padding: 1.125rem 1.25rem;
+    }
+
+    ui-card > section > header {
+      padding: 0.875rem 1.25rem;
+    }
+  }
+}
+
+.product-editor,
+.product-editor__main,
+.product-editor__side {
+  gap: 1rem;
+}

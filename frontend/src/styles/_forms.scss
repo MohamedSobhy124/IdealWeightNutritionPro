@@ -32,23 +32,84 @@ select,
 textarea {
   display: block;
   width: 100%;
-  padding: 0.625rem 0.875rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0.875rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
   font: inherit;
   font-size: 0.875rem;
+  line-height: 1.4;
   color: inherit;
-  background: var(--color-surface);
-  box-shadow: 0 1px 2px rgb(var(--rgb-ink-900) / 0.04);
+  /* background-color (not the shorthand) so .ui-select keeps its chevron. */
+  background-color: var(--color-surface);
+  box-shadow: 0 1px 1px rgb(var(--rgb-ink-900) / 0.03);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Phones: 16px text so iOS does not zoom into the field. */
+@media (max-width: 639px) {
+  input[type='text'],
+  input[type='email'],
+  input[type='password'],
+  input[type='tel'],
+  input[type='number'],
+  input[type='search'],
+  input[type='url'],
+  input[type='date'],
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-inline-end: 2.25rem;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  background-position: right 0.75rem center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235e6962' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+[dir='rtl'] select {
+  background-position: left 0.75rem center;
+}
+
+select[multiple] {
+  padding-inline-end: 0.75rem;
+  background-image: none;
+}
+
+textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+input:hover:not(:disabled):not(:focus):not([type='checkbox']):not([type='radio']),
+select:hover:not(:disabled):not(:focus),
+textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--color-border-strong);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgb(var(--rgb-brand-600) / 0.2);
+  border-color: rgb(var(--rgb-brand-500));
+  box-shadow: 0 0 0 3px rgb(var(--rgb-brand-500) / 0.18);
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: rgb(var(--rgb-danger));
+  box-shadow: 0 0 0 3px rgb(var(--rgb-danger) / 0.12);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-400);
 }
 
 input:disabled,

@@ -143,21 +143,101 @@
 
   /* ---- Form controls ----------------------------------------------------- */
   .ui-label {
-    @apply mb-1.5 block text-sm font-medium text-ink-700;
+    @apply mb-1 block text-[13px] font-semibold text-ink-700;
   }
+  /* 40px controls, 16px text on phones (no iOS zoom), 14px from sm. */
   .ui-input {
-    @apply block w-full min-h-12 rounded-xl border px-3.5 py-2.5 text-base text-ink-900
-           placeholder:text-ink-400 shadow-xs transition-colors
-           focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30
+    @apply block w-full min-h-10 rounded-[10px] border px-3 py-2 text-base text-ink-900 sm:text-sm
+           placeholder:text-ink-400
+           focus:outline-none
            disabled:cursor-not-allowed disabled:bg-ink-50 disabled:text-ink-400;
     background: var(--surface);
     border-color: var(--border);
+    box-shadow: 0 1px 1px rgb(var(--rgb-ink-900) / 0.03);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+  .ui-input:hover:not(:disabled):not(:focus) {
+    border-color: var(--border-strong);
+  }
+  .ui-input:focus {
+    border-color: rgb(var(--rgb-brand-500));
+    box-shadow: 0 0 0 3px rgb(var(--rgb-brand-500) / 0.18);
+  }
+  .ui-input[aria-invalid='true'] {
+    border-color: rgb(var(--rgb-danger));
+    box-shadow: 0 0 0 3px rgb(var(--rgb-danger) / 0.12);
+  }
+  /* Number fields: no spinner arrows; values line up. */
+  .ui-input[type='number'] {
+    -moz-appearance: textfield;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-input[type='number']::-webkit-inner-spin-button,
+  .ui-input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .ui-input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.55;
+    cursor: pointer;
   }
   .ui-textarea {
-    @apply ui-input min-h-[7rem] resize-y;
+    @apply ui-input min-h-[5.5rem] resize-y leading-relaxed;
   }
   .ui-select {
-    @apply ui-input pe-9 appearance-none bg-no-repeat;
+    @apply ui-input appearance-none bg-no-repeat;
+    cursor: pointer;
+    padding-inline-end: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235e6962' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+  }
+  [dir='rtl'] .ui-select {
+    background-position: left 0.75rem center;
+  }
+
+  /* Checkboxes and radios: consistent size and brand colour everywhere. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    accent-color: rgb(var(--rgb-brand-solid));
+    cursor: pointer;
+  }
+
+  /* Toggle switch: <input type="checkbox" class="ui-switch" /> */
+  input[type='checkbox'].ui-switch {
+    appearance: none;
+    position: relative;
+    width: 2.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border-radius: 9999px;
+    background: var(--ink-200);
+    transition: background-color 0.15s ease;
+  }
+  input[type='checkbox'].ui-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    inset-inline-start: 2px;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    transition: inset-inline-start 0.15s ease;
+  }
+  input[type='checkbox'].ui-switch:checked {
+    background: rgb(var(--rgb-brand-solid));
+  }
+  input[type='checkbox'].ui-switch:checked::after {
+    inset-inline-start: calc(100% - 1rem - 2px);
+  }
+  input[type='checkbox'].ui-switch:focus-visible {
+    outline: 2px solid rgb(var(--rgb-brand-500) / 0.5);
+    outline-offset: 2px;
   }
 
   .ui-password {
@@ -191,10 +271,10 @@
     @apply h-12 w-10 shrink-0 px-0 text-center text-lg font-semibold tabular-nums sm:w-11;
   }
   .ui-help {
-    @apply mt-1.5 text-xs text-ink-500;
+    @apply mt-1 text-xs text-ink-500;
   }
   .ui-error {
-    @apply mt-1.5 text-xs font-medium text-danger;
+    @apply mt-1 text-xs font-medium text-danger;
   }
 
   /* ---- Overlays ---------------------------------------------------------- */
