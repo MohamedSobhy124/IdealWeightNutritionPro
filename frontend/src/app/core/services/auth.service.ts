@@ -57,6 +57,13 @@ export class AuthService {
     return this.http.post<MessageResponse>(`${this.baseUrl}/auth/register/verify-otp`, { email, otp });
   }
 
+  /** Trade the one-time code from the Google callback redirect for tokens (tokens never travel in the URL). */
+  exchangeExternalCode(code: string) {
+    return this.http
+      .post<AuthTokenResponse>(`${this.baseUrl}/auth/external/exchange`, { code }, this.authHttpOptions)
+      .pipe(tap((tokens) => this.persistTokens(tokens)));
+  }
+
   refresh() {
     const refreshToken = this.refreshTokenSignal();
     if (!refreshToken) {

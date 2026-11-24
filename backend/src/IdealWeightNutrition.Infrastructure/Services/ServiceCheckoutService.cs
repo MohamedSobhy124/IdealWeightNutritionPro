@@ -64,19 +64,17 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             throw new InvalidOperationException("Email is required.");
 
         var normalized = email.Trim().ToLowerInvariant();
-        var otp = _otp.GenerateOtp();
-        await _otp.StoreOtpAsync(normalized, otp, OtpPurpose.Checkout, cancellationToken);
+        if (!IsValidEmail(normalized))
+            throw new InvalidOperationException("Please enter a valid email address.");
 
-        var body = $"""
-            <p>Your Ideal Weight Nutrition verification code is:</p>
-            <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{otp}</p>
-            <p>This code expires in 10 minutes.</p>
-            """;
-
-        await _email.SendAsync(
+        await OtpMailer.SendAsync(
+            _otp,
+            _email,
+            _logger,
             normalized,
+            OtpPurpose.ServiceCheckout,
             "Email verification code — Ideal Weight Nutrition",
-            body,
+            otp => OtpMailer.CodeBody("Please confirm your email to complete your Ideal Weight Nutrition purchase.", otp),
             cancellationToken);
     }
 
@@ -84,7 +82,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         string email,
         string otp,
         CancellationToken cancellationToken = default) =>
-        _otp.VerifyOtpAsync(email, otp, OtpPurpose.Checkout, cancellationToken);
+        _otp.VerifyOtpAsync(email, otp, OtpPurpose.ServiceCheckout, cancellationToken);
 
     public async Task<PaymentMethodsResponse> GetPaymentMethodsAsync(
         double amountToPay,
@@ -125,13 +123,13 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
 
         if (isGuest)
         {
-            var verified = await _otp.IsEmailVerifiedAsync(email, OtpPurpose.Checkout, cancellationToken);
+            var verified = await _otp.IsEmailVerifiedAsync(email, OtpPurpose.ServiceCheckout, cancellationToken);
             if (!verified)
             {
                 if (string.IsNullOrWhiteSpace(request.Otp))
                     throw new InvalidOperationException("Please verify your email with the one-time code.");
 
-                var otpResult = await _otp.VerifyOtpAsync(email, request.Otp, OtpPurpose.Checkout, cancellationToken);
+                var otpResult = await _otp.VerifyOtpAsync(email, request.Otp, OtpPurpose.ServiceCheckout, cancellationToken);
                 if (!otpResult.IsValid)
                     throw new InvalidOperationException(otpResult.Message ?? "Invalid verification code.");
             }
@@ -190,6 +188,12 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
 
         _db.ServicePurchases.Add(purchase);
         await _db.SaveChangesAsync(cancellationToken);
+
+        if (isGuest)
+        {
+            // Single use: a verification backs exactly one purchase.
+            await _otp.ConsumeVerificationAsync(email, OtpPurpose.ServiceCheckout, cancellationToken);
+        }
 
         try
         {
@@ -440,6 +444,9 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         if (string.IsNullOrWhiteSpace(request.PhoneNumber))
             throw new InvalidOperationException("Phone number is required.");
     }
+
+    private static bool IsValidEmail(string email) =>
+        email.Contains('@') && email.Contains('.') && email.Length >= 5;
 
     private static string? NormalizePaymentMethod(string? method)
     {

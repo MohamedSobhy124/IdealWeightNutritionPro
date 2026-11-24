@@ -20,7 +20,17 @@ public sealed class SendRegistrationOtpEndpoint : Endpoint<SendRegistrationOtpRe
 
     public override async Task HandleAsync(SendRegistrationOtpRequest req, CancellationToken ct)
     {
-        var result = await _auth.SendRegistrationOtpAsync(req.Email, ct);
+        AuthResult<MessageResponse> result;
+        try
+        {
+            result = await _auth.SendRegistrationOtpAsync(req.Email, ct);
+        }
+        catch (OtpSendException ex)
+        {
+            await ex.WriteResponseAsync(HttpContext, ct);
+            return;
+        }
+
         if (!result.Succeeded)
             ThrowError(result.Error!, result.StatusCode);
 

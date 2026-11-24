@@ -129,23 +129,15 @@ internal sealed class CheckoutService : ICheckoutService
         if (!IsValidEmail(normalized))
             throw new InvalidOperationException("Please enter a valid email address.");
 
-        var otp = _otp.GenerateOtp();
-        await _otp.StoreOtpAsync(normalized, otp, OtpPurpose.Checkout, cancellationToken);
-
-        var body = $"""
-            <p>Your Ideal Weight Nutrition verification code is:</p>
-            <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{otp}</p>
-            <p>This code expires in 10 minutes.</p>
-            """;
-
-        await _email.SendAsync(
+        await OtpMailer.SendAsync(
+            _otp,
+            _email,
+            _logger,
             normalized,
+            OtpPurpose.Checkout,
             "Email verification code — Ideal Weight Nutrition",
-            body,
+            otp => OtpMailer.CodeBody("Please confirm your email to complete your Ideal Weight Nutrition order.", otp),
             cancellationToken);
-
-        if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("Checkout OTP for {Email}: {Otp}", normalized, otp);
     }
 
     public Task<OtpVerificationResult> VerifyCheckoutOtpAsync(
@@ -328,6 +320,12 @@ internal sealed class CheckoutService : ICheckoutService
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        if (isGuest)
+        {
+            // Single use: a verification backs exactly one order.
+            await _otp.ConsumeVerificationAsync(email, OtpPurpose.Checkout, cancellationToken);
+        }
 
         try
         {

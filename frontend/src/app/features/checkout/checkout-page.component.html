@@ -204,9 +204,9 @@
                       <span class="material-icons">{{ emailVerified() ? 'verified' : 'mark_email_unread' }}</span>
                     </span>
                     <p class="co-otp__text">{{ emailVerified() ? t('emailVerified') : t('verifyEmailFirst') }}</p>
-                    <button type="button" class="ui-btn-secondary ui-btn-sm co-otp__send" (click)="sendOtp()" [disabled]="otpBusy() || !email">
+                    <button type="button" class="ui-btn-secondary ui-btn-sm co-otp__send" (click)="sendOtp()" [disabled]="otpBusy() || resendCooldown.remaining() > 0 || !email">
                       <span class="material-icons !text-[18px]" aria-hidden="true">send</span>
-                      {{ t('sendCode') }}
+                      {{ t('sendCode') }}@if (resendCooldown.remaining() > 0) { ({{ resendCooldown.remaining() }}s) }
                     </button>
                   </div>
                   <ui-form-field [label]="t('verificationCode')" [error]="otpError()">

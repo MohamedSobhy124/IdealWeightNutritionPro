@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Mail;
 using IdealWeightNutrition.Application.Abstractions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
@@ -10,11 +11,13 @@ internal sealed class SmtpEmailService : IEmailService
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<SmtpEmailService> _logger;
+    private readonly IHostEnvironment _environment;
 
-    public SmtpEmailService(IConfiguration configuration, ILogger<SmtpEmailService> logger)
+    public SmtpEmailService(IConfiguration configuration, ILogger<SmtpEmailService> logger, IHostEnvironment environment)
     {
         _configuration = configuration;
         _logger = logger;
+        _environment = environment;
     }
 
     public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
@@ -24,11 +27,21 @@ internal sealed class SmtpEmailService : IEmailService
 
         if (string.IsNullOrWhiteSpace(smtpHost) || string.IsNullOrWhiteSpace(smtpUsername))
         {
-            _logger.LogInformation(
-                "SMTP not configured — email not sent to {To}. Subject: {Subject}. Body: {Body}",
-                to,
-                subject,
-                htmlBody);
+            // Bodies can carry one-time codes and password-reset links, so they are only logged
+            // in Development (where developers need them to test flows without SMTP).
+            if (_environment.IsDevelopment())
+            {
+                _logger.LogWarning(
+                    "SMTP not configured — email not sent to {To}. Subject: {Subject}. Body: {Body}",
+                    to,
+                    subject,
+                    htmlBody);
+            }
+            else
+            {
+                _logger.LogWarning("SMTP not configured — email not sent to {To}. Subject: {Subject}", to, subject);
+            }
+
             return;
         }
 

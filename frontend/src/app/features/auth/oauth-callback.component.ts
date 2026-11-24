@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
@@ -29,23 +30,27 @@ export class OauthCallbackComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly cart = inject(CartService);
   private readonly locale = inject(LocaleService);
+  private readonly platformId = inject(PLATFORM_ID);
 
   ngOnInit(): void {
-    const params = this.route.snapshot.queryParamMap;
-    const accessToken = params.get('accessToken');
-    const refreshToken = params.get('refreshToken');
-    const expiresAt = params.get('expiresAt');
+    // The code is single-use: only the browser may redeem it (never an SSR render of this route).
+    if (!isPlatformBrowser(this.platformId)) return;
 
-    if (!accessToken || !refreshToken || !expiresAt) {
+    const code = this.route.snapshot.queryParamMap.get('code');
+    if (!code) {
       this.router.navigate(['/auth/login'], { queryParams: { error: 'google' } });
       return;
     }
 
-    this.auth.persistTokens({ accessToken, refreshToken, expiresAt, userId: '' });
-    this.cart.load().subscribe();
-    this.auth.loadProfile().subscribe({
-      next: () => this.router.navigate(['/account']),
-      error: () => this.router.navigate(['/account']),
+    this.auth.exchangeExternalCode(code).subscribe({
+      next: () => {
+        this.cart.load().subscribe();
+        this.auth.loadProfile().subscribe({
+          next: () => this.router.navigate(['/account']),
+          error: () => this.router.navigate(['/account']),
+        });
+      },
+      error: () => this.router.navigate(['/auth/login'], { queryParams: { error: 'google' } }),
     });
   }
 

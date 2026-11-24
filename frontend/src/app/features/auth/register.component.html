@@ -97,10 +97,10 @@
                 type="button"
                 class="ui-btn-secondary"
                 (click)="sendOtp()"
-                [disabled]="otpBusy() || form.controls.email.invalid"
+                [disabled]="otpBusy() || resendCooldown.remaining() > 0 || form.controls.email.invalid"
               >
                 <span class="material-icons text-[18px]" aria-hidden="true">send</span>
-                {{ t('sendCode') }}
+                {{ t('sendCode') }}@if (resendCooldown.remaining() > 0) { ({{ resendCooldown.remaining() }}s) }
               </button>
               <button
                 type="button"

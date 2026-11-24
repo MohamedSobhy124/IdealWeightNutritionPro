@@ -40,8 +40,8 @@
             @if (!isAuthenticated()) {
               <div class="checkout-otp">
                 <p class="text-sm font-medium text-ink-700">{{ t('verifyEmailFirst') }}</p>
-                <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="sendOtp()" [disabled]="otpBusy() || !email">
-                  {{ t('sendCode') }}
+                <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="sendOtp()" [disabled]="otpBusy() || resendCooldown.remaining() > 0 || !email">
+                  {{ t('sendCode') }}@if (resendCooldown.remaining() > 0) { ({{ resendCooldown.remaining() }}s) }
                 </button>
                 <ui-form-field [label]="t('verificationCode')" [error]="otpError()">
                   <ui-otp-input [(ngModel)]="otp" name="otp" [groupLabel]="t('verificationCode')" [digitLabelPattern]="t('otpDigit')" />

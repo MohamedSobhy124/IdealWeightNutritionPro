@@ -7,6 +7,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { UiFormFieldComponent, UiOtpInputComponent, UiPasswordFieldComponent } from '../../shared/ui';
 import { AUTH_COPY, AuthCopyKey, authBenefits } from './login.component';
+import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +26,7 @@ export class RegisterComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly otpBusy = signal(false);
+  readonly resendCooldown = createResendCooldown();
   readonly otpMessage = signal<string | null>(null);
   readonly emailVerified = signal(false);
 
@@ -62,10 +64,13 @@ export class RegisterComponent {
 
     this.auth.sendRegistrationOtp(email).subscribe({
       next: (res) => {
+        this.resendCooldown.start(OTP_RESEND_SECONDS);
         this.otpMessage.set(res.message);
         this.otpBusy.set(false);
       },
       error: (err) => {
+        const wait = apiRetryAfterSeconds(err);
+        if (wait) this.resendCooldown.start(wait);
         this.otpMessage.set(err?.error?.errors?.[0] ?? err?.error?.error ?? this.t('registrationFailed'));
         this.otpBusy.set(false);
       },

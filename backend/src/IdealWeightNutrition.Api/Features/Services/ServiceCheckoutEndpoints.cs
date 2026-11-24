@@ -52,6 +52,10 @@ public sealed class ServiceCheckoutOtpEndpoint : Endpoint<CheckoutOtpRequest>
             await _checkout.RequestCheckoutOtpAsync(req.Email, ct);
             await Send.OkAsync(new { message = "Verification code sent." }, ct);
         }
+        catch (OtpSendException ex)
+        {
+            await ex.WriteResponseAsync(HttpContext, ct);
+        }
         catch (InvalidOperationException ex)
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
@@ -114,6 +118,7 @@ public sealed class CreateServicePurchaseEndpoint : Endpoint<CreateServicePurcha
     {
         Post("services/{id}/purchase");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Auth));
     }
 
     public override async Task HandleAsync(CreateServicePurchaseRequest req, CancellationToken ct)

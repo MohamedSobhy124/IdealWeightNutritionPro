@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using System.Text;
 using FastEndpoints;
 using IdealWeightNutrition.Api;
@@ -129,6 +130,10 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
             options.ClientSecret = googleClientSecret;
             options.SignInScheme = ExternalAuthSchemes.ExternalCookie;
             options.SaveTokens = true;
+            // Needed so LoginWithGoogleAsync can refuse unverified Google emails
+            // (v3 userinfo returns "email_verified"; v2 returns "verified_email").
+            options.ClaimActions.MapJsonKey("email_verified", "email_verified");
+            options.ClaimActions.MapJsonKey("email_verified", "verified_email");
             options.CorrelationCookie.SameSite = SameSiteMode.Lax;
             options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         });
@@ -175,6 +180,13 @@ app.UseForwardedHeaders();
 app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
 {
     var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+    if (exception is OtpSendException otpError)
+    {
+        // Fallback only: OTP endpoints catch this themselves (see OtpSendErrorResponse).
+        await IdealWeightNutrition.Api.Http.OtpSendErrorResponse.WriteResponseAsync(otpError, context, context.RequestAborted);
+        return;
+    }
+
     var isBadRequest = exception is InvalidOperationException;
     var status = isBadRequest ? StatusCodes.Status400BadRequest : StatusCodes.Status500InternalServerError;
     context.Response.StatusCode = status;

@@ -100,6 +100,10 @@ public sealed class RequestCheckoutOtpEndpoint : Endpoint<CheckoutOtpRequest, Ot
             await _checkout.RequestCheckoutOtpAsync(req.Email, ct);
             await Send.OkAsync(new OtpActionResponse { Message = "Verification code sent to your email." }, ct);
         }
+        catch (OtpSendException ex)
+        {
+            await ex.WriteResponseAsync(HttpContext, ct);
+        }
         catch (InvalidOperationException ex)
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
@@ -148,6 +152,7 @@ public sealed class CreateOrderEndpoint : Endpoint<CreateOrderRequest, CreateOrd
     {
         Post("checkout");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Auth));
     }
 
     public override async Task HandleAsync(CreateOrderRequest req, CancellationToken ct)

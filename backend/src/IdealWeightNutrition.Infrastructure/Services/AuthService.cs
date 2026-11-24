@@ -12,6 +12,7 @@ using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 namespace IdealWeightNutrition.Infrastructure.Services;
@@ -25,6 +26,7 @@ internal sealed class AuthService : IAuthService
     private readonly IEmailService _email;
     private readonly IOtpService _otp;
     private readonly IDateTimeProvider _clock;
+    private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -33,7 +35,8 @@ internal sealed class AuthService : IAuthService
         IOptions<AppUrlOptions> urls,
         IEmailService email,
         IOtpService otp,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        ILogger<AuthService> logger)
     {
         _userManager = userManager;
         _db = db;
@@ -42,6 +45,7 @@ internal sealed class AuthService : IAuthService
         _email = email;
         _otp = otp;
         _clock = clock;
+        _logger = logger;
     }
     public async Task<AuthResult<AuthTokenResponse>> LoginAsync(
         LoginRequest request,
@@ -93,6 +97,8 @@ internal sealed class AuthService : IAuthService
         }
 
         await _userManager.AddToRoleAsync(user, Roles.Customer);
+        // Single use: the verification can't back a second registration.
+        await _otp.ConsumeVerificationAsync(email, OtpPurpose.Registration, cancellationToken);
         return await IssueTokensAsync(user, cancellationToken);
     }
 
@@ -107,25 +113,62 @@ internal sealed class AuthService : IAuthService
         if (!normalized.Contains('@'))
             return AuthResult<MessageResponse>.Fail("Enter a valid email address.");
 
+        // Same response whether or not the email is registered, so this endpoint can't be used to find accounts.
+        const string genericMessage = "If this email can be used to register, a verification code has been sent.";
+
         var existing = await _userManager.FindByEmailAsync(normalized);
         if (existing is not null)
-            return AuthResult<MessageResponse>.Fail("This email is already registered. Please sign in instead.");
-
-        var otp = _otp.GenerateOtp();
-        await _otp.StoreOtpAsync(normalized, otp, OtpPurpose.Registration, cancellationToken);
-
-        var body = $"""
-            <p>Thank you for registering with Ideal Weight Nutrition.</p>
-            <p>Your verification code is:</p>
-            <p style="font-size:24px;font-weight:bold;letter-spacing:4px;">{otp}</p>
-            <p>This code expires in 10 minutes.</p>
-            """;
-        await _email.SendAsync(normalized, "Verify your email — Ideal Weight Nutrition", body, cancellationToken);
-
-        return AuthResult<MessageResponse>.Ok(new MessageResponse
         {
-            Message = "Verification code sent to your email."
-        });
+            await SendAlreadyRegisteredNoticeAsync(normalized, cancellationToken);
+            return AuthResult<MessageResponse>.Ok(new MessageResponse { Message = genericMessage });
+        }
+
+        await OtpMailer.SendAsync(
+            _otp,
+            _email,
+            _logger,
+            normalized,
+            OtpPurpose.Registration,
+            "Verify your email — Ideal Weight Nutrition",
+            otp => OtpMailer.CodeBody("Thank you for registering with Ideal Weight Nutrition.", otp),
+            cancellationToken);
+
+        return AuthResult<MessageResponse>.Ok(new MessageResponse { Message = genericMessage });
+    }
+
+    private async Task SendAlreadyRegisteredNoticeAsync(string normalizedEmail, CancellationToken cancellationToken)
+    {
+        // Apply the same cooldown/cap as a real code so the notice can't be used to flood an inbox
+        // and the 429 behaviour is identical for registered and unregistered emails.
+        var issued = await _otp.IssueOtpAsync(normalizedEmail, OtpPurpose.Registration, cancellationToken);
+        await _otp.DiscardOtpAsync(normalizedEmail, OtpPurpose.Registration, cancellationToken);
+        if (!issued.Succeeded)
+        {
+            throw new OtpSendException(
+                issued.Message ?? "Please wait before requesting another code.",
+                Microsoft.AspNetCore.Http.StatusCodes.Status429TooManyRequests,
+                issued.RetryAfterSeconds);
+        }
+
+        var baseUrl = _urls.FrontendBaseUrl.TrimEnd('/');
+        var body = $"""
+            <p>Someone (hopefully you) tried to create an Ideal Weight Nutrition account with this email address.</p>
+            <p>You already have an account. You can <a href="{baseUrl}/auth/login">sign in</a>
+            or <a href="{baseUrl}/auth/forgot-password">reset your password</a> if you've forgotten it.</p>
+            <p>If this wasn't you, you can ignore this email.</p>
+            """;
+
+        try
+        {
+            await _email.SendAsync(normalizedEmail, "You already have an account — Ideal Weight Nutrition", body, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Failed to send already-registered notice to {Email}", normalizedEmail);
+            throw new OtpSendException(
+                "We couldn't send the verification code right now. Please try again shortly.",
+                Microsoft.AspNetCore.Http.StatusCodes.Status503ServiceUnavailable);
+        }
     }
 
     public async Task<AuthResult<MessageResponse>> VerifyRegistrationOtpAsync(
@@ -345,6 +388,12 @@ internal sealed class AuthService : IAuthService
         var providerKey = principal.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(providerKey))
             return AuthResult<AuthTokenResponse>.Fail("Google account did not return required profile information.", 400);
+
+        // Only trust Google's email when Google says it is verified: it is used to create the
+        // account and to auto-link to an existing account with the same email.
+        var emailVerified = principal.FindFirstValue("email_verified");
+        if (!string.Equals(emailVerified, "true", StringComparison.OrdinalIgnoreCase))
+            return AuthResult<AuthTokenResponse>.Fail("Your Google email address is not verified.", 400);
 
         email = email.Trim().ToLowerInvariant();
         const string provider = "Google";

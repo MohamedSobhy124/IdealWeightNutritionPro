@@ -20,6 +20,7 @@ import {
 } from '../../core/models/checkout.models';
 import { GeideaCancelledError, GeideaUnavailableError, startGeideaPayment } from '../../core/utils/geidea-checkout';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 
 import { CartItem } from '../../core/models/cart.models';
 import { UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiPageHeaderComponent, UiSheetSelectComponent, UiSkeletonComponent } from '../../shared/ui';
@@ -60,6 +61,7 @@ export class CheckoutPageComponent implements OnInit {
   readonly loading = signal(true);
   readonly submitting = signal(false);
   readonly otpBusy = signal(false);
+  readonly resendCooldown = createResendCooldown();
   readonly error = signal<string | null>(null);
   readonly otpMessage = signal<string | null>(null);
   readonly emailVerified = signal(false);
@@ -330,10 +332,13 @@ export class CheckoutPageComponent implements OnInit {
     this.otpMessage.set(null);
     this.checkout.sendOtp(this.email).subscribe({
       next: (res) => {
+        this.resendCooldown.start(OTP_RESEND_SECONDS);
         this.otpMessage.set(res.message);
         this.otpBusy.set(false);
       },
       error: (err) => {
+        const wait = apiRetryAfterSeconds(err);
+        if (wait) this.resendCooldown.start(wait);
         this.otpMessage.set(apiErrorMessage(err, this.t('couldNotSendCode')));
         this.otpBusy.set(false);
       },

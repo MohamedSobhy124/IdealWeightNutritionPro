@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Domain.Identity;
 using IdealWeightNutrition.Infrastructure.Options;
@@ -99,6 +100,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderNotificationService, OrderNotificationService>();
         services.AddScoped<IVideoBannerService, VideoBannerService>();
         services.AddScoped<ISeoService, SeoService>();
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<IPromoCodeService, PromoCodeService>();
         services.AddScoped<IFlashSaleService, FlashSaleService>();
@@ -115,12 +117,27 @@ public static class DependencyInjection
         services.AddHostedService<LowStockDigestBackgroundService>();
         services.AddHostedService<StockNotificationFulfillmentBackgroundService>();
 
+        // Distributed cache holds OTPs, send cooldowns and one-time Google login codes, so it must
+        // survive app-pool recycles. Redis if configured, else SQL Server (Cache:Provider = "SqlServer",
+        // table created by backend/sql/2026-11-distributed-cache.sql), else in-process memory.
         var redisConnection = configuration.GetSection("Redis")["ConnectionString"];
+        var cacheProvider = configuration["Cache:Provider"];
         if (!string.IsNullOrWhiteSpace(redisConnection))
         {
             services.AddStackExchangeRedisCache(options =>
             {
                 options.Configuration = redisConnection;
+            });
+        }
+        else if (string.Equals(cacheProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddDistributedSqlServerCache(options =>
+            {
+                options.ConnectionString = configuration["Cache:ConnectionString"] is { Length: > 0 } cacheConnection
+                    ? cacheConnection
+                    : connectionString;
+                options.SchemaName = configuration["Cache:SchemaName"] ?? "dbo";
+                options.TableName = configuration["Cache:TableName"] ?? "DistributedCache";
             });
         }
         else
