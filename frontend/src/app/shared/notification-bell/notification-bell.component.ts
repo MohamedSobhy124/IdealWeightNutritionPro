@@ -9,6 +9,16 @@ import { LocaleService } from '../../core/services/locale.service';
 import { NotificationHubService } from '../../core/services/notification-hub.service';
 import { NotificationService } from '../../core/services/notification.service';
 
+const DEFAULT_PRESENTATION = { icon: 'notifications', tone: 'bg-brand-50 text-brand-700' };
+
+const NOTIFICATION_PRESENTATION: Record<string, { icon: string; tone: string }> = {
+  Order: { icon: 'shopping_bag', tone: 'bg-success-soft text-success-fg' },
+  ReturnRequest: { icon: 'assignment_return', tone: 'bg-info-soft text-info-fg' },
+  StockAlert: { icon: 'inventory_2', tone: 'bg-warning-soft text-warning-fg' },
+  Stock: { icon: 'event_busy', tone: 'bg-danger-soft text-danger-fg' },
+  ServiceSubscription: { icon: 'workspace_premium', tone: 'bg-brand-50 text-brand-700' },
+};
+
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
@@ -34,6 +44,25 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
+  }
+
+  /** The API sends Bootstrap icon class names; map the notification type to a Material icon + tone instead. */
+  presentation(item: NotificationDto): { icon: string; tone: string } {
+    return NOTIFICATION_PRESENTATION[item.type] ?? DEFAULT_PRESENTATION;
+  }
+
+  timeAgo(value: string): string {
+    const then = new Date(value).getTime();
+    if (Number.isNaN(then)) return '';
+    const seconds = Math.round((then - Date.now()) / 1000);
+    const lang = this.locale.isArabic() ? 'ar' : 'en';
+    const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+    const abs = Math.abs(seconds);
+    if (abs < 45) return rtf.format(0, 'second');
+    if (abs < 3600) return rtf.format(Math.round(seconds / 60), 'minute');
+    if (abs < 86_400) return rtf.format(Math.round(seconds / 3600), 'hour');
+    if (abs < 604_800) return rtf.format(Math.round(seconds / 86_400), 'day');
+    return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(then);
   }
 
   ngOnInit(): void {

@@ -1,0 +1,378 @@
+2026-12-01 11:39:20.082 +04:00 [INF] Registered 236 endpoints in 7,725 milliseconds.
+2026-12-01 11:39:20.353 +04:00 [INF] No validators found in the system!
+2026-12-01 11:39:20.608 +04:00 [INF] Next expiring products check at "2026-12-02T08:00:00.0000000"
+2026-12-01 11:39:20.611 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 11:39:21.693 +04:00 [INF] Now listening on: http://localhost:5228
+2026-12-01 11:39:22.635 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 11:39:22.718 +04:00 [INF] Hosting environment: Development
+2026-12-01 11:39:22.730 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 11:39:22.740 +04:00 [INF] Swagger UI: http://localhost:5228/swagger
+2026-12-01 11:39:22.752 +04:00 [INF] Health check: http://localhost:5228/api/health
+2026-12-01 11:39:22.765 +04:00 [INF] Sitemap: http://localhost:5228/sitemap.xml
+2026-12-01 11:39:24.562 +04:00 [INF] HTTP GET /swagger responded 302 in 260.3045 ms
+2026-12-01 11:39:24.751 +04:00 [INF] HTTP GET /swagger/index.html responded 200 in 143.5011 ms
+2026-12-01 11:39:24.909 +04:00 [WRN] Unable to configure Browser Link script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:39:24.985 +04:00 [WRN] Unable to configure browser refresh script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:39:25.787 +04:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 681.1211 ms
+2026-12-01 11:40:05.673 +04:00 [INF] Registered 236 endpoints in 6,924 milliseconds.
+2026-12-01 11:40:08.092 +04:00 [INF] No validators found in the system!
+2026-12-01 11:40:09.290 +04:00 [INF] Next expiring products check at "2026-12-02T08:00:00.0000000"
+2026-12-01 11:40:09.291 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 11:40:10.313 +04:00 [INF] Now listening on: http://localhost:5228
+2026-12-01 11:40:10.664 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 11:40:10.668 +04:00 [INF] Hosting environment: Development
+2026-12-01 11:40:10.670 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 11:40:10.675 +04:00 [INF] Swagger UI: http://localhost:5228/swagger
+2026-12-01 11:40:10.677 +04:00 [INF] Health check: http://localhost:5228/api/health
+2026-12-01 11:40:10.679 +04:00 [INF] Sitemap: http://localhost:5228/sitemap.xml
+2026-12-01 11:40:13.297 +04:00 [INF] HTTP GET /swagger responded 302 in 167.9117 ms
+2026-12-01 11:40:13.436 +04:00 [INF] HTTP GET /swagger/index.html responded 200 in 100.2646 ms
+2026-12-01 11:40:13.455 +04:00 [WRN] Unable to configure Browser Link script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:40:13.466 +04:00 [WRN] Unable to configure browser refresh script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:40:14.334 +04:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 717.1545 ms
+2026-12-01 11:41:11.518 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 143.0656 ms
+2026-12-01 11:41:11.518 +04:00 [INF] HTTP GET /api/content/call responded 200 in 139.1537 ms
+2026-12-01 11:41:12.067 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:41:12.070 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 171.7502 ms
+2026-12-01 11:41:12.125 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 750.5345 ms
+2026-12-01 11:41:12.126 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 322.9992 ms
+2026-12-01 11:41:12.154 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:41:12.294 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 388.4544 ms
+2026-12-01 11:41:12.311 +04:00 [INF] HTTP GET /api/categories responded 200 in 404.7707 ms
+2026-12-01 11:41:12.980 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 1082.4148 ms
+2026-12-01 11:41:13.014 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:41:13.019 +04:00 [INF] HTTP GET /api/services responded 200 in 1107.1131 ms
+2026-12-01 11:41:13.693 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:41:13.693 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:41:13.997 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 2084.0935 ms
+2026-12-01 11:41:14.072 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 2017.8040 ms
+2026-12-01 11:41:14.407 +04:00 [INF] HTTP GET /api/products responded 200 in 2439.2595 ms
+2026-12-01 11:41:14.408 +04:00 [INF] HTTP GET /api/products responded 200 in 2405.1323 ms
+2026-12-01 11:41:15.174 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 3249.9247 ms
+2026-12-01 11:41:15.263 +04:00 [INF] HTTP GET //images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 404 in 0.6205 ms
+2026-12-01 11:41:15.378 +04:00 [INF] HTTP GET //Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 404 in 1.0436 ms
+2026-12-01 11:41:15.379 +04:00 [INF] HTTP GET //Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 404 in 0.1436 ms
+2026-12-01 11:41:15.379 +04:00 [INF] HTTP GET //Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 404 in 0.1337 ms
+2026-12-01 11:41:15.382 +04:00 [INF] HTTP GET //Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 0.2687 ms
+2026-12-01 11:41:16.024 +04:00 [INF] HTTP GET //images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 404 in 0.1753 ms
+2026-12-01 11:41:16.027 +04:00 [INF] HTTP GET //Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 404 in 0.1779 ms
+2026-12-01 11:41:16.027 +04:00 [INF] HTTP GET //Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 404 in 0.0747 ms
+2026-12-01 11:41:16.028 +04:00 [INF] HTTP GET //Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 404 in 0.1913 ms
+2026-12-01 11:41:16.058 +04:00 [INF] HTTP GET /api/cart responded 200 in 27.8299 ms
+2026-12-01 11:41:16.029 +04:00 [INF] HTTP GET //Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 0.1840 ms
+2026-12-01 11:41:27.961 +04:00 [INF] HTTP GET //Images/Products/359659ca-cb52-48ae-8b39-96a4718c81ed.jpg responded 404 in 0.3113 ms
+2026-12-01 11:41:27.961 +04:00 [INF] HTTP GET //Images/Products/d93ace6a-8bbd-46a2-9002-53bc7ee8ac3e.jpg responded 404 in 0.3113 ms
+2026-12-01 11:41:27.961 +04:00 [INF] HTTP GET //Images/Products/8fd13bd6-4fd7-4b99-9a03-46b96a906407.jpg responded 404 in 0.3114 ms
+2026-12-01 11:41:29.420 +04:00 [INF] HTTP GET //Images/Products/18f3d1d7-6528-47db-b684-85035e9eea5f.webp responded 404 in 0.1385 ms
+2026-12-01 11:41:29.420 +04:00 [INF] HTTP GET //Images/Products/f7804297-22f3-4872-9674-497e8737e995.png responded 404 in 0.1365 ms
+2026-12-01 11:41:29.420 +04:00 [INF] HTTP GET //Images/Products/1307d0e0-6381-4c07-9cec-20eeee6c1d33.jpg responded 404 in 0.1148 ms
+2026-12-01 11:41:29.420 +04:00 [INF] HTTP GET //Images/Products/7689faca-72e3-4d19-9324-0c10c5bd2307.jpg responded 404 in 0.1470 ms
+2026-12-01 11:41:29.911 +04:00 [INF] HTTP GET //images/services/4ef3e56f-8665-4428-86e5-bffe3d5b848a.jpeg responded 404 in 0.1638 ms
+2026-12-01 11:41:29.911 +04:00 [INF] HTTP GET //images/services/6b22c1d9-65fd-4326-be5c-69398fe2095c.jpeg responded 404 in 0.1638 ms
+2026-12-01 11:41:29.911 +04:00 [INF] HTTP GET //images/services/6d553f5d-7b90-4557-b013-8b463eb42c52.jpeg responded 404 in 0.1639 ms
+2026-12-01 11:42:17.616 +04:00 [INF] HTTP GET //Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 0.1131 ms
+2026-12-01 11:42:41.274 +04:00 [INF] HTTP GET //wwwroot/Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 0.1089 ms
+2026-12-01 11:42:47.701 +04:00 [INF] HTTP GET /wwwroot/Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 0.1033 ms
+2026-12-01 11:42:51.183 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 1.2266 ms
+2026-12-01 11:48:02.396 +04:00 [INF] Registered 236 endpoints in 4,907 milliseconds.
+2026-12-01 11:48:02.620 +04:00 [INF] No validators found in the system!
+2026-12-01 11:48:02.745 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 11:48:02.745 +04:00 [INF] Next expiring products check at "2026-12-02T08:00:00.0000000"
+2026-12-01 11:48:03.082 +04:00 [INF] Now listening on: http://localhost:5228
+2026-12-01 11:48:03.183 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 11:48:03.185 +04:00 [INF] Hosting environment: Development
+2026-12-01 11:48:03.187 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 11:48:03.190 +04:00 [INF] Swagger UI: http://localhost:5228/swagger
+2026-12-01 11:48:03.192 +04:00 [INF] Health check: http://localhost:5228/api/health
+2026-12-01 11:48:03.194 +04:00 [INF] Sitemap: http://localhost:5228/sitemap.xml
+2026-12-01 11:48:04.373 +04:00 [INF] HTTP GET /swagger responded 302 in 139.0973 ms
+2026-12-01 11:48:04.469 +04:00 [INF] HTTP GET /swagger/index.html responded 200 in 71.0452 ms
+2026-12-01 11:48:04.487 +04:00 [WRN] Unable to configure Browser Link script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:48:04.496 +04:00 [WRN] Unable to configure browser refresh script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:48:05.002 +04:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 474.3509 ms
+2026-12-01 11:48:09.551 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 81.2207 ms
+2026-12-01 11:48:09.552 +04:00 [INF] HTTP GET /api/content/call responded 200 in 81.9788 ms
+2026-12-01 11:48:09.553 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 55.4308 ms
+2026-12-01 11:48:09.693 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:48:09.695 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:48:09.805 +04:00 [INF] HTTP GET /api/categories responded 200 in 306.9278 ms
+2026-12-01 11:48:10.555 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:48:10.890 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 1274.2764 ms
+2026-12-01 11:48:11.305 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 1832.8546 ms
+2026-12-01 11:48:11.309 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 1836.4123 ms
+2026-12-01 11:48:11.779 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 2214.2691 ms
+2026-12-01 11:48:12.039 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 2569.1658 ms
+2026-12-01 11:48:12.043 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 2573.8697 ms
+2026-12-01 11:48:12.055 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:48:12.055 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:48:12.784 +04:00 [INF] HTTP GET /api/products responded 200 in 3168.0890 ms
+2026-12-01 11:48:12.786 +04:00 [INF] HTTP GET /api/services responded 200 in 3221.6483 ms
+2026-12-01 11:48:12.810 +04:00 [INF] HTTP GET /api/products responded 200 in 3218.7446 ms
+2026-12-01 11:48:13.126 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 3626.0411 ms
+2026-12-01 11:48:13.272 +04:00 [INF] HTTP GET //images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 404 in 0.6493 ms
+2026-12-01 11:48:13.308 +04:00 [INF] HTTP GET //Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 404 in 0.1863 ms
+2026-12-01 11:48:13.308 +04:00 [INF] HTTP GET //Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 0.0769 ms
+2026-12-01 11:48:13.308 +04:00 [INF] HTTP GET //Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 404 in 0.0767 ms
+2026-12-01 11:48:13.309 +04:00 [INF] HTTP GET //Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 404 in 0.2033 ms
+2026-12-01 11:48:13.565 +04:00 [INF] HTTP GET //images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 404 in 0.1648 ms
+2026-12-01 11:48:13.567 +04:00 [INF] HTTP GET //Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 404 in 0.1922 ms
+2026-12-01 11:48:13.567 +04:00 [INF] HTTP GET //Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 404 in 0.0621 ms
+2026-12-01 11:48:13.567 +04:00 [INF] HTTP GET //Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 404 in 0.1709 ms
+2026-12-01 11:48:13.567 +04:00 [INF] HTTP GET //Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 404 in 0.1213 ms
+2026-12-01 11:48:13.622 +04:00 [INF] HTTP GET /api/cart responded 200 in 23.5627 ms
+2026-12-01 11:48:41.443 +04:00 [INF] HTTP GET //Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 404 in 0.2544 ms
+2026-12-01 11:48:41.667 +04:00 [INF] HTTP GET /favicon.ico responded 404 in 0.1484 ms
+2026-12-01 11:48:57.097 +04:00 [INF] HTTP GET /api/catalogue/home responded 404 in 0.2622 ms
+2026-12-01 11:49:37.478 +04:00 [INF] Registered 236 endpoints in 12,033 milliseconds.
+2026-12-01 11:49:38.655 +04:00 [INF] No validators found in the system!
+2026-12-01 11:49:38.781 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 11:49:38.781 +04:00 [INF] Next expiring products check at "2026-12-02T08:00:00.0000000"
+2026-12-01 11:49:39.207 +04:00 [INF] Now listening on: http://localhost:5228
+2026-12-01 11:49:39.334 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 11:49:39.338 +04:00 [INF] Hosting environment: Development
+2026-12-01 11:49:39.340 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 11:49:39.366 +04:00 [INF] Swagger UI: http://localhost:5228/swagger
+2026-12-01 11:49:39.368 +04:00 [INF] Health check: http://localhost:5228/api/health
+2026-12-01 11:49:39.369 +04:00 [INF] Sitemap: http://localhost:5228/sitemap.xml
+2026-12-01 11:49:41.153 +04:00 [INF] HTTP GET /Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 200 in 136.6752 ms
+2026-12-01 11:49:41.246 +04:00 [INF] HTTP GET /swagger responded 302 in 233.1770 ms
+2026-12-01 11:49:41.402 +04:00 [INF] HTTP GET /swagger/index.html responded 200 in 98.5417 ms
+2026-12-01 11:49:41.439 +04:00 [WRN] Unable to configure Browser Link script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:49:41.454 +04:00 [WRN] Unable to configure browser refresh script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 11:49:42.631 +04:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 1132.8628 ms
+2026-12-01 11:49:42.979 +04:00 [INF] HTTP GET /api/content/call responded 200 in 70.8644 ms
+2026-12-01 11:49:42.979 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 92.6725 ms
+2026-12-01 11:49:42.990 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 89.8811 ms
+2026-12-01 11:49:43.182 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:49:43.187 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:49:43.253 +04:00 [INF] HTTP GET /api/categories responded 200 in 353.1870 ms
+2026-12-01 11:49:43.980 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 1083.0653 ms
+2026-12-01 11:49:44.044 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:49:44.717 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 1829.1573 ms
+2026-12-01 11:49:45.114 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 2034.2071 ms
+2026-12-01 11:49:45.369 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 2352.4888 ms
+2026-12-01 11:49:45.444 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 2558.1605 ms
+2026-12-01 11:49:45.453 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 2554.3017 ms
+2026-12-01 11:49:45.471 +04:00 [INF] HTTP GET /api/services responded 200 in 2476.9797 ms
+2026-12-01 11:49:46.096 +04:00 [INF] HTTP GET /images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 200 in 6.2445 ms
+2026-12-01 11:49:46.190 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:49:46.190 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:49:46.249 +04:00 [INF] HTTP GET //images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 404 in 0.5532 ms
+2026-12-01 11:49:46.531 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 3614.9096 ms
+2026-12-01 11:49:46.812 +04:00 [INF] HTTP GET /api/products responded 200 in 3773.4260 ms
+2026-12-01 11:49:46.932 +04:00 [INF] HTTP GET /api/products responded 200 in 3850.5820 ms
+2026-12-01 11:49:47.851 +04:00 [INF] HTTP GET /Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 200 in 304.6999 ms
+2026-12-01 11:49:48.160 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 200 in 310.4549 ms
+2026-12-01 11:49:48.159 +04:00 [INF] HTTP GET /images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 200 in 673.9453 ms
+2026-12-01 11:49:48.198 +04:00 [INF] HTTP GET /Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 200 in 650.7324 ms
+2026-12-01 11:49:48.235 +04:00 [INF] HTTP GET /Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 200 in 691.6401 ms
+2026-12-01 11:49:48.326 +04:00 [INF] HTTP GET /api/cart responded 200 in 120.4000 ms
+2026-12-01 11:49:48.441 +04:00 [INF] HTTP GET /videos/home-banner.mp4 responded 206 in 559.4479 ms
+2026-12-01 11:49:53.732 +04:00 [INF] HTTP GET /Images/Products/8fd13bd6-4fd7-4b99-9a03-46b96a906407.jpg responded 200 in 11.4934 ms
+2026-12-01 11:49:53.732 +04:00 [INF] HTTP GET /Images/Products/d93ace6a-8bbd-46a2-9002-53bc7ee8ac3e.jpg responded 200 in 11.5014 ms
+2026-12-01 11:49:53.739 +04:00 [INF] HTTP GET /Images/Products/359659ca-cb52-48ae-8b39-96a4718c81ed.jpg responded 200 in 17.6008 ms
+2026-12-01 11:49:56.112 +04:00 [INF] HTTP GET /Images/Products/18f3d1d7-6528-47db-b684-85035e9eea5f.webp responded 200 in 8.9930 ms
+2026-12-01 11:49:56.122 +04:00 [INF] HTTP GET /Images/Products/f7804297-22f3-4872-9674-497e8737e995.png responded 200 in 18.8540 ms
+2026-12-01 11:49:56.120 +04:00 [INF] HTTP GET /Images/Products/1307d0e0-6381-4c07-9cec-20eeee6c1d33.jpg responded 200 in 16.0625 ms
+2026-12-01 11:49:56.123 +04:00 [INF] HTTP GET /Images/Products/7689faca-72e3-4d19-9324-0c10c5bd2307.jpg responded 200 in 16.0330 ms
+2026-12-01 11:49:58.346 +04:00 [INF] HTTP GET /images/services/6d553f5d-7b90-4557-b013-8b463eb42c52.jpeg responded 200 in 9.6669 ms
+2026-12-01 11:49:58.348 +04:00 [INF] HTTP GET /images/services/4ef3e56f-8665-4428-86e5-bffe3d5b848a.jpeg responded 200 in 11.2860 ms
+2026-12-01 11:49:58.348 +04:00 [INF] HTTP GET /images/services/6b22c1d9-65fd-4326-be5c-69398fe2095c.jpeg responded 200 in 10.4300 ms
+2026-12-01 11:51:52.388 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:51:52.611 +04:00 [INF] HTTP GET /api/services/2 responded 200 in 243.2918 ms
+2026-12-01 11:51:52.696 +04:00 [INF] HTTP GET /images/services/a85f40c4-9e3c-473b-a8d1-7031c05b03ed.png responded 200 in 73.8640 ms
+2026-12-01 11:51:52.832 +04:00 [INF] HTTP GET /api/services/2/reviews/summary responded 200 in 210.7146 ms
+2026-12-01 11:51:53.017 +04:00 [INF] HTTP GET /api/services/2/reviews responded 200 in 394.1679 ms
+2026-12-01 11:52:05.414 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 0.4576 ms
+2026-12-01 11:52:05.517 +04:00 [INF] HTTP GET /api/categories responded 200 in 51.7345 ms
+2026-12-01 11:52:05.477 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 11.5764 ms
+2026-12-01 11:52:05.415 +04:00 [INF] HTTP GET /api/content/call responded 200 in 0.4558 ms
+2026-12-01 11:52:05.518 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 14.7635 ms
+2026-12-01 11:52:05.631 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 219.6769 ms
+2026-12-01 11:52:05.639 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 182.8218 ms
+2026-12-01 11:52:05.635 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 176.9364 ms
+2026-12-01 11:52:05.786 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 308.0619 ms
+2026-12-01 11:52:06.416 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 959.3982 ms
+2026-12-01 11:52:06.424 +04:00 [INF] HTTP GET /api/services responded 200 in 919.1251 ms
+2026-12-01 11:52:06.585 +04:00 [INF] HTTP GET /api/products responded 200 in 989.5012 ms
+2026-12-01 11:52:06.743 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 1265.1353 ms
+2026-12-01 11:52:06.775 +04:00 [INF] HTTP GET /api/products responded 200 in 1287.7537 ms
+2026-12-01 11:52:07.199 +04:00 [INF] HTTP GET /images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 200 in 13.1051 ms
+2026-12-01 11:52:07.255 +04:00 [INF] HTTP GET /videos/home-banner.mp4 responded 206 in 59.2299 ms
+2026-12-01 11:52:07.874 +04:00 [INF] HTTP GET /api/cart responded 200 in 3.2287 ms
+2026-12-01 11:52:08.130 +04:00 [INF] HTTP GET /Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 200 in 17.9596 ms
+2026-12-01 11:52:08.201 +04:00 [INF] HTTP GET /Images/Products/8fd13bd6-4fd7-4b99-9a03-46b96a906407.jpg responded 200 in 68.0987 ms
+2026-12-01 11:52:08.204 +04:00 [INF] HTTP GET /Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 200 in 99.3583 ms
+2026-12-01 11:52:08.183 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 200 in 84.2401 ms
+2026-12-01 11:52:08.229 +04:00 [INF] HTTP GET /Images/Products/d93ace6a-8bbd-46a2-9002-53bc7ee8ac3e.jpg responded 200 in 9.1547 ms
+2026-12-01 11:52:08.186 +04:00 [INF] HTTP GET /Images/Products/359659ca-cb52-48ae-8b39-96a4718c81ed.jpg responded 200 in 81.0031 ms
+2026-12-01 11:52:08.211 +04:00 [INF] HTTP GET /Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 200 in 121.2413 ms
+2026-12-01 11:52:19.977 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 1.4656 ms
+2026-12-01 11:52:19.981 +04:00 [INF] HTTP GET /api/content/call responded 200 in 1.9811 ms
+2026-12-01 11:52:20.144 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 182.1115 ms
+2026-12-01 11:52:20.172 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 0.8833 ms
+2026-12-01 11:52:20.180 +04:00 [INF] HTTP GET /api/categories responded 200 in 0.6512 ms
+2026-12-01 11:52:20.334 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 182.7904 ms
+2026-12-01 11:52:20.334 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 182.8908 ms
+2026-12-01 11:52:20.351 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 180.4717 ms
+2026-12-01 11:52:20.357 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 0.4836 ms
+2026-12-01 11:52:20.391 +04:00 [INF] HTTP GET /api/services responded 200 in 185.0975 ms
+2026-12-01 11:52:20.539 +04:00 [INF] HTTP GET /api/cart responded 200 in 0.7406 ms
+2026-12-01 11:52:20.607 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 426.7303 ms
+2026-12-01 11:52:20.945 +04:00 [INF] HTTP GET /api/products responded 200 in 605.7488 ms
+2026-12-01 11:52:21.121 +04:00 [INF] HTTP GET /api/products responded 200 in 776.1368 ms
+2026-12-01 11:52:21.613 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 1412.2266 ms
+2026-12-01 11:52:29.017 +04:00 [INF] HTTP GET /images/services/6d553f5d-7b90-4557-b013-8b463eb42c52.jpeg responded 200 in 6.8698 ms
+2026-12-01 11:52:29.028 +04:00 [INF] HTTP GET /Images/Products/7689faca-72e3-4d19-9324-0c10c5bd2307.jpg responded 200 in 17.2489 ms
+2026-12-01 11:52:29.035 +04:00 [INF] HTTP GET /Images/Products/1307d0e0-6381-4c07-9cec-20eeee6c1d33.jpg responded 200 in 25.0315 ms
+2026-12-01 11:52:29.030 +04:00 [INF] HTTP GET /images/services/4ef3e56f-8665-4428-86e5-bffe3d5b848a.jpeg responded 200 in 19.3051 ms
+2026-12-01 11:52:29.040 +04:00 [INF] HTTP GET /Images/Products/f7804297-22f3-4872-9674-497e8737e995.png responded 200 in 32.8500 ms
+2026-12-01 11:52:29.038 +04:00 [INF] HTTP GET /Images/Products/18f3d1d7-6528-47db-b684-85035e9eea5f.webp responded 200 in 31.9048 ms
+2026-12-01 11:52:29.050 +04:00 [INF] HTTP GET /images/services/6b22c1d9-65fd-4326-be5c-69398fe2095c.jpeg responded 200 in 3.8288 ms
+2026-12-01 11:52:33.203 +04:00 [INF] HTTP GET /api/categories responded 200 in 0.4477 ms
+2026-12-01 11:52:33.204 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 0.9189 ms
+2026-12-01 11:52:33.377 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 179.7242 ms
+2026-12-01 11:52:33.384 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 186.7811 ms
+2026-12-01 11:52:33.384 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 184.3057 ms
+2026-12-01 11:52:33.397 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 0.5958 ms
+2026-12-01 11:52:33.397 +04:00 [INF] HTTP GET /api/services responded 200 in 174.4572 ms
+2026-12-01 11:52:33.400 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 197.1290 ms
+2026-12-01 11:52:33.746 +04:00 [INF] HTTP GET /api/products responded 200 in 365.5814 ms
+2026-12-01 11:52:33.755 +04:00 [INF] HTTP GET /api/products responded 200 in 365.7636 ms
+2026-12-01 11:52:34.128 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 910.1290 ms
+2026-12-01 11:53:23.612 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 0.8577 ms
+2026-12-01 11:53:23.612 +04:00 [INF] HTTP GET /api/content/call responded 200 in 0.1928 ms
+2026-12-01 11:53:23.718 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 0.7155 ms
+2026-12-01 11:53:23.727 +04:00 [INF] HTTP GET /api/categories responded 200 in 3.0039 ms
+2026-12-01 11:53:23.730 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 1.2608 ms
+2026-12-01 11:53:23.791 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 180.9697 ms
+2026-12-01 11:53:23.885 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 169.0731 ms
+2026-12-01 11:53:23.899 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 182.1823 ms
+2026-12-01 11:53:23.899 +04:00 [INF] HTTP GET /api/services responded 200 in 178.5230 ms
+2026-12-01 11:53:24.102 +04:00 [INF] HTTP GET /api/products responded 200 in 377.4593 ms
+2026-12-01 11:53:24.464 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 743.4657 ms
+2026-12-01 11:53:24.622 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 906.1157 ms
+2026-12-01 11:53:24.630 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 901.0386 ms
+2026-12-01 11:53:25.311 +04:00 [INF] HTTP GET /api/products responded 200 in 1587.0555 ms
+2026-12-01 11:53:25.530 +04:00 [INF] HTTP GET /images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 200 in 6.4382 ms
+2026-12-01 11:53:25.656 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 200 in 5.8872 ms
+2026-12-01 11:53:25.714 +04:00 [INF] HTTP GET /Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 200 in 69.5400 ms
+2026-12-01 11:53:25.755 +04:00 [INF] HTTP GET /Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 200 in 125.9139 ms
+2026-12-01 11:53:26.057 +04:00 [INF] HTTP GET /Images/Products/8fd13bd6-4fd7-4b99-9a03-46b96a906407.jpg responded 200 in 406.9327 ms
+2026-12-01 11:53:26.074 +04:00 [INF] HTTP GET /api/cart responded 200 in 0.5773 ms
+2026-12-01 11:53:26.094 +04:00 [INF] HTTP GET /Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 200 in 453.3441 ms
+2026-12-01 11:53:26.098 +04:00 [INF] HTTP GET /Images/Products/d93ace6a-8bbd-46a2-9002-53bc7ee8ac3e.jpg responded 200 in 235.1397 ms
+2026-12-01 11:53:26.098 +04:00 [INF] HTTP GET /Images/Products/359659ca-cb52-48ae-8b39-96a4718c81ed.jpg responded 200 in 447.8334 ms
+2026-12-01 11:53:26.171 +04:00 [INF] HTTP GET /videos/home-banner.mp4 responded 206 in 305.6359 ms
+2026-12-01 11:53:26.626 +04:00 [INF] HTTP GET /Images/Products/1307d0e0-6381-4c07-9cec-20eeee6c1d33.jpg responded 200 in 6.9760 ms
+2026-12-01 11:53:26.626 +04:00 [INF] HTTP GET /Images/Products/18f3d1d7-6528-47db-b684-85035e9eea5f.webp responded 200 in 7.0533 ms
+2026-12-01 11:53:26.627 +04:00 [INF] HTTP GET /Images/Products/f7804297-22f3-4872-9674-497e8737e995.png responded 200 in 7.8378 ms
+2026-12-01 11:53:26.629 +04:00 [INF] HTTP GET /Images/Products/7689faca-72e3-4d19-9324-0c10c5bd2307.jpg responded 200 in 9.6638 ms
+2026-12-01 11:53:26.961 +04:00 [INF] HTTP GET /images/services/6b22c1d9-65fd-4326-be5c-69398fe2095c.jpeg responded 200 in 7.0237 ms
+2026-12-01 11:53:26.965 +04:00 [INF] HTTP GET /images/services/4ef3e56f-8665-4428-86e5-bffe3d5b848a.jpeg responded 200 in 10.8519 ms
+2026-12-01 11:53:26.961 +04:00 [INF] HTTP GET /images/services/6d553f5d-7b90-4557-b013-8b463eb42c52.jpeg responded 200 in 7.4478 ms
+2026-12-01 11:53:34.071 +04:00 [INF] HTTP GET /api/content/call responded 200 in 0.1676 ms
+2026-12-01 11:53:34.071 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 0.1807 ms
+2026-12-01 11:53:34.078 +04:00 [INF] HTTP GET /api/categories responded 200 in 0.7064 ms
+2026-12-01 11:53:34.083 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 10.0013 ms
+2026-12-01 11:53:34.083 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 0.5341 ms
+2026-12-01 11:53:34.245 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 174.7165 ms
+2026-12-01 11:53:34.250 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 177.9290 ms
+2026-12-01 11:53:34.253 +04:00 [INF] HTTP GET /api/services responded 200 in 169.8966 ms
+2026-12-01 11:53:34.262 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 184.5362 ms
+2026-12-01 11:53:34.270 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 193.0166 ms
+2026-12-01 11:53:34.455 +04:00 [INF] HTTP GET /api/products responded 200 in 371.7094 ms
+2026-12-01 11:53:34.810 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 731.1438 ms
+2026-12-01 11:53:34.984 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 911.2535 ms
+2026-12-01 11:53:35.661 +04:00 [INF] HTTP GET /api/products responded 200 in 1580.5329 ms
+2026-12-01 11:53:35.901 +04:00 [INF] HTTP GET /images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 200 in 2.7766 ms
+2026-12-01 11:53:35.949 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 200 in 3.8689 ms
+2026-12-01 11:53:35.981 +04:00 [INF] HTTP GET /Images/Products/8fd13bd6-4fd7-4b99-9a03-46b96a906407.jpg responded 200 in 7.3413 ms
+2026-12-01 11:53:35.981 +04:00 [INF] HTTP GET /Images/Products/359659ca-cb52-48ae-8b39-96a4718c81ed.jpg responded 200 in 33.7851 ms
+2026-12-01 11:53:35.983 +04:00 [INF] HTTP GET /Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 200 in 32.8111 ms
+2026-12-01 11:53:35.974 +04:00 [INF] HTTP GET /Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 200 in 37.3889 ms
+2026-12-01 11:53:35.981 +04:00 [INF] HTTP GET /Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 200 in 36.3437 ms
+2026-12-01 11:53:35.998 +04:00 [INF] HTTP GET /Images/Products/d93ace6a-8bbd-46a2-9002-53bc7ee8ac3e.jpg responded 200 in 9.1128 ms
+2026-12-01 11:53:36.103 +04:00 [INF] HTTP GET /videos/home-banner.mp4 responded 206 in 81.1570 ms
+2026-12-01 11:53:36.240 +04:00 [INF] HTTP GET /api/cart responded 200 in 0.6063 ms
+2026-12-01 11:53:37.723 +04:00 [INF] HTTP GET /Images/Products/1307d0e0-6381-4c07-9cec-20eeee6c1d33.jpg responded 200 in 4.0467 ms
+2026-12-01 11:53:37.723 +04:00 [INF] HTTP GET /Images/Products/18f3d1d7-6528-47db-b684-85035e9eea5f.webp responded 200 in 3.9067 ms
+2026-12-01 11:53:37.729 +04:00 [INF] HTTP GET /Images/Products/f7804297-22f3-4872-9674-497e8737e995.png responded 200 in 9.6292 ms
+2026-12-01 11:53:37.731 +04:00 [INF] HTTP GET /Images/Products/7689faca-72e3-4d19-9324-0c10c5bd2307.jpg responded 200 in 11.6902 ms
+2026-12-01 11:53:38.241 +04:00 [INF] HTTP GET /images/services/6b22c1d9-65fd-4326-be5c-69398fe2095c.jpeg responded 200 in 5.4646 ms
+2026-12-01 11:53:38.244 +04:00 [INF] HTTP GET /images/services/6d553f5d-7b90-4557-b013-8b463eb42c52.jpeg responded 200 in 8.0786 ms
+2026-12-01 11:53:38.244 +04:00 [INF] HTTP GET /images/services/4ef3e56f-8665-4428-86e5-bffe3d5b848a.jpeg responded 200 in 8.1808 ms
+2026-12-01 11:53:59.865 +04:00 [INF] HTTP GET /api/content/call responded 200 in 0.1868 ms
+2026-12-01 11:53:59.865 +04:00 [INF] HTTP GET /api/content/whatsapp responded 200 in 0.1897 ms
+2026-12-01 11:53:59.951 +04:00 [INF] HTTP GET /api/categories responded 200 in 0.2963 ms
+2026-12-01 11:53:59.953 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 0.3201 ms
+2026-12-01 11:54:00.053 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 188.1099 ms
+2026-12-01 11:54:00.055 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 94.7725 ms
+2026-12-01 11:54:00.126 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 178.3228 ms
+2026-12-01 11:54:00.127 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 178.9649 ms
+2026-12-01 11:54:00.129 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 181.5952 ms
+2026-12-01 11:54:00.228 +04:00 [INF] HTTP GET /api/services responded 200 in 172.6776 ms
+2026-12-01 11:54:00.448 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 497.2374 ms
+2026-12-01 11:54:00.562 +04:00 [INF] HTTP GET /api/products responded 200 in 610.5338 ms
+2026-12-01 11:54:00.564 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 614.0476 ms
+2026-12-01 11:54:00.677 +04:00 [INF] HTTP GET /api/products responded 200 in 723.6581 ms
+2026-12-01 11:54:00.889 +04:00 [INF] HTTP GET /images/categories/23a9e073-e0b6-4d38-b2db-ac14e3f7182e.jpeg responded 200 in 1.8008 ms
+2026-12-01 11:54:00.946 +04:00 [INF] HTTP GET /Images/Products/c6cdd242-b7e8-43fc-969c-7d485077e05d.webp responded 200 in 7.6835 ms
+2026-12-01 11:54:00.963 +04:00 [INF] HTTP GET /Images/Products/211ad1e7-3605-41c5-94f6-60cdd797cacc.jpg responded 200 in 25.0249 ms
+2026-12-01 11:54:00.964 +04:00 [INF] HTTP GET /Images/Products/8fd13bd6-4fd7-4b99-9a03-46b96a906407.jpg responded 200 in 17.8565 ms
+2026-12-01 11:54:00.964 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 200 in 17.9628 ms
+2026-12-01 11:54:00.966 +04:00 [INF] HTTP GET /Images/Products/4f02a0e6-05e3-49fe-a3ea-278ec82b4cff.png responded 200 in 28.2120 ms
+2026-12-01 11:54:00.974 +04:00 [INF] HTTP GET /Images/Products/d93ace6a-8bbd-46a2-9002-53bc7ee8ac3e.jpg responded 200 in 2.7877 ms
+2026-12-01 11:54:00.983 +04:00 [INF] HTTP GET /Images/Products/359659ca-cb52-48ae-8b39-96a4718c81ed.jpg responded 200 in 37.3979 ms
+2026-12-01 11:54:01.130 +04:00 [INF] HTTP GET /videos/home-banner.mp4 responded 206 in 125.9393 ms
+2026-12-01 11:54:01.289 +04:00 [INF] HTTP GET /api/cart responded 200 in 0.4357 ms
+2026-12-01 11:54:02.790 +04:00 [WRN] Compiling a query which loads related collections for more than one collection navigation, either via 'Include' or through projection, but no 'QuerySplittingBehavior' has been configured. By default, Entity Framework will use 'QuerySplittingBehavior.SingleQuery', which can potentially result in slow query performance. See https://go.microsoft.com/fwlink/?linkid=2134277 for more information. To identify the query that's triggering this warning call 'ConfigureWarnings(w => w.Throw(RelationalEventId.MultipleCollectionIncludeWarning))'.
+2026-12-01 11:54:02.799 +04:00 [INF] HTTP GET /api/brands responded 200 in 196.2652 ms
+2026-12-01 11:54:03.186 +04:00 [INF] HTTP GET /api/products responded 200 in 583.2375 ms
+2026-12-01 11:54:03.227 +04:00 [INF] HTTP GET /Images/Products/b6f17830-627b-4b6a-ba1d-6e4a6497793e.jpg responded 200 in 5.3777 ms
+2026-12-01 11:54:03.232 +04:00 [INF] HTTP GET /Images/Products/bee922dc-80e0-47d5-bef8-2135a00feee0.jpg responded 200 in 4.4408 ms
+2026-12-01 11:54:03.237 +04:00 [INF] HTTP GET /Images/Products/f7804297-22f3-4872-9674-497e8737e995.png responded 200 in 10.2172 ms
+2026-12-01 11:54:03.247 +04:00 [INF] HTTP GET /Images/Products/e4cd178c-0601-4da5-80c8-7aabd74cafa6.jpg responded 200 in 7.9054 ms
+2026-12-01 11:54:03.231 +04:00 [INF] HTTP GET /Images/Products/0f7ac5c9-8bd8-4e9a-9c43-372411818d48.webp responded 200 in 4.1252 ms
+2026-12-01 11:54:03.287 +04:00 [INF] HTTP GET /Images/Products/5d9394b2-3287-4045-a011-555ce4e12405.jpg responded 200 in 39.9315 ms
+2026-12-01 11:54:03.288 +04:00 [INF] HTTP GET /Images/Products/80ceab46-6f04-496c-8c31-9ece18b819d9.jpg responded 200 in 4.2371 ms
+2026-12-01 11:54:03.231 +04:00 [INF] HTTP GET /Images/Products/12411678-cd60-4a37-86a4-a0a929a49c36.png responded 200 in 3.5143 ms
+2026-12-01 11:54:03.302 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 2.1172 ms
+2026-12-01 11:54:03.305 +04:00 [INF] HTTP GET /api/categories responded 200 in 2.8351 ms
+2026-12-01 11:54:03.237 +04:00 [INF] HTTP GET /Images/Products/7689faca-72e3-4d19-9324-0c10c5bd2307.jpg responded 200 in 6.6807 ms
+2026-12-01 11:54:03.315 +04:00 [INF] HTTP GET /Images/Products/b0e35eeb-08c8-465b-ac28-e3e2304a7963.jpg responded 200 in 11.5248 ms
+2026-12-01 11:54:03.321 +04:00 [INF] HTTP GET /Images/Products/2943c6cb-bc34-4521-9900-cb77601bc44b.jpg responded 200 in 2.0587 ms
+2026-12-01 11:54:03.294 +04:00 [INF] HTTP GET /Images/Products/ad007cc8-01a8-41d2-b03c-f70422b04e8a.jpg responded 200 in 5.9191 ms
+2026-12-01 11:54:03.471 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 174.0075 ms
+2026-12-01 11:54:03.479 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 181.9523 ms
+2026-12-01 11:54:03.490 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 191.8078 ms
+2026-12-01 11:54:03.497 +04:00 [INF] HTTP GET /api/reviews/featured responded 200 in 0.4032 ms
+2026-12-01 11:54:03.499 +04:00 [INF] HTTP GET /api/services responded 200 in 180.2999 ms
+2026-12-01 11:54:03.719 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 414.4046 ms
+2026-12-01 11:54:03.857 +04:00 [INF] HTTP GET /api/products responded 200 in 373.8221 ms
+2026-12-01 11:54:03.995 +04:00 [INF] HTTP GET /api/products responded 200 in 518.4546 ms
+2026-12-01 11:54:04.011 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 697.0715 ms
+2026-12-01 11:54:04.054 +04:00 [INF] HTTP GET /Images/Products/1307d0e0-6381-4c07-9cec-20eeee6c1d33.jpg responded 200 in 2.7855 ms
+2026-12-01 11:54:04.054 +04:00 [INF] HTTP GET /Images/Products/18f3d1d7-6528-47db-b684-85035e9eea5f.webp responded 200 in 2.9163 ms
+2026-12-01 11:54:04.773 +04:00 [INF] HTTP GET /images/services/6d553f5d-7b90-4557-b013-8b463eb42c52.jpeg responded 200 in 4.5232 ms
+2026-12-01 11:54:04.773 +04:00 [INF] HTTP GET /images/services/4ef3e56f-8665-4428-86e5-bffe3d5b848a.jpeg responded 200 in 4.5476 ms
+2026-12-01 11:54:04.773 +04:00 [INF] HTTP GET /images/services/6b22c1d9-65fd-4326-be5c-69398fe2095c.jpeg responded 200 in 4.5232 ms
+2026-12-01 12:00:54.233 +04:00 [INF] Registered 236 endpoints in 4,576 milliseconds.
+2026-12-01 12:00:54.320 +04:00 [INF] No validators found in the system!
+2026-12-01 12:00:54.365 +04:00 [INF] Next expiring products check at "2026-12-02T08:00:00.0000000"
+2026-12-01 12:00:54.365 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 12:00:54.475 +04:00 [INF] Now listening on: http://localhost:5228
+2026-12-01 12:00:54.476 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 12:00:54.476 +04:00 [INF] Hosting environment: Development
+2026-12-01 12:00:54.476 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 12:00:54.476 +04:00 [INF] Swagger UI: http://localhost:5228/swagger
+2026-12-01 12:00:54.477 +04:00 [INF] Health check: http://localhost:5228/api/health
+2026-12-01 12:00:54.477 +04:00 [INF] Sitemap: http://localhost:5228/sitemap.xml
+2026-12-01 12:00:54.810 +04:00 [INF] HTTP HEAD / responded 405 in 44.9562 ms
+2026-12-01 12:00:54.962 +04:00 [INF] HTTP GET / responded 302 in 1.6905 ms
+2026-12-01 12:00:54.970 +04:00 [INF] HTTP GET /swagger responded 302 in 3.7282 ms
+2026-12-01 12:00:55.058 +04:00 [INF] HTTP GET /swagger/index.html responded 200 in 82.8900 ms
+2026-12-01 12:00:55.993 +04:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 610.1543 ms
+2026-12-01 12:43:28.061 +04:00 [INF] HTTP GET /api/checkout/payment-methods responded 200 in 49.0777 ms
+2026-12-01 12:46:07.889 +04:00 [INF] HTTP GET /favicon.ico responded 404 in 0.5436 ms
+2026-12-01 12:46:12.397 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 304 in 5.6713 ms

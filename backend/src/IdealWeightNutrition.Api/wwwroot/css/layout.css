@@ -1,0 +1,302 @@
+/* ===================================
+   Layout - Navigation & Footer
+   =================================== */
+
+/* Navbar Styles - Enhanced */
+.navbar {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    width: 100%;
+    max-width: 100%;
+    z-index: 1000;
+    padding: 0;
+    background: linear-gradient(135deg, var(--iw-dark-blue) 0%, var(--iw-dark-blue) 100%);
+    box-shadow: 0 4px 16px rgba(59, 157, 213, 0.25);
+    border-bottom: 3px solid rgba(123, 192, 67, 0.4);
+    transition: all 0.3s ease;
+}
+
+.navbar.scrolled {
+    box-shadow: 0 8px 24px rgba(59, 157, 213, 0.35);
+    background: linear-gradient(135deg, #1565C0 0%, var(--iw-dark-blue) 100%);
+}
+
+.navbar .container-fluid {
+    padding: 0.875rem 2rem;
+}
+
+.navbar-brand {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: white !important;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    padding: 0.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    min-width: fit-content;
+}
+
+.navbar-brand:hover {
+    transform: scale(1.05) translateY(-2px);
+    text-shadow: 0 4px 12px rgba(255, 255, 255, 0.3);
+}
+
+.navbar-toggler {
+    border: none;
+    padding: 0.5rem;
+}
+
+.navbar-toggler:focus {
+    box-shadow: none;
+}
+
+/* Default: Hamburger icon */
+.navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255, 255, 255, 0.85)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
+}
+
+/* Ensure hamburger when collapsed (default/closed state) */
+.navbar-toggler.collapsed .navbar-toggler-icon,
+.navbar-toggler[aria-expanded='false'] .navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255, 255, 255, 0.85)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") !important;
+    background-size: 1em;
+}
+
+/* X icon ONLY when menu is explicitly open (NOT collapsed AND aria-expanded='true') */
+.navbar-toggler:not(.collapsed)[aria-expanded='true'] .navbar-toggler-icon,
+.navbar-toggler[aria-expanded='true']:not(.collapsed) .navbar-toggler-icon {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") !important;
+    background-size: 1.5em;
+}
+
+.navbar-nav {
+    align-items: center;
+}
+
+.nav-item {
+    margin: 0 0.5rem;
+}
+
+.nav-link {
+    color: rgba(255, 255, 255, 0.95) !important;
+    font-weight: 600;
+    padding: 0.625rem 1.25rem !important;
+    border-radius: 12px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+
+.nav-link:hover {
+    color: white !important;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--iw-dark-green), #FFE5DC);
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+
+.nav-link:hover::after {
+    width: 70%;
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+    background-color: var(--white);
+    border: none;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-lg);
+    padding: 0.5rem 0;
+    margin-top: 0.5rem;
+    animation: fadeIn 0.2s ease;
+}
+
+.dropdown-item {
+    padding: 0.625rem 1.25rem;
+    color: var(--gray-700);
+    font-weight: 500;
+    transition: var(--transition);
+}
+
+.dropdown-item:hover {
+    background-color: var(--primary-light);
+    color: var(--primary-color);
+    transform: translateX(5px);
+}
+
+.dropdown-divider {
+    margin: 0.5rem 0;
+    border-color: var(--gray-200);
+}
+
+.dropdown-toggle::after {
+    margin-left: 0.1rem;
+    transition: var(--transition);
+}
+ 
+
+/* Shopping Cart Badge in Navbar */
+.nav-link i.bi-cart {
+    font-size: 1.2rem;
+    margin-right: 0.25rem;
+}
+
+#cartCount {
+    background: linear-gradient(135deg, var(--iw-dark-green) 0%, var(--iw-dark-green) 100%);
+    color: white;
+    padding: 0.2rem 0.6rem;
+    border-radius: 50px;
+    font-size: 0.875rem;
+    font-weight: 800;
+    margin-left: 0.3rem;
+    box-shadow: 0 2px 8px rgba(123, 192, 67, 0.4);
+    animation: pulse 2s ease-in-out infinite;
+}
+
+ 
+
+main {
+    min-height: calc(100vh - 132px);
+     
+}
+
+ 
+
+/* Footer Styles */
+.footer {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    background: linear-gradient(135deg, var(--iw-ink) 0%, var(--iw-ink) 100%);
+    color: rgba(255, 255, 255, 0.85);
+    padding: 1.25rem 0;
+    border-top: 2px solid rgba(124, 58, 237, 0.3);
+    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.footer .container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.footer a {
+    color: var(--iw-action-blue);
+    font-weight: 600;
+    margin-left: 0.5rem;
+    transition: var(--transition);
+}
+
+.footer a:hover {
+    color: #ec4899;
+    text-decoration: underline;
+}
+
+/* Responsive Navigation */
+@media (max-width: 768px) {
+    .navbar .container-fluid {
+        padding: 0.75rem 1rem;
+        flex-wrap: wrap !important;
+        justify-content: flex-start;
+    }
+    
+    /* Toggle and brand together on left */
+    .navbar-toggler {
+        order: 1 !important;
+        margin-left: 0 !important;
+        margin-right: 0.75rem !important;
+    }
+    
+    .navbar-brand {
+        order: 2 !important;
+        margin-left: 0 !important;
+        margin-right: auto !important;
+    }
+    
+    /* Hide toggler if inside collapse */
+    .navbar-collapse .navbar-toggler {
+        display: none !important;
+    }
+
+    .navbar-collapse {
+        background-color: rgba(17, 24, 39, 0.98);
+        margin: 0.75rem -1rem -0.75rem;
+        padding: 1rem;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-md);
+        order: 3 !important;
+        width: 100%;
+    }
+    
+    /* Default: Hamburger icon */
+    .navbar-toggler.collapsed .navbar-toggler-icon,
+    .navbar-toggler[aria-expanded='false'] .navbar-toggler-icon {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 1%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+    }
+    
+    /* X icon when menu is open */
+    .navbar-toggler:not(.collapsed) .navbar-toggler-icon,
+    .navbar-toggler[aria-expanded='true'] .navbar-toggler-icon {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ffffff'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e");
+        background-size: 1.5em;
+    }
+
+    .nav-item {
+        margin: 0.25rem 0;
+    }
+
+    .nav-link {
+        padding: 0.75rem 1rem !important;
+    }
+
+    .nav-link::after {
+        display: none;
+    }
+
+    .dropdown-menu {
+        background-color: rgba(31, 41, 55, 0.95);
+        border: 1px solid rgba(124, 58, 237, 0.3);
+    }
+
+    .dropdown-item {
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .dropdown-item:hover {
+        background-color: rgba(124, 58, 237, 0.3);
+        color: var(--white);
+    }
+ 
+}
+
+@media (max-width: 576px) {
+    .navbar-brand {
+        font-size: 1.25rem;
+    }
+
+    .footer {
+        padding: 1rem 0;
+        font-size: 0.875rem;
+    }
+
+    .footer .container {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+

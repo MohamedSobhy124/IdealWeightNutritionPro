@@ -62,6 +62,9 @@ export class CatalogueService {
     if (!url) return '';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     const base = environment.legacyAssetsBaseUrl?.replace(/\/$/, '') ?? '';
-    return `${base}${url.startsWith('/') ? url : '/' + url}`;
+    // Legacy rows store Windows-style paths ("\images\categories\x.jpg", "~/Images/...").
+    // Normalise to a single leading "/" so we never emit "//images/..." (404 on the API).
+    const path = url.replace(/\\/g, '/').replace(/^~?\/*/, '');
+    return `${base}/${path}`;
   }
 }

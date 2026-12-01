@@ -177,10 +177,55 @@ internal sealed class CheckoutService : ICheckoutService
         CancellationToken cancellationToken = default) =>
         _otp.VerifyOtpAsync(email, otp, OtpPurpose.Checkout, cancellationToken);
 
-    public Task<PaymentMethodsResponse> GetPaymentMethodsAsync(
+    public async Task<PaymentMethodsResponse> GetPaymentMethodsAsync(
         double orderTotal,
-        CancellationToken cancellationToken = default) =>
-        _payments.GetAvailableMethodsAsync(orderTotal, cancellationToken);
+        string? userId,
+        CancellationToken cancellationToken = default)
+    {
+        var methods = await _payments.GetAvailableMethodsAsync(orderTotal, cancellationToken);
+        var isCompany = await IsCompanyUserAsync(userId, cancellationToken);
+
+        // Company accounts are invoiced and cannot pay online; everyone else pays online only.
+        return new PaymentMethodsResponse
+        {
+            Methods = methods.Methods
+                .Where(m => isCompany
+                    ? m.Id == PaymentMethods.Cod
+                    : m.Id != PaymentMethods.Cod)
+                .ToList()
+        };
+    }
+
+    private async Task<bool> IsCompanyUserAsync(string? userId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(userId))
+            return false;
+
+        var companyId = await _users.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.CompanyId)
+            .FirstOrDefaultAsync(cancellationToken);
+        return companyId is > 0;
+    }
+
+    /// <summary>
+    /// Rejects a payment method the customer was not offered (unknown, cash for a retail customer,
+    /// or one unavailable for this total, e.g. Tamara/Tabby below their minimum).
+    /// </summary>
+    private async Task EnsurePaymentMethodAllowedAsync(
+        string paymentMethod,
+        double orderTotal,
+        string? userId,
+        CancellationToken cancellationToken)
+    {
+        var offered = await GetPaymentMethodsAsync(orderTotal, userId, cancellationToken);
+        var method = offered.Methods.FirstOrDefault(m => m.Id == paymentMethod);
+        if (method is null)
+            throw new InvalidOperationException("This payment method is not available.");
+        if (!method.Available)
+            throw new InvalidOperationException(method.UnavailableReason ?? "This payment method is not available.");
+    }
 
     public Task<CompletePaymentResponse> CompletePaymentAsync(
         int orderId,
@@ -230,6 +275,10 @@ internal sealed class CheckoutService : ICheckoutService
         var total = merchandiseTotal + shipping;
         var now = _clock.Now;
 
+        // Validate before any side effects (guest account creation, order rows).
+        await EnsurePaymentMethodAllowedAsync(
+            NormalizePaymentMethod(request.PaymentMethod), total, userId, cancellationToken);
+
         string? orderUserId = userId;
         var isGuestOrder = isGuest;
         var accountCreated = false;
@@ -262,14 +311,11 @@ internal sealed class CheckoutService : ICheckoutService
         var paymentMethod = NormalizePaymentMethod(request.PaymentMethod);
         var isOnlinePayment = IsOnlinePayment(paymentMethod);
 
+        if (isOnlinePayment && await IsCompanyUserAsync(orderUserId, cancellationToken))
+            throw new InvalidOperationException("Online payment is not available for company accounts.");
+
         if (isOnlinePayment)
         {
-            var user = string.IsNullOrEmpty(orderUserId)
-                ? null
-                : await _users.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == orderUserId, cancellationToken);
-            if (user?.CompanyId is > 0)
-                throw new InvalidOperationException("Online payment is not available for company accounts.");
-
             orderStatus = OrderStatuses.Pending;
             paymentStatus = PaymentStatuses.Pending;
         }

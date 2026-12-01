@@ -88,7 +88,7 @@ export class CheckoutPageComponent implements OnInit {
   cityId: number | null = null;
   remoteAreaId: number | null = null;
   otp = '';
-  paymentMethod = 'COD';
+  paymentMethod = 'Geidea';
   createAccountForGuest = false;
   /** Guest chose to attach this order to the existing account for their email. */
   linkToAccount = false;
@@ -120,8 +120,8 @@ export class CheckoutPageComponent implements OnInit {
     this.locale.locale();
     const available = this.paymentMethods().filter((m) => m.available);
     if (available.length) return available.map((m) => this.paymentLabel(m));
-    // Before methods load (no city yet), only claim what the API always offers.
-    return [this.t('cashOnDelivery')];
+    // Before methods load (no city yet), show the default card option.
+    return [this.t('payCardGeidea')];
   });
 
   c(key: CopyKey): string {
@@ -242,7 +242,7 @@ export class CheckoutPageComponent implements OnInit {
   selectedPaymentLabel(): string {
     const method = this.paymentMethods().find((m) => m.id === this.paymentMethod);
     if (method) return this.paymentLabel(method);
-    if (this.paymentMethod === 'COD') return this.t('cashOnDelivery');
+    if (this.paymentMethod === 'Geidea') return this.t('payCardGeidea');
     return this.paymentMethod;
   }
 
@@ -323,14 +323,25 @@ export class CheckoutPageComponent implements OnInit {
       });
   }
 
+  /** The method is one the API offered and is available for the current total. */
+  isPaymentMethodSelectable(methodId: string): boolean {
+    if (!methodId) return false;
+    const methods = this.paymentMethods();
+    // Methods not loaded yet: only the card fallback shown in the form is selectable.
+    if (methods.length === 0) return methodId === 'Geidea';
+    return methods.some((m) => m.id === methodId && m.available);
+  }
+
   private loadPaymentMethods(total: number): void {
     this.checkout.getPaymentMethods(total).subscribe({
       next: (res) => {
-        this.paymentMethods.set(res.methods);
-        const selected = res.methods.find((m) => m.id === this.paymentMethod && m.available);
-        if (!selected) {
-          const firstAvailable = res.methods.find((m) => m.available);
-          if (firstAvailable) this.paymentMethod = firstAvailable.id;
+        // Cash on delivery is never shown to customers.
+        const methods = res.methods.filter((m) => m.id !== 'COD');
+        this.paymentMethods.set(methods);
+        if (!this.isPaymentMethodSelectable(this.paymentMethod)) {
+          // Prefer card; otherwise the first usable method, or nothing if none is usable.
+          const next = methods.find((m) => m.id === 'Geidea' && m.available) ?? methods.find((m) => m.available);
+          this.paymentMethod = next?.id ?? '';
         }
       },
       error: () => this.paymentMethods.set([]),
@@ -426,7 +437,7 @@ export class CheckoutPageComponent implements OnInit {
         if (this.remoteAreas().length > 0 && !this.remoteAreaId) return false;
         return true;
       case 2:
-        return !!this.paymentMethod;
+        return this.isPaymentMethodSelectable(this.paymentMethod);
       default:
         return true;
     }

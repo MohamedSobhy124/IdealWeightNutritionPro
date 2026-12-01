@@ -339,7 +339,7 @@
         <div class="hero-slide" [attr.aria-hidden]="heroIndex() !== $index ? 'true' : null" [attr.inert]="heroIndex() !== $index ? '' : null">
           <div class="hero-slide__media">
             @if (slide.type === 'video') {
-              <video autoplay muted loop playsinline preload="metadata" [poster]="slide.posterUrl ?? undefined" class="hero-slide__img">
+              <video autoplay muted [muted]="true" loop playsinline preload="metadata" [poster]="slide.posterUrl ?? undefined" class="hero-slide__img">
                 <source [src]="slide.videoUrl" type="video/mp4" />
               </video>
             } @else if (slide.type === 'image') {

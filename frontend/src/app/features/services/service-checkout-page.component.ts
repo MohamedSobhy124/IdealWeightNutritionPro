@@ -154,7 +154,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
 
   paymentError(): string | null {
     const quote = this.quote();
-    if (!this.attempted() || this.currentKind() !== 'payment' || !quote || quote.isFree || this.paymentMethod) return null;
+    if (!this.attempted() || this.currentKind() !== 'payment' || !quote || quote.isFree || this.isPaymentMethodSelectable(this.paymentMethod)) return null;
     return this.t('selectPayment');
   }
 
@@ -229,11 +229,11 @@ export class ServiceCheckoutPageComponent implements OnInit {
   private loadPaymentMethods(total: number): void {
     this.checkout.getPaymentMethods(total).subscribe({
       next: (res) => {
-        this.paymentMethods.set(res.methods);
-        const selected = res.methods.find((m) => m.id === this.paymentMethod && m.available);
-        if (!selected) {
-          const first = res.methods.find((m) => m.available);
-          if (first) this.paymentMethod = first.id;
+        // Cash on delivery is never shown to customers.
+        this.paymentMethods.set(res.methods.filter((m) => m.id !== 'COD'));
+        if (!this.isPaymentMethodSelectable(this.paymentMethod)) {
+          const next = this.paymentMethods().find((m) => m.id === 'Geidea' && m.available) ?? this.paymentMethods().find((m) => m.available);
+          this.paymentMethod = next?.id ?? '';
         }
       },
     });
@@ -319,8 +319,14 @@ export class ServiceCheckoutPageComponent implements OnInit {
   canSubmit(): boolean {
     if (!this.contactValid() || !this.quote()) return false;
     const quote = this.quote()!;
-    if (!quote.isFree && !this.paymentMethod) return false;
+    if (!quote.isFree && !this.isPaymentMethodSelectable(this.paymentMethod)) return false;
     return true;
+  }
+
+  /** The method is one the API offered and is available for the amount to pay. */
+  isPaymentMethodSelectable(methodId: string): boolean {
+    if (!methodId) return false;
+    return this.paymentMethods().some((m) => m.id === methodId && m.available);
   }
 
   nextStep(): void {

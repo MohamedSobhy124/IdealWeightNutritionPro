@@ -15,7 +15,7 @@
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <ui-card [heading]="t('currentVideo')">
         @if (b.hasVideo && b.videoUrl) {
-          <video controls class="w-full rounded-xl" [poster]="b.posterUrl ?? undefined">
+          <video controls muted [muted]="true" class="w-full rounded-xl" [poster]="b.posterUrl ?? undefined">
             <source [src]="b.videoUrl" type="video/mp4" />
           </video>
           <p class="mt-2 text-xs text-ink-500">{{ b.videoSizeBytes ?? 0 | number }} bytes</p>

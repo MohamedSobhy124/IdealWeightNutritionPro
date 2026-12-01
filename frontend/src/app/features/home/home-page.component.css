@@ -84,10 +84,16 @@
   );
 }
 
+/* Absolutely positioned so the media's intrinsic size (e.g. a portrait 9:16
+   video) never drives the slide height — it always crops to the slide box. */
 .hero-slide__img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 .hero-slide__placeholder {
@@ -137,6 +143,13 @@
 
   .hero-slide__media::after {
     display: none;
+  }
+
+  /* Show the whole video (no zoom-crop) — portrait clips would otherwise be
+     blown up to fill the wide desktop frame. */
+  video.hero-slide__img {
+    object-fit: contain;
+    background: rgb(0 0 0 / 0.35);
   }
 
   .hero-slide__copy {

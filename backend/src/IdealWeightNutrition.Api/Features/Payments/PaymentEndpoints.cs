@@ -355,7 +355,7 @@ public sealed class GetPaymentMethodsEndpoint : EndpointWithoutRequest<PaymentMe
             return;
         }
 
-        var methods = await _checkout.GetPaymentMethodsAsync(total, ct);
+        var methods = await _checkout.GetPaymentMethodsAsync(total, CartHttp.GetUserId(User), ct);
         await Send.OkAsync(methods, ct);
     }
 }

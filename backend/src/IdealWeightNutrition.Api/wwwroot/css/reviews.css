@@ -1,0 +1,371 @@
+/* ==========================================
+   REVIEWS & RATINGS SYSTEM
+   Ideal Weight - Health & Wellness Theme
+   ========================================== */
+
+/* Reviews Section */
+.product-reviews-section {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-top: 3rem;
+}
+
+.reviews-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid var(--iw-border);
+}
+
+    .reviews-header h4 {
+        color: var(--iw-action-blue);
+        margin: 0;
+    }
+
+.reviews-rating-summary {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.reviews-rating-summary.is-empty {
+    display: none;
+}
+
+/* Star Rating Display */
+.rating-stars {
+    color: #FFB800;
+    font-size: 1.25rem;
+}
+
+    .rating-stars i {
+        margin-right: 2px;
+    }
+
+.rating-average {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--iw-ink);
+}
+
+.rating-count {
+    color: var(--iw-muted);
+    font-size: 0.9rem;
+}
+
+/* Star Rating Input (Reverse for RTL-like behavior) */
+.star-rating-input {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+    .star-rating-input input {
+        display: none;
+    }
+
+    .star-rating-input label {
+        cursor: pointer;
+        font-size: 2.5rem;
+        transition: all 0.2s ease;
+        color: var(--iw-border);
+    }
+
+        .star-rating-input label:hover,
+        .star-rating-input label:hover ~ label {
+            color: #FFB800;
+            transform: scale(1.1);
+        }
+
+    .star-rating-input input:checked ~ label {
+        color: #FFB800;
+    }
+
+/* Review Form Section */
+.review-form-section {
+    background: linear-gradient(135deg, var(--iw-light-blue), var(--iw-light-green));
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+    border: 2px solid var(--iw-dark-blue);
+}
+
+    .review-form-section h5 {
+        color: var(--iw-action-blue);
+        margin-bottom: 1.5rem;
+        font-weight: 700;
+    }
+
+    .review-form-section .form-label {
+        font-weight: 600;
+        color: var(--iw-ink);
+    }
+
+    .review-form-section textarea {
+        border: 2px solid var(--iw-border);
+        border-radius: 8px;
+        transition: border-color 0.3s ease;
+    }
+
+        .review-form-section textarea:focus {
+            border-color: var(--iw-dark-blue);
+            box-shadow: 0 0 0 0.25rem rgba(59, 157, 213, 0.15);
+        }
+
+/* Reviews List */
+.reviews-list {
+    margin-top: 2rem;
+}
+
+.review-item {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--iw-border);
+    transition: all 0.2s ease;
+    background: white;
+}
+
+    .review-item:hover {
+        background: var(--iw-canvas);
+        padding-left: 2rem;
+    }
+
+    .review-item:last-child {
+        border-bottom: none;
+    }
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.review-user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+    .review-user strong {
+        color: var(--iw-ink);
+        font-size: 1.1rem;
+    }
+
+    .review-user .badge {
+        background: linear-gradient(135deg, var(--iw-dark-green), var(--iw-dark-green)) !important;
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+
+.review-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+}
+
+.review-rating {
+    color: #FFB800;
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+}
+
+.review-date {
+    color: var(--iw-muted);
+    font-size: 0.85rem;
+}
+
+.review-comment {
+    color: #555;
+    line-height: 1.8;
+    font-size: 1rem;
+}
+
+/* Product Card Star Rating */
+.product-card-rating,
+.service-card-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+    flex-wrap: wrap;
+}
+
+.rating-container {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: linear-gradient(135deg, #FFF8E1, #FFFDE7);
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    border: 1px solid #FFE082;
+    transition: all 0.3s ease;
+}
+
+    .rating-container:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 184, 0, 0.2);
+        border-color: #FFB800;
+    }
+
+.product-card-stars,
+.service-card-stars {
+    color: #FFB800;
+    font-size: 0.9rem;
+    display: flex;
+    gap: 1px;
+    line-height: 1;
+}
+
+    .product-card-stars i {
+        transition: all 0.2s ease;
+    }
+
+    .product-card-stars .bi-star-fill {
+        color: #FFB800;
+        text-shadow: 0 1px 2px rgba(255, 184, 0, 0.3);
+    }
+
+    .product-card-stars .bi-star-half {
+        color: #FFB800;
+    }
+
+    .product-card-stars .bi-star {
+        color: var(--iw-border);
+    }
+
+.product-card-rating-number,
+.service-card-rating-number {
+    font-weight: 700;
+    color: #F57C00;
+    font-size: 0.95rem;
+    display: none;
+    line-height: 1;
+}
+
+.product-card-rating-text,
+.service-card-rating-text {
+    color: #757575;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1;
+}
+
+/* Discount Badge */
+.discount-badge-rating {
+    background: linear-gradient(135deg, #FF5252, #E53935);
+    color: white;
+    padding: 0.3rem 0.6rem;
+    border-radius: 15px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(229, 57, 53, 0.3);
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+/* Empty Reviews State */
+.reviews-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--iw-muted);
+}
+
+    .reviews-empty i {
+        font-size: 3rem;
+        color: var(--iw-border);
+        margin-bottom: 1rem;
+    }
+
+/* Helpful Button (Future Feature) */
+.review-helpful-btn {
+    background: none;
+    border: 1px solid var(--iw-border);
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    color: var(--iw-muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+    .review-helpful-btn:hover {
+        border-color: var(--iw-dark-blue);
+        color: var(--iw-action-blue);
+        background: var(--iw-light-blue);
+    }
+
+/* RTL Support */
+[dir="rtl"] .star-rating-input {
+    flex-direction: row;
+    justify-content: flex-start;
+}
+
+[dir="rtl"] .rating-stars i {
+    margin-right: 0;
+    margin-left: 2px;
+}
+
+[dir="rtl"] .product-card-stars {
+    flex-direction: row-reverse;
+}
+
+[dir="rtl"] .rating-container {
+    flex-direction: row-reverse;
+}
+
+[dir="rtl"] .review-item:hover {
+    padding-left: 1.5rem;
+    padding-right: 2rem;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .reviews-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .review-header {
+        flex-direction: column;
+    }
+
+    .review-meta {
+        align-items: flex-start;
+    }
+
+    .star-rating-input label {
+        font-size: 2rem;
+    }
+}
+
+/* Loading State */
+.reviews-loading {
+    text-align: center;
+    padding: 2rem;
+    color: var(--iw-muted);
+}
+
+    .reviews-loading .spinner-border {
+        color: var(--iw-action-blue);
+    }

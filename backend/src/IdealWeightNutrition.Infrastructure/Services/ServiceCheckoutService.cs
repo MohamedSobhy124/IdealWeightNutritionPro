@@ -134,6 +134,18 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         };
         var pricing = await CalculatePricingAsync(service, quoteRequest, cancellationToken);
 
+        // Reject a method the customer was not offered (e.g. Tamara/Tabby below their minimum)
+        // before any account or purchase is created.
+        if (!pricing.IsFree)
+        {
+            var requested = NormalizePaymentMethod(request.PaymentMethod)
+                ?? throw new InvalidOperationException("Please select a payment method.");
+            var offered = await GetPaymentMethodsAsync((double)pricing.AmountToPay, cancellationToken);
+            var method = offered.Methods.FirstOrDefault(m => m.Id == requested);
+            if (method is null || !method.Available)
+                throw new InvalidOperationException(method?.UnavailableReason ?? "This payment method is not available.");
+        }
+
         var email = request.Email.Trim().ToLowerInvariant();
         var isGuest = string.IsNullOrEmpty(userId);
 

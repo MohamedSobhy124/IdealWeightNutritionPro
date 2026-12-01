@@ -301,12 +301,12 @@
             </header>
             <div class="co-pay-grid" role="radiogroup" [attr.aria-label]="t('payment')">
               @if (paymentMethods().length === 0) {
-                <label class="co-pay" [class.co-pay--on]="paymentMethod === 'COD'">
-                  <input type="radio" class="co-pay__radio" name="payment" value="COD" [(ngModel)]="paymentMethod" />
-                  <span class="co-pay__icon" aria-hidden="true"><span class="material-icons">payments</span></span>
+                <label class="co-pay" [class.co-pay--on]="paymentMethod === 'Geidea'">
+                  <input type="radio" class="co-pay__radio" name="payment" value="Geidea" [(ngModel)]="paymentMethod" />
+                  <span class="co-pay__icon" aria-hidden="true"><span class="material-icons">credit_card</span></span>
                   <span class="co-pay__body">
-                    <span class="co-pay__name">{{ t('cashOnDelivery') }}</span>
-                    <span class="co-pay__desc">{{ paymentDescription('COD') }}</span>
+                    <span class="co-pay__name">{{ t('payCardGeidea') }}</span>
+                    <span class="co-pay__desc">{{ paymentDescription('Geidea') }}</span>
                   </span>
                   <span class="co-pay__check" aria-hidden="true"><span class="material-icons">check</span></span>
                 </label>

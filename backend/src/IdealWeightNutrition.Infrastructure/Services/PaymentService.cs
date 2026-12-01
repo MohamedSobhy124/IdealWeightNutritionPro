@@ -85,7 +85,7 @@ internal sealed class PaymentService : IPaymentService
         methods.Add(new PaymentMethodOptionDto
         {
             Id = PaymentMethods.Geidea,
-            Label = "Card (Geidea)",
+            Label = "Card",
             Available = geideaConfigured,
             UnavailableReasonCode = geideaConfigured ? null : PaymentUnavailableReasons.NotConfigured,
             UnavailableReason = geideaConfigured ? null : "Card payments are not configured."
