@@ -376,3 +376,190 @@
 2026-12-01 12:43:28.061 +04:00 [INF] HTTP GET /api/checkout/payment-methods responded 200 in 49.0777 ms
 2026-12-01 12:46:07.889 +04:00 [INF] HTTP GET /favicon.ico responded 404 in 0.5436 ms
 2026-12-01 12:46:12.397 +04:00 [INF] HTTP GET /Images/Products/163a8c38-7b3e-4ff8-a105-6b9305d315b9.webp responded 304 in 5.6713 ms
+2026-12-01 13:03:40.318 +04:00 [INF] Registered 236 endpoints in 5,862 milliseconds.
+2026-12-01 13:03:40.527 +04:00 [INF] No validators found in the system!
+2026-12-01 13:03:40.663 +04:00 [INF] Next expiring products check at "2026-12-02T08:00:00.0000000"
+2026-12-01 13:03:40.663 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 13:03:40.999 +04:00 [INF] Now listening on: http://localhost:5228
+2026-12-01 13:03:41.097 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 13:03:41.099 +04:00 [INF] Hosting environment: Development
+2026-12-01 13:03:41.101 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 13:03:41.105 +04:00 [INF] Swagger UI: http://localhost:5228/swagger
+2026-12-01 13:03:41.109 +04:00 [INF] Health check: http://localhost:5228/api/health
+2026-12-01 13:03:41.112 +04:00 [INF] Sitemap: http://localhost:5228/sitemap.xml
+2026-12-01 13:03:42.076 +04:00 [INF] HTTP GET /swagger responded 302 in 111.2674 ms
+2026-12-01 13:03:42.176 +04:00 [INF] HTTP GET /swagger/index.html responded 200 in 76.4388 ms
+2026-12-01 13:03:42.198 +04:00 [WRN] Unable to configure Browser Link script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 13:03:42.211 +04:00 [WRN] Unable to configure browser refresh script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 13:03:42.869 +04:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 608.4397 ms
+2026-12-01 13:09:14.420 +04:00 [INF] Registered 236 endpoints in 3,198 milliseconds.
+2026-12-01 13:09:14.518 +04:00 [INF] No validators found in the system!
+2026-12-01 13:09:14.557 +04:00 [INF] Expiring products alert job is disabled.
+2026-12-01 13:09:14.557 +04:00 [INF] Payment verification job is disabled.
+2026-12-01 13:09:14.557 +04:00 [INF] Stock notification fulfillment job is disabled.
+2026-12-01 13:09:14.559 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 13:09:14.735 +04:00 [INF] Now listening on: http://localhost:5299
+2026-12-01 13:09:14.735 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 13:09:14.735 +04:00 [INF] Hosting environment: Development
+2026-12-01 13:09:14.735 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 13:09:14.737 +04:00 [INF] Swagger UI: http://localhost:5299/swagger
+2026-12-01 13:09:14.737 +04:00 [INF] Health check: http://localhost:5299/api/health
+2026-12-01 13:09:14.738 +04:00 [INF] Sitemap: http://localhost:5299/sitemap.xml
+2026-12-01 13:09:14.738 +04:00 [WRN] SMTP is not fully configured (Smtp:Host, Smtp:Username, Smtp:Password). Emails will be logged only.
+2026-12-01 13:09:23.724 +04:00 [INF] HTTP GET /api/products responded 200 in 942.7321 ms
+2026-12-01 13:09:24.016 +04:00 [INF] HTTP GET /api/products responded 200 in 1.8629 ms
+2026-12-01 13:09:25.049 +04:00 [INF] HTTP GET /api/products responded 200 in 755.7543 ms
+2026-12-01 13:09:25.327 +04:00 [INF] HTTP GET /api/products responded 200 in 0.6593 ms
+2026-12-01 13:09:26.383 +04:00 [INF] HTTP GET /api/products responded 200 in 781.3304 ms
+2026-12-01 13:09:26.670 +04:00 [INF] HTTP GET /api/products responded 200 in 0.5874 ms
+2026-12-01 13:09:27.547 +04:00 [WRN] The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased.
+2026-12-01 13:09:28.128 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 1160.2830 ms
+2026-12-01 13:09:28.417 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 0.2919 ms
+2026-12-01 13:09:29.775 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 1081.7866 ms
+2026-12-01 13:09:30.078 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 0.3466 ms
+2026-12-01 13:09:30.561 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 197.2635 ms
+2026-12-01 13:09:30.838 +04:00 [INF] HTTP GET /api/flash-sales responded 200 in 0.3196 ms
+2026-12-01 13:09:31.309 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 188.7531 ms
+2026-12-01 13:09:31.586 +04:00 [INF] HTTP GET /api/flash-sales/product-prices responded 200 in 0.3829 ms
+2026-12-01 13:09:32.060 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 192.7501 ms
+2026-12-01 13:09:32.349 +04:00 [INF] HTTP GET /api/combo-offers responded 200 in 0.3159 ms
+2026-12-01 13:09:33.195 +04:00 [INF] HTTP GET /api/services responded 200 in 560.2686 ms
+2026-12-01 13:09:33.481 +04:00 [INF] HTTP GET /api/services responded 200 in 0.2136 ms
+2026-12-01 13:09:33.756 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 8.8056 ms
+2026-12-01 13:09:34.034 +04:00 [INF] HTTP GET /api/content/video-banner responded 200 in 0.3304 ms
+2026-12-01 13:09:34.493 +04:00 [INF] HTTP GET /api/blog responded 200 in 193.4363 ms
+2026-12-01 13:09:34.947 +04:00 [INF] HTTP GET /api/blog responded 200 in 179.7425 ms
+2026-12-01 13:09:35.231 +04:00 [WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+2026-12-01 13:09:35.421 +04:00 [INF] HTTP GET /api/products/1/reviews/summary responded 200 in 198.9936 ms
+2026-12-01 13:09:35.884 +04:00 [INF] HTTP GET /api/products/1/reviews/summary responded 200 in 177.4986 ms
+2026-12-01 13:10:13.641 +04:00 [INF] HTTP GET /api/products responded 200 in 715.9676 ms
+2026-12-01 13:10:15.212 +04:00 [INF] HTTP GET /api/products responded 200 in 763.1544 ms
+2026-12-01 13:10:17.293 +04:00 [INF] HTTP GET /api/products responded 200 in 749.5132 ms
+2026-12-01 13:10:18.725 +04:00 [INF] HTTP GET /api/products responded 200 in 796.7744 ms
+2026-12-01 13:10:20.519 +04:00 [INF] HTTP GET /api/products responded 200 in 740.2077 ms
+2026-12-01 13:10:21.827 +04:00 [INF] HTTP GET /api/products responded 200 in 710.1358 ms
+2026-12-01 13:10:23.612 +04:00 [INF] HTTP GET /api/products responded 200 in 714.1085 ms
+2026-12-01 13:10:24.916 +04:00 [INF] HTTP GET /api/products responded 200 in 711.1650 ms
+2026-12-01 13:10:26.744 +04:00 [INF] HTTP GET /api/products responded 200 in 786.5870 ms
+2026-12-01 13:10:28.029 +04:00 [INF] HTTP GET /api/products responded 200 in 709.7130 ms
+2026-12-01 13:10:30.209 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 1073.6028 ms
+2026-12-01 13:10:32.245 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 1095.8026 ms
+2026-12-01 13:10:34.345 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 1075.4675 ms
+2026-12-01 13:10:36.269 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 1087.1970 ms
+2026-12-01 13:10:38.883 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 916.9910 ms
+2026-12-01 13:10:42.264 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 902.2357 ms
+2026-12-01 13:10:43.665 +04:00 [INF] HTTP GET /api/services responded 200 in 538.4372 ms
+2026-12-01 13:10:44.603 +04:00 [INF] HTTP GET /api/services responded 200 in 536.2304 ms
+2026-12-01 13:10:46.727 +04:00 [INF] HTTP GET /api/blog responded 200 in 179.5593 ms
+2026-12-01 13:10:48.237 +04:00 [INF] HTTP GET /api/blog responded 200 in 182.9562 ms
+2026-12-01 13:10:49.288 +04:00 [INF] HTTP GET /api/products/1/reviews/summary responded 200 in 182.5840 ms
+2026-12-01 13:10:49.855 +04:00 [INF] HTTP GET /api/products/1/reviews/summary responded 200 in 176.7270 ms
+2026-12-01 13:11:43.899 +04:00 [INF] Registered 236 endpoints in 3,299 milliseconds.
+2026-12-01 13:11:44.006 +04:00 [INF] No validators found in the system!
+2026-12-01 13:11:44.054 +04:00 [INF] Expiring products alert job is disabled.
+2026-12-01 13:11:44.054 +04:00 [INF] Payment verification job is disabled.
+2026-12-01 13:11:44.054 +04:00 [INF] Stock notification fulfillment job is disabled.
+2026-12-01 13:11:44.054 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 13:11:44.228 +04:00 [INF] Now listening on: http://localhost:5299
+2026-12-01 13:11:44.228 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 13:11:44.229 +04:00 [INF] Hosting environment: Development
+2026-12-01 13:11:44.229 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 13:11:44.229 +04:00 [INF] Swagger UI: http://localhost:5299/swagger
+2026-12-01 13:11:44.230 +04:00 [INF] Health check: http://localhost:5299/api/health
+2026-12-01 13:11:44.230 +04:00 [INF] Sitemap: http://localhost:5299/sitemap.xml
+2026-12-01 13:11:44.230 +04:00 [WRN] SMTP is not fully configured (Smtp:Host, Smtp:Username, Smtp:Password). Emails will be logged only.
+2026-12-01 13:11:48.299 +04:00 [INF] HTTP GET /api/products responded 200 in 744.4180 ms
+2026-12-01 13:11:50.814 +04:00 [INF] HTTP GET /api/products responded 200 in 362.2390 ms
+2026-12-01 13:11:52.329 +04:00 [INF] HTTP GET /api/products responded 200 in 416.2405 ms
+2026-12-01 13:11:53.465 +04:00 [INF] HTTP GET /api/products responded 200 in 355.6355 ms
+2026-12-01 13:11:54.756 +04:00 [INF] HTTP GET /api/products responded 200 in 383.4999 ms
+2026-12-01 13:11:55.724 +04:00 [INF] HTTP GET /api/products responded 200 in 354.0668 ms
+2026-12-01 13:11:57.046 +04:00 [INF] HTTP GET /api/products responded 200 in 399.3154 ms
+2026-12-01 13:11:58.009 +04:00 [INF] HTTP GET /api/products responded 200 in 355.5375 ms
+2026-12-01 13:11:59.286 +04:00 [INF] HTTP GET /api/products responded 200 in 379.7465 ms
+2026-12-01 13:12:00.215 +04:00 [INF] HTTP GET /api/products responded 200 in 354.9722 ms
+2026-12-01 13:12:01.730 +04:00 [WRN] The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased.
+2026-12-01 13:12:01.941 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 425.0215 ms
+2026-12-01 13:12:03.271 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 356.2590 ms
+2026-12-01 13:12:04.884 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 356.3913 ms
+2026-12-01 13:12:06.212 +04:00 [INF] HTTP GET /api/catalogue/discounted-products responded 200 in 359.5796 ms
+2026-12-01 13:12:08.327 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 595.1563 ms
+2026-12-01 13:12:10.008 +04:00 [INF] HTTP GET /api/catalogue/category-sections responded 200 in 531.5732 ms
+2026-12-01 13:12:10.959 +04:00 [INF] HTTP GET /api/services responded 200 in 203.3245 ms
+2026-12-01 13:12:11.525 +04:00 [INF] HTTP GET /api/services responded 200 in 176.3812 ms
+2026-12-01 13:12:12.991 +04:00 [INF] HTTP GET /api/blog responded 200 in 186.8511 ms
+2026-12-01 13:12:14.670 +04:00 [INF] HTTP GET /api/blog responded 200 in 179.3779 ms
+2026-12-01 13:12:15.380 +04:00 [WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+2026-12-01 13:12:15.557 +04:00 [INF] HTTP GET /api/products/1/reviews/summary responded 200 in 187.3770 ms
+2026-12-01 13:12:16.134 +04:00 [INF] HTTP GET /api/products/1/reviews/summary responded 200 in 175.8426 ms
+2026-12-01 13:12:49.147 +04:00 [INF] HTTP GET /api/admin/dashboard responded 401 in 4.5601 ms
+2026-12-01 13:12:49.370 +04:00 [INF] HTTP GET /api/admin/dashboard responded 401 in 1.8095 ms
+2026-12-01 13:12:50.040 +04:00 [INF] HTTP GET /api/admin/orders/statistics responded 401 in 0.7874 ms
+2026-12-01 13:12:50.269 +04:00 [INF] HTTP GET /api/admin/orders/statistics responded 401 in 0.1413 ms
+2026-12-01 13:12:50.931 +04:00 [INF] HTTP GET /api/admin/users responded 401 in 0.2509 ms
+2026-12-01 13:12:51.143 +04:00 [INF] HTTP GET /api/admin/users responded 401 in 0.1797 ms
+2026-12-01 13:12:51.809 +04:00 [INF] HTTP GET /api/admin/products/statistics responded 401 in 0.1530 ms
+2026-12-01 13:12:52.033 +04:00 [INF] HTTP GET /api/admin/products/statistics responded 401 in 0.1420 ms
+2026-12-01 13:13:23.674 +04:00 [WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+2026-12-01 13:13:24.213 +04:00 [WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+2026-12-01 13:13:24.396 +04:00 [WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+2026-12-01 13:13:26.363 +04:00 [INF] HTTP GET /api/admin/dashboard responded 200 in 2724.4635 ms
+2026-12-01 13:13:32.058 +04:00 [INF] HTTP GET /api/admin/dashboard responded 200 in 2639.2804 ms
+2026-12-01 13:13:33.111 +04:00 [INF] HTTP GET /api/admin/orders/statistics responded 200 in 188.5476 ms
+2026-12-01 13:13:33.713 +04:00 [INF] HTTP GET /api/admin/orders/statistics responded 200 in 180.5736 ms
+2026-12-01 13:13:39.301 +04:00 [INF] HTTP GET /api/admin/users responded 200 in 415.4955 ms
+2026-12-01 13:13:44.346 +04:00 [INF] HTTP GET /api/admin/users responded 200 in 355.5031 ms
+2026-12-01 13:13:47.280 +04:00 [INF] HTTP GET /api/admin/products/statistics responded 200 in 1067.6545 ms
+2026-12-01 13:13:49.667 +04:00 [INF] HTTP GET /api/admin/products/statistics responded 200 in 1062.3320 ms
+2026-12-01 13:15:01.291 +04:00 [INF] Registered 236 endpoints in 3,427 milliseconds.
+2026-12-01 13:15:01.360 +04:00 [INF] No validators found in the system!
+2026-12-01 13:15:01.398 +04:00 [INF] Expiring products alert job is disabled.
+2026-12-01 13:15:01.398 +04:00 [INF] Payment verification job is disabled.
+2026-12-01 13:15:01.398 +04:00 [INF] Stock notification fulfillment job is disabled.
+2026-12-01 13:15:01.399 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 13:15:01.582 +04:00 [INF] Now listening on: http://localhost:5299
+2026-12-01 13:15:01.582 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 13:15:01.583 +04:00 [INF] Hosting environment: Development
+2026-12-01 13:15:01.583 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 13:15:01.584 +04:00 [INF] Swagger UI: http://localhost:5299/swagger
+2026-12-01 13:15:01.584 +04:00 [INF] Health check: http://localhost:5299/api/health
+2026-12-01 13:15:01.584 +04:00 [INF] Sitemap: http://localhost:5299/sitemap.xml
+2026-12-01 13:15:01.585 +04:00 [WRN] SMTP is not fully configured (Smtp:Host, Smtp:Username, Smtp:Password). Emails will be logged only.
+2026-12-01 13:15:07.085 +04:00 [WRN] The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+2026-12-01 13:15:08.194 +04:00 [INF] HTTP GET /api/admin/dashboard responded 200 in 1236.9086 ms
+2026-12-01 13:15:11.973 +04:00 [INF] HTTP GET /api/admin/dashboard responded 200 in 767.1729 ms
+2026-12-01 13:15:12.923 +04:00 [INF] HTTP GET /api/admin/orders/statistics responded 200 in 201.3314 ms
+2026-12-01 13:15:13.527 +04:00 [INF] HTTP GET /api/admin/orders/statistics responded 200 in 191.0432 ms
+2026-12-01 13:15:18.971 +04:00 [INF] HTTP GET /api/admin/users responded 200 in 655.9455 ms
+2026-12-01 13:15:23.986 +04:00 [INF] HTTP GET /api/admin/users responded 200 in 572.9981 ms
+2026-12-01 13:20:44.330 +04:00 [INF] Registered 236 endpoints in 2,528 milliseconds.
+2026-12-01 13:20:44.477 +04:00 [INF] No validators found in the system!
+2026-12-01 13:20:44.553 +04:00 [INF] Payment verification job is disabled.
+2026-12-01 13:20:44.553 +04:00 [INF] Expiring products alert job is disabled.
+2026-12-01 13:20:44.553 +04:00 [INF] Stock notification fulfillment job is disabled.
+2026-12-01 13:20:44.554 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 13:20:44.775 +04:00 [INF] Now listening on: http://localhost:5299
+2026-12-01 13:20:44.776 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 13:20:44.776 +04:00 [INF] Hosting environment: Development
+2026-12-01 13:20:44.776 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 13:20:44.777 +04:00 [INF] Swagger UI: http://localhost:5299/swagger
+2026-12-01 13:20:44.777 +04:00 [INF] Health check: http://localhost:5299/api/health
+2026-12-01 13:20:44.778 +04:00 [INF] Sitemap: http://localhost:5299/sitemap.xml
+2026-12-01 13:20:44.778 +04:00 [WRN] SMTP is not fully configured (Smtp:Host, Smtp:Username, Smtp:Password). Emails will be logged only.
+2026-12-01 13:20:46.118 +04:00 [INF] HTTP GET /api/products responded 200 in 350.3999 ms
+2026-12-01 13:36:11.492 +04:00 [INF] Registered 236 endpoints in 2,393 milliseconds.
+2026-12-01 13:36:11.697 +04:00 [INF] No validators found in the system!
+2026-12-01 13:36:11.816 +04:00 [INF] Next low stock digest at "2026-12-02T09:00:00.0000000"
+2026-12-01 13:36:11.816 +04:00 [INF] Next expiring products check at "2026-12-02T08:00:00.0000000"
+2026-12-01 13:36:12.090 +04:00 [INF] Now listening on: http://localhost:5228
+2026-12-01 13:36:12.170 +04:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-12-01 13:36:12.172 +04:00 [INF] Hosting environment: Development
+2026-12-01 13:36:12.174 +04:00 [INF] Content root path: C:\Users\mohamed.sobhi\source\repos\IdealWeightNutritionPro\backend\src\IdealWeightNutrition.Api
+2026-12-01 13:36:12.177 +04:00 [INF] Swagger UI: http://localhost:5228/swagger
+2026-12-01 13:36:12.179 +04:00 [INF] Health check: http://localhost:5228/api/health
+2026-12-01 13:36:12.182 +04:00 [INF] Sitemap: http://localhost:5228/sitemap.xml
+2026-12-01 13:36:13.224 +04:00 [INF] HTTP GET /swagger responded 302 in 123.4218 ms
+2026-12-01 13:36:13.328 +04:00 [INF] HTTP GET /swagger/index.html responded 200 in 79.2163 ms
+2026-12-01 13:36:13.349 +04:00 [WRN] Unable to configure Browser Link script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 13:36:13.360 +04:00 [WRN] Unable to configure browser refresh script injection on the response. This may have been caused by the response's Content-Encoding: '["br"]'. Consider disabling response compression.
+2026-12-01 13:36:13.854 +04:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 456.0618 ms

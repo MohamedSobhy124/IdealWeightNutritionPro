@@ -14,6 +14,8 @@ public sealed class ListServiceSubscriptionsEndpoint : EndpointWithoutRequest<IR
     {
         Get("services");
         AllowAnonymous();
+        // Anonymous reads only (the default policy skips requests with Authorization).
+        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
     }
 
     public override async Task HandleAsync(CancellationToken ct)

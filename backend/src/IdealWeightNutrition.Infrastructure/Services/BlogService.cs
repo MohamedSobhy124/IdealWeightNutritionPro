@@ -15,13 +15,28 @@ internal sealed class BlogService : IBlogService
     public async Task<IReadOnlyList<BlogPostSummaryDto>> ListPublishedAsync(
         CancellationToken cancellationToken = default)
     {
-        var posts = await _db.BlogPosts
+        // Project in SQL so the full Content/ContentAr HTML is never loaded for the list.
+        return await _db.BlogPosts
             .AsNoTracking()
             .Where(b => !b.IsDeleted)
             .OrderByDescending(b => b.PublishedDate)
+            .Select(post => new BlogPostSummaryDto
+            {
+                Id = post.Id,
+                Slug = post.Slug,
+                Title = post.Title,
+                TitleAr = post.TitleAr,
+                Category = post.Category,
+                CategoryAr = post.CategoryAr,
+                Author = post.Author,
+                AuthorAr = post.AuthorAr,
+                PublishedDate = post.PublishedDate,
+                ReadTime = post.ReadTime,
+                ImageUrl = post.ImageUrl,
+                Excerpt = post.Excerpt,
+                ExcerptAr = post.ExcerptAr
+            })
             .ToListAsync(cancellationToken);
-
-        return posts.Select(MapSummary).ToList();
     }
 
     public async Task<BlogPostDetailDto?> GetBySlugAsync(

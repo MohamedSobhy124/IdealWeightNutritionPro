@@ -15,6 +15,8 @@ public sealed class GetVideoBannerEndpoint : EndpointWithoutRequest<VideoBannerD
     {
         Get("content/video-banner");
         AllowAnonymous();
+        // Anonymous reads only (the default policy skips requests with Authorization).
+        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
     }
 
     public override async Task HandleAsync(CancellationToken ct) =>

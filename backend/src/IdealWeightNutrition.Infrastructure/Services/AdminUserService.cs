@@ -41,10 +41,19 @@ internal sealed class AdminUserService : IAdminUserService
                 .Where(c => companyIds.Contains(c.Id))
                 .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
+        // One query for all roles instead of GetRolesAsync per user (up to 200 round trips).
+        var userIds = users.Select(u => u.Id).ToList();
+        var rolesByUser = (await _db.UserRoles.AsNoTracking()
+                .Where(ur => userIds.Contains(ur.UserId))
+                .Join(_db.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.Name })
+                .ToListAsync(cancellationToken))
+            .Where(x => x.Name != null)
+            .ToLookup(x => x.UserId, x => x.Name!);
+
         var items = new List<AdminUserListItemDto>();
         foreach (var user in users)
         {
-            var roles = await _userManager.GetRolesAsync(user);
+            var roles = rolesByUser[user.Id];
             companies.TryGetValue(user.CompanyId ?? 0, out var companyName);
             items.Add(new AdminUserListItemDto
             {

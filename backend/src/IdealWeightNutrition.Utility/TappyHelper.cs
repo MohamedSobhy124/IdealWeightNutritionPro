@@ -15,10 +15,16 @@ namespace IdealWeightNutrition.Utility
         private readonly TappySettings _settings;
         private readonly HttpClient _httpClient;
 
+        // One pooled handler for the whole process: a new handler per helper paid DNS + TLS on every call.
+        private static readonly SocketsHttpHandler SharedHandler = new()
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        };
+
         public TappyHelper(TappySettings settings)
         {
             _settings = settings;
-            _httpClient = new HttpClient();
+            _httpClient = new HttpClient(SharedHandler, disposeHandler: false);
             _httpClient.BaseAddress = new Uri(_settings.BaseUrl);
             // Don't set headers in constructor - set them per request to ensure ASCII-only
         }

@@ -15,6 +15,8 @@ public sealed class ListProductsEndpoint : Endpoint<ProductQueryRequest, PagedRe
     {
         Get("products");
         AllowAnonymous();
+        // Anonymous reads only (the default policy skips requests with Authorization).
+        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
         Summary(s => s.Summary = "List products with search, filter, sort, and pagination.");
     }
 
@@ -35,6 +37,8 @@ public sealed class GetProductBySlugEndpoint : EndpointWithoutRequest<ProductDet
     {
         Get("products/{slug}");
         AllowAnonymous();
+        // Anonymous reads only (the default policy skips requests with Authorization).
+        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
         Summary(s => s.Summary = "Get product details by SEO slug (or numeric id fallback).");
     }
 
@@ -107,6 +111,8 @@ public sealed class ListDiscountedProductsEndpoint : Endpoint<ListDiscountedProd
     {
         Get("catalogue/discounted-products");
         AllowAnonymous();
+        // Anonymous reads only (the default policy skips requests with Authorization).
+        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
         Summary(s => s.Summary = "List products on sale (list price above current price), ordered by discount %.");
     }
 
@@ -133,6 +139,8 @@ public sealed class GetCategoryProductSectionsEndpoint : Endpoint<GetCategoryPro
     {
         Get("catalogue/category-sections");
         AllowAnonymous();
+        // Anonymous reads only (the default policy skips requests with Authorization).
+        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
         Summary(s => s.Summary = "Homepage category tabs: top categories each with a few in-stock products.");
     }
 

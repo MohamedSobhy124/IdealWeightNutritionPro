@@ -240,19 +240,22 @@ internal sealed class AdminOrderService : IAdminOrderService
 
     public async Task<AdminOrderStatisticsDto> GetStatisticsAsync(CancellationToken cancellationToken = default)
     {
-        var orders = await _db.OrderHeaders.AsNoTracking()
-            .Select(o => o.OrderStatus ?? OrderStatuses.Pending)
+        // Grouped in SQL instead of loading the status of every order ever placed.
+        var counts = await _db.OrderHeaders.AsNoTracking()
+            .GroupBy(o => o.OrderStatus ?? OrderStatuses.Pending)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
+        int Count(Func<string, bool> match) => counts.Where(c => match(c.Status)).Sum(c => c.Count);
 
         return new AdminOrderStatisticsDto
         {
-            All = orders.Count,
-            Pending = orders.Count(s => s == OrderStatuses.Pending),
-            Approved = orders.Count(s => s is OrderStatuses.Approved or OrderStatuses.Paid),
-            Processing = orders.Count(s => s == OrderStatuses.Processing),
-            Shipped = orders.Count(s => s == OrderStatuses.Shipped),
-            Delivered = orders.Count(s => s == OrderStatuses.Delivered),
-            Cancelled = orders.Count(s => s == OrderStatuses.Cancelled)
+            All = counts.Sum(c => c.Count),
+            Pending = Count(s => s == OrderStatuses.Pending),
+            Approved = Count(s => s is OrderStatuses.Approved or OrderStatuses.Paid),
+            Processing = Count(s => s == OrderStatuses.Processing),
+            Shipped = Count(s => s == OrderStatuses.Shipped),
+            Delivered = Count(s => s == OrderStatuses.Delivered),
+            Cancelled = Count(s => s == OrderStatuses.Cancelled)
         };
     }
 

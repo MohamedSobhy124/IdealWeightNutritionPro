@@ -39,10 +39,6 @@ internal sealed class CatalogueService : ICatalogueService
 
         var productsQuery = _db.Products
             .AsNoTracking()
-            .Include(p => p.Category)
-            .Include(p => p.Brand)
-            .Include(p => p.Images.Where(i => i.ImageInfo == null))
-            .Include(p => p.Variants.Where(v => !v.IsDeleted))
             .Where(p => !p.IsDeleted);
 
         if (!string.IsNullOrWhiteSpace(query.Search))
@@ -92,6 +88,7 @@ internal sealed class CatalogueService : ICatalogueService
         var items = await productsQuery
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(ListItemShape)
             .ToListAsync(cancellationToken);
 
         return new PagedResult<ProductListItemDto>
@@ -253,16 +250,13 @@ internal sealed class CatalogueService : ICatalogueService
 
         var mainDiscounts = await _db.Products
             .AsNoTracking()
-            .Include(p => p.Category)
-            .Include(p => p.Brand)
-            .Include(p => p.Images.Where(i => i.ImageInfo == null))
-            .Include(p => p.Variants.Where(v => !v.IsDeleted))
             .Where(p => !p.IsDeleted
                 && p.StockQuantity > 0
                 && p.ListPrice > p.Price
                 && p.ListPrice > 0)
             .OrderByDescending(p => (p.ListPrice - p.Price) / p.ListPrice)
             .Take(limit)
+            .Select(ListItemShape)
             .ToListAsync(cancellationToken);
 
         var results = mainDiscounts
@@ -274,15 +268,12 @@ internal sealed class CatalogueService : ICatalogueService
             var existingIds = results.Select(r => r.Product.Id).ToHashSet();
             var variantCandidates = await _db.Products
                 .AsNoTracking()
-                .Include(p => p.Category)
-                .Include(p => p.Brand)
-                .Include(p => p.Images.Where(i => i.ImageInfo == null))
-                .Include(p => p.Variants.Where(v => !v.IsDeleted))
                 .Where(p => !p.IsDeleted
                     && p.ProductType == ProductType.Variable
                     && p.StockQuantity > 0
                     && !existingIds.Contains(p.Id))
                 .Take(50)
+                .Select(ListItemShape)
                 .ToListAsync(cancellationToken);
 
             foreach (var product in variantCandidates)
@@ -328,19 +319,31 @@ internal sealed class CatalogueService : ICatalogueService
             return [];
 
         var categoryIds = categories.Select(c => c.Id).ToList();
-        var products = await _db.Products
+
+        // Newest in-stock products, top N per category, picked in SQL (CROSS APPLY) instead of
+        // loading every in-stock product of these categories.
+        var productIds = await _db.Categories
             .AsNoTracking()
-            .Include(p => p.Category)
-            .Include(p => p.Brand)
-            .Include(p => p.Images.Where(i => i.ImageInfo == null))
-            .Include(p => p.Variants.Where(v => !v.IsDeleted))
-            .Where(p => !p.IsDeleted
-                && categoryIds.Contains(p.CategryId)
-                && (p.ProductType == ProductType.Simple
-                    ? p.StockQuantity > 0
-                    : p.Variants.Any(v => !v.IsDeleted && v.StockQuantity > 0)))
-            .OrderByDescending(p => p.Id)
+            .Where(c => categoryIds.Contains(c.Id))
+            .SelectMany(c => _db.Products
+                .Where(p => !p.IsDeleted
+                    && p.CategryId == c.Id
+                    && (p.ProductType == ProductType.Simple
+                        ? p.StockQuantity > 0
+                        : p.Variants.Any(v => !v.IsDeleted && v.StockQuantity > 0)))
+                .OrderByDescending(p => p.Id)
+                .Take(productsPerCategory)
+                .Select(p => p.Id))
             .ToListAsync(cancellationToken);
+
+        var products = productIds.Count == 0
+            ? []
+            : await _db.Products
+                .AsNoTracking()
+                .Where(p => productIds.Contains(p.Id))
+                .OrderByDescending(p => p.Id)
+                .Select(ListItemShape)
+                .ToListAsync(cancellationToken);
 
         var grouped = products
             .GroupBy(p => p.CategryId)
@@ -367,6 +370,46 @@ internal sealed class CatalogueService : ICatalogueService
 
         return sections;
     }
+
+    /// <summary>
+    /// Loads only what <see cref="MapListItem"/> reads: no long description/spec text columns,
+    /// and only the name of the category and brand.
+    /// </summary>
+    private static readonly System.Linq.Expressions.Expression<Func<Product, Product>> ListItemShape = p => new Product
+    {
+        Id = p.Id,
+        Title = p.Title,
+        TitleAr = p.TitleAr,
+        SlugEn = p.SlugEn,
+        ListPrice = p.ListPrice,
+        Price = p.Price,
+        CategryId = p.CategryId,
+        BrandId = p.BrandId,
+        ImageUrl = p.ImageUrl,
+        StockQuantity = p.StockQuantity,
+        ProductType = p.ProductType,
+        IsNew = p.IsNew,
+        IsTrending = p.IsTrending,
+        Category = p.Category == null ? null : new Category { Id = p.Category.Id, Name = p.Category.Name },
+        Brand = p.Brand == null ? null : new Brand { Id = p.Brand.Id, Name = p.Brand.Name },
+        Images = p.Images
+            .Where(i => i.ImageInfo == null)
+            .Select(i => new ProductImage { Id = i.Id, ImageUrl = i.ImageUrl, DisplayOrder = i.DisplayOrder })
+            .ToList(),
+        Variants = p.Variants
+            .Where(v => !v.IsDeleted)
+            // Stable order so equal-priced variants always resolve to the same display variant.
+            .OrderBy(v => v.Id)
+            .Select(v => new ProductVariant
+            {
+                Id = v.Id,
+                Price = v.Price,
+                ListPrice = v.ListPrice,
+                StockQuantity = v.StockQuantity,
+                IsDeleted = v.IsDeleted
+            })
+            .ToList()
+    };
 
     private static ProductListItemDto MapListItem(Product p)
     {

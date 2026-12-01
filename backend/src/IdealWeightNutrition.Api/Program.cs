@@ -44,6 +44,8 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
 // 50 MB request bodies (video banner uploads).
 const long MaxUploadBytes = 50L * 1024 * 1024;
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = MaxUploadBytes);
+// IIS in-process hosting ignores the Kestrel limit.
+builder.Services.Configure<IISServerOptions>(options => options.MaxRequestBodySize = MaxUploadBytes);
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = MaxUploadBytes);
 
 // Data protection keys sign the secure guest order links (they never expire) and sign-in cookies.
@@ -194,7 +196,9 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(origins)
             .AllowAnyHeader()
             .AllowAnyMethod()
-            .AllowCredentials();
+            .AllowCredentials()
+            // Let browsers reuse the preflight answer instead of sending OPTIONS before most calls.
+            .SetPreflightMaxAge(TimeSpan.FromHours(1));
     });
 });
 
@@ -208,7 +212,12 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 var app = builder.Build();
 
-await DatabaseInitializer.InitializeAsync(app.Services, app.Logger, app.Configuration);
+// Schema checks and seeding cost several remote round trips on every cold start.
+// Production turns this off once the schema exists (Database:InitializeOnStartup).
+if (app.Configuration.GetValue("Database:InitializeOnStartup", true))
+{
+    await DatabaseInitializer.InitializeAsync(app.Services, app.Logger, app.Configuration);
+}
 
 app.UseForwardedHeaders();
 
@@ -261,8 +270,9 @@ app.UseWhen(
 
 app.UseSerilogRequestLogging();
 app.UseCors("Spa");
-app.UseRateLimiter();
+// Media first: images/videos must not use up the per-IP API rate limit.
 app.UseLegacyMediaStaticFiles();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

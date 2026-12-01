@@ -43,8 +43,13 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection");
         if (!string.IsNullOrWhiteSpace(connectionString))
         {
-            services.AddDbContext<AppDbContext>(options =>
-                options.UseSqlServer(connectionString));
+            // Pooled contexts skip per-request setup. Single queries on purpose: the database is remote,
+            // so each extra round trip of a split query costs more than the duplicated rows.
+            // (No EnableRetryOnFailure: services open manual transactions.)
+            services.AddDbContextPool<AppDbContext>(options =>
+                options.UseSqlServer(
+                    connectionString,
+                    sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery)));
         }
 
         services

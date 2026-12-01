@@ -40,16 +40,18 @@ internal sealed class ReviewService : IReviewService
         int productId,
         CancellationToken cancellationToken = default)
     {
-        var reviews = await _db.Reviews
+        // Aggregate in SQL instead of loading every rating.
+        var summary = await _db.Reviews
             .AsNoTracking()
             .Where(r => r.ProductId == productId && r.IsApproved)
-            .Select(r => r.Rating)
-            .ToListAsync(cancellationToken);
+            .GroupBy(_ => 1)
+            .Select(g => new { Count = g.Count(), Average = g.Average(r => (double)r.Rating) })
+            .FirstOrDefaultAsync(cancellationToken);
 
         return new ProductReviewSummaryDto
         {
-            AverageRating = reviews.Count == 0 ? 0 : Math.Round(reviews.Average(), 1),
-            ReviewCount = reviews.Count
+            AverageRating = summary is null ? 0 : Math.Round(summary.Average, 1),
+            ReviewCount = summary?.Count ?? 0
         };
     }
 

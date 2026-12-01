@@ -24,42 +24,43 @@ internal sealed class AdminDashboardService : IAdminDashboardService
         var todayStart = _clock.Now.Date;
         var tomorrowStart = todayStart.AddDays(1);
 
-        var ordersToday = await _db.OrderHeaders
-            .AsNoTracking()
-            .Where(o => o.OrderDate >= todayStart && o.OrderDate < tomorrowStart)
-            .ToListAsync(cancellationToken);
+        var now = _clock.Now;
 
-        var pendingReturns = await _db.ReturnRequests
-            .AsNoTracking()
-            .CountAsync(r => r.Status == ReturnStatuses.Pending, cancellationToken);
-
-        var activeReturns = await _db.ReturnRequests
-            .AsNoTracking()
-            .CountAsync(
-                r => r.Status == ReturnStatuses.Pending
-                     || r.Status == ReturnStatuses.Approved
-                     || r.Status == ReturnStatuses.Processing,
-                cancellationToken);
-
-        var simpleProducts = await _db.Products
-            .AsNoTracking()
-            .Where(p => !p.IsDeleted && p.ProductType == ProductType.Simple)
-            .Select(p => new { p.StockQuantity, p.MinimumStockAlert })
-            .ToListAsync(cancellationToken);
-
-        var variableVariants = await _db.Set<ProductVariant>()
-            .AsNoTracking()
-            .Where(v => !v.IsDeleted && _db.Products.Any(p => p.Id == v.ProductId && !p.IsDeleted && p.ProductType == ProductType.Variable))
-            .Select(v => new { v.StockQuantity, v.MinimumStockAlert })
-            .ToListAsync(cancellationToken);
-
-        var stockSnapshots = simpleProducts
-            .Select(p => (p.StockQuantity, p.MinimumStockAlert))
-            .Concat(variableVariants.Select(v => (v.StockQuantity, v.MinimumStockAlert)))
-            .ToList();
-
-        var outOfStock = stockSnapshots.Count(s => s.StockQuantity == 0);
-        var lowStock = stockSnapshots.Count(s => s.StockQuantity > 0 && s.StockQuantity <= s.MinimumStockAlert);
+        // All the scalar counts in ONE round trip (each was its own query before; the database is
+        // remote, so round trips dominate). SELECT 1 is just a one-row source for the subqueries.
+        var counts = await _db.Database
+            .SqlQuery<int>($"SELECT 1 AS [Value]")
+            .Select(_ => new
+            {
+                OrdersToday = _db.OrderHeaders.Count(o => o.OrderDate >= todayStart && o.OrderDate < tomorrowStart),
+                RevenueToday = _db.OrderHeaders
+                    .Where(o => o.OrderDate >= todayStart && o.OrderDate < tomorrowStart)
+                    .Sum(o => (double?)o.OrderTotal),
+                PendingReturns = _db.ReturnRequests.Count(r => r.Status == ReturnStatuses.Pending),
+                ActiveReturns = _db.ReturnRequests.Count(
+                    r => r.Status == ReturnStatuses.Pending
+                         || r.Status == ReturnStatuses.Approved
+                         || r.Status == ReturnStatuses.Processing),
+                SimpleOut = _db.Products.Count(p => !p.IsDeleted && p.ProductType == ProductType.Simple
+                    && p.StockQuantity == 0),
+                SimpleLow = _db.Products.Count(p => !p.IsDeleted && p.ProductType == ProductType.Simple
+                    && p.StockQuantity > 0 && p.StockQuantity <= p.MinimumStockAlert),
+                VariantOut = _db.Set<ProductVariant>().Count(v => !v.IsDeleted && v.StockQuantity == 0
+                    && _db.Products.Any(p => p.Id == v.ProductId && !p.IsDeleted && p.ProductType == ProductType.Variable)),
+                VariantLow = _db.Set<ProductVariant>().Count(v => !v.IsDeleted
+                    && v.StockQuantity > 0 && v.StockQuantity <= v.MinimumStockAlert
+                    && _db.Products.Any(p => p.Id == v.ProductId && !p.IsDeleted && p.ProductType == ProductType.Variable)),
+                ActiveFlashSales = _db.FlashSales.Count(
+                    f => !f.IsDeleted && f.IsActive && f.StartDate <= now && f.EndDate >= now),
+                ActiveComboOffers = _db.ComboOffers.Count(
+                    c => !c.IsDeleted && c.IsActive && c.StartDate <= now && c.EndDate >= now),
+                PublishedBlogPosts = _db.BlogPosts.Count(b => !b.IsDeleted),
+                HiddenBlogPosts = _db.BlogPosts.Count(b => b.IsDeleted),
+                ActiveServices = _db.ServiceSubscriptions.Count(s => s.IsActive),
+                ActiveCities = _db.Cities.Count(c => c.IsActive),
+                PendingStockNotifications = _db.StockNotifications.Count(s => !s.IsDeleted && s.IsActive && !s.IsNotified)
+            })
+            .FirstAsync(cancellationToken);
 
         var recentOrders = await _db.OrderHeaders
             .AsNoTracking()
@@ -79,71 +80,47 @@ internal sealed class AdminDashboardService : IAdminDashboardService
             })
             .ToListAsync(cancellationToken);
 
-        var now = _clock.Now;
-        var activeFlashSales = await _db.FlashSales
-            .AsNoTracking()
-            .CountAsync(
-                f => !f.IsDeleted && f.IsActive && f.StartDate <= now && f.EndDate >= now,
-                cancellationToken);
-
-        var activeComboOffers = await _db.ComboOffers
-            .AsNoTracking()
-            .CountAsync(
-                c => !c.IsDeleted && c.IsActive && c.StartDate <= now && c.EndDate >= now,
-                cancellationToken);
-
-        var publishedBlogPosts = await _db.BlogPosts
-            .AsNoTracking()
-            .CountAsync(b => !b.IsDeleted, cancellationToken);
-
-        var hiddenBlogPosts = await _db.BlogPosts
-            .AsNoTracking()
-            .CountAsync(b => b.IsDeleted, cancellationToken);
-
-        var activeServices = await _db.ServiceSubscriptions
-            .AsNoTracking()
-            .CountAsync(s => s.IsActive, cancellationToken);
-
-        var activeCities = await _db.Cities
-            .AsNoTracking()
-            .CountAsync(c => c.IsActive, cancellationToken);
-
-        var pendingStockNotifications = await _db.StockNotifications
-            .AsNoTracking()
-            .CountAsync(s => !s.IsDeleted && s.IsActive && !s.IsNotified, cancellationToken);
-
-        var servicePurchases = await _db.ServicePurchases.AsNoTracking().ToListAsync(cancellationToken);
-
-        var orderStatuses = await _db.OrderHeaders.AsNoTracking()
-            .Select(o => o.OrderStatus ?? OrderStatuses.Pending)
+        // Grouped counts instead of loading every service purchase and every order status.
+        var servicePurchaseCounts = await _db.ServicePurchases.AsNoTracking()
+            .GroupBy(p => p.PaymentStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
+        int CountPurchases(string status) => servicePurchaseCounts
+            .Where(c => string.Equals(c.Status, status, StringComparison.OrdinalIgnoreCase))
+            .Sum(c => c.Count);
+
+        var orderStatusCounts = await _db.OrderHeaders.AsNoTracking()
+            .GroupBy(o => o.OrderStatus ?? OrderStatuses.Pending)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        int CountOrders(Func<string, bool> match) => orderStatusCounts.Where(c => match(c.Status)).Sum(c => c.Count);
 
         return new AdminDashboardDto
         {
-            OrdersToday = ordersToday.Count,
-            RevenueToday = ordersToday.Sum(o => o.OrderTotal),
-            PendingReturns = pendingReturns,
-            ActiveReturns = activeReturns,
-            LowStockProducts = lowStock,
-            OutOfStockProducts = outOfStock,
-            ActiveFlashSales = activeFlashSales,
-            ActiveComboOffers = activeComboOffers,
-            PublishedBlogPosts = publishedBlogPosts,
-            HiddenBlogPosts = hiddenBlogPosts,
-            ActiveServices = activeServices,
-            ActiveCities = activeCities,
-            PendingStockNotifications = pendingStockNotifications,
-            ServicePurchasesTotal = servicePurchases.Count,
-            ServicePurchasesPending = servicePurchases.Count(p => string.Equals(p.PaymentStatus, "Pending", StringComparison.OrdinalIgnoreCase)),
-            ServicePurchasesApproved = servicePurchases.Count(p => string.Equals(p.PaymentStatus, "Approved", StringComparison.OrdinalIgnoreCase)),
-            ServicePurchasesRejected = servicePurchases.Count(p => string.Equals(p.PaymentStatus, "Rejected", StringComparison.OrdinalIgnoreCase)),
-            OrdersTotal = orderStatuses.Count,
-            OrdersPending = orderStatuses.Count(s => s == OrderStatuses.Pending),
-            OrdersApproved = orderStatuses.Count(s => s is OrderStatuses.Approved or OrderStatuses.Paid),
-            OrdersProcessing = orderStatuses.Count(s => s == OrderStatuses.Processing),
-            OrdersShipped = orderStatuses.Count(s => s == OrderStatuses.Shipped),
-            OrdersDelivered = orderStatuses.Count(s => s == OrderStatuses.Delivered),
-            OrdersCancelled = orderStatuses.Count(s => s == OrderStatuses.Cancelled),
+            OrdersToday = counts.OrdersToday,
+            RevenueToday = counts.RevenueToday ?? 0,
+            PendingReturns = counts.PendingReturns,
+            ActiveReturns = counts.ActiveReturns,
+            LowStockProducts = counts.SimpleLow + counts.VariantLow,
+            OutOfStockProducts = counts.SimpleOut + counts.VariantOut,
+            ActiveFlashSales = counts.ActiveFlashSales,
+            ActiveComboOffers = counts.ActiveComboOffers,
+            PublishedBlogPosts = counts.PublishedBlogPosts,
+            HiddenBlogPosts = counts.HiddenBlogPosts,
+            ActiveServices = counts.ActiveServices,
+            ActiveCities = counts.ActiveCities,
+            PendingStockNotifications = counts.PendingStockNotifications,
+            ServicePurchasesTotal = servicePurchaseCounts.Sum(c => c.Count),
+            ServicePurchasesPending = CountPurchases("Pending"),
+            ServicePurchasesApproved = CountPurchases("Approved"),
+            ServicePurchasesRejected = CountPurchases("Rejected"),
+            OrdersTotal = orderStatusCounts.Sum(c => c.Count),
+            OrdersPending = CountOrders(s => s == OrderStatuses.Pending),
+            OrdersApproved = CountOrders(s => s is OrderStatuses.Approved or OrderStatuses.Paid),
+            OrdersProcessing = CountOrders(s => s == OrderStatuses.Processing),
+            OrdersShipped = CountOrders(s => s == OrderStatuses.Shipped),
+            OrdersDelivered = CountOrders(s => s == OrderStatuses.Delivered),
+            OrdersCancelled = CountOrders(s => s == OrderStatuses.Cancelled),
             RecentOrders = recentOrders
         };
     }
