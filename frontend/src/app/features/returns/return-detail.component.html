@@ -78,7 +78,7 @@
         } @else {
           <a routerLink="/track" class="ui-btn-secondary">{{ t('trackOrder') }}</a>
         }
-        <a class="ui-btn-primary" [routerLink]="['/order/confirmation', r.orderId]">{{ t('viewOrder') }}</a>
+        <a class="ui-btn-primary" [routerLink]="['/order/confirmation', r.orderId]" [queryParams]="accessToken() ? { token: accessToken() } : null">{{ t('viewOrder') }}</a>
       </div>
     }
   }

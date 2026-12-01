@@ -28,6 +28,8 @@ internal sealed class CheckoutService : ICheckoutService
     private readonly IOrderNotificationService _orderNotifications;
     private readonly ILogger<CheckoutService> _logger;
 
+    private readonly IOrderAccessTokenService _accessTokens;
+
     public CheckoutService(
         AppDbContext db,
         ICartService cart,
@@ -41,8 +43,10 @@ internal sealed class CheckoutService : ICheckoutService
         IGuestAccountService guestAccounts,
         IInAppNotificationService inAppNotifications,
         IOrderNotificationService orderNotifications,
+        IOrderAccessTokenService accessTokens,
         ILogger<CheckoutService> logger)
     {
+        _accessTokens = accessTokens;
         _db = db;
         _cart = cart;
         _promoCodes = promoCodes;
@@ -378,7 +382,8 @@ internal sealed class CheckoutService : ICheckoutService
             PaymentSessionId = paymentInit?.SessionId,
             PaymentRedirectUrl = paymentInit?.RedirectUrl,
             AccountCreated = accountCreated,
-            AccountLinked = accountLinked
+            AccountLinked = accountLinked,
+            AccessToken = _accessTokens.Create(order.Id, order.ApplicationUserId, order.Email)
         };
     }
 

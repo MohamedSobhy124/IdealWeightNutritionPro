@@ -16,6 +16,7 @@ import {
   UiAlertComponent,
   UiActionMenuComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -167,7 +168,7 @@ export class AdminCompaniesComponent implements OnInit {
         this.load();
       },
       error: (err) => {
-        this.message.set(err.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.message.set(apiErrorMessage(err, this.t('saveFailed')));
         this.busyId.set(null);
       },
     });
@@ -184,7 +185,7 @@ export class AdminCompaniesComponent implements OnInit {
         this.load();
       },
       error: (err) => {
-        this.message.set(err.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.message.set(apiErrorMessage(err, this.t('actionFailed')));
         this.busyId.set(null);
       },
     });

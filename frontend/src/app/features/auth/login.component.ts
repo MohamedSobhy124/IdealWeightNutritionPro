@@ -6,6 +6,7 @@ import { CartService } from '../../core/services/cart.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { UiFormFieldComponent, UiPasswordFieldComponent } from '../../shared/ui';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** Shared, view-only copy for the auth screens (login + register). */
 export const AUTH_COPY = {
@@ -115,7 +116,7 @@ export class LoginComponent implements OnInit {
         });
       },
       error: (err) => {
-        this.error.set(err?.error?.errors?.[0] ?? err?.error?.error ?? this.t('loginFailed'));
+        this.error.set(apiErrorMessage(err, this.t('loginFailed')));
         this.loading.set(false);
       },
       complete: () => this.loading.set(false),

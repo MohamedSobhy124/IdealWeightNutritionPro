@@ -32,6 +32,7 @@ import { ComboOfferService } from '../../../core/services/combo-offer.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { ServiceSubscriptionService } from '../../../core/services/service-subscription.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -244,7 +245,7 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
         this.loadExclusions();
       },
       error: (err) => {
-        this.exclusionMessage.set(err?.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.exclusionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
         this.exclusionError.set(true);
       },
     });
@@ -270,7 +271,7 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
         this.filterCombos();
       },
       error: (err) => {
-        this.exclusionMessage.set(err?.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.exclusionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
         this.exclusionError.set(true);
       },
     });
@@ -299,7 +300,7 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
         this.filterServices();
       },
       error: (err) => {
-        this.exclusionMessage.set(err?.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.exclusionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
         this.exclusionError.set(true);
       },
     });
@@ -358,7 +359,7 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
         }
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('saveFailed')));
         this.submitting.set(false);
       },
     });

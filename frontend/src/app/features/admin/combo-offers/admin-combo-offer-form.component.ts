@@ -34,6 +34,7 @@ import {
   UiErrorSummaryComponent,
   UiFormBarComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 
 
@@ -341,7 +342,7 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
         error: (err) => {
 
-          this.itemMessage.set(err?.error?.errors?.[0] ?? this.t('actionFailed'));
+          this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
 
           this.itemError.set(true);
 
@@ -406,7 +407,7 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
           this.busyItemId.set(null);
         },
         error: (err) => {
-          this.itemMessage.set(err?.error?.errors?.[0] ?? this.t('actionFailed'));
+          this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
           this.itemError.set(true);
           this.busyItemId.set(null);
         },
@@ -426,7 +427,7 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
         this.uploadingGallery.set(false);
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('uploadFailed')));
         this.uploadingGallery.set(false);
       },
     });
@@ -527,7 +528,7 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
       error: (err) => {
 
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('saveFailed')));
 
         this.submitting.set(false);
 
@@ -554,7 +555,7 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
         this.uploadingImage.set(false);
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('uploadFailed')));
         this.uploadingImage.set(false);
       },
     });

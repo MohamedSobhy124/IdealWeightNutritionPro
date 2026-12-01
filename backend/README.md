@@ -84,8 +84,11 @@ Reads from legacy `Products`, `Categries`, `Brands`, `ProductImages`, `ProductVa
 | Method | Route | Description |
 |---|---|---|
 | GET | `/api/orders` | Current user's order history (JWT) |
-| GET | `/api/orders/{orderId}` | Order details (Bearer owner, or `?email=` for guest orders) |
-| POST | `/api/orders/track` | Lookup by `orderId` + `email` |
+| GET | `/api/orders/{orderId}` | Order details: the signed-in owner, or a guest with `?token=` (secure link from the confirmation email) |
+| GET | `/api/orders/{orderId}/invoice` | Invoice PDF, same access rule as order details |
+| POST | `/api/orders/track` | `orderId` + `email`: re-sends the confirmation email with the secure link when they match. Always `202` with the same message; never returns order data. Rate-limited, one resend per order per 5 minutes |
+
+Guest order tokens are signed with ASP.NET Data Protection (keys in `DataProtection-Keys/`) and don't expire. Keep that folder across deploys: if it's lost, old links stop working and guests use Track Order to get a new one. Orders that belong to an account never get a token; their owner must sign in.
 
 ## Auth + cart
 

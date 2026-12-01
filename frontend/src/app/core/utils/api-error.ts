@@ -26,6 +26,11 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     }
   }
 
+  const plainError = (body as { error?: unknown }).error;
+  if (typeof plainError === 'string' && plainError.trim()) {
+    return plainError;
+  }
+
   const message = (body as { message?: unknown }).message;
   if (typeof message === 'string' && message !== 'One or more errors occurred!') {
     return message;

@@ -25,6 +25,7 @@ import {
   type UiTableFilterChip,
   type UiTableTab,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 /** Status tabs: API status value ('' = all) and the statistics field that counts it. */
 const STATUS_TABS: { value: string; label: AdminUiKey; stat: keyof AdminOrderStatistics }[] = [
@@ -180,7 +181,7 @@ export class AdminOrdersComponent implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
-          this.error.set(err.error?.errors?.[0] ?? this.t('loadOrdersError'));
+          this.error.set(apiErrorMessage(err, this.t('loadOrdersError')));
           this.loading.set(false);
         },
       });

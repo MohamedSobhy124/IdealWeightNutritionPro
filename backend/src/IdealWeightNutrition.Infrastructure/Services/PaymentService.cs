@@ -34,6 +34,8 @@ internal sealed class PaymentService : IPaymentService
     private readonly PaymentVerificationOptions _paymentVerification;
     private readonly ILogger<PaymentService> _logger;
 
+    private readonly IOrderAccessTokenService _accessTokens;
+
     public PaymentService(
         AppDbContext db,
         ICartService cart,
@@ -46,8 +48,10 @@ internal sealed class PaymentService : IPaymentService
         IOptions<AppUrlOptions> urls,
         IOptions<PaymentVerificationOptions> paymentVerification,
         IOrderNotificationService orderNotifications,
-        ILogger<PaymentService> logger)
+        ILogger<PaymentService> logger,
+        IOrderAccessTokenService accessTokens)
     {
+        _accessTokens = accessTokens;
         _db = db;
         _cart = cart;
         _inventory = inventory;
@@ -629,6 +633,9 @@ internal sealed class PaymentService : IPaymentService
 
         var callbackUrl = $"{callbackBase}/api/payments/geidea/callback?orderId={order.Id}";
         var returnUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{order.Id}";
+        var accessToken = _accessTokens.Create(order.Id, order.ApplicationUserId, order.Email);
+        if (accessToken is not null)
+            returnUrl += $"?token={Uri.EscapeDataString(accessToken)}";
 
         if ((callbackUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase)
                 || callbackUrl.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase)

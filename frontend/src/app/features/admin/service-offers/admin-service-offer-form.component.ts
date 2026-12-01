@@ -20,6 +20,7 @@ import {
   UiErrorSummaryComponent,
   UiFormBarComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -171,7 +172,7 @@ export class AdminServiceOfferFormComponent extends UnsavedChangesForm implement
         }
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('saveFailed')));
         this.submitting.set(false);
       },
     });

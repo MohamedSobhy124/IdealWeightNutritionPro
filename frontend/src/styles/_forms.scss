@@ -20,6 +20,7 @@
 .field input,
 .field select,
 .field textarea,
+input:not([type]),
 input[type='text'],
 input[type='email'],
 input[type='password'],
@@ -160,4 +161,22 @@ label.check input[type='checkbox'] {
 .otp-box button {
   margin-inline-end: var(--space-sm);
   margin-bottom: var(--space-sm);
+}
+
+/* Input inside a styled wrapper (chip input, search pill): no own chrome. */
+input.ui-input-bare {
+  min-height: 0;
+  height: 100%;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8125rem;
+}
+
+input.ui-input-bare:focus,
+input.ui-input-bare:hover {
+  border: 0;
+  box-shadow: none;
 }

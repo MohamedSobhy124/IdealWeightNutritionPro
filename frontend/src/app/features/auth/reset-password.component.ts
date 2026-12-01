@@ -5,6 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { UiEmptyStateComponent, UiFormFieldComponent, UiPageHeaderComponent, UiPasswordFieldComponent } from '../../shared/ui';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,7 +61,7 @@ export class ResetPasswordComponent implements OnInit {
           this.loading.set(false);
         },
         error: (err) => {
-          this.error.set(err.error?.errors?.[0] ?? this.t('resetLinkInvalid'));
+          this.error.set(apiErrorMessage(err, this.t('resetLinkInvalid')));
           this.loading.set(false);
         },
       });

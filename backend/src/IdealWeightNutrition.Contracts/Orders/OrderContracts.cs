@@ -18,6 +18,11 @@ public sealed class OrderSummaryDto
     public required string OrderStatus { get; init; }
     public required string PaymentStatus { get; init; }
     public required double OrderTotal { get; init; }
+    /// <summary>True when the API will accept a return request for this order right now.</summary>
+    public bool CanRequestReturn { get; init; }
+
+    /// <summary>Last day a return can be requested (null when the order isn't shipped/delivered).</summary>
+    public DateTime? ReturnDeadline { get; init; }
 }
 
 public sealed class OrderDto
@@ -37,12 +42,22 @@ public sealed class OrderDto
     public required string City { get; init; }
     public string? Area { get; init; }
     public required IReadOnlyList<OrderLineDto> Items { get; init; }
+    /// <summary>True when the API will accept a return request for this order right now.</summary>
+    public bool CanRequestReturn { get; init; }
+
+    /// <summary>Last day a return can be requested (null when the order isn't shipped/delivered).</summary>
+    public DateTime? ReturnDeadline { get; init; }
 }
 
 public sealed class TrackOrderRequest
 {
     public int OrderId { get; init; }
     public required string Email { get; init; }
+}
+
+public sealed class TrackOrderResponse
+{
+    public required string Message { get; init; }
 }
 
 public sealed class AdminOrderListItemDto

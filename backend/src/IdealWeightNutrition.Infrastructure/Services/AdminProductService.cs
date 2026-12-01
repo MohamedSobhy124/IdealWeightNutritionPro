@@ -154,6 +154,63 @@ internal sealed class AdminProductService : IAdminProductService
             ?? throw new InvalidOperationException("Product not found.");
 
         product.Title = request.Title.Trim();
+
+        if (request.TitleAr is not null)
+        {
+            if (string.IsNullOrWhiteSpace(request.TitleAr))
+                throw new InvalidOperationException("Arabic title is required.");
+            if (request.TitleAr.Trim().Length > MaxTitleArLength)
+                throw new InvalidOperationException($"Arabic title must be {MaxTitleArLength} characters or less.");
+            product.TitleAr = request.TitleAr.Trim();
+        }
+        if (request.Description is not null)
+        {
+            if (string.IsNullOrWhiteSpace(request.Description))
+                throw new InvalidOperationException("Description is required.");
+            product.Description = request.Description.Trim();
+        }
+        if (request.DescriptionAr is not null)
+        {
+            if (string.IsNullOrWhiteSpace(request.DescriptionAr))
+                throw new InvalidOperationException("Arabic description is required.");
+            product.DescriptionAr = request.DescriptionAr.Trim();
+        }
+        if (request.SuggestedUse is not null) product.SuggestedUse = NullIfBlank(request.SuggestedUse);
+        if (request.SuggestedUseAr is not null) product.SuggestedUseAr = NullIfBlank(request.SuggestedUseAr);
+        if (request.HealthNotes is not null) product.HealthNotes = NullIfBlank(request.HealthNotes);
+        if (request.HealthNotesAr is not null) product.HealthNotesAr = NullIfBlank(request.HealthNotesAr);
+        if (request.Specification is not null) product.Specification = NullIfBlank(request.Specification);
+        if (request.SpecificationAr is not null) product.SpecificationAr = NullIfBlank(request.SpecificationAr);
+
+        if (request.CategoryId is not null)
+        {
+            if (request.CategoryId != product.CategryId)
+            {
+                var categoryOk = await _db.Categories
+                    .AnyAsync(c => c.Id == request.CategoryId && !c.IsDeleted, cancellationToken);
+                if (!categoryOk)
+                    throw new InvalidOperationException("Category not found.");
+                product.CategryId = request.CategoryId.Value;
+                product.Category = null;
+            }
+
+            var brandId = request.BrandId is > 0 ? request.BrandId : null;
+            if (brandId != product.BrandId)
+            {
+                if (brandId is not null)
+                {
+                    var brandOk = await _db.Brands
+                        .AnyAsync(b => b.Id == brandId && !b.IsDeleted, cancellationToken);
+                    if (!brandOk)
+                        throw new InvalidOperationException("Brand not found.");
+                }
+                product.BrandId = brandId;
+                product.Brand = null;
+            }
+        }
+
+        await ApplySlugAsync(product, request.Slug, cancellationToken);
+
         product.Price = request.Price;
         product.ListPrice = request.ListPrice;
         product.StoreCost = request.StoreCost;
@@ -196,6 +253,11 @@ internal sealed class AdminProductService : IAdminProductService
 
         await _db.SaveChangesAsync(cancellationToken);
 
+        if (product.Category is null)
+            await _db.Entry(product).Reference(p => p.Category).LoadAsync(cancellationToken);
+        if (product.BrandId.HasValue && product.Brand is null)
+            await _db.Entry(product).Reference(p => p.Brand).LoadAsync(cancellationToken);
+
         if (product.ProductType == ProductType.Simple)
         {
             if (previousSimpleStock == 0 && product.StockQuantity > 0)
@@ -220,6 +282,16 @@ internal sealed class AdminProductService : IAdminProductService
     {
         if (string.IsNullOrWhiteSpace(request.Title))
             throw new InvalidOperationException("Title is required.");
+        if (string.IsNullOrWhiteSpace(request.TitleAr))
+            throw new InvalidOperationException("Arabic title is required.");
+        if (request.TitleAr.Trim().Length > MaxTitleArLength)
+            throw new InvalidOperationException($"Arabic title must be {MaxTitleArLength} characters or less.");
+        if (string.IsNullOrWhiteSpace(request.Description))
+            throw new InvalidOperationException("Description is required.");
+        if (string.IsNullOrWhiteSpace(request.DescriptionAr))
+            throw new InvalidOperationException("Arabic description is required.");
+        if (!string.IsNullOrWhiteSpace(request.Slug) && request.Slug.Trim().Length > MaxSlugLength)
+            throw new InvalidOperationException($"Slug must be {MaxSlugLength} characters or less.");
         if (request.CategoryId <= 0)
             throw new InvalidOperationException("Category is required.");
         if (request.Price < 0 || request.ListPrice < 0)
@@ -257,10 +329,16 @@ internal sealed class AdminProductService : IAdminProductService
         var product = new Product
         {
             Title = request.Title.Trim(),
-            TitleAr = string.IsNullOrWhiteSpace(request.TitleAr) ? request.Title.Trim() : request.TitleAr.Trim(),
+            TitleAr = request.TitleAr.Trim(),
             SlugEn = slug,
-            Description = request.Description?.Trim() ?? string.Empty,
-            DescriptionAr = request.DescriptionAr?.Trim() ?? request.Description?.Trim() ?? string.Empty,
+            Description = request.Description.Trim(),
+            DescriptionAr = request.DescriptionAr.Trim(),
+            SuggestedUse = NullIfBlank(request.SuggestedUse),
+            SuggestedUseAr = NullIfBlank(request.SuggestedUseAr),
+            HealthNotes = NullIfBlank(request.HealthNotes),
+            HealthNotesAr = NullIfBlank(request.HealthNotesAr),
+            Specification = NullIfBlank(request.Specification),
+            SpecificationAr = NullIfBlank(request.SpecificationAr),
             Price = request.Price,
             ListPrice = request.ListPrice > 0 ? request.ListPrice : request.Price,
             StoreCost = request.StoreCost,
@@ -269,7 +347,7 @@ internal sealed class AdminProductService : IAdminProductService
             ImageUrl = string.Empty,
             StockQuantity = request.StockQuantity,
             MinimumStockAlert = request.MinimumStockAlert,
-            ProductType = ProductType.Simple,
+            ProductType = ParseProductType(request.ProductType),
             IsDeleted = false,
             IsNew = request.IsNew,
             IsTrending = request.IsTrending,
@@ -459,7 +537,17 @@ internal sealed class AdminProductService : IAdminProductService
         {
             Id = product.Id,
             Title = product.Title,
+            TitleAr = product.TitleAr,
+            Description = product.Description,
+            DescriptionAr = product.DescriptionAr,
+            SuggestedUse = product.SuggestedUse,
+            SuggestedUseAr = product.SuggestedUseAr,
+            HealthNotes = product.HealthNotes,
+            HealthNotesAr = product.HealthNotesAr,
+            Specification = product.Specification,
+            SpecificationAr = product.SpecificationAr,
             Slug = product.GetSlug(),
+            SlugEn = product.SlugEn,
             ImageUrl = product.ImageUrl,
             Price = product.Price,
             ListPrice = product.ListPrice,
@@ -471,6 +559,8 @@ internal sealed class AdminProductService : IAdminProductService
             AllowFreeDelivery = product.AllowFreeDelivery,
             FreeDeliveryMinimumAmount = product.FreeDeliveryMinimumAmount,
             ProductType = product.ProductType == ProductType.Variable ? "Variable" : "Simple",
+            CategoryId = product.CategryId,
+            BrandId = product.BrandId,
             CategoryName = product.Category?.Name,
             BrandName = product.Brand?.Name,
             IsDeleted = product.IsDeleted,
@@ -497,8 +587,6 @@ internal sealed class AdminProductService : IAdminProductService
                         ImageUrl = v.ImageUrl,
                         Price = (double)v.Price,
                         ListPrice = v.ListPrice is null ? null : (double)v.ListPrice,
-                        Price50 = v.Price50 is null ? null : (double)v.Price50,
-                        Price100 = v.Price100 is null ? null : (double)v.Price100,
                         StockQuantity = v.StockQuantity,
                         MinimumStockAlert = v.MinimumStockAlert,
                         ExpiryDate = v.ExpiryDate,
@@ -573,7 +661,7 @@ internal sealed class AdminProductService : IAdminProductService
 
         var csv = new StringBuilder();
         csv.AppendLine(
-            "Product ID,Title (EN),Title (AR),Category,Price,List Price,Store Cost,Profit,Profit %,Stock Quantity,ISBN,Author,Is New,Is Trending,Is Deleted,Created Date");
+            "Product ID,Title (EN),Title (AR),Category,Price,List Price,Store Cost,Profit,Profit %,Stock Quantity,Is New,Is Trending,Is Deleted,Created Date");
 
         foreach (var product in products)
         {
@@ -592,8 +680,6 @@ internal sealed class AdminProductService : IAdminProductService
                 .Append(profit.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(profitPercentage.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(product.StockQuantity).Append(',')
-                .Append(Csv(product.ISBN ?? string.Empty)).Append(',')
-                .Append(Csv(product.Author ?? string.Empty)).Append(',')
                 .Append(product.IsNew ? "Yes" : "No").Append(',')
                 .Append(product.IsTrending ? "Yes" : "No").Append(',')
                 .Append(product.IsDeleted ? "Yes" : "No").Append(',')
@@ -680,6 +766,53 @@ internal sealed class AdminProductService : IAdminProductService
     }
 
     private const int ExpiringWindowDays = 30;
+    private const int MaxSlugLength = 100;
+    private const int MaxTitleArLength = 500;
+
+    private static string? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static ProductType ParseProductType(string? value) =>
+        string.Equals(value, "Variable", StringComparison.OrdinalIgnoreCase)
+            ? ProductType.Variable
+            : ProductType.Simple;
+
+    /// <summary>
+    /// A typed slug wins (max 100 chars). A blank slug sent by the caller regenerates a unique slug
+    /// from the title. When the caller omits the slug, only a missing slug is filled in, so editing
+    /// a title never silently changes a live product URL.
+    /// </summary>
+    private async Task ApplySlugAsync(Product product, string? requestedSlug, CancellationToken cancellationToken)
+    {
+        string? slugBase = null;
+        if (!string.IsNullOrWhiteSpace(requestedSlug))
+        {
+            var typed = requestedSlug.Trim();
+            if (typed.Length > MaxSlugLength)
+                throw new InvalidOperationException($"Slug must be {MaxSlugLength} characters or less.");
+            var normalized = UrlSlugHelper.GenerateSlug(typed);
+            if (string.Equals(normalized, product.SlugEn, StringComparison.Ordinal))
+                return;
+            slugBase = normalized;
+        }
+        else if (requestedSlug is not null || string.IsNullOrWhiteSpace(product.SlugEn))
+        {
+            slugBase = UrlSlugHelper.GenerateSlug(product.Title);
+        }
+
+        if (slugBase is null)
+            return;
+        if (string.IsNullOrWhiteSpace(slugBase))
+            slugBase = "product";
+
+        var existingSlugs = await _db.Products
+            .AsNoTracking()
+            .Where(p => p.Id != product.Id && p.SlugEn != null && p.SlugEn != "")
+            .Select(p => p.SlugEn!)
+            .ToListAsync(cancellationToken);
+
+        product.SlugEn = UrlSlugHelper.GenerateUniqueSlug(slugBase, existingSlugs);
+    }
 
     private static IQueryable<Product> ApplyProductSearch(IQueryable<Product> query, string? search)
     {
@@ -691,8 +824,6 @@ internal sealed class AdminProductService : IAdminProductService
             p.Id.ToString().Contains(term) ||
             (p.Title != null && p.Title.ToLower().Contains(term)) ||
             (p.TitleAr != null && p.TitleAr.ToLower().Contains(term)) ||
-            (p.ISBN != null && p.ISBN.ToLower().Contains(term)) ||
-            (p.Author != null && p.Author.ToLower().Contains(term)) ||
             (p.Category != null && p.Category.Name != null && p.Category.Name.ToLower().Contains(term)) ||
             p.Price.ToString(CultureInfo.InvariantCulture).Contains(term));
     }

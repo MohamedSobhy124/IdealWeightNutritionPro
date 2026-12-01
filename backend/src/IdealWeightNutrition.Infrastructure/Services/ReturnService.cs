@@ -11,22 +11,23 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class ReturnService : IReturnService
 {
-    private const int ReturnWindowDaysDelivered = 14;
-    private const int ReturnWindowDaysShipped = 30;
 
     private readonly AppDbContext _db;
     private readonly IDateTimeProvider _clock;
     private readonly IInventoryService _inventory;
     private readonly IEmailService _email;
     private readonly IAdminNotificationService _adminNotifications;
+    private readonly IOrderAccessTokenService _accessTokens;
 
     public ReturnService(
         AppDbContext db,
         IDateTimeProvider clock,
         IInventoryService inventory,
         IEmailService email,
-        IAdminNotificationService adminNotifications)
+        IAdminNotificationService adminNotifications,
+        IOrderAccessTokenService accessTokens)
     {
+        _accessTokens = accessTokens;
         _db = db;
         _clock = clock;
         _inventory = inventory;
@@ -44,7 +45,7 @@ internal sealed class ReturnService : IReturnService
         if (request.Items.Count == 0)
             throw new InvalidOperationException("At least one item must be selected for return.");
 
-        var order = await ResolveOrderForReturnAsync(request.OrderId, userId, request.Email, cancellationToken);
+        var order = await ResolveOrderForReturnAsync(request.OrderId, userId, request.AccessToken, cancellationToken);
 
         await EnsureReturnEligibleAsync(order, cancellationToken);
 
@@ -89,7 +90,7 @@ internal sealed class ReturnService : IReturnService
         {
             OrderHeaderId = order.Id,
             ApplicationUserId = isGuest ? null : userId,
-            Email = isGuest ? request.Email?.Trim() : order.Email,
+            Email = order.Email?.Trim(),
             PhoneNumber = isGuest ? order.PhoneNumber : null,
             Reason = request.Reason.Trim(),
             AdditionalNotes = request.AdditionalNotes?.Trim(),
@@ -131,21 +132,24 @@ internal sealed class ReturnService : IReturnService
     public async Task<ReturnRequestDto?> GetReturnAsync(
         int returnId,
         string? userId,
-        string? guestEmail,
+        string? accessToken,
         CancellationToken cancellationToken = default)
     {
-        var query = _db.ReturnRequests.AsNoTracking().Where(r => r.Id == returnId);
-        if (!string.IsNullOrEmpty(userId))
-            query = query.Where(r => r.ApplicationUserId == userId);
-        else if (!string.IsNullOrWhiteSpace(guestEmail))
-        {
-            var email = guestEmail.Trim().ToLowerInvariant();
-            query = query.Where(r => r.Email != null && r.Email.ToLower() == email);
-        }
-        else
+        var access = await _db.ReturnRequests
+            .AsNoTracking()
+            .Where(r => r.Id == returnId)
+            .Join(
+                _db.OrderHeaders,
+                r => r.OrderHeaderId,
+                o => o.Id,
+                (r, o) => new { r.ApplicationUserId, OrderId = o.Id, OrderUserId = o.ApplicationUserId, o.Email })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (access is null)
             return null;
 
-        if (!await query.AnyAsync(cancellationToken))
+        var isOwner = !string.IsNullOrEmpty(userId) && access.ApplicationUserId == userId;
+        if (!isOwner && !_accessTokens.IsValid(access.OrderId, access.OrderUserId, access.Email, accessToken))
             return null;
 
         return await MapReturnAsync(returnId, null, cancellationToken);
@@ -345,46 +349,26 @@ internal sealed class ReturnService : IReturnService
     private async Task<OrderHeader> ResolveOrderForReturnAsync(
         int orderId,
         string? userId,
-        string? email,
+        string? accessToken,
         CancellationToken cancellationToken)
     {
-        OrderHeader? order;
+        var order = await _db.OrderHeaders.FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+        if (order is null)
+            throw new InvalidOperationException("Order not found or access denied.");
 
-        if (!string.IsNullOrEmpty(userId))
-        {
-            order = await _db.OrderHeaders.FirstOrDefaultAsync(
-                o => o.Id == orderId && o.ApplicationUserId == userId && !o.IsGuestOrder,
-                cancellationToken);
-        }
-        else
-        {
-            if (string.IsNullOrWhiteSpace(email))
-                throw new InvalidOperationException("Email is required for guest return requests.");
+        // Account orders: only their signed-in owner. Guest orders: the secure link token.
+        var isOwner = !string.IsNullOrEmpty(userId) && order.ApplicationUserId == userId && !order.IsGuestOrder;
+        if (isOwner || _accessTokens.IsValid(order.Id, order.ApplicationUserId, order.Email, accessToken))
+            return order;
 
-            var normalized = email.Trim().ToLowerInvariant();
-            order = await _db.OrderHeaders.FirstOrDefaultAsync(
-                o => o.Id == orderId
-                     && o.IsGuestOrder
-                     && o.Email != null
-                     && o.Email.ToLower() == normalized,
-                cancellationToken);
-        }
+        if (string.IsNullOrEmpty(userId) && string.IsNullOrWhiteSpace(accessToken))
+            throw new InvalidOperationException("Open the secure link from your order email to request a return.");
 
-        return order ?? throw new InvalidOperationException("Order not found or access denied.");
+        throw new InvalidOperationException("Order not found or access denied.");
     }
 
     private async Task EnsureReturnEligibleAsync(OrderHeader order, CancellationToken cancellationToken)
     {
-        if (order.OrderStatus is not (OrderStatuses.Delivered or OrderStatuses.Shipped or OrderStatuses.OutForDelivery))
-            throw new InvalidOperationException("Only shipped or delivered orders can be returned.");
-
-        var deadline = order.OrderStatus == OrderStatuses.Delivered
-            ? order.ShippingDate.AddDays(ReturnWindowDaysDelivered)
-            : order.ShippingDate.AddDays(ReturnWindowDaysShipped);
-
-        if (_clock.Now > deadline)
-            throw new InvalidOperationException("The return window for this order has passed.");
-
         var hasActive = await _db.ReturnRequests.AnyAsync(
             r => r.OrderHeaderId == order.Id
                  && (r.Status == ReturnStatuses.Pending
@@ -392,8 +376,9 @@ internal sealed class ReturnService : IReturnService
                      || r.Status == ReturnStatuses.Processing),
             cancellationToken);
 
-        if (hasActive)
-            throw new InvalidOperationException("A return request already exists for this order.");
+        var blockReason = ReturnEligibility.BlockReason(order.OrderStatus, order.ShippingDate, _clock.Now, hasActive);
+        if (blockReason is not null)
+            throw new InvalidOperationException(blockReason);
     }
 
     private async Task<ReturnRequest> RequireReturnAsync(int returnId, CancellationToken cancellationToken) =>

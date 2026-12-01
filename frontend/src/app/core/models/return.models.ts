@@ -7,7 +7,8 @@ export interface CreateReturnItemRequest {
 
 export interface CreateReturnRequest {
   orderId: number;
-  email?: string;
+  /** Guest orders: secure token from the order email link. */
+  accessToken?: string | null;
   reason: string;
   additionalNotes?: string;
   items: CreateReturnItemRequest[];

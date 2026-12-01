@@ -43,18 +43,41 @@
     <ui-error-summary class="product-editor__full" [errors]="formErrors()" />
 
     <div class="product-editor__main">
-        <!-- Basic info -->
+        <!-- Product details: title + pricing -->
         <ui-card id="pd-basic" data-form-section [heading]="t('sectionBasicInfo')">
-          <div class="flex items-start gap-4">
-            <ui-form-field class="flex-1" [label]="t('title')" [required]="true" for="pd-title" [error]="fieldError('pd-title')">
-              <input id="pd-title" class="ui-input" [(ngModel)]="title" name="title" required />
+          <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ui-form-field [label]="t('titleEn')" [required]="true" for="pd-title" [error]="fieldError('pd-title')">
+              <input id="pd-title" class="ui-input" dir="ltr" [(ngModel)]="title" name="title" required />
+            </ui-form-field>
+            <ui-form-field [label]="t('titleAr')" [required]="true" for="pd-title-ar" [error]="fieldError('pd-title-ar')">
+              <input id="pd-title-ar" class="ui-input" dir="rtl" [(ngModel)]="titleAr" name="titleAr" [attr.maxlength]="titleArMax" required />
+            </ui-form-field>
+            <ui-form-field [label]="t('category')" [required]="true" for="pd-category" [error]="fieldError('pd-category')">
+              <select id="pd-category" class="ui-select" [(ngModel)]="categoryId" name="categoryId" required>
+                @for (category of categoryOptions(); track category.id) {
+                  <option [ngValue]="category.id">{{ optionLabelOf(category) }}</option>
+                }
+              </select>
+            </ui-form-field>
+            <ui-form-field [label]="t('brandOptional')" for="pd-brand">
+              <select id="pd-brand" class="ui-select" [(ngModel)]="brandId" name="brandId">
+                <option [ngValue]="null">{{ t('none') }}</option>
+                @for (brand of brandOptions(); track brand.id) {
+                  <option [ngValue]="brand.id">{{ optionLabelOf(brand) }}</option>
+                }
+              </select>
+            </ui-form-field>
+            <ui-form-field [label]="t('urlSlug')" for="pd-slug" class="sm:col-span-2" [hint]="t('slugAutoHint')" [error]="fieldError('pd-slug')">
+              <div class="flex gap-2">
+                <input id="pd-slug" class="ui-input" dir="ltr" [(ngModel)]="slug" name="slug" [attr.maxlength]="slugMax" [placeholder]="slugPreview()" />
+                <button type="button" class="ui-btn-secondary ui-btn-sm shrink-0" (click)="regenerateSlug()" [disabled]="!slug">{{ t('autoSlug') }}</button>
+              </div>
             </ui-form-field>
           </div>
-        </ui-card>
-
-        <!-- Pricing -->
-        <ui-card id="pd-pricing" data-form-section [heading]="t('sectionPricing')">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div class="mb-4">
+            <admin-product-content-fields [content]="content" idPrefix="pd" [errorFor]="fieldErrorFn" [onChange]="onContentChange" />
+          </div>
+          <div id="pd-pricing" class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ui-form-field [label]="t('salePrice')" [required]="true" for="pd-price" [error]="fieldError('pd-price')">
               <input id="pd-price" class="ui-input" type="number" min="0" step="0.01" [(ngModel)]="price" name="price" required />
             </ui-form-field>
@@ -83,92 +106,127 @@
 
         @if (isVariable()) {
           <!-- Options -->
-          <ui-card id="pd-options" data-form-section class="admin-form-span" [heading]="t('productOptions')">
-            <div class="space-y-4">
-              @for (option of options(); track option.id) {
-                <div class="rounded-xl border border-ink-200 p-4">
-                  <div class="mb-3 flex items-center justify-between gap-2">
-                    <strong class="text-ink-900">{{ optionLabel(option) }}</strong>
-                    <button type="button" class="ui-btn-ghost ui-btn-sm text-danger" (click)="removeOption(option.id)" [disabled]="optionBusy()">
-                      <span class="material-icons !text-[18px]" aria-hidden="true">delete_outline</span>
-                      {{ t('delete') }}
-                    </button>
-                  </div>
-                  <div class="mb-3 flex flex-wrap gap-2">
-                    @for (val of option.values; track val.id) {
-                      <span class="inline-flex h-8 items-center gap-1 rounded-full border border-ink-200 bg-surface pe-1 ps-3 text-sm text-ink-800">
-                        {{ optionValueLabel(val) }}
-                        <button
-                          type="button"
-                          class="inline-flex h-6 w-6 items-center justify-center rounded-full border-0 bg-transparent p-0 text-ink-400 hover:bg-danger-soft hover:text-danger"
-                          [attr.aria-label]="t('remove') + ' ' + optionValueLabel(val)"
-                          (click)="removeOptionValue(val.id)"
-                          [disabled]="optionBusy()"
-                        >
-                          <span class="material-icons !text-[16px]" aria-hidden="true">close</span>
-                        </button>
-                      </span>
-                    }
-                  </div>
-                  <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                    <ui-form-field [label]="t('optionValueEn')">
-                      <input class="ui-input" [(ngModel)]="newValueText[option.id]" [name]="'val-en-' + option.id" />
-                    </ui-form-field>
-                    <ui-form-field [label]="t('optionValueAr')">
-                      <input class="ui-input" dir="rtl" [(ngModel)]="newValueTextAr[option.id]" [name]="'val-ar-' + option.id" />
-                    </ui-form-field>
-                    <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="addOptionValue(option)" [disabled]="optionBusy()">
-                      <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
-                      {{ t('addValue') }}
-                    </button>
-                  </div>
-                </div>
-              }
-
-              <div class="rounded-xl border border-dashed border-ink-200 p-4">
-                <p class="mb-3 text-sm font-semibold text-ink-900">{{ t('addOption') }}</p>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <ui-form-field [label]="t('titleEn')">
-                    <input class="ui-input" [(ngModel)]="newOptionName" name="newOptionName" />
-                  </ui-form-field>
-                  <ui-form-field [label]="t('titleAr')">
-                    <input class="ui-input" dir="rtl" [(ngModel)]="newOptionNameAr" name="newOptionNameAr" />
-                  </ui-form-field>
-                  <ui-form-field [label]="t('displayOrder')">
-                    <input class="ui-input" type="number" min="0" [(ngModel)]="newOptionOrder" name="newOptionOrder" />
-                  </ui-form-field>
-                </div>
-                <button type="button" class="ui-btn-secondary ui-btn-sm mt-3" (click)="addOption()" [disabled]="optionBusy()">
-                  <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
-                  {{ t('addOption') }}
-                </button>
-              </div>
-            </div>
-
+          <ui-card id="pd-options" data-form-section class="admin-form-span" [heading]="t('productOptions')" [padded]="false">
             <div card-actions>
-              <button type="button" class="ui-btn-primary ui-btn-sm" (click)="generateVariants()" [disabled]="generating()">
+              <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="generateVariants()" [disabled]="generating() || !options().length">
                 <span class="material-icons !text-[18px]" aria-hidden="true">auto_awesome</span>
                 {{ generating() ? t('generating') : t('generateVariants') }}
               </button>
             </div>
+
+            <ul class="m-0 list-none divide-y divide-ink-100 p-0">
+              @for (option of options(); track option.id) {
+                <li class="grid gap-3 px-4 py-3.5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-start sm:px-5">
+                  <div class="pt-1">
+                    <p class="m-0 text-sm font-semibold capitalize text-ink-900">{{ optionLabel(option) }}</p>
+                    <p class="m-0 text-xs text-ink-500">{{ option.values.length }} {{ t('values') }}</p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    @for (val of option.values; track val.id) {
+                      <span class="group inline-flex h-8 items-center gap-1 rounded-lg border border-ink-200 bg-surface pe-1 ps-2.5 text-[13px] font-medium text-ink-800">
+                        {{ optionValueLabel(val) }}
+                        <button
+                          type="button"
+                          class="inline-flex h-6 w-6 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-300 transition-colors hover:bg-danger-soft hover:text-danger group-hover:text-ink-500"
+                          [attr.aria-label]="t('remove') + ' ' + optionValueLabel(val)"
+                          (click)="removeOptionValue(val.id)"
+                          [disabled]="optionBusy()"
+                        >
+                          <span class="material-icons !text-[15px]" aria-hidden="true">close</span>
+                        </button>
+                      </span>
+                    }
+
+                    <!-- Inline add value: English + Arabic, Enter adds -->
+                    <span class="inline-flex h-8 items-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50 focus-within:border-brand-500 focus-within:bg-surface">
+                      <input
+                        class="ui-input-bare w-28 text-ink-900"
+                        [placeholder]="t('optionValueEn')"
+                        [attr.aria-label]="t('optionValueEn')"
+                        [(ngModel)]="newValueText[option.id]"
+                        [name]="'val-en-' + option.id"
+                        (keydown.enter)="$event.preventDefault(); addOptionValue(option)"
+                      />
+                      <span class="h-4 w-px bg-ink-200" aria-hidden="true"></span>
+                      <input
+                        class="ui-input-bare w-24 text-ink-900"
+                        dir="rtl"
+                        [placeholder]="t('optionValueAr')"
+                        [attr.aria-label]="t('optionValueAr')"
+                        [(ngModel)]="newValueTextAr[option.id]"
+                        [name]="'val-ar-' + option.id"
+                        (keydown.enter)="$event.preventDefault(); addOptionValue(option)"
+                      />
+                      <button
+                        type="button"
+                        class="inline-flex h-full w-8 items-center justify-center border-0 bg-transparent p-0 text-brand-700 hover:bg-brand-50"
+                        [attr.aria-label]="t('addValue')"
+                        (click)="addOptionValue(option)"
+                        [disabled]="optionBusy()"
+                      >
+                        <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
+                      </button>
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="ui-btn-icon justify-self-end text-ink-400 hover:bg-danger-soft hover:text-danger"
+                    [attr.aria-label]="t('delete') + ' ' + optionLabel(option)"
+                    [attr.title]="t('delete')"
+                    (click)="removeOption(option.id)"
+                    [disabled]="optionBusy()"
+                  >
+                    <span class="material-icons !text-[20px]" aria-hidden="true">delete_outline</span>
+                  </button>
+                </li>
+              }
+
+              <!-- Add option -->
+              <li class="px-4 py-3 sm:px-5">
+                @if (!addOptionOpen()) {
+                  <button type="button" class="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 text-sm font-semibold text-brand-700 hover:text-brand-800" (click)="addOptionOpen.set(true)">
+                    <span class="material-icons !text-[18px]" aria-hidden="true">add_circle_outline</span>
+                    {{ t('addOption') }}
+                  </button>
+                } @else {
+                  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_6rem_auto] sm:items-end">
+                    <ui-form-field [label]="t('titleEn')">
+                      <input class="ui-input" [(ngModel)]="newOptionName" name="newOptionName" [placeholder]="'Size, Flavor…'" />
+                    </ui-form-field>
+                    <ui-form-field [label]="t('titleAr')">
+                      <input class="ui-input" dir="rtl" [(ngModel)]="newOptionNameAr" name="newOptionNameAr" />
+                    </ui-form-field>
+                    <ui-form-field [label]="t('displayOrder')">
+                      <input class="ui-input" type="number" min="0" [(ngModel)]="newOptionOrder" name="newOptionOrder" />
+                    </ui-form-field>
+                    <div class="flex gap-2">
+                      <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="addOptionOpen.set(false)">{{ t('cancel') }}</button>
+                      <button type="button" class="ui-btn-primary ui-btn-sm" (click)="addOption()" [disabled]="optionBusy()">{{ t('addOption') }}</button>
+                    </div>
+                  </div>
+                }
+              </li>
+            </ul>
           </ui-card>
 
           @if (variants().length > 0) {
             <!-- Variants -->
             <ui-card id="pd-variants" data-form-section class="admin-form-span" [heading]="t('variants') + ' (' + variants().length + ')'" [padded]="false">
               <!-- Column labels (desktop) -->
-              <div class="hidden grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_minmax(0,1.3fr)_auto] items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-500 md:grid">
+              <div class="hidden grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,0.8fr))_minmax(0,1.5fr)_auto] items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-ink-500 md:grid">
                 <span>{{ t('variant') }}</span>
                 <span>{{ t('price') }}</span>
-                <span>{{ t('listPrice') }}</span>
+                <span>{{ t('colList') }}</span>
                 <span>{{ t('stock') }}</span>
-                <span>{{ t('minStockAlert') }}</span>
+                <span [attr.title]="t('minStockAlert')">{{ t('colLowAt') }}</span>
                 <span>{{ t('expiryDate') }}</span>
                 <span class="w-[4.5rem]"></span>
               </div>
               <ul class="m-0 list-none divide-y divide-ink-100 p-0">
                 @for (variant of variants(); track variant.id) {
-                  <li class="grid grid-cols-2 items-center gap-2 px-4 py-2.5 md:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_minmax(0,1.3fr)_auto]">
+                  <li class="grid grid-cols-2 items-center gap-2 px-4 py-2.5 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,0.8fr))_minmax(0,1.5fr)_auto]">
                     <div class="col-span-2 flex min-w-0 items-center gap-2.5 md:col-span-1">
                       <label
                         class="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50 text-ink-400 hover:border-brand-600 hover:text-brand-700"
@@ -188,7 +246,7 @@
                           [disabled]="variantImageUploadingId() === variant.id"
                         />
                       </label>
-                      <span class="min-w-0 truncate text-sm font-medium text-ink-900" [title]="variantLabel(variant)">{{ variantLabel(variant) }}</span>
+                      <span class="min-w-0 truncate text-sm font-medium text-ink-900" [title]="variantShortLabel(variant)">{{ variantShortLabel(variant) }}</span>
                     </div>
                     <label class="flex flex-col gap-1">
                       <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('price') }}</span>
@@ -248,16 +306,16 @@
 
         <!-- Images -->
         <ui-card id="pd-images" data-form-section class="admin-form-span" [heading]="t('images')" [subheading]="t('imagesHint')">
-          <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
             @for (image of images(); track image.id; let first = $first) {
               <figure class="m-0 flex flex-col gap-2">
                 <div
-                  class="relative aspect-square overflow-hidden rounded-xl border bg-stage"
+                  class="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border bg-surface"
                   [class.border-brand-600]="first"
                   [class.border-2]="first"
                   [class.border-ink-200]="!first"
                 >
-                  <img [src]="catalogue.resolveImageUrl(image.imageUrl)" alt="" class="h-full w-full object-cover" />
+                  <img [src]="catalogue.resolveImageUrl(image.imageUrl)" alt="" class="max-h-full max-w-full object-contain p-2 mix-blend-multiply dark:mix-blend-normal" />
                   @if (first) {
                     <span class="absolute start-2 top-2 rounded-md bg-brand-700 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ t('mainImage') }}</span>
                   }
@@ -308,9 +366,9 @@
     <aside class="product-editor__side">
         <!-- Summary -->
         <section class="ui-card overflow-hidden">
-          <div class="h-36 w-full bg-stage">
+          <div class="relative flex h-48 w-full items-center justify-center border-b border-ink-100 bg-surface">
             @if (images().length || p.imageUrl) {
-              <img [src]="catalogue.resolveImageUrl(images().length ? images()[0].imageUrl : p.imageUrl)" alt="" class="h-full w-full object-contain p-3" />
+              <img [src]="catalogue.resolveImageUrl(images().length ? images()[0].imageUrl : p.imageUrl)" alt="" class="max-h-full max-w-full object-contain p-4 mix-blend-multiply dark:mix-blend-normal" />
             } @else {
               <div class="flex h-full items-center justify-center text-ink-300">
                 <span class="material-icons !text-[48px]" aria-hidden="true">image</span>

@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Domain.Identity;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
@@ -19,6 +21,8 @@ internal sealed class OrderNotificationService : IOrderNotificationService
     private readonly InvoiceService _invoices;
     private readonly IConfiguration _configuration;
     private readonly ILogger<OrderNotificationService> _logger;
+    private readonly IOrderAccessTokenService _accessTokens;
+    private readonly AppUrlOptions _urls;
 
     public OrderNotificationService(
         AppDbContext db,
@@ -26,8 +30,12 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         IInAppNotificationService inApp,
         UserManager<ApplicationUser> users,
         IConfiguration configuration,
-        ILogger<OrderNotificationService> logger)
+        ILogger<OrderNotificationService> logger,
+        IOrderAccessTokenService accessTokens,
+        IOptions<AppUrlOptions> urls)
     {
+        _accessTokens = accessTokens;
+        _urls = urls.Value;
         _db = db;
         _email = email;
         _inApp = inApp;
@@ -153,7 +161,7 @@ internal sealed class OrderNotificationService : IOrderNotificationService
     public async Task<byte[]?> GenerateInvoicePdfAsync(
         int orderId,
         string? userId,
-        string? guestEmail,
+        string? accessToken,
         CancellationToken cancellationToken = default)
     {
         var order = await _db.OrderHeaders
@@ -164,7 +172,8 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         if (order is null)
             return null;
 
-        if (!await CanAccessOrderAsync(order, userId, guestEmail, cancellationToken))
+        var isOwner = !string.IsNullOrEmpty(userId) && order.ApplicationUserId == userId;
+        if (!isOwner && !_accessTokens.IsValid(order.Id, order.ApplicationUserId, order.Email, accessToken))
             return null;
 
         return await BuildInvoicePdfAsync(order, cancellationToken);
@@ -219,31 +228,6 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         }
     }
 
-    private async Task<bool> CanAccessOrderAsync(
-        OrderHeader order,
-        string? userId,
-        string? guestEmail,
-        CancellationToken cancellationToken)
-    {
-        if (!string.IsNullOrEmpty(userId) && order.ApplicationUserId == userId)
-            return true;
-
-        if (string.IsNullOrWhiteSpace(guestEmail))
-            return false;
-
-        var normalizedEmail = guestEmail.Trim().ToLowerInvariant();
-        if (order.IsGuestOrder)
-            return order.Email?.Trim().ToLowerInvariant() == normalizedEmail;
-
-        if (string.IsNullOrEmpty(order.ApplicationUserId))
-            return order.Email?.Trim().ToLowerInvariant() == normalizedEmail;
-
-        var user = await _users.Users.AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == order.ApplicationUserId, cancellationToken);
-
-        return user?.Email?.Trim().ToLowerInvariant() == normalizedEmail;
-    }
-
     private static InvoiceOrder MapInvoiceOrder(OrderHeader order) => new()
     {
         Id = order.Id,
@@ -283,6 +267,19 @@ internal sealed class OrderNotificationService : IOrderNotificationService
                 $"<tr><td>{System.Net.WebUtility.HtmlEncode(i.Name)}</td>" +
                 $"<td>{i.Count}</td><td>AED {i.Price * i.Count:N2}</td></tr>"));
 
+        var orderUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{order.Id}";
+        var token = _accessTokens.Create(order.Id, order.ApplicationUserId, order.Email);
+        string linkNote;
+        if (token is null)
+        {
+            linkNote = "Sign in to your account to see the order details.";
+        }
+        else
+        {
+            orderUrl += $"?token={Uri.EscapeDataString(token)}";
+            linkNote = "This link is private to you. Don't forward this email: anyone with the link can see your order.";
+        }
+
         return $"""
             <p>Hi {System.Net.WebUtility.HtmlEncode(order.Name)},</p>
             <p>Thank you for your order at {System.Net.WebUtility.HtmlEncode(siteName)}.</p>
@@ -292,6 +289,13 @@ internal sealed class OrderNotificationService : IOrderNotificationService
               <tbody>{rows}</tbody>
             </table>
             <p><strong>Order total: AED {order.OrderTotal:N2}</strong></p>
+            <p>
+              <a href="{System.Net.WebUtility.HtmlEncode(orderUrl)}"
+                 style="display:inline-block;padding:10px 18px;background:#16a34a;color:#ffffff;text-decoration:none;border-radius:6px;">
+                View your order
+              </a>
+            </p>
+            <p style="color:#6b7280;font-size:13px;">{linkNote}</p>
             <p>Your invoice is attached to this email.</p>
             """;
     }

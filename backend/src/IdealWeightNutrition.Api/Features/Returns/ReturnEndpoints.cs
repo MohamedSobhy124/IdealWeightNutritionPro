@@ -79,8 +79,11 @@ public sealed class GetReturnEndpoint : EndpointWithoutRequest<ReturnRequestDto>
             return;
         }
 
-        var email = Query<string>("email");
-        var result = await _returns.GetReturnAsync(returnId, CartHttp.GetUserId(User), email, ct);
+        var result = await _returns.GetReturnAsync(
+            returnId,
+            CartHttp.GetUserId(User),
+            Query<string>("token", isRequired: false),
+            ct);
         if (result is null)
             ThrowError("Return request not found.", StatusCodes.Status404NotFound);
         else

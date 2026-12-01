@@ -18,6 +18,7 @@ import {
   UiAlertComponent,
   UiActionMenuComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,7 +99,7 @@ export class AdminServicesComponent implements OnInit {
         this.toast.success(this.t('deletedToast'));
         this.load();
       },
-      error: (err) => this.toast.error(err?.error?.errors?.[0] ?? this.t('deleteFailed')),
+      error: (err) => this.toast.error(apiErrorMessage(err, this.t('deleteFailed'))),
     });
   }
 

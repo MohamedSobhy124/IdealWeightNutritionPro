@@ -16,7 +16,7 @@ public interface IReturnService
     Task<ReturnRequestDto?> GetReturnAsync(
         int returnId,
         string? userId,
-        string? guestEmail,
+        string? accessToken,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ReturnListItemDto>> ListAdminReturnsAsync(

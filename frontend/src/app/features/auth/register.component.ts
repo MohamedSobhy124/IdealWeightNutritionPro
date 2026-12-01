@@ -8,6 +8,7 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { UiFormFieldComponent, UiOtpInputComponent, UiPasswordFieldComponent } from '../../shared/ui';
 import { AUTH_COPY, AuthCopyKey, authBenefits } from './login.component';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +72,7 @@ export class RegisterComponent {
       error: (err) => {
         const wait = apiRetryAfterSeconds(err);
         if (wait) this.resendCooldown.start(wait);
-        this.otpMessage.set(err?.error?.errors?.[0] ?? err?.error?.error ?? this.t('registrationFailed'));
+        this.otpMessage.set(apiErrorMessage(err, this.t('registrationFailed')));
         this.otpBusy.set(false);
       },
     });
@@ -92,7 +93,7 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.emailVerified.set(false);
-        this.otpMessage.set(err?.error?.errors?.[0] ?? err?.error?.error ?? this.t('registrationFailed'));
+        this.otpMessage.set(apiErrorMessage(err, this.t('registrationFailed')));
         this.otpBusy.set(false);
       },
     });
@@ -117,7 +118,7 @@ export class RegisterComponent {
           this.router.navigate(['/account']);
         },
         error: (err) => {
-          this.error.set(err?.error?.errors?.[0] ?? err?.error?.error ?? this.t('registrationFailed'));
+          this.error.set(apiErrorMessage(err, this.t('registrationFailed')));
           this.loading.set(false);
         },
         complete: () => this.loading.set(false),

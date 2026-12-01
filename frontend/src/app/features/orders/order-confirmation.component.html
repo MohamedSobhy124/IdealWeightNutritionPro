@@ -6,6 +6,34 @@
       <ui-skeleton height="10rem" class="rounded-2xl" />
       <ui-skeleton height="3rem" width="40%" class="mx-auto" />
     </div>
+  } @else if (accessDenied()) {
+    @if (placedOrderId(); as placedId) {
+      <div class="text-center">
+        <div class="ui-success-icon mb-4 flex justify-center">
+          <span class="order-success-mark flex h-16 w-16 items-center justify-center rounded-full">
+            <span class="material-icons text-[32px]">check_circle</span>
+          </span>
+        </div>
+        <ui-page-header [title]="t('orderConfirmed')" [subtitle]="t('orderPlaced')" />
+        <p class="mt-2 text-ink-700"><strong class="text-ink-900">#{{ placedId }}</strong></p>
+      </div>
+      @if (accountCreated()) {
+        <p class="rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg">{{ t('accountCreatedAtCheckout') }}</p>
+      } @else if (accountLinked()) {
+        <p class="rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg">{{ t('accountLinkedAtCheckout') }}</p>
+      }
+    }
+    <ui-empty-state icon="lock" [title]="t('orderAccessTitle')" [message]="t('orderAccessGuest')">
+      @if (!auth.isAuthenticated()) {
+        <p class="text-sm text-ink-600">{{ t('orderAccessSignIn') }}</p>
+      }
+      <div class="flex flex-wrap justify-center gap-3">
+        <a routerLink="/track" class="ui-btn-primary">{{ t('trackOrder') }}</a>
+        @if (!auth.isAuthenticated()) {
+          <a routerLink="/auth/login" class="ui-btn-secondary">{{ t('signIn') }}</a>
+        }
+      </div>
+    </ui-empty-state>
   } @else if (error()) {
     <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
       <a routerLink="/track" class="ui-btn-secondary">{{ t('trackOrder') }}</a>
@@ -78,7 +106,7 @@
           {{ downloadingInvoice() ? t('loadingOrder') : t('downloadInvoice') }}
         </button>
         @if (canRequestReturn(o)) {
-          <a class="ui-btn-secondary" [routerLink]="['/orders', o.id, 'return']" [queryParams]="o.email ? { email: o.email } : null">
+          <a class="ui-btn-secondary" [routerLink]="['/orders', o.id, 'return']" [queryParams]="accessToken() ? { token: accessToken() } : null">
             {{ t('requestReturn') }}
           </a>
         }

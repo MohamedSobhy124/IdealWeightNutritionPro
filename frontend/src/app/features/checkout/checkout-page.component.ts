@@ -484,7 +484,7 @@ export class CheckoutPageComponent implements OnInit {
   private handleOrderPlaced(order: CreateOrderResponse): void {
     if (order.requiresPaymentAction && order.paymentMethod === 'Geidea' && order.paymentSessionId) {
       startGeideaPayment(order.paymentSessionId)
-        .then(() => this.finalizeOnlineOrder(order.orderId))
+        .then(() => this.finalizeOnlineOrder(order))
         .catch((err: Error) => {
           // Popup could not open: use Geidea's hosted payment page instead.
           if (err instanceof GeideaUnavailableError && order.paymentRedirectUrl) {
@@ -506,21 +506,22 @@ export class CheckoutPageComponent implements OnInit {
 
     this.cartService.load().subscribe();
     this.router.navigate(['/order/confirmation', order.orderId], {
+      queryParams: order.accessToken ? { token: order.accessToken } : undefined,
       state: {
         order,
-        email: this.email,
         accountCreated: order.accountCreated,
         accountLinked: order.accountLinked,
       },
     });
   }
 
-  private finalizeOnlineOrder(orderId: number): void {
-    this.checkout.completePayment(orderId).subscribe({
+  private finalizeOnlineOrder(order: CreateOrderResponse): void {
+    this.checkout.completePayment(order.orderId).subscribe({
       next: () => {
         this.cartService.load().subscribe();
-        this.router.navigate(['/order/confirmation', orderId], {
-          state: { email: this.email },
+        this.router.navigate(['/order/confirmation', order.orderId], {
+          queryParams: order.accessToken ? { token: order.accessToken } : undefined,
+          state: { order },
         });
       },
       error: (err) => {

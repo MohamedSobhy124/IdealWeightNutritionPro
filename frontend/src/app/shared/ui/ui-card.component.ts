@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="ui-card" [class.ui-card-pad]="padded()">
+    <section class="ui-card overflow-hidden">
       @if (heading()) {
         <header
           class="flex items-center justify-between gap-3 border-b border-ink-200 px-5 py-4 sm:px-6"

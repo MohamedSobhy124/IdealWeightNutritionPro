@@ -12,6 +12,7 @@ import { ComboOfferDetail, ComboOfferLineItem } from '../../core/models/combo-of
 import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
 
 import { UiBadgeComponent, UiCardComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,7 +92,7 @@ export class ComboOfferDetailComponent implements OnInit {
           this.adding.set(false);
         },
         error: (err) => {
-          this.cartMessage.set(err.error?.errors?.[0] ?? this.t('addToCartFailed'));
+          this.cartMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
           this.adding.set(false);
         },
       });

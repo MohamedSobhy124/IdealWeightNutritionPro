@@ -72,8 +72,6 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
         builder.HasKey(v => v.Id);
         builder.Property(v => v.Price).HasColumnType("decimal(18,2)");
         builder.Property(v => v.ListPrice).HasColumnType("decimal(18,2)");
-        builder.Property(v => v.Price50).HasColumnType("decimal(18,2)");
-        builder.Property(v => v.Price100).HasColumnType("decimal(18,2)");
         builder.Property(v => v.Sku).HasColumnName("SKU").HasMaxLength(100);
     }
 }

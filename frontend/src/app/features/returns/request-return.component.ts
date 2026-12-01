@@ -7,23 +7,25 @@ import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { OrderService } from '../../core/services/order.service';
 import { ReturnService } from '../../core/services/return.service';
+import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { canRequestReturn } from '../../core/utils/return-eligibility';
 import { statusLabel } from '../../core/utils/status-label';
 import {
   UiBadgeComponent,
-  UiCardComponent,
   UiEmptyStateComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
-  UiSheetSelectComponent,
   UiSkeletonComponent,
-  UiStepperComponent,
   statusVariant,
 } from '../../shared/ui';
+import { apiErrorMessage } from '../../core/utils/api-error';
+
+type ReturnStepId = 'reason' | 'items' | 'review';
 
 interface ReturnLineRow {
   orderDetailId: number;
   title: string;
+  unitPrice: number;
   maxQuantity: number;
   quantity: number;
   itemReason: string;
@@ -33,7 +35,7 @@ interface ReturnLineRow {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, UiPageHeaderComponent, UiCardComponent, UiSkeletonComponent, UiEmptyStateComponent, UiFormFieldComponent, UiBadgeComponent, UiStepperComponent, UiSheetSelectComponent],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, IwnCurrencyPipe, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiFormFieldComponent, UiBadgeComponent],
   templateUrl: './request-return.component.html',
   styleUrl: './request-return.component.css',
 })
@@ -51,12 +53,12 @@ export class RequestReturnComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly order = signal<Order | null>(null);
   readonly lines = signal<ReturnLineRow[]>([]);
-  readonly guestEmail = signal('');
+  /** Guests: secure order token from the order email link (identifies and authorises the order). */
+  readonly accessToken = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     reason: ['', [Validators.required, Validators.maxLength(500)]],
     additionalNotes: ['', Validators.maxLength(2000)],
-    email: ['', [Validators.email]],
   });
 
   readonly conditions = ['Unopened', 'Opened', 'Damaged', 'Defective'] as const;
@@ -68,18 +70,31 @@ export class RequestReturnComponent implements OnInit {
 
   readonly returnSteps = computed(() => {
     this.locale.locale();
-    const steps: { id: 'email' | 'reason' | 'items' | 'review'; label: string }[] = [];
-    if (!this.auth.isAuthenticated()) steps.push({ id: 'email', label: this.t('returnStepEmail') });
+    const steps: { id: ReturnStepId; label: string; icon: string }[] = [];
     steps.push(
-      { id: 'reason', label: this.t('returnStepReason') },
-      { id: 'items', label: this.t('returnStepItems') },
-      { id: 'review', label: this.t('returnStepReview') },
+      { id: 'reason', label: this.t('returnStepReason'), icon: 'edit_note' },
+      { id: 'items', label: this.t('returnStepItems'), icon: 'inventory_2' },
+      { id: 'review', label: this.t('returnStepReview'), icon: 'fact_check' },
     );
     return steps;
   });
 
   readonly currentKind = computed(() => this.returnSteps()[this.step()]?.id ?? 'reason');
   readonly onReview = computed(() => this.currentKind() === 'review');
+  readonly progress = computed(() => ((this.step() + 1) / this.returnSteps().length) * 100);
+
+  readonly quickReasonKeys: UiKey[] = [
+    'returnReasonWrongItem',
+    'returnReasonDamaged',
+    'returnReasonExpired',
+    'returnReasonNotAsDescribed',
+    'returnReasonChangedMind',
+  ];
+  /** Mirrors the reason control so chip state and the counter update under OnPush. */
+  readonly reasonText = signal('');
+
+  readonly selected = computed(() => this.lines().filter((l) => l.quantity > 0));
+  readonly estimatedRefund = computed(() => this.selected().reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -89,7 +104,13 @@ export class RequestReturnComponent implements OnInit {
     return statusLabel(status, (key) => this.t(key));
   }
 
+  format(key: UiKey, values: Record<string, string | number>): string {
+    return Object.entries(values).reduce((text, [k, v]) => text.replace(`{${k}}`, String(v)), this.t(key));
+  }
+
   ngOnInit(): void {
+    this.form.controls.reason.valueChanges.subscribe((value) => this.reasonText.set(value));
+
     const orderId = Number(this.route.snapshot.paramMap.get('orderId'));
     if (!Number.isFinite(orderId) || orderId <= 0) {
       this.error.set(this.t('invalidOrder'));
@@ -97,24 +118,12 @@ export class RequestReturnComponent implements OnInit {
       return;
     }
 
-    const emailFromQuery = this.route.snapshot.queryParamMap.get('email')?.trim() ?? '';
-    if (emailFromQuery) {
-      this.guestEmail.set(emailFromQuery);
-      this.form.controls.email.setValue(emailFromQuery);
-    }
+    const token = this.route.snapshot.queryParamMap.get('token');
+    this.accessToken.set(token);
 
-    if (!this.auth.isAuthenticated()) {
-      this.form.controls.email.addValidators(Validators.required);
-    }
-
-    const email = this.auth.isAuthenticated() ? undefined : emailFromQuery || undefined;
-    this.orders.getOrder(orderId, email).subscribe({
+    this.orders.getOrder(orderId, token).subscribe({
       next: (order) => {
         this.order.set(order);
-        if (!this.auth.isAuthenticated() && order.email) {
-          this.guestEmail.set(order.email);
-          this.form.controls.email.setValue(order.email);
-        }
         this.initLines(order.items);
         if (!canRequestReturn(order)) {
           this.error.set(this.t('returnNotEligible'));
@@ -135,6 +144,7 @@ export class RequestReturnComponent implements OnInit {
       rows.push({
         orderDetailId: item.orderDetailId,
         title: item.title,
+        unitPrice: item.unitPrice,
         maxQuantity: item.quantity,
         quantity: 0,
         itemReason: '',
@@ -145,18 +155,55 @@ export class RequestReturnComponent implements OnInit {
   }
 
   selectedCount(): number {
-    return this.lines().filter((l) => l.quantity > 0).length;
+    return this.selected().length;
   }
 
-  selectedLines(): ReturnLineRow[] {
-    return this.lines().filter((l) => l.quantity > 0);
+  private patchLine(id: number, patch: Partial<ReturnLineRow>): void {
+    this.lines.update((rows) => rows.map((row) => (row.orderDetailId === id ? { ...row, ...patch } : row)));
   }
 
-  conditionOptions() {
-    return [
-      { value: '', label: this.t('optional') },
-      ...this.conditions.map((value) => ({ value, label: this.conditionLabel(value) })),
-    ];
+  toggleLine(line: ReturnLineRow): void {
+    this.patchLine(line.orderDetailId, line.quantity > 0 ? { quantity: 0 } : { quantity: line.maxQuantity });
+  }
+
+  changeQuantity(line: ReturnLineRow, delta: number): void {
+    const quantity = Math.min(line.maxQuantity, Math.max(1, line.quantity + delta));
+    this.patchLine(line.orderDetailId, { quantity });
+  }
+
+  setCondition(line: ReturnLineRow, value: string): void {
+    this.patchLine(line.orderDetailId, { itemCondition: line.itemCondition === value ? '' : value });
+  }
+
+  setItemReason(line: ReturnLineRow, value: string): void {
+    this.patchLine(line.orderDetailId, { itemReason: value });
+  }
+
+  selectAll(): void {
+    this.lines.update((rows) => rows.map((row) => ({ ...row, quantity: row.quantity || row.maxQuantity })));
+  }
+
+  clearSelection(): void {
+    this.lines.update((rows) => rows.map((row) => ({ ...row, quantity: 0 })));
+  }
+
+  pickReason(key: UiKey): void {
+    const label = this.t(key);
+    const control = this.form.controls.reason;
+    control.setValue(control.value.trim() === label ? '' : label);
+    control.markAsDirty();
+  }
+
+  isReasonPicked(key: UiKey): boolean {
+    return this.reasonText().trim() === this.t(key);
+  }
+
+  goToStep(id: ReturnStepId): void {
+    const index = this.returnSteps().findIndex((s) => s.id === id);
+    if (index >= 0 && index <= this.step()) {
+      this.attempted.set(false);
+      this.step.set(index);
+    }
   }
 
   conditionLabel(value: string): string {
@@ -168,13 +215,6 @@ export class RequestReturnComponent implements OnInit {
     } as const;
     const key = keyByValue[value as keyof typeof keyByValue];
     return key ? this.t(key) : value;
-  }
-
-  emailError(): string | null {
-    if (!this.attempted() || this.currentKind() !== 'email') return null;
-    const control = this.form.controls.email;
-    if (control.hasError('required')) return this.t('fieldRequired');
-    return control.hasError('email') ? this.t('invalidEmail') : null;
   }
 
   reasonError(): string | null {
@@ -196,17 +236,21 @@ export class RequestReturnComponent implements OnInit {
     }
     this.attempted.set(false);
     this.step.update((value) => Math.min(value + 1, this.returnSteps().length - 1));
+    this.scrollToTop();
   }
 
   prevStep(): void {
     this.attempted.set(false);
     this.step.update((value) => Math.max(value - 1, 0));
+    this.scrollToTop();
+  }
+
+  private scrollToTop(): void {
+    if (typeof window !== 'undefined' && window.scrollY > 200) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   private stepValid(): boolean {
     switch (this.currentKind()) {
-      case 'email':
-        return this.form.controls.email.valid;
       case 'reason':
         return this.form.controls.reason.valid;
       case 'items':
@@ -229,15 +273,13 @@ export class RequestReturnComponent implements OnInit {
 
     if (this.form.invalid) {
       const steps = this.returnSteps();
-      const emailIndex = steps.findIndex((step) => step.id === 'email');
       const reasonIndex = steps.findIndex((step) => step.id === 'reason');
-      if (emailIndex >= 0 && this.form.controls.email.invalid) this.step.set(emailIndex);
-      else if (reasonIndex >= 0 && this.form.controls.reason.invalid) this.step.set(reasonIndex);
+      if (reasonIndex >= 0 && this.form.controls.reason.invalid) this.step.set(reasonIndex);
       this.attempted.set(true);
       return;
     }
 
-    const selected = this.lines().filter((l) => l.quantity > 0);
+    const selected = this.selected();
     if (selected.length === 0) {
       const itemsIndex = this.returnSteps().findIndex((step) => step.id === 'items');
       if (itemsIndex >= 0) this.step.set(itemsIndex);
@@ -248,7 +290,8 @@ export class RequestReturnComponent implements OnInit {
     this.submitting.set(true);
     this.error.set(null);
 
-    const { reason, additionalNotes, email } = this.form.getRawValue();
+    const { reason, additionalNotes } = this.form.getRawValue();
+    const token = this.accessToken();
     const orderId = this.order()!.id;
 
     this.returns
@@ -256,7 +299,7 @@ export class RequestReturnComponent implements OnInit {
         orderId,
         reason: reason.trim(),
         additionalNotes: additionalNotes.trim() || undefined,
-        email: this.auth.isAuthenticated() ? undefined : email.trim(),
+        accessToken: token,
         items: selected.map((l) => ({
           orderDetailId: l.orderDetailId,
           quantity: l.quantity,
@@ -266,13 +309,12 @@ export class RequestReturnComponent implements OnInit {
       })
       .subscribe({
         next: (created) => {
-          const guestEmail = this.auth.isAuthenticated() ? undefined : email.trim();
           void this.router.navigate(['/returns', created.id], {
-            queryParams: guestEmail ? { email: guestEmail } : {},
+            queryParams: token ? { token } : {},
           });
         },
         error: (err) => {
-          this.error.set(err?.error?.errors?.[0] ?? this.t('returnSubmitFailed'));
+          this.error.set(apiErrorMessage(err, this.t('returnSubmitFailed')));
           this.submitting.set(false);
         },
       });

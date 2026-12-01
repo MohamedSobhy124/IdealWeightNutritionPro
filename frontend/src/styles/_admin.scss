@@ -169,10 +169,7 @@ body:has(.admin-shell) .material-icons {
     grid-template-columns: minmax(0, 1fr) 20rem;
   }
 
-  .product-editor__side {
-    position: sticky;
-    top: 5.5rem;
-  }
+
 }
 
 @media (min-width: 1440px) {
@@ -216,4 +213,15 @@ body:has(.admin-shell) .material-icons {
 .product-editor__main,
 .product-editor__side {
   gap: 1rem;
+}
+
+/* Save bar sits flush with the bottom edge (cancels <main>'s bottom padding). */
+.admin-form-bar {
+  margin-bottom: -1rem;
+}
+
+@media (min-width: 640px) {
+  .admin-form-bar {
+    margin-bottom: -1.5rem;
+  }
 }

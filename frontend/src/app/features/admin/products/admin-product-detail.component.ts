@@ -4,12 +4,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
+import { AdminBrand, AdminCategory } from '../../../core/models/admin-catalogue.models';
 import {
+  AdminProductContent,
   AdminProductDetail,
   AdminProductImage,
   AdminProductOption,
   AdminProductVariant,
 } from '../../../core/models/admin-product.models';
+import { AdminCatalogueService } from '../../../core/services/admin-catalogue.service';
 import { AdminProductService } from '../../../core/services/admin-product.service';
 import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
@@ -27,6 +30,9 @@ import {
   type UiFormError,
   type UiFormSection,
 } from '../../../shared/ui';
+import { AdminProductContentFieldsComponent } from './admin-product-content-fields.component';
+import { previewSlug, SLUG_MAX_LENGTH, TITLE_AR_MAX_LENGTH } from './product-form.utils';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 
 @Component({
@@ -44,6 +50,7 @@ import {
     UiErrorSummaryComponent,
     UiFormBarComponent,
     IwnCurrencyPipe,
+    AdminProductContentFieldsComponent,
   ],
   templateUrl: './admin-product-detail.component.html',
   styleUrl: './admin-product-detail.component.css',
@@ -51,6 +58,7 @@ import {
 export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly productsApi = inject(AdminProductService);
+  private readonly adminCatalogue = inject(AdminCatalogueService);
   readonly catalogue = inject(CatalogueService);
   readonly locale = inject(LocaleService);
   private readonly confirmDialog = inject(UiConfirmService);
@@ -73,11 +81,26 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   readonly infoImageUploading = signal(false);
   readonly error = signal<string | null>(null);
   readonly formErrors = signal<UiFormError[]>([]);
+  readonly addOptionOpen = signal(false);
+  /** All categories/brands incl. deleted; the selects show active ones plus the product's current one. */
+  private readonly allCategories = signal<AdminCategory[]>([]);
+  private readonly allBrands = signal<AdminBrand[]>([]);
+  readonly slugMax = SLUG_MAX_LENGTH;
+  readonly titleArMax = TITLE_AR_MAX_LENGTH;
+  readonly fieldErrorFn = (id: string) => this.fieldError(id);
+  /** Bumped by the content-fields child so the OnPush form bar re-reads the dirty state. */
+  readonly contentTick = signal(0);
+  readonly onContentChange = () => this.contentTick.update((n) => n + 1);
   /** JSON of the main form fields as last loaded/saved; compared to detect unsaved edits. */
   private savedSnapshot = '';
 
 
   title = '';
+  titleAr = '';
+  slug = '';
+  categoryId: number | null = null;
+  brandId: number | null = null;
+  content: AdminProductContent = { description: '', descriptionAr: '' };
   price = 0;
   listPrice = 0;
   storeCost: number | null = null;
@@ -104,7 +127,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     const errors = this.formErrors();
     const count = (ids: string[]) => errors.filter((e) => e.fieldId && ids.includes(e.fieldId)).length;
     const list: UiFormSection[] = [
-      { id: 'pd-basic', label: this.t('sectionBasicInfo'), errors: count(['pd-title']) },
+      { id: 'pd-basic', label: this.t('sectionBasicInfo'), errors: count(['pd-title', 'pd-title-ar', 'pd-slug', 'pd-category', 'pd-desc', 'pd-desc-ar']) },
       { id: 'pd-pricing', label: this.t('sectionPricing'), errors: count(['pd-price', 'pd-list', 'pd-stock']) },
       { id: 'pd-status', label: this.t('sectionVisibility') },
     ];
@@ -125,12 +148,14 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
 
   private formSnapshot(): string {
     return JSON.stringify([
-      this.title, this.price, this.listPrice, this.storeCost, this.stockQuantity, this.minimumStockAlert,
+      this.title, this.titleAr, this.slug, this.categoryId, this.brandId, this.content,
+      this.price, this.listPrice, this.storeCost, this.stockQuantity, this.minimumStockAlert,
       this.isNew, this.isTrending, this.allowFreeDelivery, this.freeDeliveryMinimumAmount, this.isDeleted, this.expiryDate,
     ]);
   }
 
   hasUnsavedChanges(): boolean {
+    this.contentTick();
     return !!this.product() && !this.saving() && this.formSnapshot() !== this.savedSnapshot;
   }
 
@@ -143,6 +168,12 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     const errors: UiFormError[] = [];
     const bad = (n: unknown) => n === null || n === undefined || n === '' || Number.isNaN(Number(n)) || Number(n) < 0;
     if (!this.title.trim()) errors.push({ fieldId: 'pd-title', message: this.t('titleRequired') });
+    if (!this.titleAr.trim()) errors.push({ fieldId: 'pd-title-ar', message: this.t('titleArRequired') });
+    else if (this.titleAr.trim().length > TITLE_AR_MAX_LENGTH) errors.push({ fieldId: 'pd-title-ar', message: this.t('titleArTooLong') });
+    if (this.slug.trim().length > SLUG_MAX_LENGTH) errors.push({ fieldId: 'pd-slug', message: this.t('slugTooLong') });
+    if (this.categoryId == null) errors.push({ fieldId: 'pd-category', message: this.t('categoryRequired') });
+    if (!this.content.description.trim()) errors.push({ fieldId: 'pd-desc', message: this.t('descriptionRequired') });
+    if (!this.content.descriptionAr.trim()) errors.push({ fieldId: 'pd-desc-ar', message: this.t('descriptionArRequired') });
     if (bad(this.price)) errors.push({ fieldId: 'pd-price', message: this.t('priceRequired') });
     if (bad(this.listPrice)) errors.push({ fieldId: 'pd-list', message: this.t('listPriceRequired') });
     if (this.product()?.productType === 'Simple' && bad(this.stockQuantity)) {
@@ -177,6 +208,31 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
 
 
     this.loadProduct(id);
+    this.adminCatalogue.listCategories(true).subscribe({ next: (list) => this.allCategories.set(list) });
+    this.adminCatalogue.listBrands(true).subscribe({ next: (list) => this.allBrands.set(list) });
+  }
+
+  readonly categoryOptions = computed(() => {
+    const current = this.product()?.categoryId;
+    return this.allCategories().filter((c) => !c.isDeleted || c.id === current);
+  });
+
+  readonly brandOptions = computed(() => {
+    const current = this.product()?.brandId;
+    return this.allBrands().filter((b) => !b.isDeleted || b.id === current);
+  });
+
+  optionLabelOf(item: AdminCategory | AdminBrand): string {
+    return this.locale.pick(item.name, item.nameAr || item.name);
+  }
+
+  /** Clears the slug so the server regenerates it from the current English title. */
+  regenerateSlug(): void {
+    this.slug = '';
+  }
+
+  slugPreview(): string {
+    return previewSlug(this.title);
   }
 
 
@@ -200,6 +256,20 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   applyProduct(product: AdminProductDetail): void {
     this.product.set(product);
     this.title = product.title;
+    this.titleAr = product.titleAr ?? '';
+    this.slug = product.slugEn ?? '';
+    this.categoryId = product.categoryId ?? null;
+    this.brandId = product.brandId ?? null;
+    this.content = {
+      description: product.description ?? '',
+      descriptionAr: product.descriptionAr ?? '',
+      suggestedUse: product.suggestedUse ?? '',
+      suggestedUseAr: product.suggestedUseAr ?? '',
+      healthNotes: product.healthNotes ?? '',
+      healthNotesAr: product.healthNotesAr ?? '',
+      specification: product.specification ?? '',
+      specificationAr: product.specificationAr ?? '',
+    };
     this.price = product.price;
     this.listPrice = product.listPrice;
     this.storeCost = product.storeCost ?? null;
@@ -254,7 +324,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         });
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
         this.converting.set(false);
       },
     });
@@ -281,11 +351,12 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.newOptionName = '';
           this.newOptionNameAr = '';
           this.newOptionOrder = 0;
+          this.addOptionOpen.set(false);
           this.loadOptions(p.id);
           this.optionBusy.set(false);
         },
         error: (err) => {
-          this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed'));
+          this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
           this.optionBusy.set(false);
         },
       });
@@ -294,7 +365,10 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
 
   async removeOption(optionId: number): Promise<void> {
     const p = this.product();
-    if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOption')))) return;
+    const option = this.options().find((o) => o.id === optionId);
+    const name = option ? this.optionLabel(option) : '';
+    const message = `${name} (${option?.values.length ?? 0} ${this.t('values')}). ${this.t('deleteOptionHint')}`;
+    if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOption'), message, this.t('delete')))) return;
 
 
     this.optionBusy.set(true);
@@ -304,7 +378,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         this.optionBusy.set(false);
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
         this.optionBusy.set(false);
       },
     });
@@ -337,7 +411,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.optionBusy.set(false);
         },
         error: (err) => {
-          this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed'));
+          this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
           this.optionBusy.set(false);
         },
       });
@@ -346,7 +420,11 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
 
   async removeOptionValue(valueId: number): Promise<void> {
     const p = this.product();
-    if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOptionValue')))) return;
+    const value = this.options().flatMap((o) => o.values.map((v) => ({ option: o, v }))).find((x) => x.v.id === valueId);
+    const message = value
+      ? `“${this.optionValueLabel(value.v)}” · ${this.optionLabel(value.option)}. ${this.t('deleteOptionValueHint')}`
+      : this.t('deleteOptionValueHint');
+    if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOptionValue'), message, this.t('delete')))) return;
 
 
     this.optionBusy.set(true);
@@ -356,7 +434,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         this.optionBusy.set(false);
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
         this.optionBusy.set(false);
       },
     });
@@ -380,7 +458,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         });
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
         this.generating.set(false);
       },
     });
@@ -397,8 +475,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       .updateVariant(p.id, variant.id, {
         price: variant.price,
         listPrice: variant.listPrice,
-        price50: variant.price50,
-        price100: variant.price100,
         stockQuantity: variant.stockQuantity,
         minimumStockAlert: variant.minimumStockAlert,
         sku: variant.sku,
@@ -410,7 +486,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.variantBusyId.set(null);
         },
         error: (err) => {
-          this.toast.error(err.error?.errors?.[0] ?? this.t('saveFailed'));
+          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
           this.variantBusyId.set(null);
         },
       });
@@ -434,7 +510,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         input.value = '';
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('uploadFailed')));
         this.variantImageUploadingId.set(null);
         input.value = '';
       },
@@ -451,6 +527,35 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     return this.locale.pick(value.value, value.valueAr);
   }
 
+
+  /**
+   * Variant name in the current language, without option names.
+   * "flavor: CHOCOLATE DONUT / size: 1kg" -> "Chocolate Donut · 1kg" (EN) or the Arabic value names (AR).
+   * Variants only store the English text, so each part is matched to an option value by name.
+   */
+  variantShortLabel(variant: AdminProductVariant): string {
+    const full = this.variantLabel(variant);
+    const norm = (x: string) => x.trim().toLowerCase();
+    const parts = full
+      .split(/\s*[\/,|]\s*/)
+      .filter(Boolean)
+      .map((part) => {
+        const [maybeOption, ...rest] = part.split(':');
+        const valueText = rest.length ? rest.join(':') : maybeOption;
+        const optionText = rest.length ? maybeOption : '';
+        const options = this.options().filter((o) => !optionText || norm(o.name) === norm(optionText) || norm(o.nameAr) === norm(optionText));
+        for (const option of options.length ? options : this.options()) {
+          const match = option.values.find((v) => norm(v.value) === norm(valueText) || norm(v.valueAr) === norm(valueText));
+          if (match) return this.locale.isArabic() ? match.valueAr || match.value : this.titleCase(match.value);
+        }
+        return this.locale.isArabic() ? valueText.trim() : this.titleCase(valueText);
+      });
+    return parts.length ? parts.join(' · ') : full;
+  }
+
+  private titleCase(text: string): string {
+    return text.trim().toLowerCase().replace(/(^|[\s&-])(\p{L})/gu, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
+  }
 
   variantLabel(variant: AdminProductVariant): string {
     if (variant.variantName) return variant.variantName;
@@ -470,6 +575,20 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     this.productsApi
       .update(p.id, {
         title: this.title,
+        titleAr: this.titleAr.trim(),
+        // Blank = regenerate from the title on the server.
+        slug: this.slug.trim(),
+        categoryId: this.categoryId ?? undefined,
+        brandId: this.brandId,
+        description: this.content.description.trim(),
+        descriptionAr: this.content.descriptionAr.trim(),
+        // Empty strings (not null) so the API clears these instead of leaving them unchanged.
+        suggestedUse: this.content.suggestedUse?.trim() ?? '',
+        suggestedUseAr: this.content.suggestedUseAr?.trim() ?? '',
+        healthNotes: this.content.healthNotes?.trim() ?? '',
+        healthNotesAr: this.content.healthNotesAr?.trim() ?? '',
+        specification: this.content.specification?.trim() ?? '',
+        specificationAr: this.content.specificationAr?.trim() ?? '',
         price: this.price,
         listPrice: this.listPrice,
         storeCost: this.storeCost,
@@ -489,7 +608,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.saving.set(false);
         },
         error: (err) => {
-          this.toast.error(err.error?.errors?.[0] ?? this.t('saveFailed'));
+          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
           this.saving.set(false);
         },
       });
@@ -514,7 +633,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         input.value = '';
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('uploadFailed')));
         this.uploading.set(false);
         input.value = '';
       },
@@ -533,7 +652,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         input.value = '';
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('uploadFailed')));
         this.infoImageUploading.set(false);
         input.value = '';
       },
@@ -547,7 +666,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         this.toast.success(this.t('saved'));
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
       },
     });
   }
@@ -565,7 +684,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           next: (updated) => this.product.set(updated),
         });
       },
-      error: (err) => this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed')),
+      error: (err) => this.toast.error(apiErrorMessage(err, this.t('actionFailed'))),
     });
   }
 }

@@ -22,9 +22,10 @@ export class ReturnService {
     return this.http.get<ReturnListItem[]>(`${this.baseUrl}/returns`, { withCredentials: true });
   }
 
-  get(id: number, email?: string) {
+  /** Guests pass the secure order token from their order email link. */
+  get(id: number, token?: string | null) {
     let params = new HttpParams();
-    if (email?.trim()) params = params.set('email', email.trim());
+    if (token) params = params.set('token', token);
     return this.http.get<ReturnRequest>(`${this.baseUrl}/returns/${id}`, {
       params,
       withCredentials: true,

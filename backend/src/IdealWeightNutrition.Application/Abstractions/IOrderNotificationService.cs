@@ -9,7 +9,7 @@ public interface IOrderNotificationService
     Task<byte[]?> GenerateInvoicePdfAsync(
         int orderId,
         string? userId,
-        string? guestEmail,
+        string? accessToken,
         CancellationToken cancellationToken = default);
 
     /// <summary>Invoice for any order; callers must already be authorised as staff.</summary>

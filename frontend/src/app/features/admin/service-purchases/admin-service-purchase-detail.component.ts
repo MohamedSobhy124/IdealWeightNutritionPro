@@ -20,6 +20,7 @@ import {
   UiSkeletonComponent,
   UiTimelineComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -128,7 +129,7 @@ export class AdminServicePurchaseDetailComponent implements OnInit {
           this.ngOnInit();
         },
         error: (err) => {
-          this.actionMessage.set(err.error?.errors?.[0] ?? this.t('actionFailed'));
+          this.actionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
           this.actionError.set(true);
           this.saving.set(false);
         },

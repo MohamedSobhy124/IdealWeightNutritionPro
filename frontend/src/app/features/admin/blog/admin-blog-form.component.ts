@@ -19,6 +19,7 @@ import {
   UiErrorSummaryComponent,
   UiFormBarComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -359,7 +360,7 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
 
       error: (err) => {
 
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('saveFailed')));
 
         this.submitting.set(false);
 
@@ -402,7 +403,7 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
         this.uploadingImage.set(false);
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('uploadFailed')));
         this.uploadingImage.set(false);
       },
     });

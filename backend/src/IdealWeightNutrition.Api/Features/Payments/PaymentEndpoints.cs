@@ -140,10 +140,13 @@ public sealed class TamaraReturnEndpoint : EndpointWithoutRequest
     private readonly IPaymentService _payments;
     private readonly AppUrlOptions _urls;
 
-    public TamaraReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls)
+    private readonly IOrderAccessTokenService _accessTokens;
+
+    public TamaraReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls, IOrderAccessTokenService accessTokens)
     {
         _payments = payments;
         _urls = urls.Value;
+        _accessTokens = accessTokens;
     }
 
     public override void Configure()
@@ -160,8 +163,8 @@ public sealed class TamaraReturnEndpoint : EndpointWithoutRequest
             return;
         }
 
-        var status = Query<string>("status") ?? string.Empty;
-        var tamaraOrderId = Query<string>("tamara_order_id") ?? Query<string>("order_id");
+        var status = Query<string>("status", isRequired: false) ?? string.Empty;
+        var tamaraOrderId = Query<string>("tamara_order_id", isRequired: false) ?? Query<string>("order_id", isRequired: false);
 
         await _payments.HandleTamaraReturnAsync(
             orderId,
@@ -171,7 +174,11 @@ public sealed class TamaraReturnEndpoint : EndpointWithoutRequest
             CartHttp.GetGuestCartId(HttpContext),
             ct);
 
-        HttpContext.Response.Redirect($"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{orderId}");
+        var token = await _accessTokens.CreateForOrderAsync(orderId, ct);
+        var confirmationUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{orderId}";
+        if (token is not null)
+            confirmationUrl += $"?token={Uri.EscapeDataString(token)}";
+        HttpContext.Response.Redirect(confirmationUrl);
     }
 }
 
@@ -200,8 +207,8 @@ public sealed class TamaraServiceReturnEndpoint : EndpointWithoutRequest
             return;
         }
 
-        var status = Query<string>("status") ?? string.Empty;
-        var tamaraOrderId = Query<string>("tamara_order_id") ?? Query<string>("order_id");
+        var status = Query<string>("status", isRequired: false) ?? string.Empty;
+        var tamaraOrderId = Query<string>("tamara_order_id", isRequired: false) ?? Query<string>("order_id", isRequired: false);
 
         await _payments.HandleServiceTamaraReturnAsync(purchaseId, status, tamaraOrderId, ct);
 
@@ -215,10 +222,13 @@ public sealed class TabbyReturnEndpoint : EndpointWithoutRequest
     private readonly IPaymentService _payments;
     private readonly AppUrlOptions _urls;
 
-    public TabbyReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls)
+    private readonly IOrderAccessTokenService _accessTokens;
+
+    public TabbyReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls, IOrderAccessTokenService accessTokens)
     {
         _payments = payments;
         _urls = urls.Value;
+        _accessTokens = accessTokens;
     }
 
     public override void Configure()
@@ -235,8 +245,8 @@ public sealed class TabbyReturnEndpoint : EndpointWithoutRequest
             return;
         }
 
-        var status = Query<string>("status") ?? string.Empty;
-        var paymentId = Query<string>("payment_id");
+        var status = Query<string>("status", isRequired: false) ?? string.Empty;
+        var paymentId = Query<string>("payment_id", isRequired: false);
 
         await _payments.HandleTabbyReturnAsync(
             orderId,
@@ -246,7 +256,11 @@ public sealed class TabbyReturnEndpoint : EndpointWithoutRequest
             CartHttp.GetGuestCartId(HttpContext),
             ct);
 
-        HttpContext.Response.Redirect($"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{orderId}");
+        var token = await _accessTokens.CreateForOrderAsync(orderId, ct);
+        var confirmationUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{orderId}";
+        if (token is not null)
+            confirmationUrl += $"?token={Uri.EscapeDataString(token)}";
+        HttpContext.Response.Redirect(confirmationUrl);
     }
 }
 
@@ -275,8 +289,8 @@ public sealed class TabbyServiceReturnEndpoint : EndpointWithoutRequest
             return;
         }
 
-        var status = Query<string>("status") ?? string.Empty;
-        var paymentId = Query<string>("payment_id");
+        var status = Query<string>("status", isRequired: false) ?? string.Empty;
+        var paymentId = Query<string>("payment_id", isRequired: false);
 
         await _payments.HandleServiceTabbyReturnAsync(purchaseId, status, paymentId, ct);
 

@@ -23,6 +23,7 @@ import {
   UiSkeletonComponent,
   UiTimelineComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -155,7 +156,7 @@ export class AdminReturnDetailComponent implements OnInit {
         });
       },
       error: (err) => {
-        this.toast.error(err.error?.errors?.[0] ?? this.t('actionFailed'));
+        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
         this.busy.set(false);
       },
     });

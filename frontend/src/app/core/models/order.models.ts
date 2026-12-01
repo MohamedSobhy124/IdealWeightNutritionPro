@@ -4,6 +4,9 @@ export interface OrderSummary {
   orderStatus: string;
   paymentStatus: string;
   orderTotal: number;
+  /** Server decision: a return can be requested right now (status, return window, no open return). */
+  canRequestReturn?: boolean;
+  returnDeadline?: string | null;
 }
 
 export interface OrderLine {
@@ -32,9 +35,16 @@ export interface Order {
   city: string;
   area?: string;
   items: OrderLine[];
+  /** Server decision: a return can be requested right now (status, return window, no open return). */
+  canRequestReturn?: boolean;
+  returnDeadline?: string | null;
 }
 
 export interface TrackOrderRequest {
   orderId: number;
   email: string;
+}
+
+export interface TrackOrderResponse {
+  message: string;
 }

@@ -15,6 +15,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.Extensions.Options;
+using IdealWeightNutrition.Infrastructure.Security;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Diagnostics;
 using Serilog;
@@ -42,11 +45,31 @@ const long MaxUploadBytes = 50L * 1024 * 1024;
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = MaxUploadBytes);
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = MaxUploadBytes);
 
-builder.Services.AddDataProtection()
-    .PersistKeysToFileSystem(new DirectoryInfo(
-        Path.Combine(builder.Environment.ContentRootPath, "DataProtection-Keys")))
+// Data protection keys sign the secure guest order links (they never expire) and sign-in cookies.
+// Keep them in the database so a deploy that replaces the site folder can't wipe them.
+var dataProtectionKeyFolder = new DirectoryInfo(
+    Path.Combine(builder.Environment.ContentRootPath, "DataProtection-Keys"));
+var dataProtection = builder.Services.AddDataProtection()
     .SetApplicationName("IdealWeightNutrition")
     .SetDefaultKeyLifetime(TimeSpan.FromDays(90));
+// Development keeps keys in the local folder: dev config may point at the production database, and
+// development keys must never be trusted by production.
+var keyStoreConnection = builder.Environment.IsDevelopment()
+    ? null
+    : builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(keyStoreConnection))
+{
+    dataProtection.PersistKeysToFileSystem(dataProtectionKeyFolder);
+}
+else
+{
+    builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp =>
+        new ConfigureOptions<KeyManagementOptions>(options =>
+            options.XmlRepository = new SqlDataProtectionKeyRepository(
+                keyStoreConnection,
+                dataProtectionKeyFolder,
+                sp.GetRequiredService<ILogger<SqlDataProtectionKeyRepository>>())));
+}
 
 builder.Services.AddHsts(options =>
 {

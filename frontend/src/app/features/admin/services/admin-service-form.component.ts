@@ -21,6 +21,7 @@ import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -162,7 +163,7 @@ export class AdminServiceFormComponent extends UnsavedChangesForm implements OnI
         }
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('saveFailed')));
         this.submitting.set(false);
       },
     });
@@ -180,7 +181,7 @@ export class AdminServiceFormComponent extends UnsavedChangesForm implements OnI
         this.uploading.set(false);
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('uploadFailed')));
         this.uploading.set(false);
       },
     });
@@ -194,7 +195,7 @@ export class AdminServiceFormComponent extends UnsavedChangesForm implements OnI
         this.images.update((list) => list.filter((i) => i.id !== imageId));
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('deleteFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('deleteFailed')));
       },
     });
   }

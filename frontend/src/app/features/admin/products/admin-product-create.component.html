@@ -25,32 +25,26 @@
       <ui-card [heading]="t('sectionBasicInfo')">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ui-form-field [label]="t('titleEn')" [required]="true" for="pc-title" [error]="fieldError('pc-title')">
-            <input id="pc-title" class="ui-input" [(ngModel)]="title" name="title" required />
+            <input id="pc-title" class="ui-input" dir="ltr" [(ngModel)]="title" name="title" required />
           </ui-form-field>
-          <ui-form-field [label]="t('titleAr')" for="pc-title-ar">
-            <input id="pc-title-ar" class="ui-input" dir="rtl" [(ngModel)]="titleAr" name="titleAr" />
+          <ui-form-field [label]="t('titleAr')" [required]="true" for="pc-title-ar" [error]="fieldError('pc-title-ar')">
+            <input id="pc-title-ar" class="ui-input" dir="rtl" [(ngModel)]="titleAr" name="titleAr" [attr.maxlength]="titleArMax" required />
           </ui-form-field>
-          <ui-form-field [label]="t('description')" for="pc-desc" class="sm:col-span-2">
-            <textarea id="pc-desc" class="ui-textarea" [(ngModel)]="description" name="description" rows="3"></textarea>
-          </ui-form-field>
-          <ui-form-field [label]="t('category')" [required]="true" for="pc-category" [error]="fieldError('pc-category')">
-            <select id="pc-category" class="ui-select" [(ngModel)]="categoryId" name="categoryId" required>
-              @for (category of categories(); track category.id) {
-                <option [ngValue]="category.id">{{ category.name }}</option>
+          <ui-form-field [label]="t('urlSlug')" for="pc-slug" class="sm:col-span-2" [hint]="t('slugAutoHint')" [error]="fieldError('pc-slug')">
+            <div class="flex gap-2">
+              @if (slugManual) {
+                <input id="pc-slug" class="ui-input" dir="ltr" [(ngModel)]="slug" name="slug" [attr.maxlength]="slugMax" />
+              } @else {
+                <input id="pc-slug" class="ui-input bg-ink-50 text-ink-500" dir="ltr" [value]="slugValue()" [placeholder]="t('slugPlaceholder')" readonly />
               }
-            </select>
+              <button type="button" class="ui-btn-secondary ui-btn-sm shrink-0" (click)="toggleSlugManual()">
+                {{ slugManual ? t('autoSlug') : t('editSlug') }}
+              </button>
+            </div>
           </ui-form-field>
-          <ui-form-field [label]="t('brandOptional')" for="pc-brand">
-            <select id="pc-brand" class="ui-select" [(ngModel)]="brandId" name="brandId">
-              <option [ngValue]="null">{{ t('none') }}</option>
-              @for (brand of brands(); track brand.id) {
-                <option [ngValue]="brand.id">{{ brand.name }}</option>
-              }
-            </select>
-          </ui-form-field>
-          <ui-form-field [label]="t('slugOptional')" for="pc-slug" class="sm:col-span-2">
-            <input id="pc-slug" class="ui-input" dir="ltr" [(ngModel)]="slug" name="slug" [placeholder]="t('slugPlaceholder')" />
-          </ui-form-field>
+        </div>
+        <div class="mt-4">
+          <admin-product-content-fields [content]="content" idPrefix="pc" [errorFor]="fieldErrorFn" />
         </div>
       </ui-card>
 
@@ -71,6 +65,39 @@
     </div>
 
     <aside class="product-editor__side">
+      <ui-card [heading]="t('productTypeLabel')">
+        <div class="grid grid-cols-1 gap-4">
+          <div role="radiogroup" [attr.aria-label]="t('productTypeLabel')" class="grid grid-cols-2 gap-2">
+            @for (type of ['Simple', 'Variable']; track type) {
+              <label class="flex cursor-pointer flex-col gap-0.5 rounded-xl border px-3 py-2.5 text-sm transition-colors"
+                [class.border-brand-500]="productType === type" [class.bg-brand-50]="productType === type"
+                [class.border-ink-200]="productType !== type">
+                <span class="flex items-center gap-2 font-semibold text-ink-900">
+                  <input type="radio" name="productType" [value]="type" [(ngModel)]="productType" />
+                  {{ type === 'Simple' ? t('productTypeSimple') : t('productTypeVariable') }}
+                </span>
+              </label>
+            }
+          </div>
+          <p class="-mt-2 text-xs text-ink-500">{{ productType === 'Simple' ? t('productTypeSimpleHint') : t('productTypeVariableHint') }}</p>
+          <ui-form-field [label]="t('category')" [required]="true" for="pc-category" [error]="fieldError('pc-category')">
+            <select id="pc-category" class="ui-select" [(ngModel)]="categoryId" name="categoryId" required>
+              @for (category of categories(); track category.id) {
+                <option [ngValue]="category.id">{{ categoryLabel(category) }}</option>
+              }
+            </select>
+          </ui-form-field>
+          <ui-form-field [label]="t('brandOptional')" for="pc-brand">
+            <select id="pc-brand" class="ui-select" [(ngModel)]="brandId" name="brandId">
+              <option [ngValue]="null">{{ t('none') }}</option>
+              @for (brand of brands(); track brand.id) {
+                <option [ngValue]="brand.id">{{ categoryLabel(brand) }}</option>
+              }
+            </select>
+          </ui-form-field>
+        </div>
+      </ui-card>
+
       <ui-card [heading]="t('sectionVisibility')">
         <div class="divide-y divide-ink-100">
           <label class="flex cursor-pointer items-center justify-between gap-4 py-2.5 first:pt-0">
@@ -95,6 +122,7 @@
         </div>
       </ui-card>
 
+      @if (productType === 'Simple') {
       <ui-card [heading]="t('sectionInventory')">
         <div class="grid grid-cols-1 gap-4 ">
           <ui-form-field [label]="t('stockQuantity')" [required]="true" for="pc-stock" [error]="fieldError('pc-stock')">
@@ -108,6 +136,7 @@
           </ui-form-field>
         </div>
       </ui-card>
+      }
     </aside>
 
     <ui-form-bar class="product-editor__full"

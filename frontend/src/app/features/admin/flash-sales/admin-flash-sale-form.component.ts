@@ -34,6 +34,7 @@ import { AdminProductService } from '../../../core/services/admin-product.servic
 import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -304,7 +305,7 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
         error: (err) => {
 
-          this.itemMessage.set(err?.error?.errors?.[0] ?? this.t('actionFailed'));
+          this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
 
           this.itemError.set(true);
 
@@ -415,7 +416,7 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
       error: (err) => {
 
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('saveFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('saveFailed')));
 
         this.submitting.set(false);
 
@@ -442,7 +443,7 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
         this.uploadingImage.set(false);
       },
       error: (err) => {
-        this.saveError.set(err?.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.saveError.set(apiErrorMessage(err, this.t('uploadFailed')));
         this.uploadingImage.set(false);
       },
     });

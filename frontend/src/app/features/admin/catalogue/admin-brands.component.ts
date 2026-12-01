@@ -21,6 +21,7 @@ import {
   type UiTableColumn,
   type UiTableTab,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -222,7 +223,7 @@ export class AdminBrandsComponent implements OnInit {
         this.load();
       },
       error: (err) => {
-        this.formError.set(err?.error?.errors?.[0] ?? this.t('uploadFailed'));
+        this.formError.set(apiErrorMessage(err, this.t('uploadFailed')));
         this.uploadingImage.set(false);
       },
     });

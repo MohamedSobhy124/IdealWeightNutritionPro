@@ -18,6 +18,7 @@ import { ProductReviewSummary } from '../../core/models/review.models';
 import { ReviewService } from '../../core/services/review.service';
 import { ProductReviewsComponent } from './product-reviews.component';
 import { UiCardComponent, UiEmptyStateComponent, UiModalComponent, UiProductCardComponent, UiSectionHeaderComponent, UiSkeletonComponent, type UiBreadcrumb } from '../../shared/ui';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** Page-local copy that has no shared key in ui-text.ts. */
 const COPY = {
@@ -405,7 +406,7 @@ export class ProductDetailComponent implements OnInit {
           this.stockNotifyBusy.set(false);
         },
         error: (err) => {
-          this.stockNotifyMessage.set(err?.error?.errors?.[0] ?? this.t('stockNotifyFailed'));
+          this.stockNotifyMessage.set(apiErrorMessage(err, this.t('stockNotifyFailed')));
           this.stockNotifyError.set(true);
           this.stockNotifyBusy.set(false);
         },

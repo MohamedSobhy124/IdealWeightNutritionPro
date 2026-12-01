@@ -56,8 +56,6 @@ export interface AdminProductVariant {
   imageUrl?: string;
   price: number;
   listPrice?: number;
-  price50?: number;
-  price100?: number;
   stockQuantity: number;
   minimumStockAlert: number;
   expiryDate?: string;
@@ -71,9 +69,25 @@ export interface AdminProductImage {
   imageInfo?: string;
 }
 
-export interface AdminProductDetail {
+/** Bilingual long-text fields shared by the create and edit screens. */
+export interface AdminProductContent {
+  description: string;
+  descriptionAr: string;
+  suggestedUse?: string | null;
+  suggestedUseAr?: string | null;
+  healthNotes?: string | null;
+  healthNotesAr?: string | null;
+  specification?: string | null;
+  specificationAr?: string | null;
+}
+
+export interface AdminProductDetail extends AdminProductContent {
   id: number;
   title: string;
+  titleAr: string;
+  slugEn?: string | null;
+  categoryId: number;
+  brandId?: number | null;
   slug: string;
   imageUrl: string;
   price: number;
@@ -110,8 +124,6 @@ export interface AddAdminProductOptionValueRequest {
 export interface UpdateAdminProductVariantDetailRequest {
   price: number;
   listPrice?: number;
-  price50?: number;
-  price100?: number;
   stockQuantity: number;
   minimumStockAlert: number;
   sku?: string;
@@ -142,8 +154,12 @@ export interface UpdateAdminProductVariantRequest {
   stockQuantity: number;
 }
 
-export interface UpdateAdminProductRequest {
+export interface UpdateAdminProductRequest extends Partial<AdminProductContent> {
   title: string;
+  titleAr?: string;
+  slug?: string;
+  categoryId?: number;
+  brandId?: number | null;
   price: number;
   listPrice: number;
   storeCost?: number | null;
@@ -158,11 +174,10 @@ export interface UpdateAdminProductRequest {
   variants?: UpdateAdminProductVariantRequest[];
 }
 
-export interface CreateAdminProductRequest {
+export interface CreateAdminProductRequest extends AdminProductContent {
   title: string;
-  titleAr?: string;
-  description?: string;
-  descriptionAr?: string;
+  titleAr: string;
+  productType?: 'Simple' | 'Variable';
   slug?: string;
   categoryId: number;
   brandId?: number;

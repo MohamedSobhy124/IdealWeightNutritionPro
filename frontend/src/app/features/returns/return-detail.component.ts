@@ -45,7 +45,8 @@ export class ReturnDetailComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly item = signal<ReturnRequest | null>(null);
-  readonly guestEmail = signal('');
+  /** Guests: secure order token from the order email link. */
+  readonly accessToken = signal<string | null>(null);
   readonly statusVariant = statusVariant;
 
   t(key: UiKey): string {
@@ -68,10 +69,10 @@ export class ReturnDetailComponent implements OnInit {
       return;
     }
 
-    const email = this.route.snapshot.queryParamMap.get('email')?.trim() ?? '';
-    this.guestEmail.set(email);
+    const token = this.route.snapshot.queryParamMap.get('token');
+    this.accessToken.set(token);
 
-    this.returns.get(id, email || undefined).subscribe({
+    this.returns.get(id, token).subscribe({
       next: (ret) => {
         this.item.set(ret);
         this.loading.set(false);

@@ -83,4 +83,7 @@ public sealed class CreateOrderResponse
     public string? PaymentRedirectUrl { get; init; }
     public bool AccountCreated { get; init; }
     public bool AccountLinked { get; init; }
+
+    /// <summary>Guest orders only: secure token for viewing the order (same as the emailed link).</summary>
+    public string? AccessToken { get; init; }
 }

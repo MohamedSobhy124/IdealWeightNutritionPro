@@ -9,6 +9,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { ReviewService } from '../../core/services/review.service';
 
 import { UiEmptyStateComponent, UiFormFieldComponent, UiModalComponent, UiSectionHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 const COPY = {
   basedOn: { en: 'Based on {n} reviews', ar: 'بناءً على {n} تقييم' },
@@ -144,7 +145,7 @@ export class ProductReviewsComponent implements OnInit {
         this.submitting.set(false);
       },
       error: (err) => {
-        this.message.set(err?.error?.errors?.[0] ?? this.t('reviewSubmitFailed'));
+        this.message.set(apiErrorMessage(err, this.t('reviewSubmitFailed')));
         this.isError.set(true);
         this.submitting.set(false);
       },

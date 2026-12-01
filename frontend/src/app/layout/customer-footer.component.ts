@@ -12,6 +12,7 @@ import {
   writeGuestNewsletterEmail,
 } from '../core/services/newsletter-storage';
 import { UiConfirmService } from '../shared/ui/ui-confirm.service';
+import { apiErrorMessage } from '../core/utils/api-error';
 
 const COPY = {
   about: {
@@ -86,7 +87,7 @@ export class CustomerFooterComponent {
         this.newsletterBusy.set(false);
       },
       error: (err) => {
-        this.newsletterMessage.set(err?.error?.errors?.[0] ?? this.t('newsletterSubscribeFailed'));
+        this.newsletterMessage.set(apiErrorMessage(err, this.t('newsletterSubscribeFailed')));
         this.newsletterError.set(true);
         this.newsletterBusy.set(false);
       },
@@ -112,7 +113,7 @@ export class CustomerFooterComponent {
         this.newsletterBusy.set(false);
       },
       error: (err) => {
-        this.newsletterMessage.set(err?.error?.errors?.[0] ?? this.t('newsletterSubscribeFailed'));
+        this.newsletterMessage.set(apiErrorMessage(err, this.t('newsletterSubscribeFailed')));
         this.newsletterError.set(true);
         this.newsletterBusy.set(false);
       },
@@ -145,7 +146,7 @@ export class CustomerFooterComponent {
         this.newsletterBusy.set(false);
       },
       error: (err) => {
-        this.newsletterMessage.set(err?.error?.errors?.[0] ?? this.t('newsletterUnsubscribeFailed'));
+        this.newsletterMessage.set(apiErrorMessage(err, this.t('newsletterUnsubscribeFailed')));
         this.newsletterError.set(true);
         this.newsletterBusy.set(false);
       },

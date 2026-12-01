@@ -48,8 +48,11 @@ const TOAST_ICON_CLASS: Record<UiToastVariant, string> = {
               <span class="material-icons !text-[22px]">{{ req.icon || 'warning_amber' }}</span>
             </span>
           }
-          @if (req.message) {
-            <p class="m-0 pt-2 text-sm leading-relaxed text-ink-600">{{ req.message }}</p>
+          <!-- Danger confirms always explain the consequence, even without a custom message. -->
+          @if (req.message || req.danger) {
+            <p class="m-0 pt-2 text-sm leading-relaxed text-ink-600">
+              {{ req.message || label("This can't be undone.", 'لا يمكن التراجع عن هذا الإجراء.') }}
+            </p>
           }
         </div>
         @if (req.requireText) {

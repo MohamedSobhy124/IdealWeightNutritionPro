@@ -91,8 +91,6 @@ public sealed class UpdateAdminProductVariantDetailRequest
 {
     public double Price { get; init; }
     public double? ListPrice { get; init; }
-    public double? Price50 { get; init; }
-    public double? Price100 { get; init; }
     public int StockQuantity { get; init; }
     public int MinimumStockAlert { get; init; } = 5;
     public string? Sku { get; init; }

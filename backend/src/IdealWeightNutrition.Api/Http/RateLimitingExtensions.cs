@@ -17,6 +17,9 @@ public static class RateLimitingExtensions
             options.AddPolicy(RateLimitPolicies.PublicForms, context =>
                 CreatePartition(context, permitLimit: 8, windowMinutes: 1));
 
+            options.AddPolicy(RateLimitPolicies.OrderLookup, context =>
+                CreatePartition(context, permitLimit: 5, windowMinutes: 1));
+
             options.AddPolicy(RateLimitPolicies.Api, context =>
                 CreatePartition(context, permitLimit: 120, windowMinutes: 1));
 

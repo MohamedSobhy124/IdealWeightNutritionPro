@@ -1,54 +1,33 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Order } from '../../core/models/order.models';
+import { ActivatedRoute } from '@angular/router';
 import { OrderService } from '../../core/services/order.service';
 import { LocaleService } from '../../core/services/locale.service';
-import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
-import { canRequestReturn } from '../../core/utils/return-eligibility';
-import { buildOrderTimeline } from '../../core/utils/order-timeline';
-import { statusLabel } from '../../core/utils/status-label';
-import {
-  UiBadgeComponent,
-  UiCardComponent,
-  UiFormFieldComponent,
-  UiPageHeaderComponent,
-  UiTimelineComponent,
-  UiTimelineItem,
-  statusVariant,
-} from '../../shared/ui';
+import { UiCardComponent, UiFormFieldComponent, UiPageHeaderComponent } from '../../shared/ui';
 
+/**
+ * Guest "track order": never shows order details. If the order id + email match, the API
+ * re-sends the confirmation email with the secure order link; the page always shows the
+ * same message so it can't be used to find out which orders exist.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [
-    RouterLink,
-    ReactiveFormsModule,
-    DatePipe,
-    IwnCurrencyPipe,
-    UiPageHeaderComponent,
-    UiCardComponent,
-    UiBadgeComponent,
-    UiTimelineComponent,
-    UiFormFieldComponent,
-  ],
+  imports: [ReactiveFormsModule, UiPageHeaderComponent, UiCardComponent, UiFormFieldComponent],
   templateUrl: './order-tracking.component.html',
   styleUrl: './order-tracking.component.css',
 })
-export class OrderTrackingComponent {
+export class OrderTrackingComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly orders = inject(OrderService);
+  private readonly route = inject(ActivatedRoute);
   readonly locale = inject(LocaleService);
 
   readonly loading = signal(false);
   readonly attempted = signal(false);
   readonly error = signal<string | null>(null);
-  readonly order = signal<Order | null>(null);
-  readonly downloadingInvoice = signal(false);
-  readonly canRequestReturn = canRequestReturn;
-  readonly statusVariant = statusVariant;
+  readonly sent = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     orderId: [0, [Validators.required, Validators.min(1)]],
@@ -59,12 +38,17 @@ export class OrderTrackingComponent {
     return this.locale.pick(UI[key].en, UI[key].ar);
   }
 
-  labelStatus(status: string | null | undefined): string {
-    return statusLabel(status, (key) => this.t(key));
-  }
-
-  timelineItems(order: Order): UiTimelineItem[] {
-    return buildOrderTimeline(order, (key) => this.t(key));
+  ngOnInit(): void {
+    // Legacy /Customer/Home/TrackOrder links forward orderId/email: prefill only.
+    const query = this.route.snapshot.queryParamMap;
+    const orderId = Number(query.get('orderId'));
+    if (Number.isInteger(orderId) && orderId > 0) {
+      this.form.controls.orderId.setValue(orderId);
+    }
+    const email = query.get('email')?.trim();
+    if (email) {
+      this.form.controls.email.setValue(email);
+    }
   }
 
   orderIdError(): string | null {
@@ -88,37 +72,25 @@ export class OrderTrackingComponent {
     this.attempted.set(false);
     this.loading.set(true);
     this.error.set(null);
-    this.order.set(null);
+    this.sent.set(false);
 
     const { orderId, email } = this.form.getRawValue();
-    this.orders.trackOrder({ orderId, email }).subscribe({
-      next: (order) => {
-        this.order.set(order);
+    this.orders.resendOrderLink({ orderId, email: email.trim() }).subscribe({
+      next: () => {
+        this.sent.set(true);
         this.loading.set(false);
       },
-      error: (err) => {
-        this.error.set(err?.error?.errors?.[0] ?? this.t('orderNotFound'));
+      error: (err: { status?: number }) => {
+        if (err?.status === 429) {
+          this.error.set(this.t('tooManyRequests'));
+        } else if (err?.status === 400) {
+          this.attempted.set(true);
+        } else {
+          // Same answer as success: never reveal whether the order exists.
+          this.sent.set(true);
+        }
         this.loading.set(false);
       },
-    });
-  }
-
-  downloadInvoice(): void {
-    const order = this.order();
-    if (!order) return;
-    const email = this.form.controls.email.value;
-    this.downloadingInvoice.set(true);
-    this.orders.downloadInvoice(order.id, email).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = `Invoice-${order.id}.pdf`;
-        anchor.click();
-        URL.revokeObjectURL(url);
-        this.downloadingInvoice.set(false);
-      },
-      error: () => this.downloadingInvoice.set(false),
     });
   }
 }

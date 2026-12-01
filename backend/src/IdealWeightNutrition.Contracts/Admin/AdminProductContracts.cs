@@ -48,8 +48,6 @@ public sealed class AdminProductVariantDto
     public string? ImageUrl { get; init; }
     public required double Price { get; init; }
     public double? ListPrice { get; init; }
-    public double? Price50 { get; init; }
-    public double? Price100 { get; init; }
     public required int StockQuantity { get; init; }
     public required int MinimumStockAlert { get; init; }
     public DateTime? ExpiryDate { get; init; }
@@ -60,7 +58,18 @@ public sealed class AdminProductDetailDto
 {
     public required int Id { get; init; }
     public required string Title { get; init; }
+    public string TitleAr { get; init; } = string.Empty;
+    public string Description { get; init; } = string.Empty;
+    public string DescriptionAr { get; init; } = string.Empty;
+    public string? SuggestedUse { get; init; }
+    public string? SuggestedUseAr { get; init; }
+    public string? HealthNotes { get; init; }
+    public string? HealthNotesAr { get; init; }
+    public string? Specification { get; init; }
+    public string? SpecificationAr { get; init; }
     public required string Slug { get; init; }
+    /// <summary>The stored slug (null when none was ever set; Slug then falls back to the id).</summary>
+    public string? SlugEn { get; init; }
     public required string ImageUrl { get; init; }
     public required double Price { get; init; }
     public required double ListPrice { get; init; }
@@ -72,6 +81,8 @@ public sealed class AdminProductDetailDto
     public required bool AllowFreeDelivery { get; init; }
     public required double FreeDeliveryMinimumAmount { get; init; }
     public required string ProductType { get; init; }
+    public int CategoryId { get; init; }
+    public int? BrandId { get; init; }
     public string? CategoryName { get; init; }
     public string? BrandName { get; init; }
     public required bool IsDeleted { get; init; }
@@ -92,6 +103,20 @@ public sealed class UpdateAdminProductVariantRequest
 public sealed class UpdateAdminProductRequest
 {
     public required string Title { get; init; }
+    // Optional: null leaves the stored value unchanged (keeps older callers working).
+    public string? TitleAr { get; init; }
+    public string? Description { get; init; }
+    public string? DescriptionAr { get; init; }
+    public string? SuggestedUse { get; init; }
+    public string? SuggestedUseAr { get; init; }
+    public string? HealthNotes { get; init; }
+    public string? HealthNotesAr { get; init; }
+    public string? Specification { get; init; }
+    public string? SpecificationAr { get; init; }
+    public string? Slug { get; init; }
+    public int? CategoryId { get; init; }
+    /// <summary>Applied only when CategoryId is sent; null or 0 clears the brand.</summary>
+    public int? BrandId { get; init; }
     public double Price { get; init; }
     public double ListPrice { get; init; }
     public double? StoreCost { get; init; }
@@ -112,6 +137,14 @@ public sealed class CreateAdminProductRequest
     public string? TitleAr { get; init; }
     public string? Description { get; init; }
     public string? DescriptionAr { get; init; }
+    public string? SuggestedUse { get; init; }
+    public string? SuggestedUseAr { get; init; }
+    public string? HealthNotes { get; init; }
+    public string? HealthNotesAr { get; init; }
+    public string? Specification { get; init; }
+    public string? SpecificationAr { get; init; }
+    /// <summary>"Simple" (default) or "Variable".</summary>
+    public string? ProductType { get; init; }
     public string? Slug { get; init; }
     public required int CategoryId { get; init; }
     public int? BrandId { get; init; }

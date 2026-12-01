@@ -61,6 +61,8 @@ export interface CreateOrderResponse {
   paymentRedirectUrl?: string;
   accountCreated?: boolean;
   accountLinked?: boolean;
+  /** Guest orders only: secure token for viewing the order. */
+  accessToken?: string | null;
 }
 
 export interface PaymentMethodOption {

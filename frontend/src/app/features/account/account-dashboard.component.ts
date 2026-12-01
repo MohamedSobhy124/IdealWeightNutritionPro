@@ -22,6 +22,7 @@ import {
   UiSkeletonComponent,
   UiToastService,
 } from '../../shared/ui';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,7 +119,7 @@ export class AccountDashboardComponent implements OnInit {
         this.busy.set(false);
       },
       error: (err) => {
-        this.actionMessage.set(err.error?.errors?.[0] ?? this.t('actionFailedGeneric'));
+        this.actionMessage.set(apiErrorMessage(err, this.t('actionFailedGeneric')));
         this.actionError.set(true);
         this.busy.set(false);
       },

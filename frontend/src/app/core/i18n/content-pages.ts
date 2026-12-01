@@ -245,7 +245,7 @@ export const CONTENT_PAGES: Record<ContentPageSlug, ContentPage> = {
 <li><a href="/page/privacy">Privacy Policy</a></li>
 </ul>
 <h3>Frequently Asked Questions</h3>
-<p><strong>How can I track my order?</strong><br/>Use your order number and email on the <a href="/track">Track Order</a> page.</p>
+<p><strong>How can I track my order?</strong><br/>Open the secure link in your order confirmation email, or sign in to your account. Lost the email? Enter your order number and email on the <a href="/track">Track Order</a> page and we'll send the link again.</p>
 <p><strong>What is the delivery time?</strong><br/>Delivery depends on location. UAE delivery is usually within 1 to 4 business days based on emirate and area.</p>
 <p><strong>How can I return a product?</strong><br/>Returns are accepted within 48 hours (14 days for food consulting services), subject to policy conditions.</p>
 <p><strong>What payment methods are available?</strong><br/>We accept cards and supported installment methods such as Tabby and Tamara where available.</p>
@@ -261,7 +261,7 @@ export const CONTENT_PAGES: Record<ContentPageSlug, ContentPage> = {
 <li><a href="/page/privacy">سياسة الخصوصية</a></li>
 </ul>
 <h3>الأسئلة الشائعة</h3>
-<p><strong>كيف يمكنني تتبع طلبي؟</strong><br/>باستخدام رقم الطلب والبريد الإلكتروني من صفحة <a href="/track">تتبع الطلب</a>.</p>
+<p><strong>كيف يمكنني تتبع طلبي؟</strong><br/>افتح الرابط الآمن في بريد تأكيد الطلب، أو سجّل الدخول إلى حسابك. فقدت البريد؟ أدخل رقم الطلب والبريد الإلكتروني في صفحة <a href="/track">تتبع الطلب</a> وسنرسل الرابط مرة أخرى.</p>
 <p><strong>ما مدة التوصيل؟</strong><br/>تختلف حسب الموقع، وغالبًا داخل الإمارات من يوم إلى 4 أيام عمل حسب الإمارة والمنطقة.</p>
 <p><strong>كيف أرجع منتجًا؟</strong><br/>متاح خلال 48 ساعة (14 يومًا للاستشارات الغذائية) وفق الشروط.</p>
 <p><strong>ما طرق الدفع المتاحة؟</strong><br/>نقبل البطاقات وخيارات التقسيط المدعومة مثل تابي وتمارا عند توفرها.</p>

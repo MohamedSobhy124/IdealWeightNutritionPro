@@ -11,8 +11,6 @@ public sealed class Product
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string TitleAr { get; set; } = string.Empty;
-    public string? Author { get; set; }
-    public string? ISBN { get; set; }
     public string? SlugEn { get; set; }
     public string Description { get; set; } = string.Empty;
     public string DescriptionAr { get; set; } = string.Empty;
@@ -65,8 +63,6 @@ public sealed class ProductVariant
     public int ProductId { get; set; }
     public decimal Price { get; set; }
     public decimal? ListPrice { get; set; }
-    public decimal? Price50 { get; set; }
-    public decimal? Price100 { get; set; }
     public string? Sku { get; set; }
     public int StockQuantity { get; set; }
     public int MinimumStockAlert { get; set; } = 5;

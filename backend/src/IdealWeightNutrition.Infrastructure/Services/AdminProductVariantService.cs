@@ -357,8 +357,6 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
         variant.ExpiryDate = request.ExpiryDate;
         if (request.ListPrice is >= 0)
             variant.ListPrice = (decimal)request.ListPrice.Value;
-        variant.Price50 = request.Price50 is >= 0 ? (decimal)request.Price50.Value : null;
-        variant.Price100 = request.Price100 is >= 0 ? (decimal)request.Price100.Value : null;
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -446,8 +444,6 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             ImageUrl = variant.ImageUrl,
             Price = (double)variant.Price,
             ListPrice = variant.ListPrice is null ? null : (double)variant.ListPrice,
-            Price50 = variant.Price50 is null ? null : (double)variant.Price50,
-            Price100 = variant.Price100 is null ? null : (double)variant.Price100,
             StockQuantity = variant.StockQuantity,
             MinimumStockAlert = variant.MinimumStockAlert,
             ExpiryDate = variant.ExpiryDate,

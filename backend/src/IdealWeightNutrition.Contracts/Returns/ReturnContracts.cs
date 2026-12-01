@@ -11,7 +11,8 @@ public sealed class CreateReturnItemRequest
 public sealed class CreateReturnRequest
 {
     public int OrderId { get; init; }
-    public string? Email { get; init; }
+    /// <summary>Guest orders only: the secure order-access token from the order email link.</summary>
+    public string? AccessToken { get; init; }
     public required string Reason { get; init; }
     public string? AdditionalNotes { get; init; }
     public required IReadOnlyList<CreateReturnItemRequest> Items { get; init; }

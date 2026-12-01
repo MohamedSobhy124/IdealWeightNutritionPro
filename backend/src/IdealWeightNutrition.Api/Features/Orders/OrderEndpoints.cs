@@ -52,11 +52,10 @@ public sealed class GetOrderEndpoint : EndpointWithoutRequest<OrderDto>
             return;
         }
 
-        var guestEmail = Query<string>("email");
         var order = await _orders.GetOrderAsync(
             orderId,
             CartHttp.GetUserId(User),
-            guestEmail,
+            Query<string>("token", isRequired: false),
             ct);
 
         if (order is null)
@@ -66,7 +65,11 @@ public sealed class GetOrderEndpoint : EndpointWithoutRequest<OrderDto>
     }
 }
 
-public sealed class TrackOrderEndpoint : Endpoint<TrackOrderRequest, OrderDto>
+/// <summary>
+/// Guest "track order": re-sends the confirmation email (with the secure order link) when the
+/// order id and email match. Always answers the same way so it can't be used to probe orders.
+/// </summary>
+public sealed class TrackOrderEndpoint : Endpoint<TrackOrderRequest, TrackOrderResponse>
 {
     private readonly IOrderService _orders;
 
@@ -76,6 +79,7 @@ public sealed class TrackOrderEndpoint : Endpoint<TrackOrderRequest, OrderDto>
     {
         Post("orders/track");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.OrderLookup));
     }
 
     public override async Task HandleAsync(TrackOrderRequest req, CancellationToken ct)
@@ -86,11 +90,15 @@ public sealed class TrackOrderEndpoint : Endpoint<TrackOrderRequest, OrderDto>
             return;
         }
 
-        var order = await _orders.TrackOrderAsync(req, CartHttp.GetUserId(User), ct);
-        if (order is null)
-            ThrowError("Order not found. Check your order id and email.", StatusCodes.Status404NotFound);
-        else
-            await Send.OkAsync(order, ct);
+        await _orders.ResendOrderLinkAsync(req, ct);
+
+        await Send.ResponseAsync(
+            new TrackOrderResponse
+            {
+                Message = "If an order matches these details, we've emailed a secure link to view it."
+            },
+            StatusCodes.Status202Accepted,
+            ct);
     }
 }
 
@@ -114,11 +122,10 @@ public sealed class GetOrderInvoiceEndpoint : EndpointWithoutRequest
             return;
         }
 
-        var guestEmail = Query<string>("email");
         var pdf = await _notifications.GenerateInvoicePdfAsync(
             orderId,
             CartHttp.GetUserId(User),
-            guestEmail,
+            Query<string>("token", isRequired: false),
             ct);
 
         if (pdf is null or { Length: 0 })
