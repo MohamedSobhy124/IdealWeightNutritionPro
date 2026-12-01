@@ -10,21 +10,24 @@
   </aside>
 } @else {
   <aside class="promo-ticker" role="region" [attr.aria-label]="t('navOffers')">
-    <div class="container promo-ticker__viewport">
+    <div class="promo-ticker__viewport">
       <div class="promo-ticker__track">
         @for (group of [0, 1]; track group) {
-          <div class="promo-ticker__group" [attr.aria-hidden]="group === 1 ? true : null">
-            <span>{{ t('promoBarLimitedOffer') }}</span>
-            <span class="promo-ticker__sep" aria-hidden="true">|</span>
-            <span>{{ t('promoBarCombos') }}</span>
-            <span class="promo-ticker__sep" aria-hidden="true">|</span>
-            <span>{{ t('promoBarOriginals') }}</span>
-            <span class="promo-ticker__sep" aria-hidden="true">|</span>
-            <span class="hidden sm:inline">{{ t('promoBarDelivery') }}</span>
-            <span class="hidden promo-ticker__sep sm:inline" aria-hidden="true">|</span>
-            <!-- The duplicate group (marquee loop) is aria-hidden, so its link must not be focusable. -->
-            <a routerLink="/offers" class="promo-ticker__link" [attr.tabindex]="group === 1 ? -1 : null">{{ t('promoBarOffers') }}</a>
-          </div>
+          <ul class="promo-ticker__group" [attr.aria-hidden]="group === 1 ? true : null">
+            @for (item of tickerItems; track item.key) {
+              <li class="promo-ticker__item" [class.promo-ticker__item--wide]="item.wideOnly">
+                <span class="promo-ticker__icon material-icons" aria-hidden="true">{{ item.icon }}</span>
+                <span>{{ t(item.key) }}</span>
+              </li>
+            }
+            <li class="promo-ticker__item">
+              <!-- The duplicate group (marquee loop) is aria-hidden, so its link must not be focusable. -->
+              <a routerLink="/offers" class="promo-ticker__cta" [attr.tabindex]="group === 1 ? -1 : null">
+                {{ t('promoBarOffers') }}
+                <span class="promo-ticker__cta-arrow material-icons" aria-hidden="true">arrow_forward</span>
+              </a>
+            </li>
+          </ul>
         }
       </div>
     </div>
