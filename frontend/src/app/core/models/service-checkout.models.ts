@@ -31,6 +31,7 @@ export interface CreateServicePurchaseRequest {
   otp?: string | null;
   paymentMethod: string;
   createAccountForGuest?: boolean;
+  linkToExistingAccount?: boolean;
 }
 
 export interface CreateServicePurchaseResponse {

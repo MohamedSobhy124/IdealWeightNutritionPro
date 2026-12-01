@@ -77,10 +77,10 @@
         <app-notification-bell />
       }
 
-      <a routerLink="/cart" class="ui-btn-icon relative hidden lg:inline-flex" [attr.aria-label]="cartAriaLabel()">
+      <a routerLink="/cart" appCartBump class="ui-btn-icon relative hidden lg:inline-flex" [attr.aria-label]="cartAriaLabel()">
         <span class="material-icons !text-[22px]" aria-hidden="true">shopping_cart</span>
         @if (cart.itemCount() > 0) {
-          <span class="absolute -top-0.5 -end-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[rgb(var(--rgb-brand-solid))] px-1 text-[10px] font-bold leading-[18px] text-white">{{ cart.itemCount() }}</span>
+          <span data-cart-badge class="absolute -top-0.5 -end-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[rgb(var(--rgb-brand-solid))] px-1 text-[10px] font-bold leading-[18px] text-white">{{ cart.itemCount() }}</span>
         }
       </a>
 

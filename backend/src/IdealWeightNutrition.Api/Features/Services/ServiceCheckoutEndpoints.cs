@@ -63,6 +63,32 @@ public sealed class ServiceCheckoutOtpEndpoint : Endpoint<CheckoutOtpRequest>
     }
 }
 
+public sealed class ServiceCheckoutEmailStatusEndpoint : Endpoint<CheckoutOtpRequest, CheckoutEmailStatusResponse>
+{
+    private readonly IServiceCheckoutService _checkout;
+
+    public ServiceCheckoutEmailStatusEndpoint(IServiceCheckoutService checkout) => _checkout = checkout;
+
+    public override void Configure()
+    {
+        Post("services/checkout/email-status");
+        AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Auth));
+    }
+
+    public override async Task HandleAsync(CheckoutOtpRequest req, CancellationToken ct)
+    {
+        try
+        {
+            await Send.OkAsync(await _checkout.GetCheckoutEmailStatusAsync(req.Email, ct), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ThrowError(ex.Message, StatusCodes.Status400BadRequest);
+        }
+    }
+}
+
 public sealed class ServiceVerifyCheckoutOtpEndpoint : Endpoint<VerifyCheckoutOtpRequest, OtpVerificationResult>
 {
     private readonly IServiceCheckoutService _checkout;

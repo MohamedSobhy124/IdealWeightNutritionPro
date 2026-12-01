@@ -116,11 +116,8 @@ export class FlashSaleDetailComponent implements OnInit {
     quickAddProduct(this.router, this.cart, product, {
       pinnedVariantId: item.productVariantId,
       flashSaleItemId: item.id,
-      onAdded: () => {
-        this.cartMessageItemId.set(item.id);
-        this.cartMessage.set(this.t('addedFlashPrice'));
-        this.adding.set(false);
-      },
+      successMessage: this.t('addedFlashPrice'),
+      onAdded: () => this.adding.set(false),
       onFailed: () => {
         this.cartMessageItemId.set(item.id);
         this.cartMessage.set(this.t('addToCartFailed'));

@@ -11,6 +11,9 @@ public interface IServiceCheckoutService
 
     Task RequestCheckoutOtpAsync(string email, CancellationToken cancellationToken = default);
 
+    /// <summary>Guests always confirm a code here; this reports whether a registered account uses the email.</summary>
+    Task<CheckoutEmailStatusResponse> GetCheckoutEmailStatusAsync(string email, CancellationToken cancellationToken = default);
+
     Task<OtpVerificationResult> VerifyCheckoutOtpAsync(
         string email,
         string otp,

@@ -143,10 +143,7 @@ export class WishlistPageComponent implements OnInit {
     this.message.set(null);
 
     quickAddProduct(this.router, this.cart, product, {
-      onAdded: () => {
-        this.message.set(this.t('addedToCart'));
-        this.busyId.set(null);
-      },
+      onAdded: () => this.busyId.set(null),
       onFailed: () => {
         this.message.set(this.t('addToCartFailed'));
         this.busyId.set(null);

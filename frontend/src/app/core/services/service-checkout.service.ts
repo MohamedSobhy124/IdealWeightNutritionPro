@@ -7,7 +7,15 @@ import {
   ServiceCheckoutQuoteRequest,
   ServiceCheckoutQuoteResponse,
 } from '../models/service-checkout.models';
-import { PaymentMethodsResponse } from '../models/checkout.models';
+import { CheckoutEmailStatusResponse, PaymentMethodsResponse } from '../models/checkout.models';
+
+/** What happened to the guest's account at purchase; survives the trip through a hosted payment page. */
+export interface ServiceAccountOutcome {
+  accountCreated: boolean;
+  accountLinked: boolean;
+}
+
+const ACCOUNT_OUTCOME_KEY = (purchaseId: number) => `iwn_service_account_${purchaseId}`;
 
 @Injectable({ providedIn: 'root' })
 export class ServiceCheckoutService {
@@ -26,6 +34,15 @@ export class ServiceCheckoutService {
   sendOtp(email: string) {
     return this.http.post<{ message: string }>(
       `${this.baseUrl}/services/checkout/otp`,
+      { email },
+      this.httpOptions
+    );
+  }
+
+  /** Whether a registered account already uses this email (offer sign-in / linking instead of a new account). */
+  emailStatus(email: string) {
+    return this.http.post<CheckoutEmailStatusResponse>(
+      `${this.baseUrl}/services/checkout/email-status`,
       { email },
       this.httpOptions
     );
@@ -53,6 +70,28 @@ export class ServiceCheckoutService {
       request,
       this.httpOptions
     );
+  }
+
+  rememberAccountOutcome(purchaseId: number, outcome: ServiceAccountOutcome): void {
+    if (!outcome.accountCreated && !outcome.accountLinked) return;
+    try {
+      sessionStorage.setItem(ACCOUNT_OUTCOME_KEY(purchaseId), JSON.stringify(outcome));
+    } catch {
+      // Storage unavailable (SSR, private mode): the confirmation just omits the note.
+    }
+  }
+
+  /** Read once: the note shows on the first confirmation view only. */
+  takeAccountOutcome(purchaseId: number): ServiceAccountOutcome | null {
+    try {
+      const raw = sessionStorage.getItem(ACCOUNT_OUTCOME_KEY(purchaseId));
+      if (!raw) return null;
+      sessionStorage.removeItem(ACCOUNT_OUTCOME_KEY(purchaseId));
+      const parsed = JSON.parse(raw) as Partial<ServiceAccountOutcome>;
+      return { accountCreated: !!parsed.accountCreated, accountLinked: !!parsed.accountLinked };
+    } catch {
+      return null;
+    }
   }
 
   completePayment(purchaseId: number) {

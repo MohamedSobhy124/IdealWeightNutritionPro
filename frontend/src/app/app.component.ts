@@ -58,9 +58,9 @@ export class AppComponent implements OnInit {
     effect(() => {
       if (this.auth.isAuthenticated()) {
         untracked(() => {
-          this.scheduleNonCritical(() => this.wishlist.loadProductIds().subscribe());
+          this.scheduleNonCritical(() => this.wishlist.loadProductIds().subscribe({ error: () => undefined }));
           if (!this.auth.profile()) {
-            this.auth.loadProfile().subscribe();
+            this.auth.loadProfile().subscribe({ error: () => undefined });
           }
         });
       } else {
@@ -80,7 +80,7 @@ export class AppComponent implements OnInit {
       this.scheduleNonCritical(() => this.cart.load().subscribe());
       this.isAdminRoute.set(this.detectAdminRoute());
       if (this.auth.isAuthenticated() && !this.auth.profile()) {
-        this.auth.loadProfile().subscribe();
+        this.auth.loadProfile().subscribe({ error: () => undefined });
       }
       this.router.events.pipe(filter((event): event is Scroll => event instanceof Scroll)).subscribe((event) => {
         if (event.position || !event.anchor) {

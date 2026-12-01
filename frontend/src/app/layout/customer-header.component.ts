@@ -1,4 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
+import { CartBumpDirective } from '../shared/ui/cart-bump.directive';
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, ElementRef, HostListener, inject, PLATFORM_ID, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { CustomerShellState } from './customer-shell.state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-customer-header',
   standalone: true,
-  imports: [A11yModule, RouterLink, RouterLinkActive, FormsModule, NotificationBellComponent, UiThemeToggleComponent],
+  imports: [CartBumpDirective, A11yModule, RouterLink, RouterLinkActive, FormsModule, NotificationBellComponent, UiThemeToggleComponent],
   templateUrl: './customer-header.component.html',
   styleUrl: './customer-header.component.css',
 })

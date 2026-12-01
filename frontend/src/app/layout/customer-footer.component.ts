@@ -13,6 +13,7 @@ import {
 } from '../core/services/newsletter-storage';
 import { UiConfirmService } from '../shared/ui/ui-confirm.service';
 import { apiErrorMessage } from '../core/utils/api-error';
+import { localizeApiMessage } from '../core/i18n/api-messages';
 
 const COPY = {
   about: {
@@ -66,6 +67,11 @@ export class CustomerFooterComponent {
     });
   }
 
+  /** Server messages are English; show them in the current language. */
+  private apiText(message: string): string {
+    return localizeApiMessage(message, (en, ar) => this.locale.pick(en, ar));
+  }
+
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
   }
@@ -82,12 +88,12 @@ export class CustomerFooterComponent {
     const email = this.auth.profile()?.email;
     this.newsletterApi.subscribe(email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
-        this.newsletterMessage.set(res.message || this.t('newsletterSubscribed'));
+        this.newsletterMessage.set(res.message ? this.apiText(res.message) : this.t('newsletterSubscribed'));
         this.newsletterSubscribed.set(true);
         this.newsletterBusy.set(false);
       },
       error: (err) => {
-        this.newsletterMessage.set(apiErrorMessage(err, this.t('newsletterSubscribeFailed')));
+        this.newsletterMessage.set(this.apiText(apiErrorMessage(err, this.t('newsletterSubscribeFailed'))));
         this.newsletterError.set(true);
         this.newsletterBusy.set(false);
       },
@@ -108,12 +114,12 @@ export class CustomerFooterComponent {
     this.newsletterApi.subscribe(email, 'Footer').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         writeGuestNewsletterEmail(email);
-        this.newsletterMessage.set(res.message || this.t('newsletterSubscribed'));
+        this.newsletterMessage.set(res.message ? this.apiText(res.message) : this.t('newsletterSubscribed'));
         this.newsletterSubscribed.set(true);
         this.newsletterBusy.set(false);
       },
       error: (err) => {
-        this.newsletterMessage.set(apiErrorMessage(err, this.t('newsletterSubscribeFailed')));
+        this.newsletterMessage.set(this.apiText(apiErrorMessage(err, this.t('newsletterSubscribeFailed'))));
         this.newsletterError.set(true);
         this.newsletterBusy.set(false);
       },
@@ -141,12 +147,12 @@ export class CustomerFooterComponent {
         if (!this.auth.isAuthenticated()) {
           clearGuestNewsletterEmail();
         }
-        this.newsletterMessage.set(res.message || this.t('newsletterUnsubscribed'));
+        this.newsletterMessage.set(res.message ? this.apiText(res.message) : this.t('newsletterUnsubscribed'));
         this.newsletterSubscribed.set(false);
         this.newsletterBusy.set(false);
       },
       error: (err) => {
-        this.newsletterMessage.set(apiErrorMessage(err, this.t('newsletterUnsubscribeFailed')));
+        this.newsletterMessage.set(this.apiText(apiErrorMessage(err, this.t('newsletterUnsubscribeFailed'))));
         this.newsletterError.set(true);
         this.newsletterBusy.set(false);
       },

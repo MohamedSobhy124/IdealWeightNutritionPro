@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { ServiceCheckoutService } from '../../core/services/service-checkout.service';
@@ -14,6 +14,7 @@ import { CreateServicePurchaseResponse, ServiceCheckoutQuoteResponse } from '../
 import { ServiceSubscriptionDetail } from '../../core/models/service.models';
 import { GeideaCancelledError, GeideaUnavailableError, startGeideaPayment } from '../../core/utils/geidea-checkout';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { localizeApiMessage } from '../../core/i18n/api-messages';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 import { UiCardComponent, UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiPageHeaderComponent, UiSkeletonComponent, UiStepperComponent } from '../../shared/ui';
 
@@ -22,7 +23,7 @@ const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [FormsModule, IwnCurrencyPipe, UiCardComponent, UiEmptyStateComponent, UiFormFieldComponent, UiPageHeaderComponent, UiSkeletonComponent, UiStepperComponent, UiOtpInputComponent],
+  imports: [FormsModule, RouterLink, IwnCurrencyPipe, UiCardComponent, UiEmptyStateComponent, UiFormFieldComponent, UiPageHeaderComponent, UiSkeletonComponent, UiStepperComponent, UiOtpInputComponent],
   templateUrl: './service-checkout-page.component.html',
   styleUrl: './service-checkout-page.component.css',
 })
@@ -42,6 +43,11 @@ export class ServiceCheckoutPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly otpMessage = signal<string | null>(null);
   readonly emailVerified = signal(false);
+  /** Email the current code verification applies to. */
+  private verifiedFor: string | null = null;
+  /** Email that belongs to a registered account: offer sign-in or linking instead of a new account. */
+  private readonly accountFor = signal<string | null>(null);
+  private emailCheckTimer: ReturnType<typeof setTimeout> | null = null;
   readonly quote = signal<ServiceCheckoutQuoteResponse | null>(null);
   readonly paymentMethods = signal<PaymentMethodOption[]>([]);
   readonly service = signal<ServiceSubscriptionDetail | null>(null);
@@ -59,6 +65,8 @@ export class ServiceCheckoutPageComponent implements OnInit {
   customAmount: number | null = null;
   paymentMethod = 'Geidea';
   createAccountForGuest = false;
+  /** Guest chose to attach this purchase to the existing account for their email. */
+  linkToAccount = false;
 
   readonly isAuthenticated = computed(() => this.auth.isAuthenticated());
 
@@ -81,6 +89,16 @@ export class ServiceCheckoutPageComponent implements OnInit {
 
   readonly currentKind = computed(() => this.checkoutSteps()[this.step()]?.id ?? 'contact');
   readonly onLastStep = computed(() => this.step() >= this.checkoutSteps().length - 1);
+
+  /** Promo result from the quote (e.g. "Promo code applied." / "This promo code has expired."), translated. */
+  promoMessageText(): string {
+    return this.otpText(this.quote()?.promoMessage ?? '');
+  }
+
+  /** Server messages are English; show them in the current language. */
+  private otpText(message: string): string {
+    return localizeApiMessage(message, (en, ar) => this.locale.pick(en, ar));
+  }
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -158,6 +176,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
           this.name = profile.fullName ?? '';
           this.email = profile.email ?? '';
           this.emailVerified.set(true);
+          this.verifiedFor = this.normalizedEmail();
         },
       });
     }
@@ -235,29 +254,73 @@ export class ServiceCheckoutPageComponent implements OnInit {
     this.checkout.sendOtp(this.email.trim()).subscribe({
       next: (res) => {
         this.resendCooldown.start(OTP_RESEND_SECONDS);
-        this.otpMessage.set(res.message);
+        this.otpMessage.set(this.t('otpCodeSent'));
         this.otpBusy.set(false);
       },
       error: (err) => {
         const wait = apiRetryAfterSeconds(err);
         if (wait) this.resendCooldown.start(wait);
-        this.otpMessage.set(apiErrorMessage(err, this.t('couldNotSendCode')));
+        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('couldNotSendCode'))));
         this.otpBusy.set(false);
       },
     });
   }
 
+  /** Email edited: a code verified for another address no longer counts; re-check for an account. */
+  onEmailChange(value: string): void {
+    this.email = value;
+    if (this.isAuthenticated()) return;
+    const normalized = this.normalizedEmail();
+    if (normalized !== this.verifiedFor && this.emailVerified()) {
+      this.emailVerified.set(false);
+      this.otp = '';
+      this.otpMessage.set(null);
+    }
+    if (normalized !== this.accountFor()) {
+      this.accountFor.set(null);
+      this.linkToAccount = false;
+    }
+    if (this.emailCheckTimer) clearTimeout(this.emailCheckTimer);
+    if (!this.emailValid() || normalized === this.accountFor()) return;
+    this.emailCheckTimer = setTimeout(() => {
+      this.checkout.emailStatus(normalized).subscribe({
+        next: (res) => {
+          if (normalized !== this.normalizedEmail()) return;
+          this.accountFor.set(res.accountExists ? normalized : null);
+          if (res.accountExists) this.createAccountForGuest = false;
+        },
+        error: () => undefined,
+      });
+    }, 500);
+  }
+
+  /** A registered account already uses the current email. */
+  accountExists(): boolean {
+    return this.accountFor() === this.normalizedEmail();
+  }
+
+  /** Sign-in link for a registered email; login brings the user back to this checkout. */
+  signInQuery(): { returnUrl: string } {
+    return { returnUrl: this.router.url };
+  }
+
+  private normalizedEmail(): string {
+    return this.email.trim().toLowerCase();
+  }
+
   verifyOtpCode(): void {
     this.otpBusy.set(true);
+    const normalized = this.normalizedEmail();
     this.checkout.verifyOtp(this.email.trim(), this.otp.trim()).subscribe({
       next: (res) => {
         this.emailVerified.set(res.isValid);
-        this.otpMessage.set(res.message ?? '');
+        this.verifiedFor = res.isValid ? normalized : null;
+        this.otpMessage.set(res.isValid ? this.t('emailVerifiedSuccess') : this.otpText(res.message || this.t('invalidCode')));
         this.otpBusy.set(false);
       },
       error: (err) => {
         this.emailVerified.set(false);
-        this.otpMessage.set(apiErrorMessage(err, this.t('invalidCode')));
+        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('invalidCode'))));
         this.otpBusy.set(false);
       },
     });
@@ -309,12 +372,13 @@ export class ServiceCheckoutPageComponent implements OnInit {
         customAmount: this.customAmount,
         paymentMethod: quote.isFree ? 'Geidea' : this.paymentMethod,
         otp: this.isAuthenticated() ? null : this.otp.trim() || null,
-        createAccountForGuest: !this.isAuthenticated() && this.createAccountForGuest,
+        createAccountForGuest: !this.isAuthenticated() && !this.accountExists() && this.createAccountForGuest,
+        linkToExistingAccount: !this.isAuthenticated() && this.accountExists() && this.linkToAccount,
       })
       .subscribe({
         next: (result) => this.handlePurchase(result),
         error: (err) => {
-          this.error.set(apiErrorMessage(err, this.t('servicePurchaseFailed')));
+          this.error.set(this.otpText(apiErrorMessage(err, this.t('servicePurchaseFailed'))));
           this.submitting.set(false);
         },
       });
@@ -335,6 +399,11 @@ export class ServiceCheckoutPageComponent implements OnInit {
   }
 
   private handlePurchase(result: CreateServicePurchaseResponse): void {
+    this.checkout.rememberAccountOutcome(result.purchaseId, {
+      accountCreated: !!result.accountCreated,
+      accountLinked: !!result.accountLinked,
+    });
+
     if (result.isPaid) {
       void this.router.navigate(['/services/confirmation', result.purchaseId]);
       return;

@@ -85,12 +85,9 @@ export class ComboOfferDetailComponent implements OnInit {
         quantity: 1,
         productVariantId: first.productVariantId,
         comboOfferId: c.id,
-      })
+      }, { successMessage: this.t('comboAddedToCart') })
       .subscribe({
-        next: () => {
-          this.cartMessage.set(this.t('comboAddedToCart'));
-          this.adding.set(false);
-        },
+        next: () => this.adding.set(false),
         error: (err) => {
           this.cartMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
           this.adding.set(false);

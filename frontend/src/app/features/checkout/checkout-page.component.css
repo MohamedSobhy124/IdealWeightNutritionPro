@@ -991,3 +991,32 @@
     transition: none;
   }
 }
+
+/* Registered email at guest checkout: sign in, or link the order to that account. */
+.co-account {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid rgb(var(--rgb-brand-solid) / 0.25);
+  border-radius: 0.875rem;
+  background: rgb(var(--rgb-brand-solid) / 0.06);
+}
+.co-account__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.co-account__signin {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.co-account__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}

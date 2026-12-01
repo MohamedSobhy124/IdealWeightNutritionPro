@@ -28,6 +28,8 @@ export class ServiceConfirmationComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly purchase = signal<ServicePurchaseDetail | null>(null);
+  readonly accountCreated = signal(false);
+  readonly accountLinked = signal(false);
   purchaseId = 0;
 
   readonly statusVariant = statusVariant;
@@ -66,6 +68,10 @@ export class ServiceConfirmationComponent implements OnInit {
         this.loading.set(false);
         return;
       }
+
+      const outcome = this.checkout.takeAccountOutcome(this.purchaseId);
+      this.accountCreated.set(!!outcome?.accountCreated);
+      this.accountLinked.set(!!outcome?.accountLinked);
 
       this.checkout.completePayment(this.purchaseId).subscribe({
         next: (res) => {

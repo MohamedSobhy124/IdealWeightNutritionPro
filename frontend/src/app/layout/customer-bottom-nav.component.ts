@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { CartBumpDirective } from '../shared/ui/cart-bump.directive';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { UI, UiKey } from '../core/i18n/ui-text';
 import { AuthService } from '../core/services/auth.service';
@@ -20,7 +21,7 @@ interface BottomNavItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-customer-bottom-nav',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [CartBumpDirective, RouterLink, RouterLinkActive],
   templateUrl: './customer-bottom-nav.component.html',
   styleUrl: './customer-bottom-nav.component.css',
 })

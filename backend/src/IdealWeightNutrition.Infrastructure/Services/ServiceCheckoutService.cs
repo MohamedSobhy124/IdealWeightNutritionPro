@@ -78,6 +78,22 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             cancellationToken);
     }
 
+    public async Task<CheckoutEmailStatusResponse> GetCheckoutEmailStatusAsync(string email, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            throw new InvalidOperationException("Email is required.");
+
+        var normalized = email.Trim().ToLowerInvariant();
+        if (!IsValidEmail(normalized))
+            throw new InvalidOperationException("Please enter a valid email address.");
+
+        var accountExists = await _db.Users
+            .AsNoTracking()
+            .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalized, cancellationToken);
+
+        return new CheckoutEmailStatusResponse { VerificationRequired = true, AccountExists = accountExists };
+    }
+
     public Task<OtpVerificationResult> VerifyCheckoutOtpAsync(
         string email,
         string otp,
@@ -150,6 +166,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
                 state: null,
                 postalCode: null,
                 request.CreateAccountForGuest,
+                request.LinkToExistingAccount,
                 cancellationToken);
 
             if (guestAccount.UserId is not null)

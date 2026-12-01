@@ -144,6 +144,33 @@ internal sealed class CheckoutService : ICheckoutService
             cancellationToken);
     }
 
+    public async Task<CheckoutEmailStatusResponse> GetCheckoutEmailStatusAsync(string email, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            throw new InvalidOperationException("Email is required.");
+
+        var normalized = email.Trim().ToLowerInvariant();
+        if (!IsValidEmail(normalized))
+            throw new InvalidOperationException("Please enter a valid email address.");
+
+        var hasPreviousOrder = await HasPreviousOrderAsync(normalized, cancellationToken);
+        var accountExists = await _db.Users
+            .AsNoTracking()
+            .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalized, cancellationToken);
+
+        return new CheckoutEmailStatusResponse
+        {
+            VerificationRequired = !hasPreviousOrder,
+            AccountExists = accountExists
+        };
+    }
+
+    /// <summary>An email that has ordered before was already verified then; it skips the checkout code.</summary>
+    private Task<bool> HasPreviousOrderAsync(string normalizedEmail, CancellationToken cancellationToken) =>
+        _db.OrderHeaders
+            .AsNoTracking()
+            .AnyAsync(o => o.Email != null && o.Email.ToLower() == normalizedEmail, cancellationToken);
+
     public Task<OtpVerificationResult> VerifyCheckoutOtpAsync(
         string email,
         string otp,
@@ -176,7 +203,10 @@ internal sealed class CheckoutService : ICheckoutService
         var email = request.Email.Trim().ToLowerInvariant();
         var isGuest = string.IsNullOrEmpty(userId);
 
-        if (isGuest)
+        // Linking to an account always needs proof of the email; a plain guest order skips it for repeat emails.
+        var otpRequired = isGuest
+            && (request.LinkToExistingAccount || !await HasPreviousOrderAsync(email, cancellationToken));
+        if (otpRequired)
         {
             var verified = await _otp.IsEmailVerifiedAsync(email, OtpPurpose.Checkout, cancellationToken);
             if (!verified)
@@ -216,6 +246,7 @@ internal sealed class CheckoutService : ICheckoutService
                 request.State,
                 request.PostalCode,
                 request.CreateAccountForGuest,
+                request.LinkToExistingAccount,
                 cancellationToken);
 
             if (guestAccount.UserId is not null)
@@ -325,7 +356,7 @@ internal sealed class CheckoutService : ICheckoutService
 
         await transaction.CommitAsync(cancellationToken);
 
-        if (isGuest)
+        if (otpRequired)
         {
             // Single use: a verification backs exactly one order.
             await _otp.ConsumeVerificationAsync(email, OtpPurpose.Checkout, cancellationToken);

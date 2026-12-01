@@ -34,6 +34,10 @@ export const UI = {
   account: { en: 'Account', ar: 'حسابي' },
   login: { en: 'Login', ar: 'تسجيل الدخول' },
   logout: { en: 'Logout', ar: 'تسجيل الخروج' },
+  sessionExpired: {
+    en: 'Your session has expired. Please sign in again.',
+    ar: 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مرة أخرى.',
+  },
   admin: { en: 'Admin', ar: 'الإدارة' },
   language: { en: 'العربية', ar: 'English' },
   loading: { en: 'Loading…', ar: 'جاري التحميل…' },
@@ -70,6 +74,26 @@ export const UI = {
   verifyCode: { en: 'Verify email', ar: 'تأكيد البريد' },
   verificationCode: { en: 'Verification code', ar: 'رمز التحقق' },
   emailVerified: { en: 'Email verified', ar: 'تم تأكيد البريد' },
+  otpCodeSent: { en: 'Verification code sent to your email.', ar: 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.' },
+  emailVerifiedSuccess: { en: 'Email verified successfully.', ar: 'تم تأكيد البريد الإلكتروني بنجاح.' },
+  verifyEmailToContinue: { en: 'Verify your email to continue.', ar: 'يرجى تأكيد بريدك الإلكتروني للمتابعة.' },
+  verifyCodeToContinue: { en: 'Press “Verify email” to confirm the code.', ar: 'اضغط «تأكيد البريد» لتأكيد الرمز.' },
+  checkoutVerifyEmailHint: { en: 'We’ll email you a code to confirm this address.', ar: 'سنرسل رمزًا إلى بريدك لتأكيد العنوان.' },
+  emailKnownNoCode: { en: 'Welcome back — no verification needed for this email.', ar: 'مرحبًا بعودتك — لا حاجة لتأكيد هذا البريد.' },
+  verifyEmailToLink: { en: 'Verify your email to link this order to your account.', ar: 'يرجى تأكيد بريدك لربط هذا الطلب بحسابك.' },
+  accountExistsForEmail: { en: 'An account already uses this email.', ar: 'يوجد حساب مسجّل بهذا البريد.' },
+  signInInstead: { en: 'Sign in', ar: 'تسجيل الدخول' },
+  linkOrderToAccount: { en: 'Link this order to my account', ar: 'ربط هذا الطلب بحسابي' },
+  linkOrderToAccountHint: {
+    en: 'It will appear in your order history. We’ll email you a code to confirm it’s you.',
+    ar: 'سيظهر في سجل طلباتك. سنرسل رمزًا إلى بريدك للتأكد من هويتك.',
+  },
+  linkPurchaseToAccount: { en: 'Link this purchase to my account', ar: 'ربط هذا الاشتراك بحسابي' },
+  linkPurchaseToAccountHint: {
+    en: 'It will appear in your account with your other services.',
+    ar: 'سيظهر في حسابك مع خدماتك الأخرى.',
+  },
+  checkingEmail: { en: 'Checking email…', ar: 'جارٍ التحقق من البريد…' },
   verifyEmailFirst: { en: 'Please verify your email before creating an account.', ar: 'يرجى تأكيد بريدك قبل إنشاء الحساب.' },
   notifications: { en: 'Notifications', ar: 'الإشعارات' },
   noNotifications: { en: 'No unread notifications.', ar: 'لا توجد إشعارات غير مقروءة.' },
@@ -491,6 +515,10 @@ export const UI = {
   accountCreatedAtCheckout: {
     en: 'An account was created. Check your email to set your password.',
     ar: 'تم إنشاء حساب. تحقق من بريدك لتعيين كلمة المرور.',
+  },
+  purchaseLinkedAtCheckout: {
+    en: 'This purchase was linked to your existing account.',
+    ar: 'تم ربط هذا الاشتراك بحسابك الحالي.',
   },
   accountLinkedAtCheckout: {
     en: 'This order was linked to your existing account.',

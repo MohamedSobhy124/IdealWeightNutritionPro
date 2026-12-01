@@ -48,6 +48,7 @@ export interface CreateOrderRequest {
   otp?: string;
   paymentMethod: string;
   createAccountForGuest?: boolean;
+  linkToExistingAccount?: boolean;
 }
 
 export interface CreateOrderResponse {
@@ -84,6 +85,11 @@ export interface CompletePaymentResponse {
   paymentStatus: string;
   isPaid: boolean;
   message?: string;
+}
+
+export interface CheckoutEmailStatusResponse {
+  verificationRequired: boolean;
+  accountExists: boolean;
 }
 
 export interface OtpMessageResponse {

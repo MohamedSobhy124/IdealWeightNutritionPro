@@ -9,6 +9,7 @@ import { UiFormFieldComponent, UiOtpInputComponent, UiPasswordFieldComponent } f
 import { AUTH_COPY, AuthCopyKey, authBenefits } from './login.component';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { localizeApiMessage } from '../../core/i18n/api-messages';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +41,11 @@ export class RegisterComponent {
     password: ['', [Validators.required, Validators.minLength(8)]],
   });
 
+  /** Server messages are English; show them in the current language. */
+  private otpText(message: string): string {
+    return localizeApiMessage(message, (en, ar) => this.locale.pick(en, ar));
+  }
+
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
   }
@@ -66,13 +72,13 @@ export class RegisterComponent {
     this.auth.sendRegistrationOtp(email).subscribe({
       next: (res) => {
         this.resendCooldown.start(OTP_RESEND_SECONDS);
-        this.otpMessage.set(res.message);
+        this.otpMessage.set(this.t('otpCodeSent'));
         this.otpBusy.set(false);
       },
       error: (err) => {
         const wait = apiRetryAfterSeconds(err);
         if (wait) this.resendCooldown.start(wait);
-        this.otpMessage.set(apiErrorMessage(err, this.t('registrationFailed')));
+        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('registrationFailed'))));
         this.otpBusy.set(false);
       },
     });
@@ -88,12 +94,12 @@ export class RegisterComponent {
     this.auth.verifyRegistrationOtp(email, this.otp.trim()).subscribe({
       next: (res) => {
         this.emailVerified.set(true);
-        this.otpMessage.set(res.message || this.t('emailVerified'));
+        this.otpMessage.set(this.t('emailVerifiedSuccess'));
         this.otpBusy.set(false);
       },
       error: (err) => {
         this.emailVerified.set(false);
-        this.otpMessage.set(apiErrorMessage(err, this.t('registrationFailed')));
+        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('registrationFailed'))));
         this.otpBusy.set(false);
       },
     });

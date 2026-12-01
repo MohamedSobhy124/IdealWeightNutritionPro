@@ -18,5 +18,6 @@ public interface IGuestAccountService
         string? state,
         string? postalCode,
         bool createAccountIfMissing,
+        bool linkToExistingAccount = false,
         CancellationToken cancellationToken = default);
 }

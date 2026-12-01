@@ -20,6 +20,7 @@ import {
 } from '../../core/models/checkout.models';
 import { GeideaCancelledError, GeideaUnavailableError, startGeideaPayment } from '../../core/utils/geidea-checkout';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { localizeApiMessage } from '../../core/i18n/api-messages';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 
 import { CartItem } from '../../core/models/cart.models';
@@ -64,7 +65,14 @@ export class CheckoutPageComponent implements OnInit {
   readonly resendCooldown = createResendCooldown();
   readonly error = signal<string | null>(null);
   readonly otpMessage = signal<string | null>(null);
-  readonly emailVerified = signal(false);
+  /** Email confirmed with a code (or the signed-in profile email). */
+  private readonly codeVerifiedFor = signal<string | null>(null);
+  /** Email with an earlier order: a plain guest order needs no code. */
+  private readonly knownFor = signal<string | null>(null);
+  /** Email that belongs to a registered account: offer sign-in or linking instead of a new account. */
+  private readonly accountFor = signal<string | null>(null);
+  readonly emailChecking = signal(false);
+  private emailCheckTimer: ReturnType<typeof setTimeout> | null = null;
   readonly cities = signal<City[]>([]);
   readonly remoteAreas = signal<RemoteArea[]>([]);
   readonly quote = signal<ShippingQuoteResponse | null>(null);
@@ -83,6 +91,8 @@ export class CheckoutPageComponent implements OnInit {
   otp = '';
   paymentMethod = 'COD';
   createAccountForGuest = false;
+  /** Guest chose to attach this order to the existing account for their email. */
+  linkToAccount = false;
   readonly checkoutStep = signal(0);
   /** Set when Continue is pressed on a step that is still incomplete. */
   private readonly attemptedStep = signal<number | null>(null);
@@ -145,6 +155,11 @@ export class CheckoutPageComponent implements OnInit {
   }
 
   readonly isAuthenticated = computed(() => this.auth.isAuthenticated());
+
+  /** Server messages are English; show them in the current language. */
+  private otpText(message: string): string {
+    return localizeApiMessage(message, (en, ar) => this.locale.pick(en, ar));
+  }
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -255,7 +270,7 @@ export class CheckoutPageComponent implements OnInit {
         next: (profile) => {
           this.name = profile.fullName ?? '';
           this.email = profile.email ?? '';
-          this.emailVerified.set(true);
+          this.codeVerifiedFor.set(this.normalizedEmail());
         },
       });
     }
@@ -327,19 +342,59 @@ export class CheckoutPageComponent implements OnInit {
     });
   }
 
+  /** Email edited: any earlier verification no longer applies; re-check for previous orders. */
+  onEmailChange(value: string): void {
+    this.email = value;
+    if (this.isAuthenticated()) return;
+    const normalized = this.normalizedEmail();
+    if (normalized !== this.codeVerifiedFor() && normalized !== this.knownFor() && normalized !== this.accountFor()) {
+      this.codeVerifiedFor.set(null);
+      this.knownFor.set(null);
+      this.accountFor.set(null);
+      this.linkToAccount = false;
+      this.createAccountForGuest = false;
+      this.otp = '';
+      this.otpMessage.set(null);
+    }
+    if (this.emailCheckTimer) clearTimeout(this.emailCheckTimer);
+    this.emailChecking.set(false);
+    if (!this.emailValid() || normalized === this.codeVerifiedFor()) return;
+    this.emailCheckTimer = setTimeout(() => this.checkEmailStatus(normalized), 500);
+  }
+
+  private checkEmailStatus(normalized: string): void {
+    this.emailChecking.set(true);
+    this.checkout.emailStatus(normalized).subscribe({
+      next: (res) => {
+        if (normalized !== this.normalizedEmail()) return;
+        this.emailChecking.set(false);
+        this.knownFor.set(res.verificationRequired ? null : normalized);
+        this.accountFor.set(res.accountExists ? normalized : null);
+        if (res.accountExists) this.createAccountForGuest = false;
+      },
+      error: () => {
+        if (normalized === this.normalizedEmail()) this.emailChecking.set(false);
+      },
+    });
+  }
+
+  private normalizedEmail(): string {
+    return this.email.trim().toLowerCase();
+  }
+
   sendOtp(): void {
     this.otpBusy.set(true);
     this.otpMessage.set(null);
     this.checkout.sendOtp(this.email).subscribe({
       next: (res) => {
         this.resendCooldown.start(OTP_RESEND_SECONDS);
-        this.otpMessage.set(res.message);
+        this.otpMessage.set(this.t('otpCodeSent'));
         this.otpBusy.set(false);
       },
       error: (err) => {
         const wait = apiRetryAfterSeconds(err);
         if (wait) this.resendCooldown.start(wait);
-        this.otpMessage.set(apiErrorMessage(err, this.t('couldNotSendCode')));
+        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('couldNotSendCode'))));
         this.otpBusy.set(false);
       },
     });
@@ -347,15 +402,15 @@ export class CheckoutPageComponent implements OnInit {
 
   verifyOtpCode(): void {
     this.otpBusy.set(true);
+    const normalized = this.normalizedEmail();
     this.checkout.verifyOtp(this.email, this.otp).subscribe({
       next: (res) => {
-        this.emailVerified.set(true);
-        this.otpMessage.set(res.message);
+        this.codeVerifiedFor.set(normalized);
+        this.otpMessage.set(this.t('emailVerifiedSuccess'));
         this.otpBusy.set(false);
       },
       error: (err) => {
-        this.emailVerified.set(false);
-        this.otpMessage.set(apiErrorMessage(err, this.t('invalidCode')));
+        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('invalidCode'))));
         this.otpBusy.set(false);
       },
     });
@@ -369,7 +424,7 @@ export class CheckoutPageComponent implements OnInit {
     switch (step) {
       case 0:
         if (!this.name.trim() || !this.emailValid() || !this.phone.trim()) return false;
-        if (!this.isAuthenticated() && !this.emailVerified() && !this.otp.trim()) return false;
+        if (!this.isAuthenticated() && !this.emailCleared()) return false;
         return true;
       case 1:
         if (!this.street.trim() || !this.cityId) return false;
@@ -397,8 +452,37 @@ export class CheckoutPageComponent implements OnInit {
   }
 
   otpError(): string | null {
-    if (this.attemptedStep() !== 0 || this.isAuthenticated() || this.emailVerified() || this.otp.trim()) return null;
-    return this.t('verifyEmailFirst');
+    if (this.attemptedStep() !== 0 || this.isAuthenticated() || this.emailCleared() || !this.emailValid()) return null;
+    if (this.otp.trim()) return this.t('verifyCodeToContinue');
+    return this.linkToAccount && this.emailKnown() ? this.t('verifyEmailToLink') : this.t('verifyEmailToContinue');
+  }
+
+  /** The current email was confirmed with a code (or is the signed-in user's). */
+  emailVerified(): boolean {
+    return this.codeVerifiedFor() === this.normalizedEmail();
+  }
+
+  /** The current email has ordered before. */
+  emailKnown(): boolean {
+    return this.knownFor() === this.normalizedEmail();
+  }
+
+  /** A registered account already uses the current email. */
+  accountExists(): boolean {
+    return this.accountFor() === this.normalizedEmail();
+  }
+
+  /** Sign-in link for a registered email; login sends the user back to checkout. */
+  readonly signInLink = ['/auth/login'];
+  readonly signInQuery = { returnUrl: '/checkout' };
+
+  /**
+   * Guest email is usable: confirmed with a code, or it ordered before. Linking to an existing
+   * account always needs the code, since it attaches the order to someone's account.
+   */
+  emailCleared(): boolean {
+    if (this.emailVerified()) return true;
+    return this.emailKnown() && !(this.linkToAccount && this.accountExists());
   }
 
   streetError(): string | null {
@@ -464,12 +548,13 @@ export class CheckoutPageComponent implements OnInit {
             remoteAreaId: this.remoteAreaId ?? undefined,
             paymentMethod: this.paymentMethod,
             otp: this.isAuthenticated() ? undefined : this.otp.trim() || undefined,
-            createAccountForGuest: !this.isAuthenticated() && this.createAccountForGuest,
+            createAccountForGuest: !this.isAuthenticated() && !this.accountExists() && this.createAccountForGuest,
+            linkToExistingAccount: !this.isAuthenticated() && this.accountExists() && this.linkToAccount,
           })
           .subscribe({
             next: (order) => this.handleOrderPlaced(order),
             error: (err) => {
-              this.error.set(apiErrorMessage(err, this.t('couldNotPlaceOrder')));
+              this.error.set(this.otpText(apiErrorMessage(err, this.t('couldNotPlaceOrder'))));
               this.submitting.set(false);
             },
           });

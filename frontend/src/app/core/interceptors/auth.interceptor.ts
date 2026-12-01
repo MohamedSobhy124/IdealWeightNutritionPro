@@ -3,14 +3,13 @@ import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
+const AUTH_ROUTES = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout', '/auth/external/exchange'];
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.accessToken();
 
-  const isAuthRoute =
-    req.url.includes('/auth/login') ||
-    req.url.includes('/auth/register') ||
-    req.url.includes('/auth/refresh');
+  const isAuthRoute = AUTH_ROUTES.some((route) => req.url.includes(route));
 
   const authedReq =
     token && !isAuthRoute
@@ -19,21 +18,32 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authedReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status !== 401 || isAuthRoute || !auth.refreshToken()) {
+      // Only a rejected bearer token means the session is dead; anonymous 401s are the caller's business.
+      if (error.status !== 401 || isAuthRoute || !token) {
+        return throwError(() => error);
+      }
+
+      if (!auth.refreshToken()) {
+        auth.expireSession();
         return throwError(() => error);
       }
 
       return auth.refresh().pipe(
+        catchError((refreshError) => {
+          auth.expireSession();
+          return throwError(() => refreshError);
+        }),
         switchMap(() => {
           const retry = req.clone({
             setHeaders: { Authorization: `Bearer ${auth.accessToken()}` },
           });
-          return next(retry);
+          return next(retry).pipe(
+            catchError((retryError: HttpErrorResponse) => {
+              if (retryError.status === 401) auth.expireSession();
+              return throwError(() => retryError);
+            }),
+          );
         }),
-        catchError((refreshError) => {
-          auth.clear();
-          return throwError(() => refreshError);
-        })
       );
     })
   );

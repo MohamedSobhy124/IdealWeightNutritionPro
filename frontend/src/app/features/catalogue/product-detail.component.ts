@@ -429,10 +429,7 @@ export class ProductDetailComponent implements OnInit {
         productVariantId: variant?.id,
       })
       .subscribe({
-        next: () => {
-          this.addMessage.set(this.t('addedToCart'));
-          this.adding.set(false);
-        },
+        next: () => this.adding.set(false),
         error: () => {
           this.addMessage.set(this.t('addToCartFailed'));
           this.adding.set(false);
@@ -455,7 +452,7 @@ export class ProductDetailComponent implements OnInit {
         productId: product.id,
         quantity: this.quantity,
         productVariantId: variant?.id,
-      })
+      }, { silent: true })
       .subscribe({
         next: () => {
           this.adding.set(false);
@@ -479,10 +476,7 @@ export class ProductDetailComponent implements OnInit {
         productVariantId: product.displayVariantId ?? undefined,
       })
       .subscribe({
-        next: () => {
-          this.relatedMessage.set(this.t('addedToCart'));
-          this.relatedBusyId.set(null);
-        },
+        next: () => this.relatedBusyId.set(null),
         error: () => {
           this.relatedMessage.set(this.t('addToCartFailed'));
           this.relatedBusyId.set(null);

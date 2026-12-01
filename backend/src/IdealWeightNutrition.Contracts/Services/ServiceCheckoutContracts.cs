@@ -36,6 +36,9 @@ public sealed class CreateServicePurchaseRequest
     public string? Otp { get; init; }
     public required string PaymentMethod { get; init; }
     public bool CreateAccountForGuest { get; init; }
+
+    /// <summary>Guest asked to attach this purchase to the existing account for their email.</summary>
+    public bool LinkToExistingAccount { get; init; }
 }
 
 public sealed class CreateServicePurchaseResponse

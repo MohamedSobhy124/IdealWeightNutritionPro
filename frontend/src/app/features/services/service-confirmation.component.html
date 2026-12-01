@@ -23,6 +23,12 @@
         [breadcrumbs]="[{ label: t('wellnessServices'), link: '/services' }]"
       />
 
+      @if (accountCreated()) {
+        <p class="mb-4 rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg" role="status">{{ t('accountCreatedAtCheckout') }}</p>
+      } @else if (accountLinked()) {
+        <p class="mb-4 rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg" role="status">{{ t('purchaseLinkedAtCheckout') }}</p>
+      }
+
       <ui-card class="ui-card-pad block text-center">
         @if (purchase(); as purchase) {
           <p class="text-lg font-semibold text-ink-900">{{ serviceTitle() }}</p>

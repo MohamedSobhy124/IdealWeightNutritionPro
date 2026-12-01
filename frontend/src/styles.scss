@@ -13,3 +13,33 @@
 @tailwind utilities;
 
 @import 'quill/dist/quill.snow.css';
+
+/* Add-to-cart success: cart icon bounces and its badge pops (CartBumpDirective). */
+@keyframes cart-bump {
+  0% { transform: scale(1) rotate(0); }
+  25% { transform: scale(1.28) rotate(-10deg); }
+  50% { transform: scale(0.94) rotate(6deg); }
+  75% { transform: scale(1.06) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes cart-badge-pop {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(var(--rgb-brand-solid) / 0.55); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); box-shadow: 0 0 0 10px rgb(var(--rgb-brand-solid) / 0); }
+}
+
+.cart-bump {
+  animation: cart-bump 650ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cart-bump [data-cart-badge] {
+  animation: cart-badge-pop 650ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-bump,
+  .cart-bump [data-cart-badge] {
+    animation: none;
+  }
+}

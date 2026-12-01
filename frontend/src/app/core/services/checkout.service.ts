@@ -6,6 +6,7 @@ import {
   CompletePaymentResponse,
   CreateOrderRequest,
   CreateOrderResponse,
+  CheckoutEmailStatusResponse,
   OtpMessageResponse,
   PaymentMethodsResponse,
   RemoteArea,
@@ -41,6 +42,15 @@ export class CheckoutService {
   sendOtp(email: string) {
     return this.http.post<OtpMessageResponse>(
       `${this.baseUrl}/checkout/otp`,
+      { email },
+      this.httpOptions
+    );
+  }
+
+  /** Whether this email still needs the one-time code (emails with a previous order skip it). */
+  emailStatus(email: string) {
+    return this.http.post<CheckoutEmailStatusResponse>(
+      `${this.baseUrl}/checkout/email-status`,
       { email },
       this.httpOptions
     );

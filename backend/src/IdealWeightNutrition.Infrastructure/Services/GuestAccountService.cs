@@ -40,6 +40,7 @@ internal sealed class GuestAccountService : IGuestAccountService
         string? state,
         string? postalCode,
         bool createAccountIfMissing,
+        bool linkToExistingAccount = false,
         CancellationToken cancellationToken = default)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
@@ -49,6 +50,10 @@ internal sealed class GuestAccountService : IGuestAccountService
 
         if (existing is not null)
         {
+            // Never create a second account for a registered email; link only when the customer asked to.
+            if (!linkToExistingAccount)
+                return new GuestAccountResult();
+
             return new GuestAccountResult
             {
                 UserId = existing.Id,

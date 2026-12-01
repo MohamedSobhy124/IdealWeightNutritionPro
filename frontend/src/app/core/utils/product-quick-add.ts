@@ -48,6 +48,8 @@ export function quickAddProduct(
     pinnedVariantId?: number | null;
     flashSaleItemId?: number;
     quantity?: number;
+    /** Toast text instead of the default "Added to cart.". */
+    successMessage?: string;
     onAdded?: () => void;
     onFailed?: () => void;
   },
@@ -64,7 +66,7 @@ export function quickAddProduct(
     flashSaleItemId: options?.flashSaleItemId,
   };
 
-  cart.addItem(request).subscribe({
+  cart.addItem(request, { successMessage: options?.successMessage }).subscribe({
     next: () => options?.onAdded?.(),
     error: () => options?.onFailed?.(),
   });

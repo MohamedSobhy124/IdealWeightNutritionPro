@@ -195,16 +195,37 @@
                 <input class="ui-input ui-input-ltr" type="tel" [(ngModel)]="phone" name="phone" autocomplete="tel" inputmode="tel" required />
               </ui-form-field>
               <ui-form-field class="co-span" [label]="t('email')" [required]="true" [error]="emailError()">
-                <input class="ui-input" type="email" [(ngModel)]="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required />
+                <input class="ui-input" type="email" [ngModel]="email" (ngModelChange)="onEmailChange($event)" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required />
               </ui-form-field>
-              @if (!isAuthenticated()) {
-                <div class="co-otp co-span" [class.co-otp--ok]="emailVerified()">
+              @if (!isAuthenticated() && accountExists()) {
+                <div class="co-account co-span" role="status">
+                  <p class="co-account__text">
+                    <span class="material-icons !text-[18px]" aria-hidden="true">account_circle</span>
+                    {{ t('accountExistsForEmail') }}
+                    <a [routerLink]="signInLink" [queryParams]="signInQuery" class="co-account__signin">{{ t('signInInstead') }}</a>
+                  </p>
+                  <label class="co-check">
+                    <input type="checkbox" [(ngModel)]="linkToAccount" name="linkToAccount" />
+                    <span>{{ t('linkOrderToAccount') }}</span>
+                  </label>
+                  <p class="co-account__hint">{{ t('linkOrderToAccountHint') }}</p>
+                </div>
+              }
+              @if (!isAuthenticated() && emailKnown() && emailCleared()) {
+                <div class="co-otp co-otp--ok co-span" role="status">
+                  <div class="co-otp__head">
+                    <span class="co-otp__icon" aria-hidden="true"><span class="material-icons">verified</span></span>
+                    <p class="co-otp__text">{{ t('emailKnownNoCode') }}</p>
+                  </div>
+                </div>
+              } @else if (!isAuthenticated()) {
+                <div class="co-otp co-span" [class.co-otp--ok]="emailCleared()">
                   <div class="co-otp__head">
                     <span class="co-otp__icon" aria-hidden="true">
-                      <span class="material-icons">{{ emailVerified() ? 'verified' : 'mark_email_unread' }}</span>
+                      <span class="material-icons">{{ emailCleared() ? 'verified' : 'mark_email_unread' }}</span>
                     </span>
-                    <p class="co-otp__text">{{ emailVerified() ? t('emailVerified') : t('verifyEmailFirst') }}</p>
-                    <button type="button" class="ui-btn-secondary ui-btn-sm co-otp__send" (click)="sendOtp()" [disabled]="otpBusy() || resendCooldown.remaining() > 0 || !email">
+                    <p class="co-otp__text">{{ emailCleared() ? t('emailVerified') : emailChecking() ? t('checkingEmail') : t('checkoutVerifyEmailHint') }}</p>
+                    <button type="button" class="ui-btn-secondary ui-btn-sm co-otp__send" (click)="sendOtp()" [disabled]="otpBusy() || emailChecking() || resendCooldown.remaining() > 0 || !email || emailCleared()">
                       <span class="material-icons !text-[18px]" aria-hidden="true">send</span>
                       {{ t('sendCode') }}@if (resendCooldown.remaining() > 0) { ({{ resendCooldown.remaining() }}s) }
                     </button>
@@ -214,19 +235,19 @@
                   </ui-form-field>
                   <div class="co-otp__foot">
                     @if (otpMessage()) {
-                      <p class="co-otp__msg" role="status" aria-live="polite" [class.text-success-fg]="emailVerified()" [class.text-danger]="!emailVerified()">{{ otpMessage() }}</p>
+                      <p class="co-otp__msg" role="status" aria-live="polite" [class.text-success-fg]="emailCleared()" [class.text-danger]="!emailCleared()">{{ otpMessage() }}</p>
                     }
-                    <button type="button" class="ui-btn-primary co-otp__verify" (click)="verifyOtpCode()" [disabled]="otpBusy() || !otp">
+                    <button type="button" class="ui-btn-primary co-otp__verify" (click)="verifyOtpCode()" [disabled]="otpBusy() || !otp || emailCleared()">
                       {{ t('verifyCode') }}
                     </button>
                   </div>
                 </div>
-                @if (emailVerified()) {
-                  <label class="co-check co-span">
-                    <input type="checkbox" [(ngModel)]="createAccountForGuest" name="createAccountForGuest" />
-                    <span>{{ t('createAccountForGuest') }}</span>
-                  </label>
-                }
+              }
+              @if (!isAuthenticated() && emailCleared() && !accountExists()) {
+                <label class="co-check co-span">
+                  <input type="checkbox" [(ngModel)]="createAccountForGuest" name="createAccountForGuest" />
+                  <span>{{ t('createAccountForGuest') }}</span>
+                </label>
               }
             </div>
           }

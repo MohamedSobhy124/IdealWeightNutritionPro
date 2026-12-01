@@ -35,8 +35,22 @@
               <input class="ui-input" [(ngModel)]="name" name="name" autocomplete="name" autocapitalize="words" required />
             </ui-form-field>
             <ui-form-field [label]="t('email')" [required]="true" [error]="emailError()">
-              <input class="ui-input" type="email" [(ngModel)]="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required />
+              <input class="ui-input" type="email" [ngModel]="email" (ngModelChange)="onEmailChange($event)" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required />
             </ui-form-field>
+            @if (!isAuthenticated() && accountExists()) {
+              <div class="grid gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3" role="status">
+                <p class="m-0 flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink-800">
+                  <span class="material-icons !text-[18px]" aria-hidden="true">account_circle</span>
+                  {{ t('accountExistsForEmail') }}
+                  <a routerLink="/auth/login" [queryParams]="signInQuery()" class="font-semibold underline underline-offset-2">{{ t('signInInstead') }}</a>
+                </p>
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-700">
+                  <input type="checkbox" [(ngModel)]="linkToAccount" name="linkToAccount" />
+                  {{ t('linkPurchaseToAccount') }}
+                </label>
+                <p class="m-0 text-xs text-ink-600">{{ t('linkPurchaseToAccountHint') }}</p>
+              </div>
+            }
             @if (!isAuthenticated()) {
               <div class="checkout-otp">
                 <p class="text-sm font-medium text-ink-700">{{ t('verifyEmailFirst') }}</p>
@@ -53,7 +67,7 @@
                   <p class="text-sm" role="status" aria-live="polite" [class.text-success-fg]="emailVerified()" [class.text-danger]="!emailVerified()">{{ otpMessage() }}</p>
                 }
               </div>
-              @if (emailVerified()) {
+              @if (emailVerified() && !accountExists()) {
                 <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-700">
                   <input type="checkbox" [(ngModel)]="createAccountForGuest" name="createAccountForGuest" />
                   {{ t('createAccountForGuest') }}
@@ -88,7 +102,7 @@
               <button type="button" class="ui-btn-secondary min-h-11" (click)="refreshQuote()">{{ t('apply') }}</button>
             </div>
             @if (quote()?.promoMessage) {
-              <p class="text-sm text-ink-600" role="status" aria-live="polite">{{ quote()!.promoMessage }}</p>
+              <p class="text-sm text-ink-600" role="status" aria-live="polite">{{ promoMessageText() }}</p>
             }
           </div>
         </ui-card>

@@ -54,6 +54,8 @@ public interface ICheckoutService
         Contracts.Checkout.ShippingQuoteRequest request,
         CancellationToken cancellationToken = default);
     Task RequestCheckoutOtpAsync(string email, CancellationToken cancellationToken = default);
+    /// <summary>Whether a guest must confirm an email code (not if it ordered before) and whether an account uses it.</summary>
+    Task<Contracts.Checkout.CheckoutEmailStatusResponse> GetCheckoutEmailStatusAsync(string email, CancellationToken cancellationToken = default);
     Task<OtpVerificationResult> VerifyCheckoutOtpAsync(string email, string otp, CancellationToken cancellationToken = default);
     Task<Contracts.Checkout.PaymentMethodsResponse> GetPaymentMethodsAsync(
         double orderTotal,

@@ -50,6 +50,15 @@ public sealed class CheckoutOtpRequest
     public required string Email { get; init; }
 }
 
+public sealed class CheckoutEmailStatusResponse
+{
+    /// <summary>True when this email must confirm a one-time code before ordering.</summary>
+    public bool VerificationRequired { get; init; }
+
+    /// <summary>A registered account already uses this email: offer sign-in or linking, not a new account.</summary>
+    public bool AccountExists { get; init; }
+}
+
 public sealed class VerifyCheckoutOtpRequest
 {
     public required string Email { get; init; }
@@ -69,6 +78,9 @@ public sealed class CreateOrderRequest
     public string? Otp { get; init; }
     public required string PaymentMethod { get; init; }
     public bool CreateAccountForGuest { get; init; }
+
+    /// <summary>Guest asked to attach this order to the existing account for their email (needs the email code).</summary>
+    public bool LinkToExistingAccount { get; init; }
 }
 
 public sealed class CreateOrderResponse

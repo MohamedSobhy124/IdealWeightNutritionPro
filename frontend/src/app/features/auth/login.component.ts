@@ -98,6 +98,12 @@ export class LoginComponent implements OnInit {
     }
   }
 
+  /** Where to land after sign-in: a same-site path from ?returnUrl, else the account page. */
+  private returnUrl(): string {
+    const target = this.route.snapshot.queryParamMap.get('returnUrl');
+    return target && target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/auth/') ? target : '/account';
+  }
+
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
   }
@@ -111,8 +117,8 @@ export class LoginComponent implements OnInit {
       next: () => {
         this.cart.load().subscribe();
         this.auth.loadProfile().subscribe({
-          next: () => this.router.navigate(['/account']),
-          error: () => this.router.navigate(['/account']),
+          next: () => this.router.navigateByUrl(this.returnUrl()),
+          error: () => this.router.navigateByUrl(this.returnUrl()),
         });
       },
       error: (err) => {
