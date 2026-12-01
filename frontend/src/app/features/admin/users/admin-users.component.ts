@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { AdminCompany } from '../../../core/models/admin-company.models';
@@ -17,10 +17,16 @@ import {
   UiModalComponent,
   UiPageHeaderComponent,
   type UiMenuItem,
+  type UiTableTab,
   type UiTableColumn,
   UiAlertComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+
+/** TEMPORARY: set to true to show "Delete permanently" in the row menu again. */
+const SHOW_HARD_DELETE = false;
+
+type UsersTab = 'admins' | 'customers';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,6 +77,31 @@ export class AdminUsersComponent implements OnInit {
 
   readonly roleOptions = ['Admin', 'Employee', 'Company', 'Customer'];
 
+  /** "Admins" = every back-office role (Admin, Employee, Company); "Customers" = shoppers. */
+  readonly view = signal<UsersTab>('admins');
+
+  readonly tabs = computed<UiTableTab[]>(() => {
+    const all = this.items();
+    const customers = all.filter((u) => this.isCustomer(u)).length;
+    return [
+      { value: 'admins', label: this.t('usersTabAdmins'), count: all.length - customers },
+      { value: 'customers', label: this.t('usersTabCustomers'), count: customers },
+    ];
+  });
+
+  readonly visible = computed(() => {
+    const customers = this.view() === 'customers';
+    return this.items().filter((u) => this.isCustomer(u) === customers);
+  });
+
+  onTab(value: string): void {
+    this.view.set(value === 'customers' ? 'customers' : 'admins');
+  }
+
+  private isCustomer(user: AdminUserListItem): boolean {
+    return user.roles.length === 0 || user.roles.every((r) => r.toLowerCase() === 'customer');
+  }
+
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
   }
@@ -115,6 +146,10 @@ export class AdminUsersComponent implements OnInit {
       user.isActive
         ? { id: 'status', label: this.t('deactivate'), icon: 'block', danger: true, dividerBefore: true }
         : { id: 'status', label: this.t('activate'), icon: 'check_circle', dividerBefore: true },
+      // TEMPORARY: hard delete for cleaning up accounts. Hidden unless the flag is on.
+      ...(SHOW_HARD_DELETE
+        ? [{ id: 'delete', label: this.t('deleteUserPermanently'), icon: 'delete_forever', danger: true }]
+        : []),
     ];
   }
 
@@ -122,6 +157,32 @@ export class AdminUsersComponent implements OnInit {
     if (id === 'edit') this.openEdit(user);
     if (id === 'password') this.openPassword(user);
     if (id === 'status') void this.toggleStatus(user);
+    if (id === 'delete') void this.hardDelete(user);
+  }
+
+  async hardDelete(user: AdminUserListItem): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: this.t('confirmDeleteUser'),
+      message: `${user.name} (${user.email}). ${this.t('deleteUserMessage')}`,
+      confirmLabel: this.t('deleteUserPermanently'),
+      requireText: user.email,
+      danger: true,
+      icon: 'delete_forever',
+    });
+    if (!ok) return;
+
+    this.busyId.set(user.id);
+    this.usersApi.hardDelete(user.id).subscribe({
+      next: () => {
+        this.items.update((list) => list.filter((u) => u.id !== user.id));
+        this.toast.success(this.t('userDeleted'));
+        this.busyId.set(null);
+      },
+      error: (err) => {
+        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+        this.busyId.set(null);
+      },
+    });
   }
 
   openCreate(): void {
@@ -130,7 +191,7 @@ export class AdminUsersComponent implements OnInit {
     this.name = '';
     this.password = '';
     this.phoneNumber = '';
-    this.role = 'Customer';
+    this.role = this.view() === 'customers' ? 'Customer' : 'Admin';
     this.companyId = null;
     this.message.set(null);
     this.showForm.set(true);

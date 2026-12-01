@@ -221,6 +221,34 @@ internal sealed class AdminUserService : IAdminUserService
         await RevokeSessionsAsync(user, cancellationToken);
     }
 
+    // TEMPORARY admin tool for cleaning up accounts; prefer deactivation for real customers.
+    public async Task HardDeleteAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var user = await FindUserAsync(userId);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        // These FKs are NO ACTION in the database. Keep business records, just unlink them.
+        await _db.OrderHeaders.Where(o => o.ApplicationUserId == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.ApplicationUserId, (string?)null), cancellationToken);
+        await _db.ReturnRequests.Where(r => r.ApplicationUserId == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ApplicationUserId, (string?)null), cancellationToken);
+        await _db.ServicePurchases.Where(p => p.ApplicationUserId == user.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.ApplicationUserId, (string?)null), cancellationToken);
+
+        // Personal data that only makes sense for this account.
+        await _db.InAppNotifications.Where(n => n.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
+        await _db.StockNotifications.Where(n => n.ApplicationUserId == user.Id).ExecuteDeleteAsync(cancellationToken);
+        await _db.RefreshTokens.Where(t => t.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
+
+        // Roles, logins, claims, carts, wishlist, reviews and promo usages cascade in the database.
+        var result = await _userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(result.Errors.First().Description);
+
+        await tx.CommitAsync(cancellationToken);
+    }
+
     /// <summary>A user locked out "forever" was deactivated by an admin (not a temporary failed-login lockout).</summary>
     internal static bool IsDeactivated(ApplicationUser user) =>
         user.LockoutEnd is { } end && end.UtcDateTime.Year >= 9999;

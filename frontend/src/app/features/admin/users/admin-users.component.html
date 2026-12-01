@@ -13,8 +13,11 @@
 
 <ui-data-table
   [columns]="cols"
-  [rows]="$any(items())"
+  [rows]="$any(visible())"
   [loading]="loading()"
+  [tabs]="tabs()"
+  [activeTab]="view()"
+  (tabChange)="onTab($event)"
   [searchable]="true"
   [searchPlaceholder]="t('search')"
   [pageSize]="20"
