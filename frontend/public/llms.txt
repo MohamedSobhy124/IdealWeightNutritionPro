@@ -1,0 +1,28 @@
+# Ideal Weight Nutrition
+
+> Online store in the UAE for premium dietary supplements, sports nutrition and healthy-living products, plus flash sales, combo offers and wellness services. The site is Arabic by default; add `?culture=en` to any page for English.
+
+## Shop
+
+- [Shop all products](https://idealweightnutrition.ae/shop): full catalogue with category and brand filters
+- [Offers](https://idealweightnutrition.ae/offers): current discounts, flash sales and combo bundles
+- [Flash sales](https://idealweightnutrition.ae/flash-sales): time-limited deals
+- [Combo offers](https://idealweightnutrition.ae/combos): product bundles at a bundle price
+- [Wellness services](https://idealweightnutrition.ae/services): nutrition and wellness services you can book
+
+## Content
+
+- [Blog](https://idealweightnutrition.ae/blog): articles on nutrition, supplements and weight management
+- [About us](https://idealweightnutrition.ae/page/about)
+- [Help](https://idealweightnutrition.ae/page/help)
+
+## Policies
+
+- [Shipping](https://idealweightnutrition.ae/page/shipping)
+- [Return policy](https://idealweightnutrition.ae/page/return-policy)
+- [Privacy policy](https://idealweightnutrition.ae/page/privacy)
+- [Terms and conditions](https://idealweightnutrition.ae/page/terms)
+
+## Optional
+
+- [Sitemap](https://idealweightnutrition.ae/sitemap.xml): every public product, article, service and offer URL

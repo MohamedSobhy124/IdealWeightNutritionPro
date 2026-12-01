@@ -22,7 +22,8 @@
             <span class="promo-ticker__sep" aria-hidden="true">|</span>
             <span class="hidden sm:inline">{{ t('promoBarDelivery') }}</span>
             <span class="hidden promo-ticker__sep sm:inline" aria-hidden="true">|</span>
-            <a routerLink="/offers" class="promo-ticker__link">{{ t('promoBarOffers') }}</a>
+            <!-- The duplicate group (marquee loop) is aria-hidden, so its link must not be focusable. -->
+            <a routerLink="/offers" class="promo-ticker__link" [attr.tabindex]="group === 1 ? -1 : null">{{ t('promoBarOffers') }}</a>
           </div>
         }
       </div>
