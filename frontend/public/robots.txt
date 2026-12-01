@@ -1,0 +1,26 @@
+User-agent: AhrefsBot
+Crawl-delay: 10
+
+User-agent: SemrushBot
+Crawl-delay: 10
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /auth
+Disallow: /cart
+Disallow: /checkout
+Disallow: /wishlist
+Disallow: /order/
+Disallow: /orders/
+Disallow: /returns/
+Disallow: /services/confirmation/
+Disallow: /services/*/checkout
+Disallow: /newsletter/
+Disallow: /track
+Disallow: /api/
+Disallow: /*?*search=
+Disallow: /*?*sortBy=
+
+Sitemap: https://idealweightnutrition.ae/sitemap.xml
