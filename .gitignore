@@ -13,6 +13,9 @@ dist/
 .angular/
 publish/
 *.log
+
+# Large media archive (105 MB, over GitHub's file size limit)
+backend/src/IdealWeightNutrition.Api/wwwroot/Images .zip
 npm-debug.log*
 
 # IDE
