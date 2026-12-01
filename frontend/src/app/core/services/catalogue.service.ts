@@ -29,8 +29,11 @@ export class CatalogueService {
     return this.http.get<PagedResult<ProductListItem>>(`${this.baseUrl}/products`, { params });
   }
 
-  getProductBySlug(slug: string) {
-    return this.http.get<ProductDetail>(`${this.baseUrl}/products/${encodeURIComponent(slug)}`);
+  /** `fresh` bypasses the SSR/prerender HTTP transfer cache (live price & stock). */
+  getProductBySlug(slug: string, fresh = false) {
+    return this.http.get<ProductDetail>(`${this.baseUrl}/products/${encodeURIComponent(slug)}`, {
+      transferCache: !fresh,
+    });
   }
 
   listCategories() {

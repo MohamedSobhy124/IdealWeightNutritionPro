@@ -4,14 +4,41 @@
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "start"
+      ],
       "port": 4200
     },
     {
       "name": "api",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "backend/src/IdealWeightNutrition.Api", "--launch-profile", "http"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "backend/src/IdealWeightNutrition.Api",
+        "--launch-profile",
+        "http"
+      ],
       "port": 5228
+    },
+    {
+      "name": "storefront-static",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "frontend/scripts/preview-static.mjs",
+        "4300"
+      ],
+      "port": 4300
+    },
+    {
+      "name": "storefront-ssr",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "frontend/dist/ideal-weight-nutrition-web/server/server.mjs"
+      ],
+      "port": 4000
     }
   ]
 }

@@ -32,6 +32,7 @@ import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
 import { FlashSaleCountdownComponent } from '../promotions/flash-sale-countdown.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
+import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
 import { environment } from '../../../environments/environment';
 import {
@@ -537,52 +538,19 @@ export class HomePageComponent implements OnInit, OnDestroy {
     }, HomePageComponent.heroIntervalMs);
   }
 
-  private absoluteUrl(path: string): string {
-    const base = environment.siteUrl?.replace(/\/$/, '') || 'https://idealweightnutrition.ae';
-    return `${base}${path.startsWith('/') ? path : `/${path}`}`;
-  }
-
-  private emitHomeStructuredData(): void {
-    const organization = {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      name: this.locale.pick(environment.siteName, environment.siteNameAr ?? environment.siteName),
-      url: this.absoluteUrl('/'),
-      logo: this.absoluteUrl('/assets/logo.svg'),
-      contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', availableLanguage: ['en', 'ar'] }],
-    };
-
-    const website = {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: this.locale.pick(environment.siteName, environment.siteNameAr ?? environment.siteName),
-      url: this.absoluteUrl('/'),
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: `${this.absoluteUrl('/shop')}?search={query}`,
-        'query-input': 'required name=query',
-      },
-    };
-
-    this.seo.setStructuredData('home-organization', organization);
-    this.seo.setStructuredData('home-website', website);
-  }
-
+  /** Organization / WebSite are emitted site-wide by AppComponent; home adds its product list. */
   private emitFeaturedProductsStructuredData(): void {
-    const entries = this.bestSellers().slice(0, 8).map((item, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      url: this.absoluteUrl(`/product/${item.slug}`),
-      name: this.productTitle(item),
-      image: this.catalogue.resolveImageUrl(item.imageUrl),
-    }));
-
-    this.seo.setStructuredData('home-featured-products', {
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      name: this.t('bestSellers'),
-      itemListElement: entries,
-    });
+    this.seo.setStructuredData(
+      'home-featured-products',
+      itemListSchema(
+        this.t('bestSellers'),
+        this.bestSellers().slice(0, 8).map((item) => ({
+          name: this.productTitle(item),
+          url: this.seo.localizedUrl(`/product/${item.slug}`),
+          image: this.seo.absoluteImageUrl(item.imageUrl),
+        }))
+      )
+    );
   }
 
   private dedupeProductRails(
@@ -603,8 +571,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.emitHomeStructuredData();
-
     if (this.auth.isAuthenticated()) {
       this.wishlist.loadProductIds().subscribe();
     }

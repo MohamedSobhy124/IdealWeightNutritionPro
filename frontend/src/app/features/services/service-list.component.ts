@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { SeoService } from '../../core/services/seo.service';
+import { itemListSchema } from '../../core/seo/structured-data';
 import { ServiceSubscriptionService } from '../../core/services/service-subscription.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ServiceSubscriptionSummary } from '../../core/models/service.models';
@@ -37,7 +38,7 @@ type CopyKey = keyof typeof COPY;
   styleUrl: './service-list.component.css',
 })
 export class ServiceListComponent implements OnInit {
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly seo = inject(SeoService);
   private readonly servicesApi = inject(ServiceSubscriptionService);
   readonly catalogue = inject(CatalogueService);
   readonly locale = inject(LocaleService);
@@ -93,11 +94,21 @@ export class ServiceListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
     this.servicesApi.listServices().subscribe({
       next: (services) => {
         this.services.set(services);
         this.loading.set(false);
+        this.seo.setStructuredData(
+          'service-list',
+          itemListSchema(
+            this.t('wellnessServices'),
+            services.map((service) => ({
+              name: this.locale.pick(service.title, service.titleAr),
+              url: this.seo.localizedUrl(`/services/${service.id}`),
+              image: this.seo.absoluteImageUrl(service.imageUrl),
+            }))
+          )
+        );
       },
       error: () => {
         this.error.set(this.t('servicesLoadError'));

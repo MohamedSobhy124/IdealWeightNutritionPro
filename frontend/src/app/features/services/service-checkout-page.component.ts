@@ -14,7 +14,6 @@ import { CreateServicePurchaseResponse, ServiceCheckoutQuoteResponse } from '../
 import { ServiceSubscriptionDetail } from '../../core/models/service.models';
 import { GeideaCancelledError, GeideaUnavailableError, startGeideaPayment } from '../../core/utils/geidea-checkout';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { localizeApiMessage } from '../../core/i18n/api-messages';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 import { UiCardComponent, UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiPageHeaderComponent, UiSkeletonComponent, UiStepperComponent } from '../../shared/ui';
 
@@ -90,15 +89,6 @@ export class ServiceCheckoutPageComponent implements OnInit {
   readonly currentKind = computed(() => this.checkoutSteps()[this.step()]?.id ?? 'contact');
   readonly onLastStep = computed(() => this.step() >= this.checkoutSteps().length - 1);
 
-  /** Promo result from the quote (e.g. "Promo code applied." / "This promo code has expired."), translated. */
-  promoMessageText(): string {
-    return this.otpText(this.quote()?.promoMessage ?? '');
-  }
-
-  /** Server messages are English; show them in the current language. */
-  private otpText(message: string): string {
-    return localizeApiMessage(message, (en, ar) => this.locale.pick(en, ar));
-  }
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -260,7 +250,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
       error: (err) => {
         const wait = apiRetryAfterSeconds(err);
         if (wait) this.resendCooldown.start(wait);
-        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('couldNotSendCode'))));
+        this.otpMessage.set(apiErrorMessage(err, this.t('couldNotSendCode')));
         this.otpBusy.set(false);
       },
     });
@@ -315,12 +305,12 @@ export class ServiceCheckoutPageComponent implements OnInit {
       next: (res) => {
         this.emailVerified.set(res.isValid);
         this.verifiedFor = res.isValid ? normalized : null;
-        this.otpMessage.set(res.isValid ? this.t('emailVerifiedSuccess') : this.otpText(res.message || this.t('invalidCode')));
+        this.otpMessage.set(res.isValid ? this.t('emailVerifiedSuccess') : res.message || this.t('invalidCode'));
         this.otpBusy.set(false);
       },
       error: (err) => {
         this.emailVerified.set(false);
-        this.otpMessage.set(this.otpText(apiErrorMessage(err, this.t('invalidCode'))));
+        this.otpMessage.set(apiErrorMessage(err, this.t('invalidCode')));
         this.otpBusy.set(false);
       },
     });
@@ -378,7 +368,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
       .subscribe({
         next: (result) => this.handlePurchase(result),
         error: (err) => {
-          this.error.set(this.otpText(apiErrorMessage(err, this.t('servicePurchaseFailed'))));
+          this.error.set(apiErrorMessage(err, this.t('servicePurchaseFailed')));
           this.submitting.set(false);
         },
       });

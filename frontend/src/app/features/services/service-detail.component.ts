@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, PLATFORM_ID, co
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { SeoService } from '../../core/services/seo.service';
+import { plainText, serviceSchema } from '../../core/seo/structured-data';
 import { ServiceSubscriptionService } from '../../core/services/service-subscription.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
@@ -22,6 +24,7 @@ export class ServiceDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly servicesApi = inject(ServiceSubscriptionService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly seo = inject(SeoService);
   private readonly gallery = viewChild<ElementRef<HTMLElement>>('gallery');
   readonly catalogue = inject(CatalogueService);
   readonly locale = inject(LocaleService);
@@ -92,19 +95,54 @@ export class ServiceDetailComponent implements OnInit {
 
       this.loading.set(true);
       this.error.set(null);
-      if (!isPlatformBrowser(this.platformId)) return;
       this.servicesApi.getService(id).subscribe({
         next: (service) => {
           this.service.set(service);
           this.activeImage.set(service.imageUrls[0] ?? null);
+          this.applySeo(service);
           this.loading.set(false);
         },
         error: () => {
           this.error.set(this.t('serviceNotFound'));
+          this.seo.applyPage({ title: this.t('serviceNotFound'), noindex: true });
           this.loading.set(false);
         },
       });
     });
+  }
+
+  private applySeo(service: ServiceSubscriptionDetail): void {
+    const path = `/services/${service.id}`;
+    const image = service.imageUrls[0] ?? service.imageUrl;
+    const fallbackEn = `${service.title} – nutrition and wellness service from Ideal Weight Nutrition in the UAE.`;
+    const fallbackAr = `${service.titleAr || service.title} – خدمة تغذية وعافية من ايديال ويت للتغذية في الإمارات.`;
+    const description = plainText(service.description, 160) || fallbackEn;
+    const descriptionAr = plainText(service.descriptionAr, 160) || fallbackAr;
+    this.seo.applyPage({
+      title: service.title,
+      titleAr: service.titleAr,
+      description,
+      descriptionAr,
+      imageUrl: image,
+      imageAlt: this.title(),
+      path,
+    });
+    this.seo.setBreadcrumbs([
+      { label: this.t('wellnessServices'), path: '/services' },
+      { label: this.title() },
+    ]);
+    this.seo.setStructuredData(
+      'service',
+      serviceSchema({
+        siteUrl: this.seo.siteUrl,
+        url: this.seo.localizedUrl(path),
+        name: this.title(),
+        description: plainText(this.description(), 5000) || this.locale.pick(description, descriptionAr),
+        image: this.seo.absoluteImageUrl(image),
+        serviceType: this.typeLabel(service.serviceType),
+        price: this.displayPrice(),
+      })
+    );
   }
 
   private scrollGalleryTo(url: string): void {

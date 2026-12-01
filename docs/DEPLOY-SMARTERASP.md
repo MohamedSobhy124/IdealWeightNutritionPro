@@ -195,7 +195,19 @@ cd modernization
 .\scripts\publish-smarterasp.ps1
 ```
 
-This runs `ng build --configuration smarterasp` (static client build → **`index.html`**) and fails if `index.html` is missing.
+This prerenders every public page to static HTML for search engines (see [SEO.md](SEO.md)):
+
+1. `ng build --configuration smarterasp` — Arabic pages (clean URLs) + `index.csr.html` client shell.
+2. `npm run verify:prerender` — fails the publish if any page was baked with missing data, `noindex`, no canonical or a broken JSON-LD block.
+3. `ng build --configuration smarterasp-en` — English pages, copied to `web/_en/` (served by `web.config` for `?culture=en`).
+4. Downloads `sitemap.xml` / `robots.txt` from the API into the site root.
+
+**The live API must be reachable while building** (product, blog, service and offer pages are fetched at build time).
+**Re-run the script and re-upload `web/` whenever products, prices, blog posts, services or offers change**, so the
+prerendered HTML and the sitemap stay current. Useful switches: `-SkipApi` (storefront only), `-SkipEnglish`,
+`-SkipSeoFiles`, `-SeoSourceUrl https://<api-host>`.
+
+Preview the exact static output locally (mirrors the `web.config` routing): `cd frontend; npm run preview:static` → http://localhost:4300
 
 Verify locally before upload:
 
@@ -217,8 +229,12 @@ Upload **the contents** of `publish\smarterasp\web\` into the **frontend site ro
 
 The folder includes:
 
-- `index.html` — **required** IIS default document
-- `web.config` — default document + Angular route fallback
+- `index.html` — **required** IIS default document (prerendered home page)
+- `index.csr.html` — client-rendered shell for cart, checkout, account, admin
+- `<route>/index.html` — prerendered pages; `_en/` — English prerendered pages
+- `sitemap.xml`, `robots.txt`, `manifest.webmanifest`
+- `web.config` — HTTPS + www→apex 301, legacy MVC URL 301s, prerender routing, `?culture=en`, caching,
+  and `X-Robots-Tag: noindex` on `*.ftempurl.com` temporary hosts
 - JS/CSS bundles, `images/`, etc.
 
 ### Test the storefront

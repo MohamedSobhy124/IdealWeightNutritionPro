@@ -19,6 +19,8 @@ import { ReviewService } from '../../core/services/review.service';
 import { ProductReviewsComponent } from './product-reviews.component';
 import { UiCardComponent, UiEmptyStateComponent, UiModalComponent, UiProductCardComponent, UiSectionHeaderComponent, UiSkeletonComponent, type UiBreadcrumb } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { plainText, productSchema } from '../../core/seo/structured-data';
+import { shouldRefreshAfterHydration } from '../../core/seo/fresh-data';
 
 /** Page-local copy that has no shared key in ui-text.ts. */
 const COPY = {
@@ -233,7 +235,7 @@ export class ProductDetailComponent implements OnInit {
 
     const intro = this.locale.pick(settings.defaultMessage, settings.defaultMessageAr);
     const title = this.productTitle(p);
-    const message = `${intro}\n\n${title}\n${window.location.href}`;
+    const message = `${intro}\n\n${title}\n${this.seo.localizedUrl(`/product/${p.slug}`)}`;
     return this.whatsapp.buildChatUrl(settings.phoneNumber, message);
   }
 
@@ -253,9 +255,10 @@ export class ProductDetailComponent implements OnInit {
       }
       this.loading.set(true);
       this.error.set(null);
-      if (!isPlatformBrowser(this.platformId)) return;
+      const refreshLive = shouldRefreshAfterHydration(this.platformId, this.router);
       this.catalogue.getProductBySlug(slug).subscribe({
         next: (p) => {
+          if (refreshLive) this.refreshLiveFields(slug);
           this.product.set(p);
           this.initializeVariantSelection(p);
           this.selectedImage.set(this.uniqueImageUrls(p.imageUrls)[0] ?? null);
@@ -263,7 +266,10 @@ export class ProductDetailComponent implements OnInit {
           this.relatedProducts.set([]);
           this.relatedMessage.set(null);
           this.reviews.getProductSummary(p.id).subscribe({
-            next: (summary) => this.reviewSummary.set(summary),
+            next: (summary) => {
+              this.reviewSummary.set(summary);
+              this.applyProductSchema(p);
+            },
             error: () => this.reviewSummary.set(null),
           });
           if (p.category) {
@@ -273,25 +279,92 @@ export class ProductDetailComponent implements OnInit {
               error: () => this.relatedProducts.set([]),
             });
           }
-          if (p) {
-            this.seo.applyPage({
-              title: p.title,
-              titleAr: p.titleAr,
-              description: this.truncate(p.description, 160),
-              descriptionAr: this.truncate(p.descriptionAr, 160),
-              imageUrl: this.uniqueImageUrls(p.imageUrls)[0],
-              path: `/product/${p.slug}`,
-              type: 'product',
-            });
-          }
+          this.applyProductSeo(p);
           this.loading.set(false);
         },
         error: () => {
           this.error.set(this.t('productNotFound'));
+          this.seo.applyPage({ title: this.t('productNotFound'), noindex: true });
           this.loading.set(false);
         },
       });
     });
+  }
+
+  /** Swaps in live price/stock after hydrating a prerendered page, keeping the shopper's selections. */
+  private refreshLiveFields(slug: string): void {
+    this.catalogue.getProductBySlug(slug, true).subscribe({
+      next: (live) => {
+        const current = this.product();
+        if (!current || current.id !== live.id) return;
+        const variantsChanged =
+          JSON.stringify(current.variants.map((v) => v.id)) !== JSON.stringify(live.variants.map((v) => v.id));
+        this.product.set(live);
+        if (variantsChanged) this.initializeVariantSelection(live);
+      },
+      error: () => undefined,
+    });
+  }
+
+  private applyProductSeo(p: ProductDetail): void {
+    const image = this.uniqueImageUrls(p.imageUrls)[0];
+    const brand = p.brand?.name?.trim();
+    const brandAr = p.brand?.nameAr?.trim() || brand;
+    this.seo.applyPage({
+      // Brand-qualified product titles match purchase-intent queries ("<brand> <product>").
+      title: brand && !p.title.toLowerCase().includes(brand.toLowerCase()) ? `${p.title.trim()} – ${brand}` : p.title.trim(),
+      titleAr:
+        p.titleAr && brandAr && !p.titleAr.includes(brandAr) ? `${p.titleAr.trim()} – ${brandAr}` : p.titleAr?.trim(),
+      description: plainText(p.description, 160) || this.fallbackDescription(p, 'en'),
+      descriptionAr: plainText(p.descriptionAr, 160) || this.fallbackDescription(p, 'ar'),
+      imageUrl: image,
+      imageAlt: this.productTitle(p),
+      path: `/product/${p.slug}`,
+      type: 'product',
+    });
+    const crumbs: { label: string; path?: string }[] = [{ label: this.t('shop'), path: '/shop' }];
+    if (p.category) {
+      crumbs.push({
+        label: this.locale.pick(p.category.name, p.category.nameAr),
+        path: `/shop?categoryId=${p.category.id}`,
+      });
+    }
+    crumbs.push({ label: this.productTitle(p) });
+    this.seo.setBreadcrumbs(crumbs);
+    this.applyProductSchema(p);
+  }
+
+  private applyProductSchema(p: ProductDetail): void {
+    const summary = this.reviewSummary();
+    const variable = p.productType === 'Variable' && p.variants.length > 0;
+    this.seo.setStructuredData(
+      'product',
+      productSchema({
+        siteUrl: this.seo.siteUrl,
+        url: this.seo.localizedUrl(`/product/${p.slug}`),
+        name: this.productTitle(p),
+        description: plainText(this.productDescription(p), 5000),
+        images: this.uniqueImageUrls(p.imageUrls)
+          .map((url) => this.seo.absoluteImageUrl(url))
+          .filter((url): url is string => !!url),
+        brand: p.brand ? this.locale.pick(p.brand.name, p.brand.nameAr) : undefined,
+        category: p.category ? this.locale.pick(p.category.name, p.category.nameAr) : undefined,
+        price: p.price,
+        inStock: p.inStock,
+        variants: variable
+          ? p.variants.map((v) => ({ sku: v.sku, price: v.price, inStock: v.stockQuantity > 0 }))
+          : undefined,
+        rating: summary ? { average: summary.averageRating, count: summary.reviewCount } : null,
+      })
+    );
+  }
+
+  /** Used only when the product has no description text. */
+  private fallbackDescription(p: ProductDetail, lang: 'en' | 'ar'): string {
+    const name = lang === 'ar' ? p.titleAr || p.title : p.title;
+    return lang === 'ar'
+      ? `اشترِ ${name} أونلاين من ايديال ويت للتغذية مع توصيل داخل الإمارات.`
+      : `Buy ${name} online from Ideal Weight Nutrition with delivery across the UAE.`;
   }
 
   selectOptionValue(optionId: number, valueId: number): void {
@@ -542,12 +615,6 @@ export class ProductDetailComponent implements OnInit {
           selectedIds.every((id) => variant.optionValueIds.includes(id))
       ) ?? null
     );
-  }
-
-  private truncate(value: string, maxLength: number): string {
-    const text = value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (text.length <= maxLength) return text;
-    return `${text.slice(0, maxLength - 1).trim()}…`;
   }
 
   private uniqueImageUrls(urls: string[]): string[] {

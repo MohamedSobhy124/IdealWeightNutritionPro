@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { adminOnlyGuard, staffGuard } from '../../core/guards/auth.guards';
 import { unsavedChangesGuard } from '../../core/guards/unsaved-changes.guard';
 
@@ -6,6 +7,8 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: '',
     canActivate: [staffGuard],
+    // Chart.js is admin-only; registering it here keeps ~230 kB out of the storefront bundle.
+    providers: [provideCharts(withDefaultRegisterables())],
     loadComponent: () =>
       import('./admin-shell.component').then((m) => m.AdminShellComponent),
     children: [

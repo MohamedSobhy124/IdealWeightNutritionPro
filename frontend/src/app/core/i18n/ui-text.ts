@@ -825,6 +825,44 @@ export const UI = {
   homeVisitUsTitle: { en: 'Visit us', ar: 'زورونا' },
   homeMoreAboutShopping: { en: 'More about shopping with us', ar: 'المزيد عن التسوق معنا' },
   homeReviewsSummary: { en: '{avg} average · {n} reviews', ar: 'متوسط {avg} · {n} تقييمات' },
+  // ---- SEO page titles & meta descriptions (unique per indexable listing) ----
+  seoOffersTitle: { en: 'Supplement Offers & Discounts in the UAE', ar: 'عروض وخصومات المكملات الغذائية في الإمارات' },
+  seoOffersDescription: {
+    en: 'Current discounts, flash sales and combo bundles on original supplements and healthy food at Ideal Weight Nutrition, with UAE delivery.',
+    ar: 'أحدث الخصومات والعروض الخاطفة وعروض الباقات على المكملات الأصلية والأغذية الصحية لدى ايديال ويت للتغذية مع التوصيل داخل الإمارات.',
+  },
+  seoFlashSalesTitle: { en: 'Flash Sales on Supplements', ar: 'عروض خاطفة على المكملات الغذائية' },
+  seoFlashSalesDescription: {
+    en: 'Limited-time flash sale prices on proteins, vitamins and nutrition products. Shop before the countdown ends.',
+    ar: 'أسعار عروض خاطفة لفترة محدودة على البروتينات والفيتامينات ومنتجات التغذية. تسوّق قبل انتهاء العد التنازلي.',
+  },
+  seoCombosTitle: { en: 'Supplement Combo Offers & Bundles', ar: 'عروض باقات المكملات الغذائية' },
+  seoCombosDescription: {
+    en: 'Save more with supplement and nutrition bundles at Ideal Weight Nutrition – combo prices on products that work well together.',
+    ar: 'وفّر أكثر مع باقات المكملات ومنتجات التغذية لدى ايديال ويت للتغذية – أسعار مخفضة لمنتجات تكمل بعضها.',
+  },
+  seoServicesTitle: { en: 'Nutrition & Wellness Services', ar: 'خدمات التغذية والعافية' },
+  seoServicesDescription: {
+    en: 'Book nutrition and wellness services from Ideal Weight Nutrition in the UAE – programmes, consultations and subscription plans.',
+    ar: 'احجز خدمات التغذية والعافية من ايديال ويت للتغذية في الإمارات – برامج واستشارات وخطط اشتراك.',
+  },
+  seoBlogDescription: {
+    en: 'Nutrition tips, supplement guides and healthy-living articles from the Ideal Weight Nutrition team.',
+    ar: 'نصائح غذائية وأدلة المكملات ومقالات عن نمط الحياة الصحي من فريق ايديال ويت للتغذية.',
+  },
+  seoTrackDescription: {
+    en: 'Track your Ideal Weight Nutrition order status and delivery.',
+    ar: 'تتبع حالة طلبك وتوصيله من ايديال ويت للتغذية.',
+  },
+  seoNotFoundTitle: { en: 'Page not found', ar: 'الصفحة غير موجودة' },
+  seoHomeTitle: {
+    en: 'Original Supplements & Healthy Food in the UAE',
+    ar: 'مكملات غذائية أصلية وأغذية صحية في الإمارات',
+  },
+  seoHomeDescription: {
+    en: 'Shop original proteins, vitamins, sports nutrition and healthy snacks at Ideal Weight Nutrition, Abu Dhabi. Flash sales, combo offers, wellness services and UAE-wide delivery.',
+    ar: 'تسوق البروتينات والفيتامينات والتغذية الرياضية والوجبات الصحية الأصلية من ايديال ويت للتغذية في أبوظبي. عروض خاطفة وباقات وخدمات عافية وتوصيل لجميع أنحاء الإمارات.',
+  },
 } as const;
 
 export type UiKey = keyof typeof UI;

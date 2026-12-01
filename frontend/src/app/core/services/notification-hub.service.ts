@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import * as signalR from '@microsoft/signalr';
+// Type-only import: the SignalR client (~60 kB) is loaded on demand for signed-in staff only.
+import type * as SignalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { NotificationDto } from '../models/notification.models';
@@ -8,7 +9,7 @@ import { AuthService } from './auth.service';
 @Injectable({ providedIn: 'root' })
 export class NotificationHubService {
   private readonly auth = inject(AuthService);
-  private connection: signalR.HubConnection | null = null;
+  private connection: SignalR.HubConnection | null = null;
   private started = false;
 
   private readonly receivedSubject = new Subject<NotificationDto>();
@@ -17,6 +18,19 @@ export class NotificationHubService {
   connect(): void {
     const token = this.auth.accessToken();
     if (!token || this.started) return;
+    this.started = true;
+    void this.buildAndStart();
+  }
+
+  private async buildAndStart(): Promise<void> {
+    let signalR: typeof SignalR;
+    try {
+      signalR = await import('@microsoft/signalr');
+    } catch {
+      this.started = false;
+      return;
+    }
+    if (!this.started) return;
 
     this.connection = new signalR.HubConnectionBuilder()
       .withUrl(environment.signalRHubUrl, {
@@ -35,8 +49,7 @@ export class NotificationHubService {
       void this.connection?.invoke('JoinAdminGroup');
     });
 
-    this.started = true;
-    void this.startConnection();
+    await this.startConnection();
   }
 
   disconnect(): void {

@@ -13,7 +13,6 @@ import { AddCartItemRequest, CartFreeDelivery, CartItem, CartPromo } from '../..
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { UiEmptyStateComponent, UiSkeletonComponent, UiToastService } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { localizeApiMessage } from '../../core/i18n/api-messages';
 
 /** Cart-only copy not (yet) in the shared ui-text dictionary. */
 const COPY = {
@@ -172,7 +171,7 @@ export class CartPageComponent implements OnInit {
         this.updating.set(false);
       },
       error: (err) => {
-        this.promoError.set(localizeApiMessage(apiErrorMessage(err, this.t('invalidPromo')), (en, ar) => this.locale.pick(en, ar)));
+        this.promoError.set(apiErrorMessage(err, this.t('invalidPromo')));
         this.updating.set(false);
       },
     });

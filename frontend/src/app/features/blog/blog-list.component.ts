@@ -1,8 +1,10 @@
-import { DatePipe, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { BlogService } from '../../core/services/blog.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { SeoService } from '../../core/services/seo.service';
+import { itemListSchema } from '../../core/seo/structured-data';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { BlogPostSummary } from '../../core/models/blog.models';
 import {
@@ -29,7 +31,7 @@ export class BlogListComponent implements OnInit {
   private readonly blog = inject(BlogService);
   readonly catalogue = inject(CatalogueService);
   readonly locale = inject(LocaleService);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly seo = inject(SeoService);
 
   readonly posts = signal<BlogPostSummary[]>([]);
   readonly loading = signal(true);
@@ -56,11 +58,21 @@ export class BlogListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
     this.blog.listPosts().subscribe({
       next: (posts) => {
         this.posts.set(posts);
         this.loading.set(false);
+        this.seo.setStructuredData(
+          'blog-list',
+          itemListSchema(
+            this.t('blogTitle'),
+            posts.map((post) => ({
+              name: this.displayTitle(post),
+              url: this.seo.localizedUrl(`/blog/${post.slug}`),
+              image: this.seo.absoluteImageUrl(post.imageUrl),
+            }))
+          )
+        );
       },
       error: () => {
         this.error.set(this.t('blogLoadError'));

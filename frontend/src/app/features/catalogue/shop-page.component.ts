@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -9,6 +8,8 @@ import { LocaleService } from '../../core/services/locale.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
 import { WishlistService } from '../../core/services/wishlist.service';
+import { SeoService } from '../../core/services/seo.service';
+import { itemListSchema } from '../../core/seo/structured-data';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { Category, Brand, ProductListItem } from '../../core/models/catalogue.models';
 import { FlashSaleProductPrice } from '../../core/models/flash-sale.models';
@@ -49,6 +50,11 @@ const COPY = {
   },
   pagination: { en: 'Pagination', ar: 'ترقيم الصفحات' },
   page: { en: 'Page', ar: 'صفحة' },
+  seoTitle: { en: 'Shop Supplements & Nutrition Products in the UAE', ar: 'تسوق المكملات الغذائية ومنتجات التغذية في الإمارات' },
+  seoCategoryDescription: {
+    en: 'Shop {name} from trusted brands at Ideal Weight Nutrition. Original products, secure checkout and delivery across the UAE.',
+    ar: 'تسوق {name} من علامات تجارية موثوقة لدى ايديال ويت للتغذية. منتجات أصلية ودفع آمن وتوصيل لجميع أنحاء الإمارات.',
+  },
 } as const;
 type CopyKey = keyof typeof COPY;
 
@@ -69,7 +75,7 @@ type CopyKey = keyof typeof COPY;
   styleUrl: './shop-page.component.css',
 })
 export class ShopPageComponent implements OnInit {
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly seo = inject(SeoService);
   readonly catalogue = inject(CatalogueService);
   readonly locale = inject(LocaleService);
   readonly auth = inject(AuthService);
@@ -294,6 +300,74 @@ export class ShopPageComponent implements OnInit {
 
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalCount() / this.pageSize)));
 
+  /**
+   * Search-engine view of the listing: clean category/brand landing pages are indexable with a
+   * self-referencing canonical; search, sort and multi-filter combinations are `noindex,follow`
+   * so crawl budget goes to the canonical listings.
+   */
+  private readonly applySeo = effect(() => {
+    const filters = this.appliedFilters();
+    const category = this.activeCategory();
+    const brand = this.activeBrand();
+    const page = this.page();
+    const products = this.products();
+    this.locale.locale();
+    untracked(() => {
+      const filterCount = [filters.categoryId, filters.brandId].filter(Boolean).length;
+      const noindex = !!filters.search || !!filters.sortBy || filterCount > 1;
+      const params = new URLSearchParams();
+      if (filters.categoryId) params.set('categoryId', filters.categoryId);
+      else if (filters.brandId) params.set('brandId', filters.brandId);
+      if (page > 1) params.set('page', String(page));
+      const query = params.toString();
+      const path = `/shop${query ? `?${query}` : ''}`;
+      const pageSuffix = page > 1 ? ` – ${this.c('page')} ${page}` : '';
+
+      const landing = category ?? brand;
+      if (landing) {
+        const nameEn = landing.name;
+        const nameAr = landing.nameAr || landing.name;
+        this.seo.applyPage({
+          title: `${nameEn}${pageSuffix}`,
+          titleAr: `${nameAr}${pageSuffix}`,
+          description: COPY.seoCategoryDescription.en.replace('{name}', nameEn),
+          descriptionAr: COPY.seoCategoryDescription.ar.replace('{name}', nameAr),
+          imageUrl: landing.imageUrl,
+          path,
+          noindex,
+        });
+        this.seo.setBreadcrumbs([
+          { label: this.t('shop'), path: '/shop' },
+          { label: this.locale.pick(nameEn, nameAr) },
+        ]);
+      } else {
+        this.seo.applyPage({
+          title: `${COPY.seoTitle.en}${pageSuffix}`,
+          titleAr: `${COPY.seoTitle.ar}${pageSuffix}`,
+          description: COPY.lead.en,
+          descriptionAr: COPY.lead.ar,
+          path,
+          noindex: noindex || (!!(filters.categoryId || filters.brandId) && !landing),
+        });
+        this.seo.setBreadcrumbs([{ label: this.t('shop') }]);
+      }
+
+      this.seo.setStructuredData(
+        'shop-products',
+        noindex
+          ? null
+          : itemListSchema(
+              this.heroTitle(),
+              products.slice(0, 24).map((item) => ({
+                name: this.productTitle(item),
+                url: this.seo.localizedUrl(`/product/${item.slug}`),
+                image: this.seo.absoluteImageUrl(item.imageUrl),
+              }))
+            )
+      );
+    });
+  });
+
   /** Page numbers with `0` standing in for an ellipsis gap. */
   readonly pageItems = computed(() => {
     const total = this.totalPages();
@@ -367,8 +441,6 @@ export class ShopPageComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(null);
-    if (!isPlatformBrowser(this.platformId)) return;
-
     const { search, categoryId, brandId, sortBy } = this.filters.getRawValue();
     const catId = categoryId ? Number(categoryId) : undefined;
     const brand = brandId ? Number(brandId) : undefined;

@@ -1,10 +1,12 @@
-import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { SeoService } from '../../core/services/seo.service';
+import { itemListSchema, plainText } from '../../core/seo/structured-data';
+import { shouldRefreshAfterHydration } from '../../core/seo/fresh-data';
 import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { FlashSaleDetail, FlashSaleItem } from '../../core/models/flash-sale.models';
@@ -39,6 +41,7 @@ export class FlashSaleDetailComponent implements OnInit {
   readonly catalogue = inject(CatalogueService);
   readonly locale = inject(LocaleService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly seo = inject(SeoService);
 
   readonly sale = signal<FlashSaleDetail | null>(null);
   readonly loading = signal(true);
@@ -66,18 +69,57 @@ export class FlashSaleDetailComponent implements OnInit {
       this.loading.set(false);
       return;
     }
-    if (!isPlatformBrowser(this.platformId)) return;
-
+    const refreshLive = shouldRefreshAfterHydration(this.platformId, this.router);
     this.flashSales.getActive(id).subscribe({
       next: (sale) => {
         this.sale.set(sale);
+        this.applySeo(sale);
         this.loading.set(false);
+        if (refreshLive) {
+          this.flashSales.getActive(id, true).subscribe({
+            next: (live) => this.sale.set(live),
+            error: () => undefined,
+          });
+        }
       },
       error: () => {
         this.error.set(this.t('flashSaleNotFound'));
+        this.seo.applyPage({ title: this.t('flashSaleNotFound'), noindex: true });
         this.loading.set(false);
       },
     });
+  }
+
+  private applySeo(sale: FlashSaleDetail): void {
+    const path = `/flash-sales/${sale.id}`;
+    const maxDiscount = Math.round(Math.max(0, ...sale.items.map((item) => item.discountPercent)));
+    const names = sale.items.slice(0, 4).map((item) => item.title).join(', ');
+    const upToEn = maxDiscount ? ` – up to ${maxDiscount}% off` : '';
+    const upToAr = maxDiscount ? ` – خصم حتى ${maxDiscount}%` : '';
+    this.seo.applyPage({
+      title: sale.name,
+      titleAr: sale.nameAr,
+      description: plainText(sale.description, 160) || plainText(`Limited-time flash sale${upToEn}: ${names}.`, 160),
+      descriptionAr: plainText(`عرض خاطف لفترة محدودة${upToAr}: ${names}.`, 160),
+      imageUrl: sale.imageUrl,
+      imageAlt: this.saleName(sale),
+      path,
+    });
+    this.seo.setBreadcrumbs([
+      { label: this.t('flashSales'), path: '/flash-sales' },
+      { label: this.saleName(sale) },
+    ]);
+    this.seo.setStructuredData(
+      'flash-sale-items',
+      itemListSchema(
+        this.saleName(sale),
+        sale.items.map((item) => ({
+          name: item.title,
+          url: this.seo.localizedUrl(`/product/${item.slug}`),
+          image: this.seo.absoluteImageUrl(item.imageUrl),
+        }))
+      )
+    );
   }
 
   addLabel(item: FlashSaleItem): string {

@@ -11,8 +11,24 @@ const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
 const indexHtml = join(serverDistFolder, 'index.server.html');
 
+/**
+ * Hosts allowed to be server-rendered (SSRF protection in @angular/ssr). Without this list
+ * Angular silently falls back to client-side rendering for every request, which hides all
+ * content from crawlers. Extend with ALLOWED_HOSTS="host1,*.example.com".
+ */
+const allowedHosts = [
+  'idealweightnutrition.ae',
+  'www.idealweightnutrition.ae',
+  '*.onrender.com',
+  'localhost',
+  ...(process.env['ALLOWED_HOSTS'] ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean),
+];
+
 const app = express();
-const commonEngine = new CommonEngine();
+const commonEngine = new CommonEngine({ allowedHosts });
 const backendUrl = resolveBackendUrl();
 const backendProxy = createBackendProxy(backendUrl);
 

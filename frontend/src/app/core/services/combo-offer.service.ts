@@ -12,7 +12,8 @@ export class ComboOfferService {
     return this.http.get<ComboOfferSummary[]>(`${this.baseUrl}/combo-offers`);
   }
 
-  getActive(id: number) {
-    return this.http.get<ComboOfferDetail>(`${this.baseUrl}/combo-offers/${id}`);
+  /** `fresh` bypasses the SSR/prerender HTTP transfer cache (live price & stock). */
+  getActive(id: number, fresh = false) {
+    return this.http.get<ComboOfferDetail>(`${this.baseUrl}/combo-offers/${id}`, { transferCache: !fresh });
   }
 }

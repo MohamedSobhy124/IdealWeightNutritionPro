@@ -12,8 +12,9 @@ export class FlashSaleService {
     return this.http.get<FlashSaleSummary[]>(`${this.baseUrl}/flash-sales`);
   }
 
-  getActive(id: number) {
-    return this.http.get<FlashSaleDetail>(`${this.baseUrl}/flash-sales/${id}`);
+  /** `fresh` bypasses the SSR/prerender HTTP transfer cache (live price & stock). */
+  getActive(id: number, fresh = false) {
+    return this.http.get<FlashSaleDetail>(`${this.baseUrl}/flash-sales/${id}`, { transferCache: !fresh });
   }
 
   listProductPrices() {

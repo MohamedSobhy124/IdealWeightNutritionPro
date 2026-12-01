@@ -6,7 +6,8 @@ export { UiEmptyStateComponent } from './ui-empty-state.component';
 export { UiSpinnerComponent } from './ui-spinner.component';
 export { UiSkeletonComponent } from './ui-skeleton.component';
 export { UiStatCardComponent, type UiTrendDirection } from './ui-stat-card.component';
-export { UiChartComponent } from './ui-chart.component';
+// UiChartComponent is intentionally not re-exported: import it from './ui-chart.component'
+// so Chart.js never lands in storefront chunks that use this barrel.
 export { UiModalComponent } from './ui-modal.component';
 export { UiFormFieldComponent } from './ui-form-field.component';
 export { UiPasswordFieldComponent } from './ui-password-field.component';

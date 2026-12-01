@@ -1,9 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { UI, UiKey } from '../i18n/ui-text';
 import { CatalogueService } from './catalogue.service';
 import { LocaleService } from './locale.service';
 import { environment } from '../../../environments/environment';
+import { breadcrumbSchema, Crumb, JsonLd } from '../seo/structured-data';
 
 export interface SeoPage {
   title: string;
@@ -11,18 +13,41 @@ export interface SeoPage {
   description?: string | null;
   descriptionAr?: string | null;
   imageUrl?: string | null;
+  imageAlt?: string | null;
+  /** Canonical path (no host). Defaults to the current route path without query string. */
   path?: string;
   type?: 'website' | 'product' | 'article';
+  /** Force `noindex,follow` (e.g. filtered / searched listings). */
+  noindex?: boolean;
 }
 
+/** Structured-data ids that survive navigation (site-wide entities). */
+const GLOBAL_SCHEMA_IDS = new Set(['organization', 'website']);
+const LOCALE_TAGS = { ar: 'ar_AE', en: 'en_AE' } as const;
+
+/**
+ * Single owner of document head SEO tags: title, description, robots, canonical,
+ * hreflang alternates, Open Graph / Twitter cards and JSON-LD. Works on the server
+ * (prerender / SSR) and in the browser — it never touches `window`.
+ */
 @Injectable({ providedIn: 'root' })
 export class SeoService {
   private readonly document = inject(DOCUMENT);
   private readonly locale = inject(LocaleService);
   private readonly catalogue = inject(CatalogueService);
+  private readonly router = inject(Router);
 
   private lastRouteKeys: { title: UiKey; description?: UiKey } | null = null;
   private lastDynamic: SeoPage | null = null;
+  /** Route-level indexability (from route data `seoNoIndex`). */
+  private routeIndexable = true;
+
+  /** Absolute site origin used for canonical/alternate/og URLs. */
+  readonly siteUrl = (environment.siteUrl || 'https://idealweightnutrition.ae').replace(/\/$/, '');
+
+  setRouteIndexable(indexable: boolean): void {
+    this.routeIndexable = indexable;
+  }
 
   applyRoute(titleKey: UiKey, descriptionKey?: UiKey): void {
     this.lastRouteKeys = { title: titleKey, description: descriptionKey };
@@ -40,12 +65,15 @@ export class SeoService {
     this.lastRouteKeys = null;
     this.render({
       title: this.locale.pick(page.title, page.titleAr),
-      description: page.description || page.descriptionAr
-        ? this.locale.pick(page.description ?? '', page.descriptionAr)
-        : this.defaultDescription(),
+      description:
+        page.description || page.descriptionAr
+          ? this.locale.pick(page.description ?? '', page.descriptionAr)
+          : this.defaultDescription(),
       imageUrl: page.imageUrl,
+      imageAlt: page.imageAlt,
       path: page.path,
       type: page.type,
+      noindex: page.noindex,
     });
   }
 
@@ -70,7 +98,32 @@ export class SeoService {
     });
   }
 
-  setStructuredData(id: string, data: unknown): void {
+  /** Absolute URL on the canonical host for a site path (`/product/x`). */
+  absoluteUrl(path = '/'): string {
+    if (/^https?:\/\//i.test(path)) return path;
+    const clean = path.startsWith('/') ? path : `/${path}`;
+    return clean === '/' ? this.siteUrl : `${this.siteUrl}${clean}`;
+  }
+
+  /** Absolute, forward-slashed URL for a catalogue/media image path. */
+  absoluteImageUrl(imageUrl?: string | null): string | undefined {
+    if (!imageUrl) return undefined;
+    const normalized = imageUrl.trim().replace(/\\/g, '/');
+    if (!normalized) return undefined;
+    if (normalized === environment.defaultOgImage) {
+      // Storefront-bundled asset (public/images), served from the canonical host.
+      return this.absoluteUrl(normalized);
+    }
+    const resolved = this.catalogue.resolveImageUrl(normalized);
+    if (/^https?:\/\//i.test(resolved)) return resolved.replace(/([^:]\/)\/+/g, '$1');
+    return this.absoluteUrl(resolved);
+  }
+
+  setStructuredData(id: string, data: JsonLd | null | undefined): void {
+    if (!data) {
+      this.clearStructuredData(id);
+      return;
+    }
     let script = this.document.querySelector(`script[data-seo-id="${id}"]`) as HTMLScriptElement | null;
     if (!script) {
       script = this.document.createElement('script');
@@ -78,57 +131,103 @@ export class SeoService {
       script.setAttribute('data-seo-id', id);
       this.document.head.appendChild(script);
     }
-    script.text = JSON.stringify(data);
+    // Escape `<` so content can never close the script element.
+    script.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
   }
 
   clearStructuredData(id: string): void {
     this.document.querySelector(`script[data-seo-id="${id}"]`)?.remove();
   }
 
+  /** Removes page-scoped JSON-LD; called at the start of every navigation. */
+  clearPageStructuredData(): void {
+    this.document.querySelectorAll('script[data-seo-id]').forEach((node) => {
+      const id = node.getAttribute('data-seo-id') ?? '';
+      if (!GLOBAL_SCHEMA_IDS.has(id)) node.remove();
+    });
+  }
+
+  /** BreadcrumbList from visible crumbs; Home is prepended automatically. */
+  setBreadcrumbs(crumbs: { label: string; path?: string }[]): void {
+    const items: Crumb[] = [
+      { name: this.locale.pick('Home', 'الرئيسية'), url: this.localizedUrl('/') },
+      ...crumbs.map((crumb) => ({
+        name: crumb.label,
+        url: crumb.path ? this.localizedUrl(crumb.path) : undefined,
+      })),
+    ];
+    this.setStructuredData('breadcrumbs', breadcrumbSchema(items));
+  }
+
+  /** Canonical URL for a path in the current language (`?culture=en` for English). */
+  localizedUrl(path: string): string {
+    const base = this.absoluteUrl(path);
+    return this.locale.locale() === 'en' ? this.withCulture(base, 'en') : base;
+  }
+
   private render(options: {
     title: string;
     description?: string;
     imageUrl?: string | null;
+    imageAlt?: string | null;
     path?: string;
     type?: 'website' | 'product' | 'article';
+    noindex?: boolean;
   }): void {
     const siteName = this.siteName();
     const pageTitle = options.title.trim();
     const fullTitle =
-      pageTitle.toLowerCase() === siteName.toLowerCase()
-        ? siteName
-        : `${pageTitle} | ${siteName}`;
+      pageTitle.toLowerCase() === siteName.toLowerCase() ? siteName : `${pageTitle} | ${siteName}`;
+    const description = (options.description ?? this.defaultDescription()).trim();
+    const indexable = this.routeIndexable && !options.noindex;
+    const locale = this.locale.locale();
 
     this.document.title = fullTitle;
-    this.setMeta('description', options.description ?? this.defaultDescription());
-    this.setMeta('og:title', fullTitle, 'property');
-    this.setMeta('og:description', options.description ?? this.defaultDescription(), 'property');
-    this.setMeta('og:site_name', siteName, 'property');
-    this.setMeta('og:type', options.type ?? 'website', 'property');
-    this.setMeta('twitter:card', 'summary_large_image');
-    this.setMeta('twitter:title', fullTitle);
-    this.setMeta('twitter:description', options.description ?? this.defaultDescription());
+    this.setMeta('description', description);
+    this.setMeta('robots', indexable ? 'index,follow,max-image-preview:large' : 'noindex,follow');
 
-    const canonical = this.absoluteUrl(options.path);
-    this.setLink('canonical', canonical);
-
-    const image = this.absoluteImageUrl(options.imageUrl);
-    if (image) {
-      this.setMeta('og:image', image, 'property');
-      this.setMeta('twitter:image', image);
+    // Canonical + hreflang (self-referencing per language; Arabic is x-default).
+    const arUrl = this.absoluteUrl(options.path ?? this.currentPath());
+    const enUrl = this.withCulture(arUrl, 'en');
+    const canonical = locale === 'en' ? enUrl : arUrl;
+    if (indexable) {
+      this.setLink('canonical', canonical);
+      this.setAlternate('ar', arUrl);
+      this.setAlternate('en', enUrl);
+      this.setAlternate('x-default', arUrl);
     } else {
-      this.removeMeta('og:image', 'property');
-      this.removeMeta('twitter:image');
+      this.removeLink('canonical');
+      ['ar', 'en', 'x-default'].forEach((lang) => this.removeAlternate(lang));
     }
 
+    // Open Graph / Twitter.
+    this.setMeta('og:title', fullTitle, 'property');
+    this.setMeta('og:description', description, 'property');
+    this.setMeta('og:site_name', siteName, 'property');
+    this.setMeta('og:type', options.type ?? 'website', 'property');
     this.setMeta('og:url', canonical, 'property');
+    this.setMeta('og:locale', LOCALE_TAGS[locale], 'property');
+    this.setMeta('og:locale:alternate', LOCALE_TAGS[locale === 'ar' ? 'en' : 'ar'], 'property');
+    this.setMeta('twitter:card', 'summary_large_image');
+    this.setMeta('twitter:title', fullTitle);
+    this.setMeta('twitter:description', description);
+
+    const image =
+      this.absoluteImageUrl(options.imageUrl) ?? this.absoluteImageUrl(environment.defaultOgImage);
+    if (image) {
+      const alt = (options.imageAlt || pageTitle).trim();
+      this.setMeta('og:image', image, 'property');
+      this.setMeta('og:image:alt', alt, 'property');
+      this.setMeta('twitter:image', image);
+      this.setMeta('twitter:image:alt', alt);
+    } else {
+      ['og:image', 'og:image:alt'].forEach((name) => this.removeMeta(name, 'property'));
+      ['twitter:image', 'twitter:image:alt'].forEach((name) => this.removeMeta(name));
+    }
   }
 
   private siteName(): string {
-    return this.locale.pick(
-      environment.siteName,
-      environment.siteNameAr ?? environment.siteName
-    );
+    return this.locale.pick(environment.siteName, environment.siteNameAr ?? environment.siteName);
   }
 
   private defaultDescription(): string {
@@ -138,47 +237,34 @@ export class SeoService {
     );
   }
 
-  private absoluteUrl(path?: string): string {
-    const base = environment.siteUrl?.replace(/\/$/, '') || this.windowOrigin();
-    const routePath = path ?? this.currentPath();
-    return `${base}${routePath.startsWith('/') ? routePath : `/${routePath}`}`;
-  }
-
-  private absoluteImageUrl(imageUrl?: string | null): string | undefined {
-    if (!imageUrl) return undefined;
-    const resolved = this.catalogue.resolveImageUrl(imageUrl);
-    if (resolved.startsWith('http://') || resolved.startsWith('https://')) {
-      return resolved;
-    }
-    const base = environment.legacyAssetsBaseUrl || environment.siteUrl || this.windowOrigin();
-    return `${base.replace(/\/$/, '')}${resolved.startsWith('/') ? resolved : `/${resolved}`}`;
-  }
-
+  /** Current route path without query/fragment (works on server and browser). */
   private currentPath(): string {
-    if (typeof window === 'undefined') return '/';
-    return `${window.location.pathname}${window.location.search}`;
+    const url = this.router.url || '/';
+    const path = url.split(/[?#]/)[0] || '/';
+    return path.length > 1 ? path.replace(/\/+$/, '') : path;
   }
 
-  private windowOrigin(): string {
-    if (typeof window === 'undefined') return 'https://idealweightnutrition.ae';
-    return window.location.origin;
+  private withCulture(url: string, culture: 'en' | 'ar'): string {
+    const [base, query = ''] = url.split('?');
+    const params = new URLSearchParams(query);
+    params.delete('culture');
+    params.set('culture', culture);
+    return `${base}?${params.toString()}`;
   }
 
   private setMeta(name: string, content: string, attr: 'name' | 'property' = 'name'): void {
-    const selector =
-      attr === 'name' ? `meta[name="${name}"]` : `meta[property="${name}"]`;
+    const selector = attr === 'name' ? `meta[name="${name}"]` : `meta[property="${name}"]`;
     let element = this.document.querySelector(selector) as HTMLMetaElement | null;
     if (!element) {
       element = this.document.createElement('meta');
       element.setAttribute(attr, name);
       this.document.head.appendChild(element);
     }
-    element.content = content;
+    element.setAttribute('content', content);
   }
 
   private removeMeta(name: string, attr: 'name' | 'property' = 'name'): void {
-    const selector =
-      attr === 'name' ? `meta[name="${name}"]` : `meta[property="${name}"]`;
+    const selector = attr === 'name' ? `meta[name="${name}"]` : `meta[property="${name}"]`;
     this.document.querySelector(selector)?.remove();
   }
 
@@ -186,9 +272,30 @@ export class SeoService {
     let element = this.document.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
     if (!element) {
       element = this.document.createElement('link');
-      element.rel = rel;
+      element.setAttribute('rel', rel);
       this.document.head.appendChild(element);
     }
-    element.href = href;
+    element.setAttribute('href', href);
+  }
+
+  private removeLink(rel: string): void {
+    this.document.querySelector(`link[rel="${rel}"]`)?.remove();
+  }
+
+  private setAlternate(hreflang: string, href: string): void {
+    let element = this.document.querySelector(
+      `link[rel="alternate"][hreflang="${hreflang}"]`
+    ) as HTMLLinkElement | null;
+    if (!element) {
+      element = this.document.createElement('link');
+      element.setAttribute('rel', 'alternate');
+      element.setAttribute('hreflang', hreflang);
+      this.document.head.appendChild(element);
+    }
+    element.setAttribute('href', href);
+  }
+
+  private removeAlternate(hreflang: string): void {
+    this.document.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`)?.remove();
   }
 }

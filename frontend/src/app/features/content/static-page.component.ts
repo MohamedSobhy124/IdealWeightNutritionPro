@@ -6,6 +6,7 @@ import { map } from 'rxjs/operators';
 import { CONTENT_PAGES, ContentPageSlug } from '../../core/i18n/content-pages';
 import { LocaleService } from '../../core/services/locale.service';
 import { SeoService } from '../../core/services/seo.service';
+import { plainText } from '../../core/seo/structured-data';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { UiCardComponent, UiEmptyStateComponent, UiPageHeaderComponent } from '../../shared/ui';
 
@@ -49,19 +50,21 @@ export class StaticPageComponent {
     effect(() => {
       const p = this.page();
       const slug = this.slug();
-      if (!p || !slug) return;
+      if (!slug) return;
+      if (!p) {
+        // Unknown /page/<slug>: soft 404 on static hosting, so keep it out of the index.
+        this.seo.applyPage({ title: this.t('seoNotFoundTitle'), noindex: true });
+        return;
+      }
       this.seo.applyPage({
-        title: this.locale.pick(p.title.en, p.title.ar),
-        description: this.truncate(this.locale.pick(p.body.en, p.body.ar), 160),
+        title: p.title.en,
+        titleAr: p.title.ar,
+        description: plainText(p.body.en, 160),
+        descriptionAr: plainText(p.body.ar, 160),
         path: `/page/${slug}`,
       });
+      this.seo.setBreadcrumbs([{ label: this.locale.pick(p.title.en, p.title.ar) }]);
     });
-  }
-
-  private truncate(value: string, maxLength: number): string {
-    const text = value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (text.length <= maxLength) return text;
-    return `${text.slice(0, maxLength - 1).trim()}…`;
   }
 
   t(key: UiKey): string {

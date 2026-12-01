@@ -1,10 +1,13 @@
-import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { ComboOfferService } from '../../core/services/combo-offer.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { SeoService } from '../../core/services/seo.service';
+import { plainText, productSchema } from '../../core/seo/structured-data';
+import { shouldRefreshAfterHydration } from '../../core/seo/fresh-data';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { freeDeliveryLabel } from '../../core/utils/free-delivery-label';
 import { UI, UiKey } from '../../core/i18n/ui-text';
@@ -28,6 +31,8 @@ export class ComboOfferDetailComponent implements OnInit {
   readonly catalogue = inject(CatalogueService);
   readonly locale = inject(LocaleService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly router = inject(Router);
+  private readonly seo = inject(SeoService);
 
   readonly combo = signal<ComboOfferDetail | null>(null);
   readonly loading = signal(true);
@@ -58,18 +63,64 @@ export class ComboOfferDetailComponent implements OnInit {
       this.loading.set(false);
       return;
     }
-    if (!isPlatformBrowser(this.platformId)) return;
-
+    const refreshLive = shouldRefreshAfterHydration(this.platformId, this.router);
     this.combosApi.getActive(id).subscribe({
       next: (combo) => {
         this.combo.set(combo);
+        this.applySeo(combo);
         this.loading.set(false);
+        if (refreshLive) {
+          this.combosApi.getActive(id, true).subscribe({
+            next: (live) => this.combo.set(live),
+            error: () => undefined,
+          });
+        }
       },
       error: () => {
         this.error.set(this.t('comboNotFound'));
+        this.seo.applyPage({ title: this.t('comboNotFound'), noindex: true });
         this.loading.set(false);
       },
     });
+  }
+
+  private applySeo(combo: ComboOfferDetail): void {
+    const path = `/combos/${combo.id}`;
+    const itemNames = combo.items.map((item) => item.title).join(', ');
+    const savings = Math.round(combo.savingsPercent);
+    const description =
+      plainText(combo.description, 160) ||
+      plainText(`Save ${savings}% on this bundle: ${itemNames}.`, 160);
+    const descriptionAr = plainText(`وفّر ${savings}% مع هذه الباقة: ${itemNames}.`, 160);
+    this.seo.applyPage({
+      title: combo.name,
+      titleAr: combo.nameAr,
+      description,
+      descriptionAr,
+      imageUrl: combo.images?.[0]?.imageUrl || combo.imageUrl,
+      imageAlt: this.comboName(combo),
+      path,
+      type: 'product',
+    });
+    this.seo.setBreadcrumbs([
+      { label: this.t('comboOffers'), path: '/combos' },
+      { label: this.comboName(combo) },
+    ]);
+    // A combo is sold as one purchasable bundle at a single price, so Product + Offer is accurate.
+    this.seo.setStructuredData(
+      'product',
+      productSchema({
+        siteUrl: this.seo.siteUrl,
+        url: this.seo.localizedUrl(path),
+        name: this.comboName(combo),
+        description: this.locale.pick(description, descriptionAr),
+        images: [combo.imageUrl, ...(combo.images ?? []).map((img) => img.imageUrl)]
+          .map((url) => this.seo.absoluteImageUrl(url))
+          .filter((url, i, all): url is string => !!url && all.indexOf(url) === i),
+        price: combo.comboPrice,
+        inStock: combo.inStock,
+      })
+    );
   }
 
   addToCart(): void {

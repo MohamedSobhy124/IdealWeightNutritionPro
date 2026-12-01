@@ -1,9 +1,10 @@
-import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { SeoService } from '../../core/services/seo.service';
+import { itemListSchema } from '../../core/seo/structured-data';
 import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { FlashSaleSummary } from '../../core/models/flash-sale.models';
@@ -21,7 +22,7 @@ export class FlashSaleListComponent implements OnInit {
   readonly catalogue = inject(CatalogueService);
   private readonly flashSales = inject(FlashSaleService);
   readonly locale = inject(LocaleService);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly seo = inject(SeoService);
 
   readonly sales = signal<FlashSaleSummary[]>([]);
   readonly loading = signal(true);
@@ -36,11 +37,21 @@ export class FlashSaleListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
     this.flashSales.listActive().subscribe({
       next: (sales) => {
         this.sales.set(sales);
         this.loading.set(false);
+        this.seo.setStructuredData(
+          'flash-sale-list',
+          itemListSchema(
+            this.t('flashSales'),
+            sales.map((sale) => ({
+              name: this.saleName(sale),
+              url: this.seo.localizedUrl(`/flash-sales/${sale.id}`),
+              image: this.seo.absoluteImageUrl(sale.imageUrl),
+            }))
+          )
+        );
       },
       error: () => {
         this.error.set(this.t('flashSalesLoadError'));

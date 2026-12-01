@@ -11,7 +11,7 @@ export const routes: Routes = [
   },
   {
     path: 'shop',
-    data: { seoTitle: 'shop' satisfies UiKey },
+    data: { seoDynamic: true },
     loadComponent: () =>
       import('./features/catalogue/shop-page.component').then((m) => m.ShopPageComponent),
   },
@@ -25,25 +25,28 @@ export const routes: Routes = [
   },
   {
     path: 'cart',
-    data: { seoTitle: 'cart' satisfies UiKey },
+    data: { seoTitle: 'cart' satisfies UiKey, seoNoIndex: true },
     loadComponent: () =>
       import('./features/cart/cart-page.component').then((m) => m.CartPageComponent),
   },
   {
     path: 'checkout',
-    data: { seoTitle: 'checkout' satisfies UiKey },
+    data: { seoTitle: 'checkout' satisfies UiKey, seoNoIndex: true },
     loadComponent: () =>
       import('./features/checkout/checkout-page.component').then((m) => m.CheckoutPageComponent),
   },  {
     path: 'auth',
+    data: { seoNoIndex: true },
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
     path: 'account',
+    data: { seoNoIndex: true },
     loadChildren: () => import('./features/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
   },
   {
     path: 'admin',
+    data: { seoNoIndex: true },
     canMatch: [staffEntryMatch],
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
@@ -68,24 +71,32 @@ export const routes: Routes = [
   },
   {
     path: 'offers',
-    data: { seoTitle: 'offersTitle' satisfies UiKey },
+    data: {
+      seoTitle: 'seoOffersTitle' satisfies UiKey,
+      seoDescription: 'seoOffersDescription' satisfies UiKey,
+    },
     loadComponent: () =>
       import('./features/promotions/offers-page.component').then((m) => m.OffersPageComponent),
   },
   {
     path: 'wishlist',
     canActivate: [authGuard],
-    data: { seoTitle: 'wishlistTitle' satisfies UiKey },
+    data: { seoTitle: 'wishlistTitle' satisfies UiKey, seoNoIndex: true },
     loadComponent: () =>
       import('./features/wishlist/wishlist-page.component').then((m) => m.WishlistPageComponent),
   },
   {
     path: 'track',
-    data: { seoTitle: 'trackOrderTitle' satisfies UiKey },
+    data: {
+      seoTitle: 'trackOrderTitle' satisfies UiKey,
+      seoDescription: 'seoTrackDescription' satisfies UiKey,
+      seoNoIndex: true,
+    },
     loadComponent: () =>
       import('./features/orders/order-tracking.component').then((m) => m.OrderTrackingComponent),
   },  {
     path: 'order/confirmation/:id',
+    data: { seoNoIndex: true },
     loadComponent: () =>
       import('./features/orders/order-confirmation.component').then(
         (m) => m.OrderConfirmationComponent
@@ -128,11 +139,13 @@ export const routes: Routes = [
   },
   {
     path: 'orders/:orderId/return',
+    data: { seoNoIndex: true },
     loadComponent: () =>
       import('./features/returns/request-return.component').then((m) => m.RequestReturnComponent),
   },
   {
     path: 'returns/:id',
+    data: { seoNoIndex: true },
     loadComponent: () =>
       import('./features/returns/return-detail.component').then((m) => m.ReturnDetailComponent),
   },
@@ -141,6 +154,7 @@ export const routes: Routes = [
     data: {
       seoTitle: 'newsletterUnsubscribePageTitle' satisfies UiKey,
       seoDescription: 'newsletterUnsubscribePageLead' satisfies UiKey,
+      seoNoIndex: true,
     },
     loadComponent: () =>
       import('./features/newsletter/newsletter-unsubscribe.component').then(
@@ -150,6 +164,7 @@ export const routes: Routes = [
   ...LEGACY_REDIRECT_ROUTES,
   {
     path: '**',
+    data: { seoTitle: 'seoNotFoundTitle' satisfies UiKey, seoNoIndex: true },
     loadComponent: () =>
       import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
   },

@@ -70,6 +70,7 @@ and `/signin-google` to `iwn-api` using the `BACKEND_URL` environment variable.
 | Key           | Required | Notes                                                       |
 | ------------- | -------- | ----------------------------------------------------------- |
 | `BACKEND_URL` | yes      | Full URL **with scheme** of the API, e.g. `https://iwn-api.onrender.com` |
+| `ALLOWED_HOSTS` | no     | Extra hostnames allowed for server-side rendering (comma-separated, `*.example.com` wildcards). `idealweightnutrition.ae`, `www.idealweightnutrition.ae`, `*.onrender.com` and `localhost` are built in. Requests from any other host fall back to client-side rendering (no SEO HTML). |
 
 ## Known gaps to resolve before go-live
 

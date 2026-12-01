@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, OnInit, PLATFORM_ID, signal, untracked } from '@angular/core';
-import { NavigationEnd, Router, RouterOutlet, Scroll } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router, RouterOutlet, Scroll } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { UI, UiKey } from './core/i18n/ui-text';
 import { AuthService } from './core/services/auth.service';
@@ -8,6 +8,9 @@ import { CartService } from './core/services/cart.service';
 import { LocaleService } from './core/services/locale.service';
 import { SeoService } from './core/services/seo.service';
 import { WishlistService } from './core/services/wishlist.service';
+import { AnalyticsService } from './core/services/analytics.service';
+import { organizationSchema, websiteSchema } from './core/seo/structured-data';
+import { environment } from '../environments/environment';
 import { FlashSaleBannerComponent } from './features/promotions/flash-sale-banner.component';
 import { CustomerBottomNavComponent } from './layout/customer-bottom-nav.component';
 import { CustomerDrawerComponent } from './layout/customer-drawer.component';
@@ -40,6 +43,7 @@ export class AppComponent implements OnInit {
   private readonly wishlist = inject(WishlistService);
   private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
+  private readonly analytics = inject(AnalyticsService);
   private readonly platformId = inject(PLATFORM_ID);
   readonly locale = inject(LocaleService);
 
@@ -70,7 +74,10 @@ export class AppComponent implements OnInit {
 
     effect(() => {
       this.locale.locale();
-      untracked(() => this.seo.refresh());
+      untracked(() => {
+        this.seo.refresh();
+        this.applySiteSchema();
+      });
     });
   }
 
@@ -89,7 +96,12 @@ export class AppComponent implements OnInit {
         }
       });
     }
+    this.analytics.init();
+    this.applySiteSchema();
     this.applyRouteSeo();
+    this.router.events
+      .pipe(filter((event) => event instanceof NavigationStart))
+      .subscribe(() => this.seo.clearPageStructuredData());
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe((event) => {
@@ -128,17 +140,20 @@ export class AppComponent implements OnInit {
   }
 
   private applyRouteSeo(): void {
-    let route = this.router.routerState.snapshot.root;
+    let route: ActivatedRouteSnapshot = this.router.routerState.snapshot.root;
+    let noIndex = !!route.data['seoNoIndex'];
     while (route.firstChild) {
       route = route.firstChild;
+      noIndex = noIndex || !!route.data['seoNoIndex'];
     }
+    this.seo.setRouteIndexable(!noIndex);
 
     const data = route.data;
     if (data['seoDynamic']) {
       return;
     }
     if (data['seoHome']) {
-      this.seo.reset();
+      this.seo.applyRoute('seoHomeTitle', 'seoHomeDescription');
       return;
     }
     const titleKey = data['seoTitle'] as UiKey | undefined;
@@ -148,5 +163,30 @@ export class AppComponent implements OnInit {
       return;
     }
     this.seo.reset();
+  }
+
+  /** Site-wide Organization + WebSite entities (kept across navigations). */
+  private applySiteSchema(): void {
+    const siteUrl = this.seo.siteUrl;
+    const b = environment.business;
+    const isAr = this.locale.isArabic();
+    this.seo.setStructuredData(
+      'organization',
+      organizationSchema({
+        siteUrl,
+        name: b.name,
+        alternateName: b.nameAr,
+        logoUrl: this.seo.absoluteUrl('/images/logo.png'),
+        phone: b.phone,
+        email: b.email,
+        city: b.city,
+        region: b.region,
+        country: b.country,
+      })
+    );
+    this.seo.setStructuredData(
+      'website',
+      websiteSchema(siteUrl, isAr ? b.nameAr : b.name, isAr ? 'ar' : 'en')
+    );
   }
 }

@@ -102,7 +102,7 @@
               <button type="button" class="ui-btn-secondary min-h-11" (click)="refreshQuote()">{{ t('apply') }}</button>
             </div>
             @if (quote()?.promoMessage) {
-              <p class="text-sm text-ink-600" role="status" aria-live="polite">{{ promoMessageText() }}</p>
+              <p class="text-sm text-ink-600" role="status" aria-live="polite">{{ quote()!.promoMessage }}</p>
             }
           </div>
         </ui-card>

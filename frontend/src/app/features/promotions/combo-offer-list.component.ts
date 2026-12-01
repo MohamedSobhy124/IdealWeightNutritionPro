@@ -1,9 +1,11 @@
-import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { ComboOfferService } from '../../core/services/combo-offer.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { SeoService } from '../../core/services/seo.service';
+import { itemListSchema } from '../../core/seo/structured-data';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ComboOfferSummary } from '../../core/models/combo-offer.models';
@@ -22,7 +24,7 @@ export class ComboOfferListComponent implements OnInit {
   readonly catalogue = inject(CatalogueService);
   private readonly combosApi = inject(ComboOfferService);
   readonly locale = inject(LocaleService);
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly seo = inject(SeoService);
 
   readonly combos = signal<ComboOfferSummary[]>([]);
   readonly loading = signal(true);
@@ -37,11 +39,21 @@ export class ComboOfferListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
     this.combosApi.listActive().subscribe({
       next: (combos) => {
         this.combos.set(combos);
         this.loading.set(false);
+        this.seo.setStructuredData(
+          'combo-list',
+          itemListSchema(
+            this.t('comboOffers'),
+            combos.map((combo) => ({
+              name: this.comboName(combo),
+              url: this.seo.localizedUrl(`/combos/${combo.id}`),
+              image: this.seo.absoluteImageUrl(combo.imageUrl),
+            }))
+          )
+        );
       },
       error: () => {
         this.error.set(this.t('combosLoadError'));

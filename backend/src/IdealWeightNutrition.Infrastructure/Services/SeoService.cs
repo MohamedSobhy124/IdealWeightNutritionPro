@@ -8,10 +8,34 @@ using Microsoft.Extensions.Logging;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
 
+/// <summary>
+/// Generates sitemap.xml and robots.txt for the storefront.
+/// URLs follow the storefront's language strategy: Arabic at the clean URL (x-default) and
+/// English at the same URL with <c>?culture=en</c>. Only publicly reachable, indexable pages are
+/// listed, and <c>lastmod</c> is emitted only when a real modification date exists.
+/// </summary>
 internal sealed class SeoService : ISeoService
 {
     private static readonly XNamespace SitemapNs = "http://www.sitemaps.org/schemas/sitemap/0.9";
     private static readonly XNamespace XhtmlNs = "http://www.w3.org/1999/xhtml";
+
+    /// <summary>Indexable static storefront paths (track / account / cart etc. are intentionally excluded).</summary>
+    internal static readonly string[] StaticPaths =
+    {
+        "",
+        "/shop",
+        "/offers",
+        "/flash-sales",
+        "/combos",
+        "/services",
+        "/blog",
+        "/page/about",
+        "/page/help",
+        "/page/shipping",
+        "/page/return-policy",
+        "/page/privacy",
+        "/page/terms",
+    };
 
     private readonly AppDbContext _db;
     private readonly IConfiguration _configuration;
@@ -34,73 +58,56 @@ internal sealed class SeoService : ISeoService
     {
         var baseUrl = GetBaseUrl();
         var now = _clock.Now;
-        var urls = new List<XElement>
-        {
-            CreateUrl(baseUrl, now, "daily", 1.0),
-            CreateUrl($"{baseUrl}/shop", now, "daily", 0.9),
-            CreateUrl($"{baseUrl}/offers", now.AddDays(-1), "weekly", 0.9),
-            CreateUrl($"{baseUrl}/flash-sales", now, "daily", 0.9),
-            CreateUrl($"{baseUrl}/combos", now.AddDays(-1), "weekly", 0.9),
-            CreateUrl($"{baseUrl}/services", now.AddDays(-1), "weekly", 0.9),
-            CreateUrl($"{baseUrl}/blog", now, "daily", 0.9),
-            CreateUrl($"{baseUrl}/track", now.AddDays(-7), "monthly", 0.5),
-            CreateUrl($"{baseUrl}/page/about", now.AddDays(-7), "monthly", 0.8),
-            CreateUrl($"{baseUrl}/page/privacy", now.AddDays(-7), "monthly", 0.5),
-            CreateUrl($"{baseUrl}/page/terms", now.AddDays(-7), "monthly", 0.5),
-            CreateUrl($"{baseUrl}/page/shipping", now.AddDays(-7), "monthly", 0.7),
-            CreateUrl($"{baseUrl}/page/return-policy", now.AddDays(-7), "monthly", 0.7),
-            CreateUrl($"{baseUrl}/page/help", now.AddDays(-7), "monthly", 0.8),
-        };
+        var urls = StaticPaths.SelectMany(path => CreateUrls($"{baseUrl}{path}", null)).ToList();
 
         try
         {
             var products = await _db.Products.AsNoTracking()
                 .Where(p => !p.IsDeleted)
+                .OrderBy(p => p.Id)
                 .Select(p => new { p.SlugEn, p.Id })
                 .ToListAsync(cancellationToken);
-
-            urls.AddRange(products.Select(p =>
-                CreateUrl($"{baseUrl}/product/{(string.IsNullOrEmpty(p.SlugEn) ? p.Id : p.SlugEn)}", now.AddDays(-3), "weekly", 0.8)));
+            // Product has no modification timestamp, so lastmod is omitted rather than guessed.
+            urls.AddRange(products.SelectMany(p =>
+                CreateUrls($"{baseUrl}/product/{Uri.EscapeDataString(string.IsNullOrWhiteSpace(p.SlugEn) ? p.Id.ToString() : p.SlugEn.Trim())}", null)));
 
             var categories = await _db.Categories.AsNoTracking()
                 .Where(c => !c.IsDeleted)
+                .OrderBy(c => c.Id)
                 .Select(c => c.Id)
                 .ToListAsync(cancellationToken);
-
-            urls.AddRange(categories.Select(id =>
-                CreateUrl($"{baseUrl}/shop?categoryId={id}", now.AddDays(-7), "weekly", 0.7)));
+            urls.AddRange(categories.SelectMany(id => CreateUrls($"{baseUrl}/shop?categoryId={id}", null)));
 
             var services = await _db.ServiceSubscriptions.AsNoTracking()
                 .Where(s => s.IsActive)
-                .Select(s => s.Id)
+                .OrderBy(s => s.Id)
+                .Select(s => new { s.Id, Modified = s.UpdatedDate ?? s.CreatedDate })
                 .ToListAsync(cancellationToken);
+            urls.AddRange(services.SelectMany(s => CreateUrls($"{baseUrl}/services/{s.Id}", s.Modified)));
 
-            urls.AddRange(services.Select(id =>
-                CreateUrl($"{baseUrl}/services/{id}", now.AddDays(-7), "monthly", 0.7)));
-
+            // Same visibility rules as the public flash-sale / combo endpoints (active and in date window).
             var flashSales = await _db.FlashSales.AsNoTracking()
-                .Where(f => !f.IsDeleted && f.IsActive)
-                .Select(f => f.Id)
+                .Where(f => !f.IsDeleted && f.IsActive && f.StartDate <= now && f.EndDate >= now)
+                .OrderBy(f => f.Id)
+                .Select(f => new { f.Id, f.StartDate })
                 .ToListAsync(cancellationToken);
-
-            urls.AddRange(flashSales.Select(id =>
-                CreateUrl($"{baseUrl}/flash-sales/{id}", now, "daily", 0.9)));
+            urls.AddRange(flashSales.SelectMany(f => CreateUrls($"{baseUrl}/flash-sales/{f.Id}", f.StartDate)));
 
             var combos = await _db.ComboOffers.AsNoTracking()
-                .Where(c => !c.IsDeleted && c.IsActive)
-                .Select(c => c.Id)
+                .Where(c => !c.IsDeleted && c.IsActive && c.StartDate <= now && c.EndDate >= now)
+                .OrderBy(c => c.Id)
+                .Select(c => new { c.Id, c.StartDate })
                 .ToListAsync(cancellationToken);
-
-            urls.AddRange(combos.Select(id =>
-                CreateUrl($"{baseUrl}/combos/{id}", now.AddDays(-3), "weekly", 0.8)));
+            urls.AddRange(combos.SelectMany(c => CreateUrls($"{baseUrl}/combos/{c.Id}", c.StartDate)));
 
             var posts = await _db.BlogPosts.AsNoTracking()
                 .Where(b => !b.IsDeleted)
-                .Select(b => new { b.Slug, b.PublishedDate })
+                .OrderByDescending(b => b.PublishedDate)
+                .Select(b => new { b.Slug, Modified = b.ModifiedDate ?? b.PublishedDate })
                 .ToListAsync(cancellationToken);
-
-            urls.AddRange(posts.Select(p =>
-                CreateUrl($"{baseUrl}/blog/{p.Slug}", p.PublishedDate, "monthly", 0.7)));
+            urls.AddRange(posts
+                .Where(p => !string.IsNullOrWhiteSpace(p.Slug))
+                .SelectMany(p => CreateUrls($"{baseUrl}/blog/{Uri.EscapeDataString(p.Slug.Trim())}", p.Modified)));
         }
         catch (Exception ex)
         {
@@ -116,9 +123,14 @@ internal sealed class SeoService : ISeoService
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + Environment.NewLine + document;
     }
 
-    public string GenerateRobotsTxt()
+    public string GenerateRobotsTxt() => BuildRobotsTxt(GetBaseUrl());
+
+    /// <summary>
+    /// robots.txt controls crawling only — private pages are also protected by auth and carry
+    /// <c>noindex</c>. Search / sort permutations are kept out of the crawl to save crawl budget.
+    /// </summary>
+    internal static string BuildRobotsTxt(string baseUrl)
     {
-        var baseUrl = GetBaseUrl();
         var builder = new StringBuilder();
         builder.AppendLine("User-agent: AhrefsBot");
         builder.AppendLine("Crawl-delay: 10");
@@ -128,43 +140,56 @@ internal sealed class SeoService : ISeoService
         builder.AppendLine();
         builder.AppendLine("User-agent: *");
         builder.AppendLine("Allow: /");
-        builder.AppendLine("Disallow: /admin/");
-        builder.AppendLine("Disallow: /account/");
-        builder.AppendLine("Disallow: /auth/");
-        builder.AppendLine("Disallow: /checkout");
-        builder.AppendLine("Disallow: /cart");
+        foreach (var path in new[]
+                 {
+                     "/admin", "/account", "/auth", "/cart", "/checkout", "/wishlist",
+                     "/order/", "/orders/", "/returns/", "/services/confirmation/",
+                     "/services/*/checkout", "/newsletter/", "/track", "/api/",
+                     "/*?*search=", "/*?*sortBy=",
+                 })
+        {
+            builder.AppendLine($"Disallow: {path}");
+        }
         builder.AppendLine();
         builder.AppendLine($"Sitemap: {baseUrl}/sitemap.xml");
         return builder.ToString();
     }
 
-    private string GetBaseUrl()
-    {
-        var configured = _configuration["SiteSettings:BaseUrl"]
-            ?? _configuration["App:FrontendBaseUrl"]
-            ?? "https://idealweightnutrition.ae";
+    private string GetBaseUrl() => NormalizeBaseUrl(
+        _configuration["SiteSettings:BaseUrl"]
+        ?? _configuration["App:FrontendBaseUrl"]
+        ?? "https://idealweightnutrition.ae");
 
-        return configured.TrimEnd('/').Replace("http://", "https://", StringComparison.OrdinalIgnoreCase);
+    internal static string NormalizeBaseUrl(string configured) =>
+        configured.Trim().TrimEnd('/').Replace("http://", "https://", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Two &lt;url&gt; entries per page — Arabic (clean URL, also x-default) and English (<c>?culture=en</c>) —
+    /// each carrying the full hreflang set, as Google requires for sitemap-declared alternates.
+    /// </summary>
+    internal static IEnumerable<XElement> CreateUrls(string url, DateTime? lastModified)
+    {
+        var english = $"{url}{(url.Contains('?') ? "&" : "?")}culture=en";
+        yield return CreateUrl(url, url, english, lastModified);
+        yield return CreateUrl(english, url, english, lastModified);
     }
 
-    private XElement CreateUrl(string url, DateTime lastModified, string changeFrequency, double priority)
+    private static XElement CreateUrl(string loc, string arabic, string english, DateTime? lastModified)
     {
-        var element = new XElement(SitemapNs + "url",
-            new XElement(SitemapNs + "loc", url),
-            new XElement(SitemapNs + "lastmod", lastModified.ToString("yyyy-MM-dd")),
-            new XElement(SitemapNs + "changefreq", changeFrequency),
-            new XElement(SitemapNs + "priority", priority.ToString("F1")));
-
-        var separator = url.Contains('?') ? "&" : "?";
-        element.Add(new XElement(XhtmlNs + "link",
-            new XAttribute("rel", "alternate"),
-            new XAttribute("hreflang", "ar"),
-            new XAttribute("href", $"{url}{separator}culture=ar")));
-        element.Add(new XElement(XhtmlNs + "link",
-            new XAttribute("rel", "alternate"),
-            new XAttribute("hreflang", "en"),
-            new XAttribute("href", $"{url}{separator}culture=en")));
-
+        var element = new XElement(SitemapNs + "url", new XElement(SitemapNs + "loc", loc));
+        if (lastModified is { } modified && modified > DateTime.MinValue)
+        {
+            element.Add(new XElement(SitemapNs + "lastmod", modified.ToString("yyyy-MM-dd")));
+        }
+        element.Add(Alternate("ar", arabic));
+        element.Add(Alternate("en", english));
+        element.Add(Alternate("x-default", arabic));
         return element;
     }
+
+    private static XElement Alternate(string hreflang, string href) =>
+        new(XhtmlNs + "link",
+            new XAttribute("rel", "alternate"),
+            new XAttribute("hreflang", hreflang),
+            new XAttribute("href", href));
 }

@@ -11,7 +11,6 @@ import {
   readGuestNewsletterEmail,
 } from '../../core/services/newsletter-storage';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { localizeApiMessage } from '../../core/i18n/api-messages';
 import { UiConfirmService, UiFormFieldComponent, UiPageHeaderComponent } from '../../shared/ui';
 
 @Component({
@@ -49,10 +48,6 @@ export class NewsletterUnsubscribeComponent implements OnInit {
     }
   }
 
-  /** Server messages are English; show them in the current language. */
-  private apiText(message: string): string {
-    return localizeApiMessage(message, (en, ar) => this.locale.pick(en, ar));
-  }
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -80,11 +75,11 @@ export class NewsletterUnsubscribeComponent implements OnInit {
       next: (res) => {
         clearGuestNewsletterEmail();
         this.done.set(true);
-        this.message.set(res.message ? this.apiText(res.message) : this.t('newsletterUnsubscribed'));
+        this.message.set(res.message || this.t('newsletterUnsubscribed'));
         this.busy.set(false);
       },
       error: (err) => {
-        this.message.set(this.apiText(apiErrorMessage(err, this.t('newsletterUnsubscribeFailed'))));
+        this.message.set(apiErrorMessage(err, this.t('newsletterUnsubscribeFailed')));
         this.error.set(true);
         this.busy.set(false);
       },

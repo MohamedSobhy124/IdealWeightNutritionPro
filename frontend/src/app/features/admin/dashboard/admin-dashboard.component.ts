@@ -16,13 +16,13 @@ import {
   UiBadgeComponent,
   UiBadgeVariant,
   UiCardComponent,
-  UiChartComponent,
   UiCellDirective,
   UiDataTableComponent,
   UiPageHeaderComponent,
   UiStatCardComponent,
   type UiTableColumn,
 } from '../../../shared/ui';
+import { UiChartComponent } from '../../../shared/ui/ui-chart.component';
 
 interface AttentionTile {
   label: string;

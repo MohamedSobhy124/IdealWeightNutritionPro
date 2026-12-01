@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.Options;
 using IdealWeightNutrition.Infrastructure.Security;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Diagnostics;
 using Serilog;
 
@@ -173,6 +174,17 @@ builder.Services.SwaggerDocument(options =>
     };
 });
 
+// Brotli/Gzip for API JSON, sitemap and robots (applied to anonymous GETs only; see below).
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["application/problem+json"]);
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Spa", policy =>
@@ -227,6 +239,25 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+
+// The API host is not a storefront: keep API, Swagger and hub URLs out of search indexes.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/api") || path.StartsWithSegments("/swagger") || path.StartsWithSegments("/hubs"))
+    {
+        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+    }
+    await next();
+});
+
+// Compress only anonymous GET responses: they carry no secrets, which avoids BREACH-style
+// attacks on authenticated responses (tokens, personal data) served over HTTPS.
+app.UseWhen(
+    context => HttpMethods.IsGet(context.Request.Method)
+        && !context.Request.Headers.ContainsKey("Authorization")
+        && !context.Request.Path.StartsWithSegments("/hubs"),
+    branch => branch.UseResponseCompression());
 
 app.UseSerilogRequestLogging();
 app.UseCors("Spa");
