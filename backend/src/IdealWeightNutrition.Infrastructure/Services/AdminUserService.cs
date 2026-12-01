@@ -11,14 +11,6 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class AdminUserService : IAdminUserService
 {
-    private static readonly HashSet<string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
-    {
-        Roles.Admin,
-        Roles.Employee,
-        Roles.Company,
-        Roles.Customer
-    };
-
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
 
@@ -72,6 +64,19 @@ internal sealed class AdminUserService : IAdminUserService
         return items;
     }
 
+    public async Task<IReadOnlyList<string>> ListRolesAsync(CancellationToken cancellationToken = default) =>
+        await _db.Roles.AsNoTracking()
+            .Where(r => r.Name != null)
+            .OrderBy(r => r.Name)
+            .Select(r => r.Name!)
+            .ToListAsync(cancellationToken);
+
+    private Task<bool> RoleExistsAsync(string role, CancellationToken cancellationToken)
+    {
+        var normalized = role.Trim().ToUpperInvariant();
+        return _db.Roles.AnyAsync(r => r.NormalizedName == normalized, cancellationToken);
+    }
+
     public async Task<CreateAdminUserResponse> CreateAsync(
         CreateAdminUserRequest request,
         CancellationToken cancellationToken = default)
@@ -82,7 +87,7 @@ internal sealed class AdminUserService : IAdminUserService
             || string.IsNullOrWhiteSpace(request.Role))
             throw new InvalidOperationException("Email, name, password, and role are required.");
 
-        if (!AllowedRoles.Contains(request.Role))
+        if (!await RoleExistsAsync(request.Role, cancellationToken))
             throw new InvalidOperationException("Invalid role.");
 
         if (await _userManager.FindByEmailAsync(request.Email.Trim()) is not null)
@@ -122,7 +127,7 @@ internal sealed class AdminUserService : IAdminUserService
             || string.IsNullOrWhiteSpace(request.Role))
             throw new InvalidOperationException("Email, name, and role are required.");
 
-        if (!AllowedRoles.Contains(request.Role))
+        if (!await RoleExistsAsync(request.Role, cancellationToken))
             throw new InvalidOperationException("Invalid role.");
 
         var user = await FindUserAsync(userId);

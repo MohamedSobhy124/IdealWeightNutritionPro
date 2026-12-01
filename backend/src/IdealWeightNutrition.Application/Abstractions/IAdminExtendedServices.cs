@@ -14,6 +14,8 @@ public interface IAdminCompanyService
 public interface IAdminUserService
 {
     Task<IReadOnlyList<AdminUserListItemDto>> ListAsync(CancellationToken cancellationToken = default);
+    /// <summary>Role names from the AspNetRoles table.</summary>
+    Task<IReadOnlyList<string>> ListRolesAsync(CancellationToken cancellationToken = default);
     Task<CreateAdminUserResponse> CreateAsync(CreateAdminUserRequest request, CancellationToken cancellationToken = default);
     Task<AdminUserListItemDto> UpdateAsync(string userId, UpdateAdminUserRequest request, CancellationToken cancellationToken = default);
     Task SetStatusAsync(string userId, bool isActive, CancellationToken cancellationToken = default);

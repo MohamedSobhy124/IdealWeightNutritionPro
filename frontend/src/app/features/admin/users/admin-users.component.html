@@ -70,7 +70,7 @@
     </ui-form-field>
     <ui-form-field [label]="t('userRole')" [required]="true">
       <select class="ui-select" [(ngModel)]="role" name="role" required>
-        @for (r of roleOptions; track r) {
+        @for (r of roleOptions(); track r) {
           <option [value]="r">{{ r }}</option>
         }
       </select>

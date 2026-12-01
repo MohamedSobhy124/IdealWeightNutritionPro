@@ -28,6 +28,8 @@ const SHOW_HARD_DELETE = false;
 
 type UsersTab = 'admins' | 'customers';
 
+const isCustomerRole = (role: string): boolean => role.toLowerCase() === 'customer';
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
@@ -75,7 +77,11 @@ export class AdminUsersComponent implements OnInit {
   role = 'Customer';
   companyId: number | null = null;
 
-  readonly roleOptions = ['Admin', 'Employee', 'Company', 'Customer'];
+  /** Role names read from the AspNetRoles table. */
+  readonly roles = signal<string[]>([]);
+
+  /** Every role in the table; the active tab only picks which one is preselected for a new user. */
+  readonly roleOptions = computed(() => this.roles());
 
   /** "Admins" = every back-office role (Admin, Employee, Company); "Customers" = shoppers. */
   readonly view = signal<UsersTab>('admins');
@@ -99,7 +105,7 @@ export class AdminUsersComponent implements OnInit {
   }
 
   private isCustomer(user: AdminUserListItem): boolean {
-    return user.roles.length === 0 || user.roles.every((r) => r.toLowerCase() === 'customer');
+    return user.roles.length === 0 || user.roles.every(isCustomerRole);
   }
 
   t(key: AdminUiKey): string {
@@ -119,6 +125,10 @@ export class AdminUsersComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.usersApi.roles().subscribe({
+      next: (roles) => this.roles.set(roles),
+      error: () => this.toast.error(this.t('actionFailed')),
+    });
     this.companiesApi.list().subscribe({
       next: (list) => this.companies.set(list),
     });
@@ -191,7 +201,14 @@ export class AdminUsersComponent implements OnInit {
     this.name = '';
     this.password = '';
     this.phoneNumber = '';
-    this.role = this.view() === 'customers' ? 'Customer' : 'Admin';
+    const options = this.roleOptions();
+    const wantCustomer = this.view() === 'customers';
+    this.role =
+      (wantCustomer
+        ? options.find(isCustomerRole)
+        : (options.find((r) => r.toLowerCase() === 'admin') ?? options.find((r) => !isCustomerRole(r)))) ??
+      options[0] ??
+      '';
     this.companyId = null;
     this.message.set(null);
     this.showForm.set(true);

@@ -165,3 +165,12 @@ public sealed class DeleteAdminUserEndpoint : EndpointWithoutRequest
         catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
+
+public sealed class ListAdminRolesEndpoint : EndpointWithoutRequest<IReadOnlyList<string>>
+{
+    private readonly IAdminUserService _users;
+    public ListAdminRolesEndpoint(IAdminUserService users) => _users = users;
+    public override void Configure() { Get("admin/roles"); Policies(AuthPolicies.Admin); }
+    public override async Task HandleAsync(CancellationToken ct) =>
+        await Send.OkAsync(await _users.ListRolesAsync(ct), ct);
+}

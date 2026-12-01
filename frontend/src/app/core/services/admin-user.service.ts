@@ -19,6 +19,13 @@ export class AdminUserService {
     });
   }
 
+  /** Role names from the AspNetRoles table. */
+  roles() {
+    return this.http.get<string[]>(`${this.baseUrl}/admin/roles`, {
+      withCredentials: true,
+    });
+  }
+
   create(request: CreateAdminUserRequest) {
     return this.http.post<CreateAdminUserResponse>(`${this.baseUrl}/admin/users`, request, {
       withCredentials: true,
