@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using FastEndpoints;
+using AppRoles = IdealWeightNutrition.Domain.Constants.Roles;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Admin;
 using AuthPolicies = IdealWeightNutrition.Domain.Constants.Policies;
@@ -96,6 +98,53 @@ public sealed class CreateAdminUserEndpoint : Endpoint<CreateAdminUserRequest, C
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
+        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+    }
+}
+
+public sealed class UpdateAdminUserEndpoint : Endpoint<UpdateAdminUserRequest, AdminUserListItemDto>
+{
+    private readonly IAdminUserService _users;
+    public UpdateAdminUserEndpoint(IAdminUserService users) => _users = users;
+    public override void Configure() { Put("admin/users/{id}"); Policies(AuthPolicies.Admin); }
+    public override async Task HandleAsync(UpdateAdminUserRequest req, CancellationToken ct)
+    {
+        var id = Route<string>("id") ?? string.Empty;
+        if (id == User.FindFirstValue(ClaimTypes.NameIdentifier)
+            && !string.Equals(req.Role, AppRoles.Admin, StringComparison.OrdinalIgnoreCase))
+            ThrowError("You cannot remove the Admin role from your own account.", StatusCodes.Status400BadRequest);
+        try { await Send.OkAsync(await _users.UpdateAsync(id, req, ct), ct); }
+        catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
+        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+    }
+}
+
+public sealed class SetAdminUserStatusEndpoint : Endpoint<SetAdminUserStatusRequest>
+{
+    private readonly IAdminUserService _users;
+    public SetAdminUserStatusEndpoint(IAdminUserService users) => _users = users;
+    public override void Configure() { Put("admin/users/{id}/status"); Policies(AuthPolicies.Admin); }
+    public override async Task HandleAsync(SetAdminUserStatusRequest req, CancellationToken ct)
+    {
+        var id = Route<string>("id") ?? string.Empty;
+        if (!req.IsActive && id == User.FindFirstValue(ClaimTypes.NameIdentifier))
+            ThrowError("You cannot deactivate your own account.", StatusCodes.Status400BadRequest);
+        try { await _users.SetStatusAsync(id, req.IsActive, ct); await Send.NoContentAsync(ct); }
+        catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
+        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+    }
+}
+
+public sealed class SetAdminUserPasswordEndpoint : Endpoint<SetAdminUserPasswordRequest>
+{
+    private readonly IAdminUserService _users;
+    public SetAdminUserPasswordEndpoint(IAdminUserService users) => _users = users;
+    public override void Configure() { Put("admin/users/{id}/password"); Policies(AuthPolicies.Admin); }
+    public override async Task HandleAsync(SetAdminUserPasswordRequest req, CancellationToken ct)
+    {
+        var id = Route<string>("id") ?? string.Empty;
+        try { await _users.SetPasswordAsync(id, req.NewPassword, ct); await Send.NoContentAsync(ct); }
+        catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
         catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }

@@ -2,6 +2,7 @@ using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Admin;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Identity;
+using IdealWeightNutrition.Domain.Time;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -63,7 +64,8 @@ internal sealed class AdminUserService : IAdminUserService
                 PhoneNumber = user.PhoneNumber,
                 CompanyId = user.CompanyId,
                 CompanyName = companyName,
-                Roles = roles.ToList()
+                Roles = roles.ToList(),
+                IsActive = !IsDeactivated(user)
             });
         }
 
@@ -86,18 +88,7 @@ internal sealed class AdminUserService : IAdminUserService
         if (await _userManager.FindByEmailAsync(request.Email.Trim()) is not null)
             throw new InvalidOperationException("Email is already registered.");
 
-        int? companyId = null;
-        if (string.Equals(request.Role, Roles.Company, StringComparison.OrdinalIgnoreCase))
-        {
-            if (request.CompanyId is not > 0)
-                throw new InvalidOperationException("Company is required for Company role users.");
-
-            var exists = await _db.Companies.AnyAsync(c => c.Id == request.CompanyId, cancellationToken);
-            if (!exists)
-                throw new InvalidOperationException("Company not found.");
-
-            companyId = request.CompanyId;
-        }
+        var companyId = await ResolveCompanyIdAsync(request.Role, request.CompanyId, cancellationToken);
 
         var user = new ApplicationUser
         {
@@ -120,5 +111,151 @@ internal sealed class AdminUserService : IAdminUserService
             UserId = user.Id,
             Message = $"{request.Role} user created successfully."
         };
+    }
+    public async Task<AdminUserListItemDto> UpdateAsync(
+        string userId,
+        UpdateAdminUserRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email)
+            || string.IsNullOrWhiteSpace(request.Name)
+            || string.IsNullOrWhiteSpace(request.Role))
+            throw new InvalidOperationException("Email, name, and role are required.");
+
+        if (!AllowedRoles.Contains(request.Role))
+            throw new InvalidOperationException("Invalid role.");
+
+        var user = await FindUserAsync(userId);
+        var email = request.Email.Trim();
+
+        if (!string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+        {
+            var other = await _userManager.FindByEmailAsync(email);
+            if (other is not null && other.Id != user.Id)
+                throw new InvalidOperationException("Email is already registered.");
+        }
+
+        var companyId = await ResolveCompanyIdAsync(request.Role, request.CompanyId, cancellationToken);
+
+        user.Email = email;
+        user.UserName = email;
+        user.Name = request.Name.Trim();
+        user.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
+        user.CompanyId = companyId;
+
+        var update = await _userManager.UpdateAsync(user);
+        if (!update.Succeeded)
+            throw new InvalidOperationException(update.Errors.First().Description);
+
+        var currentRoles = await _userManager.GetRolesAsync(user);
+        var roleChanged = currentRoles.Count != 1
+            || !string.Equals(currentRoles[0], request.Role, StringComparison.OrdinalIgnoreCase);
+        if (roleChanged)
+        {
+            if (currentRoles.Count > 0)
+            {
+                var remove = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+                if (!remove.Succeeded)
+                    throw new InvalidOperationException(remove.Errors.First().Description);
+            }
+
+            var add = await _userManager.AddToRoleAsync(user, request.Role);
+            if (!add.Succeeded)
+                throw new InvalidOperationException(add.Errors.First().Description);
+
+            // Roles live in the access token; force a fresh sign-in.
+            await RevokeSessionsAsync(user, cancellationToken);
+        }
+
+        string? companyName = null;
+        if (companyId is > 0)
+            companyName = await _db.Companies.AsNoTracking()
+                .Where(c => c.Id == companyId)
+                .Select(c => c.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        return new AdminUserListItemDto
+        {
+            Id = user.Id,
+            Email = user.Email ?? string.Empty,
+            Name = user.Name ?? string.Empty,
+            PhoneNumber = user.PhoneNumber,
+            CompanyId = user.CompanyId,
+            CompanyName = companyName,
+            Roles = (await _userManager.GetRolesAsync(user)).ToList(),
+            IsActive = !IsDeactivated(user)
+        };
+    }
+
+    public async Task SetStatusAsync(string userId, bool isActive, CancellationToken cancellationToken = default)
+    {
+        var user = await FindUserAsync(userId);
+
+        if (isActive)
+        {
+            await _userManager.SetLockoutEndDateAsync(user, null);
+            await _userManager.ResetAccessFailedCountAsync(user);
+            return;
+        }
+
+        // Identity lockout with no end date = deactivated; login, refresh and Google sign-in all refuse it.
+        await _userManager.SetLockoutEnabledAsync(user, true);
+        var result = await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(result.Errors.First().Description);
+
+        await RevokeSessionsAsync(user, cancellationToken);
+    }
+
+    public async Task SetPasswordAsync(string userId, string newPassword, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(newPassword))
+            throw new InvalidOperationException("New password is required.");
+
+        var user = await FindUserAsync(userId);
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(result.Errors.First().Description);
+
+        await RevokeSessionsAsync(user, cancellationToken);
+    }
+
+    /// <summary>A user locked out "forever" was deactivated by an admin (not a temporary failed-login lockout).</summary>
+    internal static bool IsDeactivated(ApplicationUser user) =>
+        user.LockoutEnd is { } end && end.UtcDateTime.Year >= 9999;
+
+    private async Task<ApplicationUser> FindUserAsync(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new KeyNotFoundException("User not found.");
+        return await _userManager.FindByIdAsync(userId)
+            ?? throw new KeyNotFoundException("User not found.");
+    }
+
+    private async Task<int?> ResolveCompanyIdAsync(string role, int? requestedCompanyId, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(role, Roles.Company, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        if (requestedCompanyId is not > 0)
+            throw new InvalidOperationException("Company is required for Company role users.");
+
+        var exists = await _db.Companies.AnyAsync(c => c.Id == requestedCompanyId, cancellationToken);
+        if (!exists)
+            throw new InvalidOperationException("Company not found.");
+
+        return requestedCompanyId;
+    }
+
+    private async Task RevokeSessionsAsync(ApplicationUser user, CancellationToken cancellationToken)
+    {
+        var now = UaeDateTime.Now;
+        var tokens = await _db.RefreshTokens
+            .Where(t => t.UserId == user.Id && t.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+        foreach (var t in tokens) t.RevokedAt = now;
+        await _db.SaveChangesAsync(cancellationToken);
+        await _userManager.UpdateSecurityStampAsync(user);
     }
 }

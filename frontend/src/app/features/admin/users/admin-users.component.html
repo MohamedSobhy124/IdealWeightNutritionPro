@@ -7,10 +7,6 @@
   </div>
 </ui-page-header>
 
-@if (message()) {
-  <ui-alert class="mb-4 block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
-}
-
 @if (error()) {
   <ui-alert class="mb-4 block" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
 }
@@ -36,22 +32,36 @@
     {{ primaryRole($any(row)) }}
   </ng-template>
 
-  <ng-template uiCell="companyName" let-row>
-    {{ $any(row).companyName || '—' }}
+  <ng-template uiCell="isActive" let-row>
+    @if ($any(row).isActive) {
+      <ui-badge variant="success" [dot]="true">{{ t('active') }}</ui-badge>
+    } @else {
+      <ui-badge variant="neutral">{{ t('inactive') }}</ui-badge>
+    }
+  </ng-template>
+
+  <ng-template uiCell="actions" let-row>
+    @let user = $any(row);
+    <ui-action-menu [label]="t('moreActions')" [items]="rowMenu(user)" [disabled]="busyId() === user.id" (select)="onRowAction($event, user)" />
   </ng-template>
 </ui-data-table>
 
-<ui-modal [open]="showForm()" [heading]="t('newUser')" size="md" (closed)="cancelForm()">
+<ui-modal [open]="showForm()" [heading]="editingId() ? t('editUser') : t('newUser')" size="md" (closed)="cancelForm()">
   <form class="space-y-4" (ngSubmit)="submit()">
+    @if (message()) {
+      <ui-alert class="block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
+    }
+    <ui-form-field [label]="t('fullName')" [required]="true">
+      <input class="ui-input" [(ngModel)]="name" name="name" required autocomplete="name" />
+    </ui-form-field>
     <ui-form-field [label]="t('email')" [required]="true">
-      <input class="ui-input" type="email" [(ngModel)]="email" name="email" required />
+      <input class="ui-input" type="email" [(ngModel)]="email" name="email" required autocomplete="off" />
     </ui-form-field>
-    <ui-form-field [label]="t('customer')" [required]="true">
-      <input class="ui-input" [(ngModel)]="name" name="name" required />
-    </ui-form-field>
-    <ui-form-field [label]="t('password')" [required]="true">
-      <input class="ui-input" type="password" [(ngModel)]="password" name="password" required autocomplete="new-password" />
-    </ui-form-field>
+    @if (!editingId()) {
+      <ui-form-field [label]="t('password')" [required]="true">
+        <input class="ui-input" type="password" [(ngModel)]="password" name="password" required autocomplete="new-password" />
+      </ui-form-field>
+    }
     <ui-form-field [label]="t('phone')">
       <input class="ui-input" [(ngModel)]="phoneNumber" name="phoneNumber" />
     </ui-form-field>
@@ -74,8 +84,30 @@
     }
     <div class="flex justify-end gap-2 pt-2">
       <button type="button" class="ui-btn-secondary" (click)="cancelForm()">{{ t('cancel') }}</button>
-      <button type="submit" class="ui-btn-primary" [disabled]="creating()">
-        {{ creating() ? t('creating') : t('createUser') }}
+      <button type="submit" class="ui-btn-primary" [disabled]="saving()">
+        @if (editingId()) {
+          {{ saving() ? t('saving') : t('save') }}
+        } @else {
+          {{ saving() ? t('creating') : t('createUser') }}
+        }
+      </button>
+    </div>
+  </form>
+</ui-modal>
+
+<ui-modal [open]="!!passwordUser()" [heading]="t('changePassword')" size="sm" (closed)="closePassword()">
+  <form class="space-y-4" (ngSubmit)="submitPassword()">
+    <p class="text-sm text-ink-600">{{ passwordUser()?.name }} · <bdi>{{ passwordUser()?.email }}</bdi></p>
+    @if (passwordMessage()) {
+      <ui-alert class="block" variant="danger" [message]="passwordMessage()" />
+    }
+    <ui-form-field [label]="t('newPassword')" [required]="true">
+      <input class="ui-input" type="password" [(ngModel)]="newPassword" name="newPassword" required autocomplete="new-password" />
+    </ui-form-field>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" class="ui-btn-secondary" (click)="closePassword()">{{ t('cancel') }}</button>
+      <button type="submit" class="ui-btn-primary" [disabled]="savingPassword()">
+        {{ savingPassword() ? t('saving') : t('save') }}
       </button>
     </div>
   </form>

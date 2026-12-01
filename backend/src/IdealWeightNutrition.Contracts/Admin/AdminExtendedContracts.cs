@@ -30,6 +30,26 @@ public sealed class AdminUserListItemDto
     public int? CompanyId { get; init; }
     public string? CompanyName { get; init; }
     public required IReadOnlyList<string> Roles { get; init; }
+    public bool IsActive { get; init; } = true;
+}
+
+public sealed class UpdateAdminUserRequest
+{
+    public required string Email { get; init; }
+    public required string Name { get; init; }
+    public string? PhoneNumber { get; init; }
+    public required string Role { get; init; }
+    public int? CompanyId { get; init; }
+}
+
+public sealed class SetAdminUserStatusRequest
+{
+    public required bool IsActive { get; init; }
+}
+
+public sealed class SetAdminUserPasswordRequest
+{
+    public required string NewPassword { get; init; }
 }
 
 public sealed class CreateAdminUserRequest

@@ -55,6 +55,9 @@ internal sealed class AuthService : IAuthService
         if (user is null)
             return AuthResult<AuthTokenResponse>.Fail("Invalid email or password.", 401);
 
+        if (AdminUserService.IsDeactivated(user))
+            return AuthResult<AuthTokenResponse>.Fail("Account is deactivated. Please contact support.", 423);
+
         if (await _userManager.IsLockedOutAsync(user))
             return AuthResult<AuthTokenResponse>.Fail("Account is locked. Try again later.", 423);
 
@@ -200,6 +203,9 @@ internal sealed class AuthService : IAuthService
         var user = await _userManager.FindByIdAsync(stored.UserId);
         if (user is null)
             return AuthResult<AuthTokenResponse>.Fail("Invalid refresh token.", 401);
+
+        if (AdminUserService.IsDeactivated(user))
+            return AuthResult<AuthTokenResponse>.Fail("Account is deactivated.", 401);
 
         stored.RevokedAt = _clock.Now;
         var newTokens = await IssueTokensAsync(user, cancellationToken);
@@ -429,6 +435,9 @@ internal sealed class AuthService : IAuthService
                 return AuthResult<AuthTokenResponse>.Fail(message);
             }
         }
+
+        if (AdminUserService.IsDeactivated(user))
+            return AuthResult<AuthTokenResponse>.Fail("Account is deactivated. Please contact support.", 423);
 
         return await IssueTokensAsync(user, cancellationToken);
     }
