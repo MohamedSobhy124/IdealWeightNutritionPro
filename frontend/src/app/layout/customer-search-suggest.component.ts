@@ -50,7 +50,7 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="relative" role="search" (submit)="$event.preventDefault(); submit()">
-      <span class="material-icons pointer-events-none absolute start-3.5 top-1/2 z-[1] -translate-y-1/2 !text-[20px] text-ink-400" aria-hidden="true">search</span>
+      <span class="search-suggest__icon material-icons pointer-events-none absolute start-3.5 top-1/2 z-[1] -translate-y-1/2 !text-[20px]" aria-hidden="true">search</span>
       <input
         #box
         type="search"
@@ -131,12 +131,17 @@ let nextId = 0;
   `,
   styles: `
     .search-suggest__input {
+      /* Explicit so the global .ui-input padding can't push text under the icon. */
+      padding-inline-start: 2.85rem;
+      padding-inline-end: 1rem;
       border-radius: 999px;
       min-height: 2.75rem;
       background: rgb(var(--rgb-ink-50));
       border-color: transparent;
       transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    .search-suggest__icon { color: rgb(var(--rgb-ink-500)); line-height: 1; }
+    form:focus-within .search-suggest__icon { color: rgb(var(--rgb-brand-600)); }
     .search-suggest__input:hover { border-color: rgb(var(--rgb-ink-200)); }
     .search-suggest__input:focus {
       background: rgb(var(--rgb-surface));

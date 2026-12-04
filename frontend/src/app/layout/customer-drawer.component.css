@@ -78,3 +78,10 @@
   background: rgb(var(--rgb-night));
   color: rgb(var(--rgb-lime));
 }
+
+/* Room for the leading search icon (the global input rule's attribute
+   selector outranks Tailwind's ps-* utilities, so set it here). */
+.app-drawer__search {
+  padding-inline-start: 2.6rem;
+  border-radius: 999px;
+}
