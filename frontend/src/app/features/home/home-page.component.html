@@ -31,88 +31,12 @@
 
 <div class="home-stack ui-fade-in" [attr.aria-label]="t('homeContent')">
   <!-- 1. Hero: editorial split on the night stage -------------------------- -->
-  <section class="hx" [attr.aria-label]="t('homeIntroTitle') + ' ' + t('homeIntroTitleAccent')">
-    <span class="hx__glow" aria-hidden="true"></span>
-    <div class="hx__copy">
-      <span class="hx__eyebrow"><span class="hx__dot" aria-hidden="true"></span>{{ t('homeHeroEyebrow') }}</span>
-      <h1 class="hx__title display-title">
-        {{ t('homeIntroTitle') }}
-        <span class="hx__accent">{{ t('homeIntroTitleAccent') }}</span>
-      </h1>
-      <p class="hx__lead">{{ t('homeIntroLead') }}</p>
-      <div class="hx__actions">
-        <a routerLink="/shop" class="ui-btn-lime ui-btn-lg no-underline">
-          {{ t('shopNow') }}
-          <span class="material-icons !text-[20px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-        </a>
-        <a routerLink="/shop" [queryParams]="{ sortBy: 'trending' }" class="ui-btn-night ui-btn-lg no-underline">
-          <span class="material-icons !text-[20px]" aria-hidden="true">trending_up</span>{{ t('homeHeroCtaBestsellers') }}
-        </a>
-      </div>
-      <ul class="hx__trust">
-        <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('heroPointOriginal') }}</li>
-        <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('heroPointDelivery') }}</li>
-        <li><span class="material-icons" aria-hidden="true">support_agent</span>{{ t('heroPointSupport') }}</li>
-      </ul>
-      @if (reviewSummary(); as summary) {
-        <p class="hx__rating">
-          <ui-rating-stars [rating]="summary.average" [size]="16" [label]="reviewSummaryText(summary)" />
-          <span>{{ reviewSummaryText(summary) }}</span>
-        </p>
-      }
-    </div>
-
-    <div class="hx__stage">
-      <div class="hx__media">
-        <img
-          [src]="heroMedia().image"
-          [alt]="t('homeHeroMediaLabel')"
-          width="960"
-          height="1080"
-          fetchpriority="high"
-          class="hx__img"
-        />
-        @if (heroMedia().video; as video) {
-          @defer (on idle) {
-            <video class="hx__img hx__video" autoplay muted [muted]="true" loop playsinline preload="metadata" aria-hidden="true">
-              <source [src]="video" type="video/mp4" />
-            </video>
-          }
-        }
-        <span class="hx__media-scrim" aria-hidden="true"></span>
-      </div>
-
-      @if (heroPromos().length) {
-        <div class="hx__promos">
-          @for (promo of heroPromos(); track promo.kind) {
-            <a class="hx-promo" [routerLink]="promo.link">
-              <span class="hx-promo__thumb">
-                @if (promo.image) {
-                  <img [src]="promo.image" alt="" width="64" height="64" loading="lazy" />
-                } @else {
-                  <span class="material-icons" aria-hidden="true">{{ promo.kind === 'flash' ? 'bolt' : 'redeem' }}</span>
-                }
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="hx-promo__tag">
-                  @if (promo.kind === 'flash') {
-                    <span class="material-icons !text-[13px]" aria-hidden="true">bolt</span>{{ t('flashSaleBadge') }}
-                  } @else {
-                    {{ promo.savings ? t('homeHeroSave').replace('{n}', '' + promo.savings) : t('homeHeroComboBadge') }}
-                  }
-                </span>
-                <span class="hx-promo__title">{{ promo.title }}</span>
-                @if (promo.endDate) {
-                  <span class="hx-promo__meta">{{ t('saleEndsIn') }} <app-flash-sale-countdown [endDate]="promo.endDate" /></span>
-                }
-              </span>
-              <span class="material-icons hx-promo__go rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-            </a>
-          }
-        </div>
-      }
-    </div>
-  </section>
+  <app-home-hero
+    [media]="heroMedia()"
+    [promos]="heroPromos()"
+    [rating]="reviewSummary()?.average ?? 0"
+    [ratingText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''"
+  />
 
   <!-- 2. Shop by category -------------------------------------------------- -->
   <section class="home-section" [attr.aria-label]="t('homeCategoriesTitle')">

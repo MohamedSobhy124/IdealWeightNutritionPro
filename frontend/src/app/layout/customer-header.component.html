@@ -104,7 +104,7 @@
           }
         </div>
       } @else {
-        <a routerLink="/auth/login" class="ui-btn-primary ms-1 hidden !min-h-10 !rounded-full !px-5 lg:inline-flex">
+        <a routerLink="/auth/login" class="ui-btn-primary ms-1 hidden !min-h-10 !rounded-full !px-5 whitespace-nowrap lg:inline-flex">
           <span class="material-icons !text-[18px]" aria-hidden="true">person_outline</span>{{ t('login') }}
         </a>
       }
@@ -160,7 +160,9 @@
   </nav>
 
   @if (megaOpen()) {
-    <app-mega-menu id="mega-menu" class="absolute inset-x-0 top-full hidden lg:block" (navigate)="closeMega()" (mouseenter)="cancelMegaClose()" />
+    @defer (on immediate; prefetch on idle) {
+      <app-mega-menu id="mega-menu" class="absolute inset-x-0 top-full hidden lg:block" (navigate)="closeMega()" (mouseenter)="cancelMegaClose()" />
+    }
   }
 </header>
 

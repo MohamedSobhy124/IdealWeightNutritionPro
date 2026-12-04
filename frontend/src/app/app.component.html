@@ -20,7 +20,9 @@
     <app-customer-footer />
     <app-customer-bottom-nav />
     <app-contact-floating />
-    <app-cart-drawer />
+    @defer (on idle) {
+      <app-cart-drawer />
+    }
   }
 </div>
 

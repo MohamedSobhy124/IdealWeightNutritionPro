@@ -30,6 +30,7 @@ import { FeaturedReview } from '../../core/models/review.models';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
 import { FlashSaleCountdownComponent } from '../promotions/flash-sale-countdown.component';
+import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo } from './home-hero.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
@@ -39,7 +40,6 @@ import {
   UiProductCardComponent,
   UiSkeletonComponent,
   UiSectionHeaderComponent,
-  UiReviewCardComponent,
   UiRatingStarsComponent,
   UiPriceComponent,
 } from '../../shared/ui';
@@ -65,10 +65,10 @@ type ProductsTab = 'best' | 'new';
     UiProductCardComponent,
     UiSkeletonComponent,
     UiSectionHeaderComponent,
-    UiReviewCardComponent,
     UiRatingStarsComponent,
     UiPriceComponent,
     RevealOnScrollDirective,
+    HomeHeroComponent,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.css',
@@ -245,7 +245,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   });
 
   /** Hero media: the admin video banner, its poster, or the store photo fallback. */
-  readonly heroMedia = computed(() => {
+  readonly heroMedia = computed((): HomeHeroMedia => {
     const banner = this.videoBanner();
     const poster = banner?.hasPoster && banner.posterUrl ? this.catalogue.resolveImageUrl(banner.posterUrl) : null;
     if (banner?.hasVideo && banner.videoUrl) {
@@ -256,7 +256,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
 
   /** Up to two live promotions floated over the hero media (real flash sales / combos only). */
   readonly heroPromos = computed(() => {
-    const promos: { kind: 'flash' | 'combo'; title: string; link: unknown[]; image: string | null; endDate?: string; savings?: number }[] = [];
+    const promos: HomeHeroPromo[] = [];
     const sale = this.flashSales().find((s) => new Date(s.endDate).getTime() > Date.now());
     if (sale) {
       promos.push({ kind: 'flash', title: this.flashName(sale), link: ['/flash-sales', sale.id], image: sale.imageUrl ? this.catalogue.resolveImageUrl(sale.imageUrl) : null, endDate: sale.endDate });
