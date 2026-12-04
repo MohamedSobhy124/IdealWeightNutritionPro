@@ -75,6 +75,10 @@ import {
       flex: 0 0 calc((100% - 0.875rem * 1.2) / 2.2);
       min-width: 0;
       scroll-snap-align: start;
+      /* Equal-height cards: stretch every slide to the tallest one. A slide's own
+         height:100% can't resolve in a row of auto height, so override it. */
+      align-self: stretch;
+      height: auto;
     }
     @media (min-width: 640px) {
       .rail__track > ::ng-deep * { flex-basis: calc((100% - 0.875rem * 2.2) / 3.2); }
