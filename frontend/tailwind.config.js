@@ -58,6 +58,13 @@ module.exports = {
           fg: token('citrus-fg'),
         },
         stage: token('stage'),
+        // Always-dark editorial bands (hero, promos, brands).
+        night: {
+          DEFAULT: token('night'),
+          2: token('night-2'),
+          fg: token('night-fg'),
+          muted: token('night-muted'),
+        },
         success: { DEFAULT: token('success'), soft: token('success-soft'), fg: token('success-fg') },
         warning: { DEFAULT: token('warning'), soft: token('warning-soft'), fg: token('warning-fg') },
         danger: { DEFAULT: token('danger'), soft: token('danger-soft'), fg: token('danger-fg') },
@@ -86,6 +93,7 @@ module.exports = {
         xl: '1rem',
         '2xl': '1rem',
         '3xl': '1.5rem',
+        '4xl': '1.75rem',
       },
       boxShadow: {
         xs: '0 1px 2px 0 rgb(10 28 22 / 0.05)',
@@ -94,6 +102,7 @@ module.exports = {
         elevated:
           '0 8px 16px -8px rgb(10 28 22 / 0.08), 0 18px 40px -14px rgb(10 28 22 / 0.14)',
         overlay: '0 24px 48px -12px rgb(10 28 22 / 0.28)',
+        lift: 'var(--shadow-lift)',
         focus: '0 0 0 3px rgb(11 106 86 / 0.35)',
       },
       keyframes: {

@@ -30,10 +30,11 @@
       background-color 0.15s ease,
       border-color 0.15s ease,
       color 0.15s ease,
-      box-shadow 0.15s ease;
+      box-shadow 0.15s ease,
+      transform 0.15s var(--ease-out);
   }
   .ui-btn:active:not(:disabled) {
-    transform: scale(0.99);
+    transform: scale(0.98);
   }
   .ui-btn-sm {
     @apply min-h-11 px-3 py-2 text-xs rounded-lg;
@@ -72,6 +73,28 @@
   }
   .ui-btn-promo:hover:not(:disabled) {
     background: rgb(var(--rgb-brand-solid-hover));
+  }
+  /* Lime "energy" CTA — only on night bands (hero, promos), never on paper. */
+  .ui-btn-lime {
+    @apply ui-btn border border-transparent;
+    background: rgb(var(--rgb-lime));
+    color: rgb(var(--rgb-lime-fg));
+    box-shadow: 0 10px 24px -12px rgb(var(--rgb-lime) / 0.7);
+  }
+  .ui-btn-lime:hover:not(:disabled) {
+    background: rgb(214 248 110);
+    box-shadow: 0 14px 28px -12px rgb(var(--rgb-lime) / 0.85);
+  }
+  /* Outline button for night bands. */
+  .ui-btn-night {
+    @apply ui-btn shadow-none;
+    border: 1px solid rgb(255 255 255 / 0.28);
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
+  }
+  .ui-btn-night:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.14);
+    border-color: rgb(255 255 255 / 0.45);
   }
   .ui-btn-ghost {
     @apply ui-btn bg-transparent text-ink-600 shadow-none hover:bg-ink-100;

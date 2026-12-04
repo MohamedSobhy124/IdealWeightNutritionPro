@@ -47,3 +47,6 @@ export { UiFormSectionNavComponent, type UiFormSection } from './ui-form-section
 export { UiActionMenuComponent, type UiMenuItem } from './ui-action-menu.component';
 export { UiFormBarComponent } from './ui-form-bar.component';
 export * from './cart-bump.directive';
+export { UiRatingStarsComponent } from './ui-rating-stars.component';
+export { UiPriceComponent } from './ui-price.component';
+export { UiRevealDirective } from './ui-reveal.directive';

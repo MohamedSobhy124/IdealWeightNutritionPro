@@ -123,3 +123,37 @@ html[dir='rtl'] .display-title {
   text-transform: uppercase;
   color: rgb(var(--rgb-brand-solid));
 }
+
+/* ---- Editorial display scale ------------------------------------------- */
+.display-lg { font-size: var(--font-display-lg); }
+.display-md { font-size: var(--font-display-md); }
+.display-sm { font-size: var(--font-display-sm); }
+
+/* Arabic display: Plex Arabic needs more leading and less tracking than Outfit;
+   heavier weights keep the headline punch the Latin display face gives. */
+html[dir='rtl'] :is(h1, h2, .display-title) {
+  line-height: 1.3;
+  font-weight: 700;
+}
+html[dir='rtl'] .eyebrow {
+  letter-spacing: 0;
+  font-size: 0.78rem;
+}
+
+/* ---- Scroll reveal (paired with the uiReveal directive) --------------- */
+/* Content stays visible unless JS opted the element in, so SSR / no-JS /
+   reduced-motion users always see everything. */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-reveal-pending {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .ui-reveal-in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity var(--duration-reveal) var(--ease-out),
+      transform var(--duration-reveal) var(--ease-out);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+}

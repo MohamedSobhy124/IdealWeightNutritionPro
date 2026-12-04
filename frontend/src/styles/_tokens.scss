@@ -22,6 +22,12 @@
   --rgb-brand-solid-hover: 8 82 67;
   /* Deep forest fills (footer, scrims). Does not invert in dark mode. */
   --rgb-forest-deep: 8 56 46;
+  /* "Night" stage — near-black forest for hero, promo and brand bands.
+     Never inverts: these bands are dark in both themes. */
+  --rgb-night: 9 26 22;
+  --rgb-night-2: 14 40 33;
+  --rgb-night-fg: 236 244 239;
+  --rgb-night-muted: 160 186 174;
 
   /* ---- Lime spark (marks and rules — never a page fill) ---------------- */
   --rgb-lime: 200 240 78;
@@ -135,6 +141,8 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
   --radius-full: 9999px;
 
   /* ---- Spacing (4px base) ----------------------------------------------- */
@@ -154,6 +162,10 @@
   --font-size-xl: 1.25rem;
   --font-size-2xl: 1.5rem;
   --font-size-3xl: 1.875rem;
+  /* Fluid display scale for editorial headlines. */
+  --font-display-sm: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
+  --font-display-md: clamp(1.875rem, 1.3rem + 2.4vw, 2.875rem);
+  --font-display-lg: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
 
   --input-padding: 0.625rem 0.75rem;
   --btn-padding-y: 0.625rem;
@@ -163,6 +175,7 @@
   --shadow-card: 0 1px 2px rgb(10 28 22 / 0.05), 0 10px 24px -8px rgb(10 28 22 / 0.08);
   --shadow-elevated: 0 8px 16px -8px rgb(10 28 22 / 0.08), 0 18px 40px -14px rgb(10 28 22 / 0.14);
   --shadow-overlay: 0 24px 48px -12px rgb(10 28 22 / 0.28);
+  --shadow-lift: 0 2px 4px rgb(10 28 22 / 0.04), 0 22px 44px -18px rgb(10 28 22 / 0.22);
   --focus-ring: 0 0 0 3px rgb(var(--rgb-brand-500) / 0.35);
 
   /* ---- Layers ----------------------------------------------------------- */
@@ -176,6 +189,8 @@
   --duration-base: 200ms;
   --duration-slow: 300ms;
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --duration-reveal: 600ms;
 
   color-scheme: light;
 }
@@ -235,6 +250,9 @@
   --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.2), 0 4px 16px -4px rgb(0 0 0 / 0.3);
   --shadow-elevated: 0 4px 6px -2px rgb(0 0 0 / 0.25), 0 12px 28px -8px rgb(0 0 0 / 0.35);
   --shadow-overlay: 0 24px 48px -12px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.25), 0 22px 44px -18px rgb(0 0 0 / 0.55);
+  --rgb-night: 7 16 14;
+  --rgb-night-2: 12 28 24;
 
   color-scheme: dark;
 }
