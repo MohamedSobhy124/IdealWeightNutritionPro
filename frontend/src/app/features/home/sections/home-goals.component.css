@@ -1,0 +1,104 @@
+:host {
+  display: block;
+}
+
+/* ===================================================================== */
+/* ---- 5. Shop by goal -------------------------------------------------- */
+/* ===================================================================== */
+
+.goals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .goals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .goals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.goal-card {
+  position: relative;
+  display: flex;
+  min-height: 13rem;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
+  background: rgb(var(--rgb-surface-raised));
+  padding: 1.25rem;
+  color: rgb(var(--rgb-ink-900));
+  text-decoration: none;
+  transition: transform 0.3s var(--ease-out), border-color 0.3s ease, box-shadow 0.3s var(--ease-out);
+}
+
+.goal-card::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -3rem;
+  top: -3rem;
+  height: 9rem;
+  width: 9rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(var(--rgb-lime) / 0.35), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+@media (hover: hover) {
+  .goal-card:hover {
+    transform: translateY(-4px);
+    border-color: rgb(var(--rgb-brand-200));
+    box-shadow: var(--shadow-lift);
+  }
+  .goal-card:hover::after {
+    opacity: 1;
+  }
+}
+
+.goal-card__icon {
+  display: flex;
+  height: 3rem;
+  width: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  background: rgb(var(--rgb-night));
+  color: rgb(var(--rgb-lime));
+}
+
+.goal-card__title {
+  margin-top: 1.25rem;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.goal-card__lead {
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: rgb(var(--rgb-ink-500));
+}
+
+.goal-card__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgb(var(--rgb-brand-600));
+}
+
+.goal-card__go .material-icons {
+  font-size: 1rem;
+}

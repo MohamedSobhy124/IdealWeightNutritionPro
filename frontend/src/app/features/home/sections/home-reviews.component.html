@@ -1,0 +1,41 @@
+@if (loading() || reviews().length > 0) {
+  <section class="home-section" [attr.aria-label]="t('customerReviewsTitle')" appReveal>
+    <div class="reviews__head">
+      <ui-section-header [title]="t('customerReviewsTitle')" [subtitle]="t('customerReviewsLead')" />
+      @if (summary(); as summary) {
+        <div class="reviews__score">
+          <span class="reviews__avg display-title" dir="ltr">{{ summary.average.toFixed(1) }}</span>
+          <span class="flex flex-col gap-1">
+            <ui-rating-stars [rating]="summary.average" [size]="18" />
+            <span class="text-xs text-ink-500">{{ summaryText() }}</span>
+          </span>
+        </div>
+      }
+    </div>
+    <div class="home-reviews">
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <ui-skeleton height="10rem" class="home-reviews__item" />
+        }
+      } @else {
+        @for (review of reviews(); track review.id) {
+          <figure class="rv-card home-reviews__item">
+            <ui-rating-stars [rating]="review.rating" [size]="15" />
+            <blockquote class="rv-card__quote">{{ review.quote }}</blockquote>
+            <figcaption class="rv-card__by">
+              <span class="rv-card__avatar" aria-hidden="true">{{ review.author.charAt(0) }}</span>
+              <span class="min-w-0">
+                <span class="rv-card__name">{{ review.author }}</span>
+                @if (review.verified) {
+                  <span class="rv-card__verified"><span class="material-icons" aria-hidden="true">verified</span>{{ t('homeReviewsVerified') }}</span>
+                } @else if (review.location) {
+                  <span class="rv-card__verified">{{ review.location }}</span>
+                }
+              </span>
+            </figcaption>
+          </figure>
+        }
+      }
+    </div>
+  </section>
+}

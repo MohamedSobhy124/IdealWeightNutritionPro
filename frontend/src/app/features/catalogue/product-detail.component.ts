@@ -1,4 +1,5 @@
 import { DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, OnInit, PLATFORM_ID, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -87,6 +88,7 @@ export class ProductDetailComponent implements OnInit {
   readonly infoTab = signal<InfoTabId>('description');
   readonly imageZoomOpen = signal(false);
   readonly reviewSummary = signal<ProductReviewSummary | null>(null);
+  private readonly recentlyViewed = inject(RecentlyViewedService);
   readonly relatedProducts = signal<ProductListItem[]>([]);
   /** Same-brand picks, excluding this product and anything already in the related rail. */
   readonly brandProducts = signal<ProductListItem[]>([]);
@@ -262,6 +264,7 @@ export class ProductDetailComponent implements OnInit {
         next: (p) => {
           if (refreshLive) this.refreshLiveFields(slug);
           this.product.set(p);
+          this.recentlyViewed.record(p);
           this.initializeVariantSelection(p);
           this.selectedImage.set(this.uniqueImageUrls(p.imageUrls)[0] ?? null);
           this.reviewSummary.set(null);

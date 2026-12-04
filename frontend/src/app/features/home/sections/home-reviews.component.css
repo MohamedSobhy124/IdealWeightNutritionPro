@@ -1,0 +1,126 @@
+:host {
+  display: block;
+}
+
+/* ---- Reviews -------------------------------------------------------------- */
+
+.reviews__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
+.home-reviews {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+}
+
+.home-reviews::-webkit-scrollbar {
+  display: none;
+}
+
+.home-reviews__item {
+  flex: 0 0 85%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+  .home-reviews__item {
+    flex-basis: 46%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-reviews {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+
+
+/* ===================================================================== */
+/* ---- 10. Reviews ------------------------------------------------------ */
+/* ===================================================================== */
+
+.reviews__score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  border-radius: 1.25rem;
+  background: rgb(var(--rgb-surface-raised));
+  border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
+  padding: 0.6rem 1rem;
+}
+
+.reviews__avg {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.rv-card {
+  display: flex;
+  margin: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
+  background: rgb(var(--rgb-surface-raised));
+  padding: 1.25rem;
+}
+
+.rv-card__quote {
+  margin: 0;
+  flex: 1;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgb(var(--rgb-ink-800));
+}
+
+.rv-card__by {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.rv-card__avatar {
+  display: flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgb(var(--rgb-night));
+  color: rgb(var(--rgb-lime));
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.rv-card__name {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: rgb(var(--rgb-ink-900));
+}
+
+.rv-card__verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgb(var(--rgb-success-fg));
+}
+
+.rv-card__verified .material-icons {
+  font-size: 0.85rem;
+}

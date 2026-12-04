@@ -49,3 +49,4 @@ export { UiFormBarComponent } from './ui-form-bar.component';
 export * from './cart-bump.directive';
 export { UiRatingStarsComponent } from './ui-rating-stars.component';
 export { UiPriceComponent } from './ui-price.component';
+export { UiProductRailComponent } from './ui-product-rail.component';

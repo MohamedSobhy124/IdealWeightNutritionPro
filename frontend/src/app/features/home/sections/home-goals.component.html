@@ -1,0 +1,18 @@
+@if (goals().length > 1) {
+  <section class="home-section" [attr.aria-label]="t('homeGoalsTitle')" appReveal>
+    <ui-section-header [eyebrow]="t('homeGoalsEyebrow')" [title]="t('homeGoalsTitle')" [subtitle]="t('homeGoalsLead')" />
+    <div class="goals">
+      @for (goal of goals(); track goal.key) {
+        <a class="goal-card group" [attr.data-goal]="goal.key" routerLink="/shop" [queryParams]="{ categoryId: goal.category.id }">
+          <span class="goal-card__icon" aria-hidden="true"><span class="material-icons">{{ goal.icon }}</span></span>
+          <span class="goal-card__title display-title">{{ t(goal.titleKey) }}</span>
+          <span class="goal-card__lead">{{ t(goal.leadKey) }}</span>
+          <span class="goal-card__go">
+            {{ categoryName(goal.category) }}
+            <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+          </span>
+        </a>
+      }
+    </div>
+  </section>
+}

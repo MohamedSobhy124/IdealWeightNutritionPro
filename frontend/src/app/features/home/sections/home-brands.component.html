@@ -1,0 +1,26 @@
+@if (brands().length > 0) {
+  <section class="brands" [attr.aria-label]="t('homeBrandsTitle')" appReveal>
+    <div class="brands__head">
+      <p class="brands__eyebrow">{{ t('homeBrandsEyebrow') }}</p>
+      <h2 class="brands__title display-title">{{ t('homeBrandsTitle') }}</h2>
+      <p class="brands__lead">{{ t('homeBrandsLead') }}</p>
+    </div>
+    <ul class="brands__grid">
+      @for (brand of brands(); track brand.id) {
+        <li>
+          <a class="brand-tile group" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
+            @if (brand.imageUrl) {
+              <img [src]="catalogue.resolveImageUrl(brand.imageUrl)" [alt]="locale.pick(brand.name, brand.nameAr || brand.name)" width="160" height="64" loading="lazy" class="brand-tile__logo" />
+            } @else {
+              <span class="brand-tile__word">{{ locale.pick(brand.name, brand.nameAr || brand.name) }}</span>
+            }
+            <span class="brand-tile__go">
+              {{ t('homeBrandsShop') }}
+              <span class="material-icons !text-[16px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}

@@ -1,8 +1,8 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { DecimalPipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import {
   Category,
   CategoryProductSection,
@@ -30,6 +30,19 @@ import { FeaturedReview } from '../../core/models/review.models';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
 import { FlashSaleCountdownComponent } from '../promotions/flash-sale-countdown.component';
+import { HomeBenefitsComponent } from './home-benefits.component';
+import { HomePriceBandsComponent, PriceBandCount } from './sections/home-price-bands.component';
+import { HomePromoPairComponent } from './sections/home-promo-pair.component';
+import { HomeBlogComponent } from './sections/home-blog.component';
+import { HomeGoalsComponent } from './sections/home-goals.component';
+import { HomeBrandsComponent } from './sections/home-brands.component';
+import { HomeServicesComponent } from './sections/home-services.component';
+import { HomeWhyComponent } from './sections/home-why.component';
+import { HomeReviewsComponent } from './sections/home-reviews.component';
+import { BlogService } from '../../core/services/blog.service';
+import { BlogPostSummary } from '../../core/models/blog.models';
+import { PRICE_BANDS } from '../../core/utils/price-bands';
+import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
 import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo } from './home-hero.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
@@ -40,8 +53,7 @@ import {
   UiProductCardComponent,
   UiSkeletonComponent,
   UiSectionHeaderComponent,
-  UiRatingStarsComponent,
-  UiPriceComponent,
+  UiProductRailComponent,
 } from '../../shared/ui';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
 import { STORE_BRANCHES, STORE_CONTACT } from '../../core/utils/store-branches';
@@ -64,10 +76,18 @@ type DealsTab = 'flash' | 'sale' | 'combos';
     UiProductCardComponent,
     UiSkeletonComponent,
     UiSectionHeaderComponent,
-    UiRatingStarsComponent,
-    UiPriceComponent,
+    UiProductRailComponent,
     RevealOnScrollDirective,
     HomeHeroComponent,
+    HomeBenefitsComponent,
+    HomePriceBandsComponent,
+    HomePromoPairComponent,
+    HomeBlogComponent,
+    HomeGoalsComponent,
+    HomeBrandsComponent,
+    HomeServicesComponent,
+    HomeWhyComponent,
+    HomeReviewsComponent,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.css',
@@ -236,13 +256,21 @@ export class HomePageComponent implements OnInit, OnDestroy {
   });
 
   readonly goals = computed(() => resolveShopGoals(this.categories()));
+  /** Product count per price band (from the API's price filter). */
+  readonly priceBands = signal<PriceBandCount[]>([]);
+  /** Browser-only; filled from localStorage + live product data. */
+  readonly recentProducts = signal<ProductListItem[]>([]);
+  private readonly recentlyViewed = inject(RecentlyViewedService);
+  private readonly blogApi = inject(BlogService);
+  private readonly platformId = inject(PLATFORM_ID);
+  readonly blogPosts = signal<BlogPostSummary[]>([]);
   readonly brands = computed(() => this.nav.brands());
 
   /** Store photo shown in the hero until an admin video/poster banner is uploaded. */
   private static readonly heroFallbackPhoto = 'https://idealweightnutrition.ae/Images/Products/AboutUs2.jpeg';
   private readonly nav = inject(StorefrontNavService);
   private static readonly homeSectionLimit = 4;
-  private static readonly productSectionSize = 8;
+  private static readonly productSectionSize = 12;
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -399,6 +427,29 @@ export class HomePageComponent implements OnInit, OnDestroy {
       this.wishlist.loadProductIds().subscribe();
     }
     this.nav.ensureLoaded();
+    this.recentlyViewed.loadProducts().subscribe((items) => this.recentProducts.set(items));
+    // Below-the-fold extras load in the browser only, so server rendering /
+    // prerendering (which shares one API rate-limit bucket) stays as lean as before.
+    if (isPlatformBrowser(this.platformId)) {
+      this.blogApi
+        .listPosts()
+        .pipe(catchError(() => of([] as BlogPostSummary[])))
+        .subscribe((posts) => this.blogPosts.set(posts ?? []));
+      forkJoin(
+        PRICE_BANDS.map((band) =>
+          this.catalogue
+            .listProducts({
+              minPrice: band.min ? Number(band.min) : undefined,
+              maxPrice: band.max ? Number(band.max) : undefined,
+              pageSize: 1,
+            })
+            .pipe(
+              map((result) => result.totalCount ?? 0),
+              catchError(() => of(0)),
+            ),
+        ),
+      ).subscribe((counts) => this.priceBands.set(PRICE_BANDS.map((band, i) => ({ band, count: counts[i] ?? 0 }))));
+    }
 
     forkJoin({
       flash: this.flashSalesApi.listActive().pipe(catchError(() => of([] as FlashSaleSummary[]))),
@@ -410,7 +461,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
         .listDiscountedProducts(HomePageComponent.productSectionSize)
         .pipe(catchError(() => of([] as ProductListItem[]))),
       categorySections: this.catalogue
-        .getCategoryProductSections(6, 8)
+        .getCategoryProductSections(6, 12)
         .pipe(catchError(() => of([] as CategoryProductSection[]))),
       services: this.servicesApi
         .listServices()

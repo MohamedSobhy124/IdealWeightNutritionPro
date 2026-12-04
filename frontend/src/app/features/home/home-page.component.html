@@ -21,8 +21,8 @@
   />
 </ng-template>
 
-<ng-template #categoryRail let-section>
-  <section class="home-section" [attr.aria-label]="categoryName(section.category)" appReveal>
+<ng-template #categoryRail let-section let-tint="tint">
+  <section class="home-section" [class.home-band]="tint" [class.home-band--tint]="tint" [attr.aria-label]="categoryName(section.category)" appReveal>
     <ui-section-header
       [eyebrow]="t('homeCategoryRailEyebrow')"
       [title]="categoryName(section.category)"
@@ -30,11 +30,11 @@
       [viewAllQueryParams]="{ categoryId: '' + section.category.id }"
       [viewAllLabel]="t('viewAll')"
     />
-    <div class="product-carousel">
+    <ui-product-rail [label]="categoryName(section.category)" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
       @for (p of section.products; track p.id) {
         <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
       }
-    </div>
+    </ui-product-rail>
   </section>
 </ng-template>
 
@@ -54,6 +54,20 @@
     [rating]="reviewSummary()?.average ?? 0"
     [ratingText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''"
   />
+
+  <app-home-benefits />
+
+  <!-- Recently viewed (this browser only; hidden until 2+ products) ------- -->
+  @if (recentProducts().length > 1) {
+    <section class="home-section" [attr.aria-label]="t('homeRecentTitle')">
+      <ui-section-header [eyebrow]="t('homeRecentEyebrow')" [title]="t('homeRecentTitle')" />
+      <ui-product-rail [label]="t('homeRecentTitle')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+        @for (p of recentProducts(); track p.id) {
+          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
+        }
+      </ui-product-rail>
+    </section>
+  }
 
   <!-- 2. Shop by category -------------------------------------------------- -->
   <section class="home-section" [attr.aria-label]="t('homeCategoriesTitle')">
@@ -185,11 +199,11 @@
           </div>
         }
         @case ('sale') {
-          <div class="product-carousel">
+          <ui-product-rail [label]="t('homeDealsOnSale')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
             @for (p of discountedProducts(); track p.id) {
               <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
             }
-          </div>
+          </ui-product-rail>
         }
       }
     </section>
@@ -208,11 +222,11 @@
         [viewAllQueryParams]="{ sortBy: 'trending' }"
         [viewAllLabel]="t('viewAll')"
       />
-      <div class="product-carousel">
+      <ui-product-rail [label]="t('bestSellers')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
         @for (p of bestSellers(); track p.id) {
           <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
         }
-      </div>
+      </ui-product-rail>
     </section>
   }
 
@@ -227,169 +241,64 @@
         [viewAllQueryParams]="{ sortBy: 'new' }"
         [viewAllLabel]="t('viewAll')"
       />
-      <div class="product-carousel">
+      <ui-product-rail [label]="t('newArrivals')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
         @for (p of newArrivals(); track p.id) {
           <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
         }
-      </div>
+      </ui-product-rail>
     </section>
   }
 
-  <!-- 6. Shop by goal (only goals backed by a real category) -------------- -->
-  @if (goals().length > 1) {
-    <section class="home-section" [attr.aria-label]="t('homeGoalsTitle')" appReveal>
-      <ui-section-header [eyebrow]="t('homeGoalsEyebrow')" [title]="t('homeGoalsTitle')" [subtitle]="t('homeGoalsLead')" />
-      <div class="goals">
-        @for (goal of goals(); track goal.key) {
-          <a class="goal-card group" [attr.data-goal]="goal.key" routerLink="/shop" [queryParams]="{ categoryId: goal.category.id }">
-            <span class="goal-card__icon" aria-hidden="true"><span class="material-icons">{{ goal.icon }}</span></span>
-            <span class="goal-card__title display-title">{{ t(goal.titleKey) }}</span>
-            <span class="goal-card__lead">{{ t(goal.leadKey) }}</span>
-            <span class="goal-card__go">
-              {{ categoryName(goal.category) }}
-              <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-            </span>
-          </a>
-        }
-      </div>
-    </section>
+  @if (!loadingPromos()) {
+    <app-home-promo-pair [promos]="heroPromos()" appReveal />
+  }
+
+  <app-home-price-bands [bands]="priceBands()" appReveal />
+
+  @defer (on viewport) {
+    <app-home-goals [goals]="goals()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
   <!-- 7. One product rail per department (first two before the brands band) -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
-    @for (section of categoryRails().slice(0, 2); track section.category.id) {
-      <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section }" />
+    @for (section of categoryRails().slice(0, 2); track section.category.id; let i = $index) {
+      <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section, tint: i === 1 }" />
     }
   }
 
-  <!-- 8. Trusted brands --------------------------------------------------- -->
-  @if (brands().length > 0) {
-    <section class="brands" [attr.aria-label]="t('homeBrandsTitle')" appReveal>
-      <div class="brands__head">
-        <p class="brands__eyebrow">{{ t('homeBrandsEyebrow') }}</p>
-        <h2 class="brands__title display-title">{{ t('homeBrandsTitle') }}</h2>
-        <p class="brands__lead">{{ t('homeBrandsLead') }}</p>
-      </div>
-      <ul class="brands__grid">
-        @for (brand of brands(); track brand.id) {
-          <li>
-            <a class="brand-tile group" routerLink="/shop" [queryParams]="{ brandId: brand.id }">
-              @if (brand.imageUrl) {
-                <img [src]="catalogue.resolveImageUrl(brand.imageUrl)" [alt]="locale.pick(brand.name, brand.nameAr || brand.name)" width="160" height="64" loading="lazy" class="brand-tile__logo" />
-              } @else {
-                <span class="brand-tile__word">{{ locale.pick(brand.name, brand.nameAr || brand.name) }}</span>
-              }
-              <span class="brand-tile__go">
-                {{ t('homeBrandsShop') }}
-                <span class="material-icons !text-[16px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-              </span>
-            </a>
-          </li>
-        }
-      </ul>
-    </section>
+  @defer (on viewport) {
+    <app-home-brands [brands]="brands()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
   <!-- 9. Remaining department rails ---------------------------------------- -->
-  @for (section of categoryRails().slice(2); track section.category.id) {
-    <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section }" />
+  @for (section of categoryRails().slice(2); track section.category.id; let i = $index) {
+    <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section, tint: i % 2 === 1 }" />
   }
 
-  <!-- 10. Wellness services ----------------------------------------------- -->
-  @if (services().length > 0) {
-    <section class="home-section" [attr.aria-label]="t('homeServicesTitle')" appReveal>
-      <ui-section-header [eyebrow]="t('homeServicesEyebrow')" [title]="t('homeServicesTitle')" [subtitle]="t('homeServicesLead')" [viewAllLink]="'/services'" [viewAllLabel]="t('viewAll')" />
-      <div class="svc-grid">
-        @for (service of services().slice(0, 3); track service.id) {
-          @let onOffer = service.hasActiveOffer && service.salePrice != null;
-          <article class="svc-card group">
-            <a class="svc-card__media" [routerLink]="['/services', service.id]" tabindex="-1" aria-hidden="true">
-              @if (service.imageUrl) {
-                <img [src]="catalogue.resolveImageUrl(service.imageUrl)" alt="" loading="lazy" width="480" height="320" />
-              } @else {
-                <span class="material-icons">self_improvement</span>
-              }
-              @if (onOffer) {
-                <span class="svc-card__badge">{{ t('homeServicesOffer') }}</span>
-              }
-            </a>
-            <div class="svc-card__body">
-              <h3 class="svc-card__title"><a [routerLink]="['/services', service.id]">{{ serviceTitle(service) }}</a></h3>
-              @if (serviceLead(service)) {
-                <p class="svc-card__lead">{{ serviceLead(service) }}</p>
-              }
-              <div class="svc-card__foot">
-                <ui-price [price]="onOffer ? (service.salePrice ?? service.price) : service.price" [listPrice]="onOffer ? service.price : 0" />
-                <a class="ui-btn-primary ui-btn-sm no-underline" [routerLink]="['/services', service.id]">{{ t('homeServicesBook') }}</a>
-              </div>
-            </div>
-          </article>
-        }
-      </div>
-    </section>
+  @defer (on viewport) {
+    <app-home-services [services]="services()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
-  <!-- 11. Why choose us (verified benefits only) --------------------------- -->
-  <section class="why" [attr.aria-label]="t('whyChooseUsTitle')" appReveal>
-    <div class="why__head">
-      <p class="eyebrow mb-2">{{ t('homeWhyEyebrow') }}</p>
-      <h2 class="why__title display-title">{{ t('whyChooseUsTitle') }}</h2>
-      <p class="why__lead">{{ t('whyChooseUsLead') }}</p>
-    </div>
-    <div class="why__grid">
-      @for (card of whyCards(); track card.title) {
-        <article class="why__card">
-          <span class="why__icon" aria-hidden="true"><span class="material-icons">{{ card.icon }}</span></span>
-          <h3 class="why__card-title">{{ card.title }}</h3>
-          <p class="why__card-lead">{{ card.lead }}</p>
-        </article>
-      }
-    </div>
-  </section>
+  @defer (on viewport) {
+    <app-home-why [cards]="whyCards()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
+  }
 
-  <!-- 12. Reviews (genuine reviews only; hidden when there are none) -------- -->
-  @if (loadingReviews() || displayReviews().length > 0) {
-    <section class="home-section" [attr.aria-label]="t('customerReviewsTitle')" appReveal>
-      <div class="reviews__head">
-        <ui-section-header [title]="t('customerReviewsTitle')" [subtitle]="t('customerReviewsLead')" />
-        @if (reviewSummary(); as summary) {
-          <div class="reviews__score">
-            <span class="reviews__avg display-title" dir="ltr">{{ summary.average.toFixed(1) }}</span>
-            <span class="flex flex-col gap-1">
-              <ui-rating-stars [rating]="summary.average" [size]="18" />
-              <span class="text-xs text-ink-500">{{ reviewSummaryText(summary) }}</span>
-            </span>
-          </div>
-        }
-      </div>
-      <div class="home-reviews">
-        @if (loadingReviews()) {
-          @for (i of [1, 2, 3]; track i) {
-            <ui-skeleton height="10rem" class="home-reviews__item" />
-          }
-        } @else {
-          @for (review of displayReviews(); track review.id) {
-            <figure class="rv-card home-reviews__item">
-              <ui-rating-stars [rating]="review.rating" [size]="15" />
-              <blockquote class="rv-card__quote">{{ review.quote }}</blockquote>
-              <figcaption class="rv-card__by">
-                <span class="rv-card__avatar" aria-hidden="true">{{ review.author.charAt(0) }}</span>
-                <span class="min-w-0">
-                  <span class="rv-card__name">{{ review.author }}</span>
-                  @if (review.verified) {
-                    <span class="rv-card__verified"><span class="material-icons" aria-hidden="true">verified</span>{{ t('homeReviewsVerified') }}</span>
-                  } @else if (review.location) {
-                    <span class="rv-card__verified">{{ review.location }}</span>
-                  }
-                </span>
-              </figcaption>
-            </figure>
-          }
-        }
-      </div>
-    </section>
+  <app-home-blog [posts]="blogPosts()" appReveal />
+
+  @defer (on viewport) {
+    <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
   <!-- 13. Story & branches ------------------------------------------------- -->

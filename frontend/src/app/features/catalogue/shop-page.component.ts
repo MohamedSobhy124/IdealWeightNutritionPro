@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { PRICE_BANDS, priceBandLabel } from '../../core/utils/price-bands';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -55,8 +56,6 @@ const COPY = {
   price: { en: 'Price', ar: 'السعر' },
   min: { en: 'Min', ar: 'من' },
   max: { en: 'Max', ar: 'إلى' },
-  under: { en: 'Under', ar: 'أقل من' },
-  currency: { en: 'AED', ar: 'د.إ' },
   applyPrice: { en: 'Apply price', ar: 'تطبيق السعر' },
   seoTitle: { en: 'Shop Supplements & Nutrition Products in the UAE', ar: 'تسوق المكملات الغذائية ومنتجات التغذية في الإمارات' },
   seoCategoryDescription: {
@@ -122,12 +121,7 @@ export class ShopPageComponent implements OnInit {
   });
 
   /** Quick price bands (AED) offered next to the min/max inputs. */
-  readonly priceBands = [
-    { min: '', max: '50' },
-    { min: '50', max: '100' },
-    { min: '100', max: '200' },
-    { min: '200', max: '' },
-  ] as const;
+  readonly priceBands = PRICE_BANDS;
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -456,9 +450,7 @@ export class ShopPageComponent implements OnInit {
   }
 
   priceBandLabel(min: string, max: string): string {
-    if (min && max) return `${min}–${max} ${this.c('currency')}`;
-    if (max) return `${this.c('under')} ${max} ${this.c('currency')}`;
-    return `${min}+ ${this.c('currency')}`;
+    return priceBandLabel(min, max, (en, ar) => this.locale.pick(en, ar));
   }
 
   /** Accepts only positive whole/decimal numbers from the URL; anything else is ignored. */

@@ -2,15 +2,21 @@
   <!-- Full-bleed media: store photo first (LCP), admin video fades in over it. -->
   <div class="hx__media" aria-hidden="true">
     <img [src]="media().image" alt="" width="1600" height="900" fetchpriority="high" class="hx__img" />
-    @if (media().video; as video) {
+    @if (showVideo()) {
       @defer (on immediate) {
-        <video class="hx__img hx__video" autoplay muted [muted]="true" loop playsinline preload="auto">
-          <source [src]="video" type="video/mp4" />
+        <video class="hx__img hx__video" autoplay muted [muted]="true" loop playsinline preload="auto" (loadeddata)="applyPlayback()">
+          <source [src]="media().video!" type="video/mp4" />
         </video>
       }
     }
     <span class="hx__scrim"></span>
   </div>
+
+  @if (showVideo()) {
+    <button type="button" class="hx__pause" (click)="togglePlayback()" [attr.aria-pressed]="userPaused()" [attr.aria-label]="userPaused() ? t('homeHeroPlay') : t('homeHeroPause')">
+      <span class="material-icons" aria-hidden="true">{{ userPaused() ? 'play_arrow' : 'pause' }}</span>
+    </button>
+  }
 
   <div class="hx__inner">
     <div class="hx__copy">
@@ -29,11 +35,13 @@
           <span class="material-icons !text-[20px]" aria-hidden="true">trending_up</span>{{ t('homeHeroCtaBestsellers') }}
         </a>
       </div>
-      <ul class="hx__trust">
-        <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('heroPointOriginal') }}</li>
-        <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('heroPointDelivery') }}</li>
-        <li><span class="material-icons" aria-hidden="true">support_agent</span>{{ t('heroPointSupport') }}</li>
-      </ul>
+      @if (chips().length) {
+        <nav class="hx__chips" [attr.aria-label]="t('megaShopByCategory')">
+          @for (c of chips(); track c.id) {
+            <a class="hx__chip" routerLink="/shop" [queryParams]="{ categoryId: c.id }">{{ categoryName(c) }}</a>
+          }
+        </nav>
+      }
       @if (rating() > 0) {
         <p class="hx__rating">
           <ui-rating-stars [rating]="rating()" [size]="16" [label]="ratingText()" />

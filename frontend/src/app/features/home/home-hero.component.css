@@ -9,7 +9,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 1.75rem;
-  min-height: min(88svh, 40rem);
+  min-height: min(62svh, 27rem);
   display: flex;
   color: rgb(var(--rgb-night-fg));
   background: rgb(var(--rgb-night));
@@ -112,29 +112,6 @@
   margin-top: 1.5rem;
 }
 
-.hx__trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: rgb(var(--rgb-night-fg) / 0.9);
-}
-
-.hx__trust li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.hx__trust .material-icons {
-  font-size: 1.05rem;
-  color: rgb(var(--rgb-lime));
-}
-
 .hx__rating {
   display: inline-flex;
   flex-wrap: wrap;
@@ -233,7 +210,7 @@
 @media (min-width: 1024px) {
   .hx {
     border-radius: 2rem;
-    min-height: min(82vh, 44rem);
+    min-height: min(68vh, 34rem);
   }
   .hx__scrim {
     background:
@@ -264,4 +241,75 @@
   from {
     opacity: 0;
   }
+}
+
+.hx__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 1.25rem;
+}
+
+.hx__chip {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(var(--rgb-night) / 0.4);
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hx__chip:hover {
+  border-color: rgb(var(--rgb-lime) / 0.6);
+  color: rgb(var(--rgb-lime));
+}
+
+.hx__pause {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  inset-inline-end: 1rem;
+  display: inline-flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  background: rgb(var(--rgb-night) / 0.5);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background-color 0.15s ease;
+}
+
+.hx__pause:hover {
+  background: rgb(var(--rgb-night) / 0.8);
+}
+
+/* Compact mobile hero: smaller type, tighter spacing, secondary bits hidden
+   (categories and ratings appear again right below the hero). */
+@media (max-width: 639px) {
+  .hx__inner { padding: 1.25rem 1rem; gap: 0.75rem; }
+  .hx__eyebrow { font-size: 0.68rem; padding: 0.3rem 0.7rem; }
+  .hx__title { margin-top: 0.7rem; font-size: clamp(1.7rem, 7.5vw, 2.1rem); }
+  .hx__lead { margin-top: 0.5rem; font-size: 0.9rem; line-height: 1.5; }
+  .hx__actions { margin-top: 1rem; gap: 0.5rem; }
+  .hx__actions > a { min-height: 2.75rem; padding-inline: 1rem; font-size: 0.85rem; }
+  .hx__chips { display: none; }
+  .hx__pause { top: 0.75rem; inset-inline-end: 0.75rem; height: 2.25rem; width: 2.25rem; }
+}
+
+/* Below desktop the live promos and the rating line already appear further
+   down the page (promo banners, reviews), so the hero stays short. */
+@media (max-width: 1023px) {
+  .hx__promos,
+  .hx__rating { display: none; }
 }

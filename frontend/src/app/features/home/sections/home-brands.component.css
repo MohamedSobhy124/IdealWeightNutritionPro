@@ -1,0 +1,114 @@
+:host {
+  display: block;
+}
+
+/* ===================================================================== */
+/* ---- 7. Trusted brands (night band) ----------------------------------- */
+/* ===================================================================== */
+
+.brands {
+  display: grid;
+  gap: 1.5rem;
+  border-radius: 1.75rem;
+  padding: 1.75rem 1.25rem;
+  color: rgb(var(--rgb-night-fg));
+  background:
+    radial-gradient(60% 80% at 100% 100%, rgb(var(--rgb-lime) / 0.12), transparent 70%),
+    linear-gradient(160deg, rgb(var(--rgb-night-2)), rgb(var(--rgb-night)));
+}
+
+@media (min-width: 1024px) {
+  .brands {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: 3rem;
+    padding: 3rem;
+  }
+}
+
+.brands__eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--rgb-lime));
+}
+
+.brands__title {
+  margin: 0;
+  font-size: var(--font-display-sm);
+  color: #fff;
+}
+
+.brands__lead {
+  margin: 0.6rem 0 0;
+  color: rgb(var(--rgb-night-muted));
+}
+
+.brands__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brand-tile {
+  display: flex;
+  min-height: 7rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.04);
+  padding: 1rem;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.25s var(--ease-out);
+}
+
+.brand-tile:hover {
+  background: rgb(255 255 255 / 0.09);
+  border-color: rgb(var(--rgb-lime) / 0.4);
+  transform: translateY(-2px);
+}
+
+.brand-tile__logo {
+  max-height: 3rem;
+  width: auto;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.9;
+}
+
+.brand-tile__word {
+  font-family: Outfit, Manrope, system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+:host-context([dir='rtl']) .brand-tile__word {
+  font-family: 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif;
+  text-transform: none;
+}
+
+.brand-tile__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: rgb(var(--rgb-night-muted));
+  transition: color 0.15s ease;
+}
+
+.brand-tile:hover .brand-tile__go {
+  color: rgb(var(--rgb-lime));
+}
