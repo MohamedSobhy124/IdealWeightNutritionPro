@@ -21,6 +21,23 @@
   />
 </ng-template>
 
+<ng-template #categoryRail let-section>
+  <section class="home-section" [attr.aria-label]="categoryName(section.category)" appReveal>
+    <ui-section-header
+      [eyebrow]="t('homeCategoryRailEyebrow')"
+      [title]="categoryName(section.category)"
+      [viewAllLink]="'/shop'"
+      [viewAllQueryParams]="{ categoryId: '' + section.category.id }"
+      [viewAllLabel]="t('viewAll')"
+    />
+    <div class="product-carousel">
+      @for (p of section.products; track p.id) {
+        <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
+      }
+    </div>
+  </section>
+</ng-template>
+
 <ng-template #railSkeleton>
   <div class="product-carousel" aria-hidden="true">
     @for (i of [1, 2, 3, 4]; track i) {
@@ -30,7 +47,7 @@
 </ng-template>
 
 <div class="home-stack ui-fade-in" [attr.aria-label]="t('homeContent')">
-  <!-- 1. Hero: editorial split on the night stage -------------------------- -->
+  <!-- 1. Hero: full-width video banner ----------------------------------- -->
   <app-home-hero
     [media]="heroMedia()"
     [promos]="heroPromos()"
@@ -178,42 +195,47 @@
     </section>
   }
 
-  <!-- 4. Best sellers / New arrivals ------------------------------------ -->
+  <!-- 4. Best sellers --------------------------------------------------- -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
-  } @else if (productsTabs().length > 0) {
-    <section class="home-band home-band--tint" [attr.aria-label]="t('homePicksTitle')" appReveal>
+  } @else if (bestSellers().length > 0) {
+    <section class="home-band home-band--tint" [attr.aria-label]="t('bestSellers')" appReveal>
       <ui-section-header
         [eyebrow]="t('homePicksEyebrow')"
-        [title]="t('homePicksTitle')"
+        [title]="t('bestSellers')"
+        [subtitle]="t('homeBestLead')"
         [viewAllLink]="'/shop'"
-        [viewAllQueryParams]="{ sortBy: activeProductsTab() === 'new' ? 'new' : 'trending' }"
+        [viewAllQueryParams]="{ sortBy: 'trending' }"
         [viewAllLabel]="t('viewAll')"
       />
-      @if (productsTabs().length > 1) {
-        <div class="ui-pill-tabs mb-5" role="tablist" [attr.aria-label]="t('homePicksTitle')">
-          @for (tab of productsTabs(); track tab.id) {
-            <button
-              type="button"
-              role="tab"
-              class="ui-pill-tab"
-              [attr.aria-selected]="activeProductsTab() === tab.id"
-              (click)="productsTabChoice.set(tab.id)"
-            >
-              {{ tab.label }}
-            </button>
-          }
-        </div>
-      }
       <div class="product-carousel">
-        @for (p of activeProducts(); track p.id) {
+        @for (p of bestSellers(); track p.id) {
           <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
         }
       </div>
     </section>
   }
 
-  <!-- 5. Shop by goal (only goals backed by a real category) -------------- -->
+  <!-- 5. New arrivals ------------------------------------------------------ -->
+  @if (!loadingProducts() && newArrivals().length > 0) {
+    <section class="home-section" [attr.aria-label]="t('newArrivals')" appReveal>
+      <ui-section-header
+        [eyebrow]="t('homeNewEyebrow')"
+        [title]="t('newArrivals')"
+        [subtitle]="t('homeNewLead')"
+        [viewAllLink]="'/shop'"
+        [viewAllQueryParams]="{ sortBy: 'new' }"
+        [viewAllLabel]="t('viewAll')"
+      />
+      <div class="product-carousel">
+        @for (p of newArrivals(); track p.id) {
+          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
+        }
+      </div>
+    </section>
+  }
+
+  <!-- 6. Shop by goal (only goals backed by a real category) -------------- -->
   @if (goals().length > 1) {
     <section class="home-section" [attr.aria-label]="t('homeGoalsTitle')" appReveal>
       <ui-section-header [eyebrow]="t('homeGoalsEyebrow')" [title]="t('homeGoalsTitle')" [subtitle]="t('homeGoalsLead')" />
@@ -233,37 +255,13 @@
     </section>
   }
 
-  <!-- 7. Popular in each category --------------------------------------------- -->
+  <!-- 7. One product rail per department (first two before the brands band) -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
-  } @else if (categorySections().length > 0) {
-    <section class="home-section" [attr.aria-label]="t('shopByCategory')" appReveal>
-      <ui-section-header
-        [title]="t('homeCategoryPicksTitle')"
-        [subtitle]="t('homeCategoryPicksLead')"
-        [viewAllLink]="'/shop'"
-        [viewAllQueryParams]="selectedCategoryId() != null ? { categoryId: '' + selectedCategoryId() } : null"
-        [viewAllLabel]="t('viewAll')"
-      />
-      <div class="ui-pill-tabs mb-5" role="tablist" [attr.aria-label]="t('shopByCategory')">
-        @for (section of categorySections(); track section.category.id) {
-          <button
-            type="button"
-            role="tab"
-            class="ui-pill-tab"
-            [attr.aria-selected]="selectedCategoryId() === section.category.id"
-            (click)="selectCategory(section.category.id)"
-          >
-            {{ categoryName(section.category) }}
-          </button>
-        }
-      </div>
-      <div class="product-carousel">
-        @for (p of activeCategoryProducts(); track p.id) {
-          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
-        }
-      </div>
-    </section>
+  } @else {
+    @for (section of categoryRails().slice(0, 2); track section.category.id) {
+      <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section }" />
+    }
   }
 
   <!-- 8. Trusted brands --------------------------------------------------- -->
@@ -294,7 +292,12 @@
     </section>
   }
 
-  <!-- 9. Wellness services ----------------------------------------------- -->
+  <!-- 9. Remaining department rails ---------------------------------------- -->
+  @for (section of categoryRails().slice(2); track section.category.id) {
+    <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section }" />
+  }
+
+  <!-- 10. Wellness services ----------------------------------------------- -->
   @if (services().length > 0) {
     <section class="home-section" [attr.aria-label]="t('homeServicesTitle')" appReveal>
       <ui-section-header [eyebrow]="t('homeServicesEyebrow')" [title]="t('homeServicesTitle')" [subtitle]="t('homeServicesLead')" [viewAllLink]="'/services'" [viewAllLabel]="t('viewAll')" />
@@ -328,7 +331,7 @@
     </section>
   }
 
-  <!-- 10. Why choose us (verified benefits only) --------------------------- -->
+  <!-- 11. Why choose us (verified benefits only) --------------------------- -->
   <section class="why" [attr.aria-label]="t('whyChooseUsTitle')" appReveal>
     <div class="why__head">
       <p class="eyebrow mb-2">{{ t('homeWhyEyebrow') }}</p>
@@ -346,7 +349,7 @@
     </div>
   </section>
 
-  <!-- 11. Reviews (genuine reviews only; hidden when there are none) -------- -->
+  <!-- 12. Reviews (genuine reviews only; hidden when there are none) -------- -->
   @if (loadingReviews() || displayReviews().length > 0) {
     <section class="home-section" [attr.aria-label]="t('customerReviewsTitle')" appReveal>
       <div class="reviews__head">
@@ -389,7 +392,7 @@
     </section>
   }
 
-  <!-- 12. Story & branches ------------------------------------------------- -->
+  <!-- 13. Story & branches ------------------------------------------------- -->
   <section class="home-story" [attr.aria-label]="t('aboutHomeTitle')" appReveal>
     <div class="story__about">
       <ui-section-header [eyebrow]="t('homeWelcomeBadge')" [title]="t('aboutHomeTitle')" />

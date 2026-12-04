@@ -2,44 +2,60 @@
   display: block;
 }
 
-/* ===================================================================== */
-/* ---- 1. Hero: editorial split on the night stage --------------------- */
-/* ===================================================================== */
-
+/* Full-bleed video banner: media covers the whole hero, copy sits on a
+   start-side scrim so it stays readable over any frame of the video. */
 .hx {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.75rem;
   overflow: hidden;
-  border-radius: 2rem;
-  padding: 1.25rem;
+  border-radius: 1.75rem;
+  min-height: min(88svh, 40rem);
+  display: flex;
   color: rgb(var(--rgb-night-fg));
-  background:
-    radial-gradient(70% 60% at 0% 0%, rgb(var(--rgb-brand-solid) / 0.55), transparent 70%),
-    linear-gradient(160deg, rgb(var(--rgb-night-2)), rgb(var(--rgb-night)));
+  background: rgb(var(--rgb-night));
 }
 
-.hx__glow {
+.hx__media {
   position: absolute;
+  inset: 0;
   z-index: -1;
-  inset-inline-end: -10%;
-  bottom: -30%;
-  width: 60%;
-  aspect-ratio: 1;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgb(var(--rgb-lime) / 0.22), transparent 65%);
-  filter: blur(10px);
-  pointer-events: none;
+}
+
+.hx__img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.hx__video {
+  animation: hx-fade 0.8s ease both;
+}
+
+/* Mobile: bottom-up scrim (copy sits low). Desktop: start-side scrim. */
+.hx__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, rgb(var(--rgb-night) / 0.95) 0%, rgb(var(--rgb-night) / 0.75) 45%, rgb(var(--rgb-night) / 0.2) 100%);
+}
+
+.hx__inner {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.25rem;
+  padding: 1.5rem 1.25rem;
 }
 
 .hx__copy {
-  order: 2;
   display: flex;
+  max-width: 38rem;
   flex-direction: column;
   align-items: flex-start;
-  padding: 0.25rem 0.5rem 0.75rem;
 }
 
 .hx__eyebrow {
@@ -47,12 +63,13 @@
   align-items: center;
   gap: 0.5rem;
   border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(var(--rgb-night) / 0.45);
   padding: 0.4rem 0.85rem;
   font-size: 0.75rem;
   font-weight: 700;
-  color: rgb(var(--rgb-night-fg) / 0.9);
+  color: rgb(var(--rgb-night-fg) / 0.95);
+  backdrop-filter: blur(8px);
 }
 
 .hx__dot {
@@ -64,10 +81,11 @@
 }
 
 .hx__title {
-  margin: 1.1rem 0 0;
+  margin: 1rem 0 0;
   font-size: var(--font-display-lg);
   line-height: 1.02;
   color: #fff;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.25);
 }
 
 .hx__accent {
@@ -80,30 +98,30 @@
 }
 
 .hx__lead {
-  margin: 1rem 0 0;
-  max-width: 34rem;
+  margin: 0.9rem 0 0;
+  max-width: 32rem;
   font-size: 1.05rem;
   line-height: 1.6;
-  color: rgb(var(--rgb-night-muted));
+  color: rgb(var(--rgb-night-fg) / 0.85);
 }
 
 .hx__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
 }
 
 .hx__trust {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1.25rem;
-  margin: 1.75rem 0 0;
+  margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
   font-size: 0.82rem;
   font-weight: 600;
-  color: rgb(var(--rgb-night-fg) / 0.85);
+  color: rgb(var(--rgb-night-fg) / 0.9);
 }
 
 .hx__trust li {
@@ -122,48 +140,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin: 1rem 0 0;
+  margin: 0.9rem 0 0;
   font-size: 0.82rem;
-  color: rgb(var(--rgb-night-muted));
-}
-
-.hx__stage {
-  order: 1;
-  position: relative;
-  min-width: 0;
-}
-
-.hx__media {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-radius: 1.5rem;
-  background: rgb(var(--rgb-night-2));
-}
-
-.hx__img {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-}
-
-.hx__video {
-  animation: hx-fade 0.8s ease both;
-}
-
-.hx__media-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 45%, rgb(var(--rgb-night) / 0.65));
-  pointer-events: none;
+  color: rgb(var(--rgb-night-fg) / 0.8);
 }
 
 .hx__promos {
-  position: absolute;
-  inset-inline: 0.75rem;
-  bottom: 0.75rem;
   display: grid;
   gap: 0.5rem;
 }
@@ -174,7 +156,7 @@
   gap: 0.75rem;
   border-radius: 1.1rem;
   border: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(var(--rgb-night) / 0.62);
+  background: rgb(var(--rgb-night) / 0.6);
   padding: 0.55rem 0.75rem 0.55rem 0.55rem;
   color: #fff;
   text-decoration: none;
@@ -234,48 +216,47 @@
 .hx-promo__meta {
   display: block;
   font-size: 0.72rem;
-  color: rgb(var(--rgb-night-muted));
+  color: rgb(var(--rgb-night-fg) / 0.75);
 }
 
 .hx-promo__go {
   font-size: 1.15rem;
-  color: rgb(var(--rgb-night-muted));
+  color: rgb(var(--rgb-night-fg) / 0.7);
 }
 
 @media (min-width: 640px) {
-  .hx {
-    padding: 1.5rem;
-  }
-  .hx__promos {
-    inset-inline: auto 1rem;
-    bottom: 1rem;
-    width: min(20rem, calc(100% - 2rem));
+  .hx__inner {
+    padding: 2.5rem 2rem;
   }
 }
 
 @media (min-width: 1024px) {
   .hx {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 2.5rem;
-    min-height: min(78vh, 42rem);
-    padding: 1.75rem 1.75rem 1.75rem 3.5rem;
+    border-radius: 2rem;
+    min-height: min(82vh, 44rem);
   }
-  :host-context([dir='rtl']) .hx {
-    padding: 1.75rem 3.5rem 1.75rem 1.75rem;
+  .hx__scrim {
+    background:
+      linear-gradient(90deg, rgb(var(--rgb-night) / 0.92) 0%, rgb(var(--rgb-night) / 0.7) 38%, rgb(var(--rgb-night) / 0.1) 70%),
+      linear-gradient(0deg, rgb(var(--rgb-night) / 0.5), transparent 40%);
+  }
+  :host-context([dir='rtl']) .hx__scrim {
+    background:
+      linear-gradient(270deg, rgb(var(--rgb-night) / 0.92) 0%, rgb(var(--rgb-night) / 0.7) 38%, rgb(var(--rgb-night) / 0.1) 70%),
+      linear-gradient(0deg, rgb(var(--rgb-night) / 0.5), transparent 40%);
+  }
+  .hx__inner {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 3.5rem;
   }
   .hx__copy {
-    order: 1;
-    padding: 1rem 0;
+    align-self: center;
   }
-  .hx__stage {
-    order: 2;
-    align-self: stretch;
-  }
-  .hx__media {
-    height: 100%;
-    min-height: 32rem;
-    aspect-ratio: auto;
+  .hx__promos {
+    width: 20rem;
+    flex-shrink: 0;
   }
 }
 

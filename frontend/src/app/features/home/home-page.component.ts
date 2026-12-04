@@ -50,7 +50,6 @@ import { categoryIcon } from '../../core/utils/category-icon';
 import { resolveShopGoals } from '../../core/utils/shop-goals';
 
 type DealsTab = 'flash' | 'sale' | 'combos';
-type ProductsTab = 'best' | 'new';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,7 +94,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly discountedProducts = signal<ProductListItem[]>([]);
   readonly services = signal<ServiceSubscriptionSummary[]>([]);
   readonly categorySections = signal<CategoryProductSection[]>([]);
-  readonly selectedCategoryId = signal<number | null>(null);
   readonly videoBanner = signal<VideoBanner | null>(null);
   readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
   readonly loadingPromos = signal(true);
@@ -130,23 +128,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
         return '/offers';
     }
   });
-
-  /** Best sellers / new arrivals share one tabbed rail. */
-  readonly productsTabChoice = signal<ProductsTab | null>(null);
-  readonly productsTabs = computed(() => {
-    const tabs: { id: ProductsTab; label: string }[] = [];
-    if (this.bestSellers().length > 0) tabs.push({ id: 'best', label: this.t('bestSellers') });
-    if (this.newArrivals().length > 0) tabs.push({ id: 'new', label: this.t('newArrivals') });
-    return tabs;
-  });
-  readonly activeProductsTab = computed<ProductsTab | null>(() => {
-    const tabs = this.productsTabs();
-    const chosen = this.productsTabChoice();
-    return tabs.find((tab) => tab.id === chosen)?.id ?? tabs[0]?.id ?? null;
-  });
-  readonly activeProducts = computed(() =>
-    this.activeProductsTab() === 'new' ? this.newArrivals() : this.bestSellers(),
-  );
 
   /** Opener tiles: up to 5 categories plus an "All products" tile. */
   readonly introCategories = computed(() => this.categories().slice(0, 5));
@@ -217,22 +198,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
     return [];
   });
 
-  readonly activeCategoryProducts = computed(() => {
-    const sections = this.categorySections();
-    const selectedId = this.selectedCategoryId();
-    const section =
-      sections.find((s) => s.category.id === selectedId) ?? sections[0] ?? null;
-    return section?.products ?? [];
-  });
-
-  readonly activeCategoryName = computed(() => {
-    const sections = this.categorySections();
-    const selectedId = this.selectedCategoryId();
-    const section =
-      sections.find((s) => s.category.id === selectedId) ?? sections[0] ?? null;
-    if (!section) return '';
-    return this.locale.pick(section.category.name, section.category.nameAr);
-  });
+  /** Departments with at least two products get their own rail. */
+  readonly categoryRails = computed(() => this.categorySections().filter((s) => s.products.length >= 2));
 
   readonly nextFlashEndDate = computed(() => {
     const now = Date.now();
@@ -354,10 +321,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
     return this.locale.pick(service.description ?? '', service.descriptionAr);
   }
 
-  selectCategory(categoryId: number): void {
-    this.selectedCategoryId.set(categoryId);
-  }
-
   cardPricing(product: ProductListItem): ProductCardPricing {
     return resolveProductCardPricing(product, this.flashPrices());
   }
@@ -418,11 +381,16 @@ export class HomePageComponent implements OnInit, OnDestroy {
     for (const product of discounted) {
       seen.add(product.id);
     }
-    const bestSellers = best.filter((product) => !seen.has(product.id));
+    // Prefer distinct products per rail, but never empty a rail on a small
+    // catalogue: fall back to the unfiltered list when too few remain.
+    const minRail = 4;
+    const uniqueBest = best.filter((product) => !seen.has(product.id));
+    const bestSellers = uniqueBest.length >= minRail ? uniqueBest : best;
     for (const product of bestSellers) {
       seen.add(product.id);
     }
-    const newArrivals = newest.filter((product) => !seen.has(product.id));
+    const uniqueNew = newest.filter((product) => !seen.has(product.id));
+    const newArrivals = uniqueNew.length >= minRail ? uniqueNew : newest;
     return { discounted, bestSellers, newArrivals };
   }
 
@@ -442,7 +410,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
         .listDiscountedProducts(HomePageComponent.productSectionSize)
         .pipe(catchError(() => of([] as ProductListItem[]))),
       categorySections: this.catalogue
-        .getCategoryProductSections(6, 4)
+        .getCategoryProductSections(6, 8)
         .pipe(catchError(() => of([] as CategoryProductSection[]))),
       services: this.servicesApi
         .listServices()
@@ -487,9 +455,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
         const rails = this.dedupeProductRails(discounted, bestSellers.items, newArrivals.items);
         this.discountedProducts.set(rails.discounted);
         this.categorySections.set(categorySections);
-        if (categorySections.length > 0) {
-          this.selectedCategoryId.set(categorySections[0].category.id);
-        }
         this.services.set(services.slice(0, HomePageComponent.homeSectionLimit));
         this.bestSellers.set(rails.bestSellers);
         this.emitFeaturedProductsStructuredData();

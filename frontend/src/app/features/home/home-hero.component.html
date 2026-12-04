@@ -1,52 +1,45 @@
 <section class="hx" [attr.aria-label]="t('homeIntroTitle') + ' ' + t('homeIntroTitleAccent')">
-  <span class="hx__glow" aria-hidden="true"></span>
-  <div class="hx__copy">
-    <span class="hx__eyebrow"><span class="hx__dot" aria-hidden="true"></span>{{ t('homeHeroEyebrow') }}</span>
-    <h1 class="hx__title display-title">
-      {{ t('homeIntroTitle') }}
-      <span class="hx__accent">{{ t('homeIntroTitleAccent') }}</span>
-    </h1>
-    <p class="hx__lead">{{ t('homeIntroLead') }}</p>
-    <div class="hx__actions">
-      <a routerLink="/shop" class="ui-btn-lime ui-btn-lg no-underline">
-        {{ t('shopNow') }}
-        <span class="material-icons !text-[20px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-      </a>
-      <a routerLink="/shop" [queryParams]="{ sortBy: 'trending' }" class="ui-btn-night ui-btn-lg no-underline">
-        <span class="material-icons !text-[20px]" aria-hidden="true">trending_up</span>{{ t('homeHeroCtaBestsellers') }}
-      </a>
-    </div>
-    <ul class="hx__trust">
-      <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('heroPointOriginal') }}</li>
-      <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('heroPointDelivery') }}</li>
-      <li><span class="material-icons" aria-hidden="true">support_agent</span>{{ t('heroPointSupport') }}</li>
-    </ul>
-    @if (rating() > 0) {
-      <p class="hx__rating">
-        <ui-rating-stars [rating]="rating()" [size]="16" [label]="ratingText()" />
-        <span>{{ ratingText() }}</span>
-      </p>
+  <!-- Full-bleed media: store photo first (LCP), admin video fades in over it. -->
+  <div class="hx__media" aria-hidden="true">
+    <img [src]="media().image" alt="" width="1600" height="900" fetchpriority="high" class="hx__img" />
+    @if (media().video; as video) {
+      @defer (on immediate) {
+        <video class="hx__img hx__video" autoplay muted [muted]="true" loop playsinline preload="auto">
+          <source [src]="video" type="video/mp4" />
+        </video>
+      }
     }
+    <span class="hx__scrim"></span>
   </div>
 
-  <div class="hx__stage">
-    <div class="hx__media">
-      <img
-        [src]="media().image"
-        [alt]="t('homeHeroMediaLabel')"
-        width="960"
-        height="1080"
-        fetchpriority="high"
-        class="hx__img"
-      />
-      @if (media().video; as video) {
-        @defer (on idle) {
-          <video class="hx__img hx__video" autoplay muted [muted]="true" loop playsinline preload="metadata" aria-hidden="true">
-            <source [src]="video" type="video/mp4" />
-          </video>
-        }
+  <div class="hx__inner">
+    <div class="hx__copy">
+      <span class="hx__eyebrow"><span class="hx__dot" aria-hidden="true"></span>{{ t('homeHeroEyebrow') }}</span>
+      <h1 class="hx__title display-title">
+        {{ t('homeIntroTitle') }}
+        <span class="hx__accent">{{ t('homeIntroTitleAccent') }}</span>
+      </h1>
+      <p class="hx__lead">{{ t('homeIntroLead') }}</p>
+      <div class="hx__actions">
+        <a routerLink="/shop" class="ui-btn-lime ui-btn-lg no-underline">
+          {{ t('shopNow') }}
+          <span class="material-icons !text-[20px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a routerLink="/shop" [queryParams]="{ sortBy: 'trending' }" class="ui-btn-night ui-btn-lg no-underline">
+          <span class="material-icons !text-[20px]" aria-hidden="true">trending_up</span>{{ t('homeHeroCtaBestsellers') }}
+        </a>
+      </div>
+      <ul class="hx__trust">
+        <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('heroPointOriginal') }}</li>
+        <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('heroPointDelivery') }}</li>
+        <li><span class="material-icons" aria-hidden="true">support_agent</span>{{ t('heroPointSupport') }}</li>
+      </ul>
+      @if (rating() > 0) {
+        <p class="hx__rating">
+          <ui-rating-stars [rating]="rating()" [size]="16" [label]="ratingText()" />
+          <span>{{ ratingText() }}</span>
+        </p>
       }
-      <span class="hx__media-scrim" aria-hidden="true"></span>
     </div>
 
     @if (promos().length) {

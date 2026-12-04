@@ -929,6 +929,10 @@ export const UI = {
   homeReviewsVerified: { en: 'Verified purchase', ar: 'شراء موثّق' },
   homeBranchesDirections: { en: 'Get directions', ar: 'الاتجاهات' },
   homeBranchesCall: { en: 'Call', ar: 'اتصل' },
+  homeBestLead: { en: 'Our most popular picks right now.', ar: 'أكثر المنتجات طلباً الآن.' },
+  homeNewEyebrow: { en: 'Just landed', ar: 'وصل للتو' },
+  homeNewLead: { en: 'Fresh additions to the shop.', ar: 'أحدث الإضافات إلى المتجر.' },
+  homeCategoryRailEyebrow: { en: 'Shop the department', ar: 'تسوق القسم' },
   moreFromBrand: { en: 'More from {brand}', ar: 'المزيد من {brand}' },
 } as const;
 
