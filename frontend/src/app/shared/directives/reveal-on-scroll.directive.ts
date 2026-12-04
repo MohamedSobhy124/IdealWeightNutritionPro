@@ -20,6 +20,12 @@ export class RevealOnScrollDirective implements OnInit, OnDestroy {
       return;
     }
 
+    // Already on screen at init (first paint / hydration): never hide it.
+    if (element.getBoundingClientRect().top < window.innerHeight * 0.95) {
+      element.classList.add('is-visible');
+      return;
+    }
+
     element.classList.add('reveal-on-scroll');
     this.observer = new IntersectionObserver(
       (entries) => {

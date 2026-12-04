@@ -1,6 +1,5 @@
-import { isPlatformBrowser } from '@angular/common';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -41,58 +40,14 @@ import {
   UiSkeletonComponent,
   UiSectionHeaderComponent,
   UiReviewCardComponent,
+  UiRatingStarsComponent,
+  UiPriceComponent,
 } from '../../shared/ui';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
-
-type HeroSlide =
-  | {
-      type: 'video';
-      title: string;
-      lead: string;
-      videoUrl: string;
-      posterUrl?: string | null;
-      primaryLink: string;
-      secondaryLink: string;
-      secondaryLabelKey: UiKey;
-    }
-  | {
-      type: 'image';
-      title: string;
-      lead: string;
-      imageUrl: string;
-      primaryLink: string;
-      secondaryLink: string;
-      secondaryLabelKey: UiKey;
-    }
-  | {
-      type: 'flash';
-      title: string;
-      lead: string;
-      link: string;
-      imageUrl?: string | null;
-      primaryLink: string;
-      secondaryLink: string;
-      secondaryLabelKey: UiKey;
-    }
-  | {
-      type: 'combo';
-      title: string;
-      lead: string;
-      link: string;
-      imageUrl?: string | null;
-      primaryLink: string;
-      secondaryLink: string;
-      secondaryLabelKey: UiKey;
-    }
-  | {
-      type: 'default';
-      title: string;
-      lead: string;
-      imageUrl?: string | null;
-      primaryLink: string;
-      secondaryLink: string;
-      secondaryLabelKey: UiKey;
-    };
+import { STORE_BRANCHES, STORE_CONTACT } from '../../core/utils/store-branches';
+import { StorefrontNavService } from '../../core/services/storefront-nav.service';
+import { categoryIcon } from '../../core/utils/category-icon';
+import { resolveShopGoals } from '../../core/utils/shop-goals';
 
 type DealsTab = 'flash' | 'sale' | 'combos';
 type ProductsTab = 'best' | 'new';
@@ -110,8 +65,10 @@ type ProductsTab = 'best' | 'new';
     UiProductCardComponent,
     UiSkeletonComponent,
     UiSectionHeaderComponent,
-        UiReviewCardComponent,
-      RevealOnScrollDirective,
+    UiReviewCardComponent,
+    UiRatingStarsComponent,
+    UiPriceComponent,
+    RevealOnScrollDirective,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.css',
@@ -123,7 +80,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly wishlist = inject(WishlistService);
   private readonly cart = inject(CartService);
   private readonly router = inject(Router);
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly flashSalesApi = inject(FlashSaleService);
   private readonly combosApi = inject(ComboOfferService);
   private readonly videoBannerApi = inject(VideoBannerService);
@@ -149,15 +105,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly featuredReviews = signal<FeaturedReview[]>([]);
   readonly wishlistBusyId = signal<number | null>(null);
   readonly quickAddBusyId = signal<number | null>(null);
-  readonly heroIndex = signal(0);
-  readonly heroPaused = signal(false);
-  readonly heroTransform = computed(() => {
-    const offset = this.heroIndex() * 100;
-    return this.locale.isArabic() ? `translateX(${offset}%)` : `translateX(-${offset}%)`;
-  });
-  private heroTimer: ReturnType<typeof setInterval> | null = null;
-  static readonly heroIntervalMs = 6000;
-  readonly heroIntervalMs = HomePageComponent.heroIntervalMs;
 
   /** Deals band: one tinted section with tabs for whichever promo data exists. */
   readonly dealsTabChoice = signal<DealsTab | null>(null);
@@ -225,27 +172,21 @@ export class HomePageComponent implements OnInit, OnDestroy {
     this.t('homeWelcomePoint2'),
     this.t('homeWelcomePoint3'),
   ]);
-  readonly branches = computed(() => [
-    { name: this.t('branchShamkha'), address: this.t('branchShamkhaAddress'), map: 'https://maps.app.goo.gl/9SU1q2p69vfRTkMn8' },
-    { name: this.t('branchWathba'), address: this.t('branchWathbaAddress'), map: 'https://maps.app.goo.gl/12J3mbtkGsk6FKLp9' },
-  ]);
+  readonly branches = computed(() =>
+    STORE_BRANCHES.map((b) => ({ name: this.t(b.nameKey), address: this.t(b.addressKey), map: b.mapUrl })),
+  );
+  readonly contact = STORE_CONTACT;
   readonly whyCards = computed(() => [
-    { icon: 'verified', title: this.t('whyQualityTitle'), lead: this.t('whyQualityLead') },
-    { icon: 'support_agent', title: this.t('whyGuidanceTitle'), lead: this.t('whyGuidanceLead') },
-    { icon: 'local_shipping', title: this.t('whyDeliveryTitle'), lead: this.t('whyDeliveryLead') },
-    { icon: 'health_and_safety', title: this.t('whyGuaranteeTitle'), lead: this.t('whyGuaranteeLead') },
+    { icon: 'verified', title: this.t('whyAuthenticTitle'), lead: this.t('whyAuthenticLead') },
+    { icon: 'support_agent', title: this.t('whyExpertTitle'), lead: this.t('whyExpertLead') },
+    { icon: 'local_shipping', title: this.t('whyUaeTitle'), lead: this.t('whyUaeLead') },
+    { icon: 'storefront', title: this.t('whyBranchesTitle'), lead: this.t('whyBranchesLead') },
   ]);
   readonly aboutPoints = computed(() => [
     { icon: 'workspace_premium', label: this.t('aboutPointQuality') },
     { icon: 'favorite', label: this.t('aboutPointService') },
     { icon: 'local_shipping', label: this.t('aboutPointShipping') },
     { icon: 'storefront', label: this.t('aboutPointBranches') },
-  ]);
-  readonly homeStats = computed(() => [
-    { value: '5,000+', label: this.t('homeStatProducts') },
-    { value: '20,000+', label: this.t('homeStatCustomers') },
-    { value: '50+', label: this.t('homeStatBrands') },
-    { value: '100%', label: this.t('homeStatOriginal') },
   ]);
   readonly seoPoints = computed(() => [
     { icon: 'verified', title: this.t('homeSeoOriginalTitle'), lead: this.t('homeSeoOriginalLead') },
@@ -261,12 +202,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
     { icon: 'bolt', title: this.t('homeRangePerformance'), lead: this.t('homeRangePerformanceLead') },
     { icon: 'favorite', title: this.t('homeRangeWellness'), lead: this.t('homeRangeWellnessLead') },
   ]);
-  readonly staticCustomerReviews = computed(() => [
-    { id: 1, quote: this.t('reviewQuote1'), author: this.t('reviewAuthor1'), location: this.t('reviewLocation1'), rating: 5 },
-    { id: 2, quote: this.t('reviewQuote2'), author: this.t('reviewAuthor2'), location: this.t('reviewLocation2'), rating: 5 },
-    { id: 3, quote: this.t('reviewQuote3'), author: this.t('reviewAuthor3'), location: this.t('reviewLocation3'), rating: 5 },
-  ]);
-
   readonly displayReviews = computed(() => {
     const apiReviews = this.featuredReviews();
     if (apiReviews.length > 0) {
@@ -276,9 +211,10 @@ export class HomePageComponent implements OnInit, OnDestroy {
         author: this.publicAuthorName(review.userName),
         location: review.location ?? null,
         rating: review.rating,
+        verified: review.isVerifiedPurchase,
       }));
     }
-    return this.staticCustomerReviews();
+    return [];
   });
 
   readonly activeCategoryProducts = computed(() => {
@@ -308,76 +244,36 @@ export class HomePageComponent implements OnInit, OnDestroy {
     );
   });
 
-  readonly heroSlides = computed((): HeroSlide[] => {
-    const slides: HeroSlide[] = [];
+  /** Hero media: the admin video banner, its poster, or the store photo fallback. */
+  readonly heroMedia = computed(() => {
     const banner = this.videoBanner();
-
+    const poster = banner?.hasPoster && banner.posterUrl ? this.catalogue.resolveImageUrl(banner.posterUrl) : null;
     if (banner?.hasVideo && banner.videoUrl) {
-      slides.push({
-        type: 'video',
-        title: this.t('heroTitle'),
-        lead: this.t('heroLead'),
-        videoUrl: this.catalogue.resolveImageUrl(banner.videoUrl),
-        posterUrl: banner.posterUrl ? this.catalogue.resolveImageUrl(banner.posterUrl) : null,
-        primaryLink: '/shop',
-        secondaryLink: '/flash-sales',
-        secondaryLabelKey: 'flashSales',
-      });
-    } else if (banner?.hasPoster && banner.posterUrl) {
-      slides.push({
-        type: 'image',
-        title: this.t('heroTitle'),
-        lead: this.t('heroLead'),
-        imageUrl: this.catalogue.resolveImageUrl(banner.posterUrl),
-        primaryLink: '/shop',
-        secondaryLink: '/offers',
-        secondaryLabelKey: 'navOffers',
-      });
+      return { video: this.catalogue.resolveImageUrl(banner.videoUrl), image: poster ?? HomePageComponent.heroFallbackPhoto };
     }
-
-    for (const sale of this.flashSales().slice(0, 2)) {
-      slides.push({
-        type: 'flash',
-        title: this.flashName(sale),
-        lead: this.t('saleEndsIn'),
-        link: `/flash-sales/${sale.id}`,
-        imageUrl: sale.imageUrl,
-        primaryLink: `/flash-sales/${sale.id}`,
-        secondaryLink: '/shop',
-        secondaryLabelKey: 'shopNow',
-      });
-    }
-
-    for (const combo of this.combos().slice(0, 1)) {
-      slides.push({
-        type: 'combo',
-        title: this.comboName(combo),
-        lead: this.t('comboOffers'),
-        link: `/combos/${combo.id}`,
-        imageUrl: combo.imageUrl,
-        primaryLink: `/combos/${combo.id}`,
-        secondaryLink: '/combos',
-        secondaryLabelKey: 'viewAll',
-      });
-    }
-
-    if (slides.length === 0) {
-      slides.push({
-        type: 'default',
-        title: this.t('heroTitle'),
-        lead: this.t('heroLead'),
-        imageUrl: HomePageComponent.heroFallbackPhoto,
-        primaryLink: '/shop',
-        secondaryLink: '/flash-sales',
-        secondaryLabelKey: 'flashSales',
-      });
-    }
-
-    return slides;
+    return { video: null, image: poster ?? HomePageComponent.heroFallbackPhoto };
   });
+
+  /** Up to two live promotions floated over the hero media (real flash sales / combos only). */
+  readonly heroPromos = computed(() => {
+    const promos: { kind: 'flash' | 'combo'; title: string; link: unknown[]; image: string | null; endDate?: string; savings?: number }[] = [];
+    const sale = this.flashSales().find((s) => new Date(s.endDate).getTime() > Date.now());
+    if (sale) {
+      promos.push({ kind: 'flash', title: this.flashName(sale), link: ['/flash-sales', sale.id], image: sale.imageUrl ? this.catalogue.resolveImageUrl(sale.imageUrl) : null, endDate: sale.endDate });
+    }
+    const combo = this.combos()[0];
+    if (combo) {
+      promos.push({ kind: 'combo', title: this.comboName(combo), link: ['/combos', combo.id], image: combo.imageUrl ? this.catalogue.resolveImageUrl(combo.imageUrl) : null, savings: Math.round(combo.savingsPercent ?? 0) });
+    }
+    return promos;
+  });
+
+  readonly goals = computed(() => resolveShopGoals(this.categories()));
+  readonly brands = computed(() => this.nav.brands());
 
   /** Store photo shown in the hero until an admin video/poster banner is uploaded. */
   private static readonly heroFallbackPhoto = 'https://idealweightnutrition.ae/Images/Products/AboutUs2.jpeg';
+  private readonly nav = inject(StorefrontNavService);
   private static readonly homeSectionLimit = 4;
   private static readonly productSectionSize = 8;
 
@@ -387,18 +283,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
 
   /** Picks a Material icon from the category name (EN or AR) for tiles without an image. */
   categoryIcon(category: Category): string {
-    const name = `${category.name ?? ''} ${category.nameAr ?? ''}`.toLowerCase();
-    const rules: [RegExp, string][] = [
-      [/weight|وزن|diet|رجيم|slim|تنحيف/, 'monitor_weight'],
-      [/sport|رياض|protein|بروتين|muscle|عضل|gym/, 'fitness_center'],
-      [/food|غذ|اغذ|أغذ|snack|وجب/, 'restaurant'],
-      [/vitamin|فيتامين|supplement|مكمل/, 'medication'],
-      [/health|صح|wellness|عافي/, 'spa'],
-      [/energy|طاق/, 'bolt'],
-      [/beauty|جمال|skin|بشر/, 'face_retouching_natural'],
-      [/drink|مشروب|juice|عصير/, 'local_cafe'],
-    ];
-    return rules.find(([pattern]) => pattern.test(name))?.[1] ?? 'eco';
+    return categoryIcon(category);
   }
 
   /**
@@ -508,35 +393,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
     });
   }
 
-  selectHero(index: number): void {
-    this.heroIndex.set(index);
-    this.restartHeroTimer();
-  }
-
-  prevHero(): void {
-    const length = this.heroSlides().length;
-    if (!length) return;
-    this.heroIndex.set((this.heroIndex() - 1 + length) % length);
-    this.restartHeroTimer();
-  }
-
-  nextHero(manual = true): void {
-    const length = this.heroSlides().length;
-    if (!length) return;
-    this.heroIndex.set((this.heroIndex() + 1) % length);
-    if (manual) this.restartHeroTimer();
-  }
-
-  /** Keeps the progress pill and the auto-advance in step after a manual change. */
-  private restartHeroTimer(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    if (this.heroTimer) clearInterval(this.heroTimer);
-    this.heroTimer = setInterval(() => {
-      if (!this.heroPaused() && this.heroSlides().length > 1) {
-        this.nextHero(false);
-      }
-    }, HomePageComponent.heroIntervalMs);
-  }
 
   /** Organization / WebSite are emitted site-wide by AppComponent; home adds its product list. */
   private emitFeaturedProductsStructuredData(): void {
@@ -574,6 +430,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
     if (this.auth.isAuthenticated()) {
       this.wishlist.loadProductIds().subscribe();
     }
+    this.nav.ensureLoaded();
 
     forkJoin({
       flash: this.flashSalesApi.listActive().pipe(catchError(() => of([] as FlashSaleSummary[]))),
@@ -650,18 +507,11 @@ export class HomePageComponent implements OnInit, OnDestroy {
         this.loadingReviews.set(false);
       },
     });
-
-    this.restartHeroTimer();
   }
 
   ngOnDestroy(): void {
     this.seo.clearStructuredData('home-organization');
     this.seo.clearStructuredData('home-website');
     this.seo.clearStructuredData('home-featured-products');
-
-    if (this.heroTimer) {
-      clearInterval(this.heroTimer);
-      this.heroTimer = null;
-    }
   }
 }
