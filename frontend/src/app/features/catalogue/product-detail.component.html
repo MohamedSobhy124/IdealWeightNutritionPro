@@ -317,6 +317,42 @@
           }
         </section>
       }
+
+      @if (brandProducts().length > 1 && p.brand) {
+        <section class="product-related">
+          <ui-section-header
+            [title]="t('moreFromBrand').replace('{brand}', brandName(p.brand))"
+            [viewAllLink]="'/shop'"
+            [viewAllQueryParams]="{ brandId: p.brand.id.toString() }"
+            [viewAllLabel]="t('viewAll')"
+          />
+          <div class="product-carousel">
+            @for (item of brandProducts(); track item.id) {
+              <ui-product-card
+                class="product-carousel__item"
+                density="compact"
+                [alwaysShowActions]="true"
+                [title]="locale.pick(item.title, item.titleAr)"
+                [slug]="item.slug"
+                [brand]="item.brandName || null"
+                [imageUrl]="catalogue.resolveImageUrl(item.imageUrl)"
+                [price]="item.price"
+                [listPrice]="item.listPrice"
+                [flashSale]="false"
+                [inStock]="item.inStock"
+                [outOfStockLabel]="t('outOfStock')"
+                [inWishlist]="isInWishlist(item.id)"
+                [busy]="relatedBusyId() === item.id"
+                [quickAddLabel]="t('addToCart')"
+                [flashLabel]="t('flashSaleBadge')"
+                [wishlistLabel]="isInWishlist(item.id) ? t('removeFromWishlist') : t('addToWishlist')"
+                (toggleWishlist)="relatedToggleWishlist(item)"
+                (quickAdd)="relatedQuickAdd(item)"
+              />
+            }
+          </div>
+        </section>
+      }
     </article>
 
     <!-- Mobile sticky add-to-cart (sits above the customer bottom nav via .checkout-mobile-bar) -->

@@ -96,6 +96,9 @@ export interface ProductQuery {
   categoryId?: number;
   brandId?: number;
   availability?: string;
+  /** Inclusive bounds on the displayed price (AED). */
+  minPrice?: number;
+  maxPrice?: number;
   sortBy?: string;
   page?: number;
   pageSize?: number;

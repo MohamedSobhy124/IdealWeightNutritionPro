@@ -50,6 +50,14 @@ const COPY = {
   },
   pagination: { en: 'Pagination', ar: 'ترقيم الصفحات' },
   page: { en: 'Page', ar: 'صفحة' },
+  availability: { en: 'Availability', ar: 'التوفر' },
+  inStockOnly: { en: 'In stock only', ar: 'المتوفر فقط' },
+  price: { en: 'Price', ar: 'السعر' },
+  min: { en: 'Min', ar: 'من' },
+  max: { en: 'Max', ar: 'إلى' },
+  under: { en: 'Under', ar: 'أقل من' },
+  currency: { en: 'AED', ar: 'د.إ' },
+  applyPrice: { en: 'Apply price', ar: 'تطبيق السعر' },
   seoTitle: { en: 'Shop Supplements & Nutrition Products in the UAE', ar: 'تسوق المكملات الغذائية ومنتجات التغذية في الإمارات' },
   seoCategoryDescription: {
     en: 'Shop {name} from trusted brands at Ideal Weight Nutrition. Original products, secure checkout and delivery across the UAE.',
@@ -57,6 +65,7 @@ const COPY = {
   },
 } as const;
 type CopyKey = keyof typeof COPY;
+type FilterKey = 'search' | 'categoryId' | 'brandId' | 'sortBy' | 'availability' | 'price';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,14 +109,25 @@ export class ShopPageComponent implements OnInit {
   readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
   readonly mobileFiltersOpen = signal(false);
   readonly quickViewProduct = signal<ProductListItem | null>(null);
-  readonly appliedFilters = signal({ search: '', categoryId: '', brandId: '', sortBy: '' });
+  readonly appliedFilters = signal({ search: '', categoryId: '', brandId: '', sortBy: '', availability: '', minPrice: '', maxPrice: '' });
 
   readonly filters = this.fb.nonNullable.group({
     search: [''],
     categoryId: [''],
     brandId: [''],
     sortBy: [''],
+    availability: [''],
+    minPrice: [''],
+    maxPrice: [''],
   });
+
+  /** Quick price bands (AED) offered next to the min/max inputs. */
+  readonly priceBands = [
+    { min: '', max: '50' },
+    { min: '50', max: '100' },
+    { min: '100', max: '200' },
+    { min: '200', max: '' },
+  ] as const;
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -165,6 +185,9 @@ export class ShopPageComponent implements OnInit {
         categoryId: params.get('categoryId') ?? '',
         brandId: params.get('brandId') ?? '',
         sortBy: params.get('sortBy') ?? '',
+        availability: params.get('availability') === 'instock' ? 'instock' : '',
+        minPrice: ShopPageComponent.priceParam(params.get('minPrice')),
+        maxPrice: ShopPageComponent.priceParam(params.get('maxPrice')),
       };
       this.filters.patchValue(next);
       this.appliedFilters.set(next);
@@ -248,7 +271,7 @@ export class ShopPageComponent implements OnInit {
   readonly activeFilterChips = computed(() => {
     this.locale.locale();
     const applied = this.appliedFilters();
-    const chips: { key: 'search' | 'categoryId' | 'brandId' | 'sortBy'; label: string }[] = [];
+    const chips: { key: FilterKey; label: string }[] = [];
     if (applied.search) {
       chips.push({ key: 'search', label: applied.search });
     }
@@ -265,6 +288,12 @@ export class ShopPageComponent implements OnInit {
         key: 'brandId',
         label: brand ? this.brandName(brand) : applied.brandId,
       });
+    }
+    if (applied.availability) {
+      chips.push({ key: 'availability', label: this.c('inStockOnly') });
+    }
+    if (applied.minPrice || applied.maxPrice) {
+      chips.push({ key: 'price', label: this.priceBandLabel(applied.minPrice, applied.maxPrice) });
     }
     if (applied.sortBy) {
       const sort = this.sortOptions().find((option) => option.value === applied.sortBy);
@@ -314,7 +343,8 @@ export class ShopPageComponent implements OnInit {
     this.locale.locale();
     untracked(() => {
       const filterCount = [filters.categoryId, filters.brandId].filter(Boolean).length;
-      const noindex = !!filters.search || !!filters.sortBy || filterCount > 1;
+      const narrowed = !!filters.availability || !!filters.minPrice || !!filters.maxPrice;
+      const noindex = !!filters.search || !!filters.sortBy || filterCount > 1 || narrowed;
       const params = new URLSearchParams();
       if (filters.categoryId) params.set('categoryId', filters.categoryId);
       else if (filters.brandId) params.set('brandId', filters.brandId);
@@ -397,13 +427,45 @@ export class ShopPageComponent implements OnInit {
   }
 
   clearFilters(): void {
-    this.filters.reset({ search: '', categoryId: '', brandId: '', sortBy: '' });
+    this.filters.reset({ search: '', categoryId: '', brandId: '', sortBy: '', availability: '', minPrice: '', maxPrice: '' });
     this.syncUrl(1);
   }
 
-  removeFilterChip(key: 'search' | 'categoryId' | 'brandId' | 'sortBy'): void {
-    this.filters.patchValue({ [key]: '' });
+  removeFilterChip(key: FilterKey): void {
+    if (key === 'price') this.filters.patchValue({ minPrice: '', maxPrice: '' });
+    else this.filters.patchValue({ [key]: '' });
     this.syncUrl(1);
+  }
+
+  /** Instant-apply controls on the desktop rail (the mobile drawer applies on its button). */
+  setAvailability(inStockOnly: boolean, apply = true): void {
+    this.filters.patchValue({ availability: inStockOnly ? 'instock' : '' });
+    if (apply) this.syncUrl(1);
+  }
+
+  setPriceBand(min: string, max: string, apply = true): void {
+    const current = this.filters.getRawValue();
+    const same = current.minPrice === min && current.maxPrice === max;
+    this.filters.patchValue(same ? { minPrice: '', maxPrice: '' } : { minPrice: min, maxPrice: max });
+    if (apply) this.syncUrl(1);
+  }
+
+  isPriceBand(min: string, max: string): boolean {
+    const f = this.filters.getRawValue();
+    return f.minPrice === min && f.maxPrice === max;
+  }
+
+  priceBandLabel(min: string, max: string): string {
+    if (min && max) return `${min}–${max} ${this.c('currency')}`;
+    if (max) return `${this.c('under')} ${max} ${this.c('currency')}`;
+    return `${min}+ ${this.c('currency')}`;
+  }
+
+  /** Accepts only positive whole/decimal numbers from the URL; anything else is ignored. */
+  private static priceParam(value: string | null): string {
+    if (!value) return '';
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? String(Math.round(n * 100) / 100) : '';
   }
 
   applyMobileFilters(): void {
@@ -424,8 +486,15 @@ export class ShopPageComponent implements OnInit {
   }
 
   private syncUrl(page: number): void {
-    const { search, categoryId, brandId, sortBy } = this.filters.getRawValue();
+    const { search, categoryId, brandId, sortBy, availability, minPrice, maxPrice } = this.filters.getRawValue();
     const queryParams: Record<string, string> = {};
+    if (availability) queryParams['availability'] = availability;
+    const min = ShopPageComponent.priceParam(minPrice);
+    const max = ShopPageComponent.priceParam(maxPrice);
+    // Swap a reversed range rather than returning nothing.
+    const [lo, hi] = min && max && Number(min) > Number(max) ? [max, min] : [min, max];
+    if (lo) queryParams['minPrice'] = lo;
+    if (hi) queryParams['maxPrice'] = hi;
     if (search) queryParams['search'] = search;
     if (categoryId) queryParams['categoryId'] = categoryId;
     if (brandId) queryParams['brandId'] = brandId;
@@ -441,7 +510,7 @@ export class ShopPageComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(null);
-    const { search, categoryId, brandId, sortBy } = this.filters.getRawValue();
+    const { search, categoryId, brandId, sortBy, availability, minPrice, maxPrice } = this.filters.getRawValue();
     const catId = categoryId ? Number(categoryId) : undefined;
     const brand = brandId ? Number(brandId) : undefined;
 
@@ -451,6 +520,9 @@ export class ShopPageComponent implements OnInit {
         categoryId: catId,
         brandId: brand,
         sortBy: sortBy || undefined,
+        availability: availability || undefined,
+        minPrice: minPrice ? Number(minPrice) : undefined,
+        maxPrice: maxPrice ? Number(maxPrice) : undefined,
         page: this.page(),
         pageSize: this.pageSize,
       })

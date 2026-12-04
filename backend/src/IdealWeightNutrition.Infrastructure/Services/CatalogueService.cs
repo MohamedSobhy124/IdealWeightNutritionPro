@@ -70,6 +70,28 @@ internal sealed class CatalogueService : ICatalogueService
             };
         }
 
+        // Price range on the price the storefront displays: the product price for
+        // simple items, the cheapest in-stock variant for variable ones (same rule
+        // as ResolveDisplayPricing, expressed so EF can translate it).
+        if (query.MinPrice is > 0 || query.MaxPrice is > 0)
+        {
+            var min = query.MinPrice is > 0 ? (double)query.MinPrice.Value : double.MinValue;
+            var max = query.MaxPrice is > 0 ? (double)query.MaxPrice.Value : double.MaxValue;
+            productsQuery = productsQuery
+                .Select(p => new
+                {
+                    Product = p,
+                    DisplayPrice = p.ProductType == ProductType.Variable
+                                   && p.Variants.Any(v => !v.IsDeleted && v.StockQuantity > 0)
+                        ? (double)p.Variants
+                            .Where(v => !v.IsDeleted && v.StockQuantity > 0)
+                            .Min(v => v.Price)
+                        : p.Price
+                })
+                .Where(x => x.DisplayPrice >= min && x.DisplayPrice <= max)
+                .Select(x => x.Product);
+        }
+
         productsQuery = query.SortBy?.ToLowerInvariant() switch
         {
             "price_low" => productsQuery.OrderBy(p => p.Price),

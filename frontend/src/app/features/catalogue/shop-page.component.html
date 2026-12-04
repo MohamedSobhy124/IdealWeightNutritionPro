@@ -112,6 +112,37 @@
           <ui-sheet-select formControlName="brandId" [label]="t('allBrands')" [placeholder]="t('allBrands')" [closeLabel]="t('closeDialog')" [options]="brandOptions()" />
         </div>
 
+
+        <div class="shop-filters__group">
+          <h3><span class="material-icons" aria-hidden="true">inventory</span>{{ c('availability') }}</h3>
+          <label class="shop-toggle">
+            <input type="checkbox" class="shop-toggle__input" [checked]="filters.controls.availability.value === 'instock'" (change)="setAvailability($any($event.target).checked, true)" />
+            <span class="shop-toggle__track" aria-hidden="true"><span class="shop-toggle__thumb"></span></span>
+            <span class="shop-toggle__label">{{ c('inStockOnly') }}</span>
+          </label>
+        </div>
+
+        <div class="shop-filters__group">
+          <h3><span class="material-icons" aria-hidden="true">payments</span>{{ c('price') }}</h3>
+          <div class="shop-price-bands" role="group" [attr.aria-label]="c('price')">
+            @for (band of priceBands; track $index) {
+              <button type="button" class="shop-price-band" [attr.aria-pressed]="isPriceBand(band.min, band.max)" (click)="setPriceBand(band.min, band.max, true)">
+                {{ priceBandLabel(band.min, band.max) }}
+              </button>
+            }
+          </div>
+          <div class="shop-price-range">
+            <label class="shop-price-range__field">
+              <span class="sr-only">{{ c('min') }}</span>
+              <input class="ui-input" type="number" inputmode="decimal" min="0" step="1" formControlName="minPrice" [placeholder]="c('min')" name="minPrice" />
+            </label>
+            <span class="shop-price-range__dash" aria-hidden="true">–</span>
+            <label class="shop-price-range__field">
+              <span class="sr-only">{{ c('max') }}</span>
+              <input class="ui-input" type="number" inputmode="decimal" min="0" step="1" formControlName="maxPrice" [placeholder]="c('max')" name="maxPrice" />
+            </label>
+          </div>
+        </div>
         <div class="shop-filters__group">
           <h3><span class="material-icons" aria-hidden="true">swap_vert</span>{{ c('sortBy') }}</h3>
           <ui-sheet-select formControlName="sortBy" [label]="t('sortFeatured')" [placeholder]="t('sortFeatured')" [closeLabel]="t('closeDialog')" [options]="sortOptions()" />
@@ -317,6 +348,37 @@
         <h3><span class="material-icons" aria-hidden="true">sell</span>{{ c('brand') }}</h3>
         <ui-sheet-select formControlName="brandId" [label]="t('allBrands')" [placeholder]="t('allBrands')" [closeLabel]="t('closeDialog')" [options]="brandOptions()" />
       </div>
+
+        <div class="shop-filters__group">
+          <h3><span class="material-icons" aria-hidden="true">inventory</span>{{ c('availability') }}</h3>
+          <label class="shop-toggle">
+            <input type="checkbox" class="shop-toggle__input" [checked]="filters.controls.availability.value === 'instock'" (change)="setAvailability($any($event.target).checked, false)" />
+            <span class="shop-toggle__track" aria-hidden="true"><span class="shop-toggle__thumb"></span></span>
+            <span class="shop-toggle__label">{{ c('inStockOnly') }}</span>
+          </label>
+        </div>
+
+        <div class="shop-filters__group">
+          <h3><span class="material-icons" aria-hidden="true">payments</span>{{ c('price') }}</h3>
+          <div class="shop-price-bands" role="group" [attr.aria-label]="c('price')">
+            @for (band of priceBands; track $index) {
+              <button type="button" class="shop-price-band" [attr.aria-pressed]="isPriceBand(band.min, band.max)" (click)="setPriceBand(band.min, band.max, false)">
+                {{ priceBandLabel(band.min, band.max) }}
+              </button>
+            }
+          </div>
+          <div class="shop-price-range">
+            <label class="shop-price-range__field">
+              <span class="sr-only">{{ c('min') }}</span>
+              <input class="ui-input" type="number" inputmode="decimal" min="0" step="1" formControlName="minPrice" [placeholder]="c('min')" name="minPriceM" />
+            </label>
+            <span class="shop-price-range__dash" aria-hidden="true">–</span>
+            <label class="shop-price-range__field">
+              <span class="sr-only">{{ c('max') }}</span>
+              <input class="ui-input" type="number" inputmode="decimal" min="0" step="1" formControlName="maxPrice" [placeholder]="c('max')" name="maxPriceM" />
+            </label>
+          </div>
+        </div>
       <div class="shop-filters__group">
         <h3><span class="material-icons" aria-hidden="true">swap_vert</span>{{ c('sortBy') }}</h3>
         <ui-sheet-select formControlName="sortBy" [label]="t('sortFeatured')" [placeholder]="t('sortFeatured')" [closeLabel]="t('closeDialog')" [options]="sortOptions()" />

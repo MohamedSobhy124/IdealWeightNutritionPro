@@ -929,6 +929,7 @@ export const UI = {
   homeReviewsVerified: { en: 'Verified purchase', ar: 'شراء موثّق' },
   homeBranchesDirections: { en: 'Get directions', ar: 'الاتجاهات' },
   homeBranchesCall: { en: 'Call', ar: 'اتصل' },
+  moreFromBrand: { en: 'More from {brand}', ar: 'المزيد من {brand}' },
 } as const;
 
 export type UiKey = keyof typeof UI;

@@ -688,3 +688,123 @@
   background: rgb(var(--rgb-brand-solid) / 0.15);
   color: rgb(var(--rgb-brand-200));
 }
+
+/* ---- Availability toggle + price filters -------------------------------- */
+.shop-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.shop-toggle__input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shop-toggle__track {
+  position: relative;
+  display: inline-flex;
+  height: 1.5rem;
+  width: 2.6rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: rgb(var(--rgb-ink-200));
+  transition: background-color 0.2s ease;
+}
+
+.shop-toggle__thumb {
+  position: absolute;
+  top: 0.15rem;
+  inset-inline-start: 0.15rem;
+  height: 1.2rem;
+  width: 1.2rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.shop-toggle__input:checked + .shop-toggle__track {
+  background: rgb(var(--rgb-brand-solid));
+}
+
+.shop-toggle__input:checked + .shop-toggle__track .shop-toggle__thumb {
+  transform: translateX(1.1rem);
+}
+
+:host-context([dir='rtl']) .shop-toggle__input:checked + .shop-toggle__track .shop-toggle__thumb {
+  transform: translateX(-1.1rem);
+}
+
+.shop-toggle__input:focus-visible + .shop-toggle__track {
+  outline: 2px solid rgb(var(--rgb-brand-500));
+  outline-offset: 2px;
+}
+
+.shop-toggle__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--rgb-ink-800));
+}
+
+.shop-price-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.shop-price-band {
+  min-height: 2.25rem;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--rgb-ink-200));
+  background: rgb(var(--rgb-surface));
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgb(var(--rgb-ink-700));
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.shop-price-band:hover {
+  border-color: rgb(var(--rgb-brand-300));
+}
+
+.shop-price-band[aria-pressed='true'] {
+  border-color: transparent;
+  background: rgb(var(--rgb-night));
+  color: rgb(var(--rgb-lime));
+}
+
+.shop-price-range {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.shop-price-range__field {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-price-range__field .ui-input {
+  width: 100%;
+}
+
+.shop-price-range__dash {
+  color: rgb(var(--rgb-ink-400));
+}
+
+/* The rail carries the filters on desktop; the component rule above sets
+   display:flex, which beats Tailwind's lg:hidden, so hide it here. */
+@media (min-width: 1024px) {
+  .shop-toolbar__filters {
+    display: none;
+  }
+}

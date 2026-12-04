@@ -22,6 +22,8 @@ export class CatalogueService {
     if (query.categoryId) params = params.set('categoryId', query.categoryId);
     if (query.brandId) params = params.set('brandId', query.brandId);
     if (query.availability) params = params.set('availability', query.availability);
+    if (query.minPrice && query.minPrice > 0) params = params.set('minPrice', String(query.minPrice));
+    if (query.maxPrice && query.maxPrice > 0) params = params.set('maxPrice', String(query.maxPrice));
     if (query.sortBy) params = params.set('sortBy', query.sortBy);
     params = params.set('page', String(query.page ?? 1));
     params = params.set('pageSize', String(query.pageSize ?? 20));

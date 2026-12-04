@@ -98,6 +98,10 @@ public sealed class ProductQueryRequest
     public int? CategoryId { get; init; }
     public int? BrandId { get; init; }
     public string? Availability { get; init; }
+    /// <summary>Inclusive lower bound on the displayed price (AED). Optional.</summary>
+    public decimal? MinPrice { get; init; }
+    /// <summary>Inclusive upper bound on the displayed price (AED). Optional.</summary>
+    public decimal? MaxPrice { get; init; }
     public string? SortBy { get; init; }
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;

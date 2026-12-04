@@ -88,6 +88,8 @@ export class ProductDetailComponent implements OnInit {
   readonly imageZoomOpen = signal(false);
   readonly reviewSummary = signal<ProductReviewSummary | null>(null);
   readonly relatedProducts = signal<ProductListItem[]>([]);
+  /** Same-brand picks, excluding this product and anything already in the related rail. */
+  readonly brandProducts = signal<ProductListItem[]>([]);
   readonly relatedBusyId = signal<number | null>(null);
   readonly relatedMessage = signal<string | null>(null);
 
@@ -264,6 +266,7 @@ export class ProductDetailComponent implements OnInit {
           this.selectedImage.set(this.uniqueImageUrls(p.imageUrls)[0] ?? null);
           this.reviewSummary.set(null);
           this.relatedProducts.set([]);
+          this.brandProducts.set([]);
           this.relatedMessage.set(null);
           this.reviews.getProductSummary(p.id).subscribe({
             next: (summary) => {
@@ -277,6 +280,17 @@ export class ProductDetailComponent implements OnInit {
               next: (result) =>
                 this.relatedProducts.set(result.items.filter((item) => item.id !== p.id).slice(0, 8)),
               error: () => this.relatedProducts.set([]),
+            });
+          }
+          if (p.brand) {
+            this.catalogue.listProducts({ brandId: p.brand.id, availability: 'instock', pageSize: 12 }).subscribe({
+              next: (result) => {
+                const taken = new Set(this.relatedProducts().map((item) => item.id));
+                this.brandProducts.set(
+                  result.items.filter((item) => item.id !== p.id && !taken.has(item.id)).slice(0, 8),
+                );
+              },
+              error: () => this.brandProducts.set([]),
             });
           }
           this.applyProductSeo(p);
