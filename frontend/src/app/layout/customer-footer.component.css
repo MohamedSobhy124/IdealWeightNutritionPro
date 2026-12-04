@@ -12,9 +12,9 @@
   /* Room for the fixed mobile bottom nav. */
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   background:
-    radial-gradient(ellipse at 100% 0%, rgb(var(--rgb-lime) / 0.1), transparent 40%),
-    radial-gradient(ellipse at 0% 100%, rgb(var(--rgb-brand-solid) / 0.45), transparent 50%),
-    rgb(var(--rgb-forest-deep));
+    radial-gradient(ellipse 60% 50% at 100% 0%, rgb(var(--rgb-lime) / 0.1), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 0% 100%, rgb(var(--rgb-brand-solid) / 0.4), transparent 70%),
+    linear-gradient(180deg, rgb(var(--rgb-night-2)), rgb(var(--rgb-night)));
   color: rgb(var(--footer-ink));
 }
 

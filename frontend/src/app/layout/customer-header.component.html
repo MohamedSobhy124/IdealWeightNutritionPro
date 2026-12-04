@@ -1,5 +1,9 @@
-<header class="app-header sticky top-0 z-40 border-b border-ink-200 bg-[var(--surface-overlay)] backdrop-blur-md" [class.app-header--scrolled]="headerScrolled()">
-  <div class="container flex h-12 items-center gap-1.5 sm:h-16 sm:gap-3">
+<header
+  class="app-header sticky top-0 z-40"
+  [class.app-header--scrolled]="headerScrolled()"
+  (mouseleave)="scheduleMegaClose()"
+>
+  <div class="app-header__bar container flex items-center gap-1.5 sm:gap-3">
     <button
       type="button"
       class="ui-btn-icon lg:hidden"
@@ -17,35 +21,17 @@
       </button>
     }
 
-    <a routerLink="/" class="app-brand flex shrink-0 items-center gap-2 no-underline">
-      <img
-        src="/images/logo.png"
-        [alt]="t('brandName')"
-        width="36"
-        height="36"
-        class="h-9 w-9 rounded-xl object-contain"
-      />
-      <span class="hidden text-base font-bold tracking-tight text-brand-800 sm:block">{{ t('brandName') }}</span>
+    <a routerLink="/" class="app-brand flex shrink-0 items-center gap-2.5 no-underline" [attr.aria-label]="t('brandName')">
+      <img src="/images/logo.png" alt="" width="40" height="40" class="h-9 w-9 object-contain sm:h-10 sm:w-10" />
+      <span class="app-brand__word hidden sm:flex sm:flex-col">
+        <span class="app-brand__name">{{ t('brandName') }}</span>
+        <span class="app-brand__tag">{{ locale.isArabic() ? 'للتغذية' : 'Nutrition' }}</span>
+      </span>
     </a>
 
-    <form
-      class="relative mx-auto hidden w-full max-w-md md:block"
-      (submit)="$event.preventDefault(); shell.submitSearch()"
-    >
-      <span class="material-icons pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 !text-[20px] text-ink-400" aria-hidden="true">search</span>
-      <input
-        type="search"
-        class="ui-input ps-10 !py-2.5"
-        [placeholder]="t('searchProductsNav')"
-        [ngModel]="shell.headerSearch()"
-        (ngModelChange)="shell.headerSearch.set($event)"
-        name="q"
-        [attr.aria-label]="t('searchProductsNav')"
-        autocomplete="off"
-      />
-    </form>
+    <app-search-suggest class="mx-auto hidden w-full max-w-xl md:block" />
 
-    <div class="ms-auto flex items-center gap-1 sm:gap-1.5">
+    <div class="ms-auto flex items-center gap-0.5 sm:gap-1">
       <button
         type="button"
         class="ui-btn-icon md:hidden"
@@ -58,31 +44,33 @@
       </button>
 
       <ui-theme-toggle class="max-[359px]:hidden" [ariaLabel]="t('themeToggle')" />
-      <button
-        type="button"
-        class="ui-btn-icon"
-        (click)="locale.toggle()"
-        [attr.aria-label]="t('language')"
-      >
-        <span class="text-sm font-semibold">{{ locale.isArabic() ? 'EN' : 'ع' }}</span>
+      <button type="button" class="ui-btn-icon" (click)="locale.toggle()" [attr.aria-label]="t('language')">
+        <span class="text-sm font-bold">{{ locale.isArabic() ? 'EN' : 'ع' }}</span>
       </button>
 
       @if (auth.isAuthenticated()) {
         <a routerLink="/wishlist" class="ui-btn-icon relative hidden lg:inline-flex" [attr.aria-label]="wishlistAriaLabel()">
           <span class="material-icons !text-[22px]" aria-hidden="true">favorite_border</span>
           @if (wishlist.count() > 0) {
-            <span class="absolute -top-0.5 -end-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[rgb(var(--rgb-brand-solid))] px-1 text-[10px] font-bold leading-[18px] text-white">{{ wishlist.count() }}</span>
+            <span class="app-header__badge">{{ wishlist.count() }}</span>
           }
         </a>
         <app-notification-bell />
       }
 
-      <a routerLink="/cart" appCartBump class="ui-btn-icon relative hidden lg:inline-flex" [attr.aria-label]="cartAriaLabel()">
-        <span class="material-icons !text-[22px]" aria-hidden="true">shopping_cart</span>
+      <button
+        type="button"
+        appCartBump
+        class="ui-btn-icon relative hidden lg:inline-flex"
+        (click)="openCart()"
+        [attr.aria-label]="cartAriaLabel()"
+        aria-haspopup="dialog"
+      >
+        <span class="material-icons !text-[22px]" aria-hidden="true">shopping_bag</span>
         @if (cart.itemCount() > 0) {
-          <span data-cart-badge class="absolute -top-0.5 -end-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[rgb(var(--rgb-brand-solid))] px-1 text-[10px] font-bold leading-[18px] text-white">{{ cart.itemCount() }}</span>
+          <span data-cart-badge class="app-header__badge">{{ cart.itemCount() }}</span>
         }
-      </a>
+      </button>
 
       @if (auth.isAuthenticated()) {
         <div class="user-menu relative hidden lg:block">
@@ -94,12 +82,15 @@
             [attr.aria-expanded]="shell.userMenuOpen()"
             aria-controls="user-account-menu"
           >
-            <span class="material-icons !text-[22px]" aria-hidden="true">person</span>
+            <span class="material-icons !text-[22px]" aria-hidden="true">person_outline</span>
           </button>
           @if (shell.userMenuOpen()) {
             <div id="user-account-menu" class="absolute end-0 top-full mt-2 w-52 overflow-hidden rounded-xl border border-ink-200 bg-[var(--surface)] shadow-elevated animate-slide-up">
               <a routerLink="/account" class="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-700 hover:bg-ink-50">
                 <span class="material-icons !text-[18px] text-ink-400">account_circle</span>{{ t('account') }}
+              </a>
+              <a routerLink="/account/orders" class="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-700 hover:bg-ink-50">
+                <span class="material-icons !text-[18px] text-ink-400">receipt_long</span>{{ t('myOrders') }}
               </a>
               @if (shell.isStaff()) {
                 <a routerLink="/admin" class="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-700 hover:bg-ink-50">
@@ -113,48 +104,66 @@
           }
         </div>
       } @else {
-        <a routerLink="/auth/login" class="ui-btn-primary ms-1 hidden lg:inline-flex">{{ t('login') }}</a>
+        <a routerLink="/auth/login" class="ui-btn-primary ms-1 hidden !min-h-10 !rounded-full !px-5 lg:inline-flex">
+          <span class="material-icons !text-[18px]" aria-hidden="true">person_outline</span>{{ t('login') }}
+        </a>
       }
     </div>
   </div>
 
   @if (shell.searchOpen()) {
     <div id="mobile-search-panel" class="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 md:hidden" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
-      <form class="flex items-center gap-2" (submit)="$event.preventDefault(); shell.submitSearch()">
-        <div class="relative min-w-0 flex-1">
-          <span class="material-icons pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 !text-[20px] text-ink-400">search</span>
-          <input
-            #searchInput
-            type="search"
-            class="ui-input ps-10"
-            [placeholder]="t('searchProductsNav')"
-            [ngModel]="shell.headerSearch()"
-            (ngModelChange)="shell.headerSearch.set($event)"
-            name="sq"
-          />
-        </div>
+      <div class="flex items-start gap-2">
+        <app-search-suggest #mobileSearch class="min-w-0 flex-1" [inline]="true" />
         <button type="button" class="ui-btn-icon shrink-0" (click)="shell.searchOpen.set(false)" [attr.aria-label]="t('closeMenu')">
-          <span class="material-icons">close</span>
+          <span class="material-icons" aria-hidden="true">close</span>
         </button>
-      </form>
+      </div>
     </div>
   }
 
-  <nav class="app-desktop-nav container hidden h-12 items-center gap-1 lg:flex">
-    <a
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      class="app-desktop-nav__link rounded-lg px-3 py-2 text-sm font-medium text-ink-600"
-      >{{ t('navHome') }}</a
-    >
-    @for (item of primaryNav; track item.link) {
-      <a
-        [routerLink]="item.link"
-        routerLinkActive="active"
-        class="app-desktop-nav__link rounded-lg px-3 py-2 text-sm font-medium text-ink-600"
-        >{{ t(item.labelKey) }}</a
+  <nav class="app-desktop-nav hidden lg:block" [attr.aria-label]="t('primaryNavigation')">
+    <div class="container flex h-12 items-center gap-0.5">
+      <button
+        type="button"
+        class="app-desktop-nav__link app-desktop-nav__link--mega"
+        [class.is-open]="megaOpen()"
+        (click)="toggleMega()"
+        (mouseenter)="openMegaSoon()"
+        (mouseleave)="cancelMegaOpen()"
+        [attr.aria-expanded]="megaOpen()"
+        aria-controls="mega-menu"
       >
-    }
+        <span class="material-icons !text-[20px]" aria-hidden="true">grid_view</span>
+        {{ t('navShopAll') }}
+        <span class="material-icons app-desktop-nav__caret !text-[18px]" aria-hidden="true">expand_more</span>
+      </button>
+
+      <span class="mx-1.5 h-5 w-px bg-ink-200" aria-hidden="true"></span>
+
+      @for (c of nav.categories().slice(0, 5); track c.id) {
+        <a
+          routerLink="/shop"
+          [queryParams]="{ categoryId: c.id }"
+          class="app-desktop-nav__link"
+          [class.active]="activeCategoryId() === c.id"
+          (mouseenter)="closeMega()"
+        >{{ locale.pick(c.name, c.nameAr || c.name) }}</a>
+      }
+
+      <a routerLink="/offers" routerLinkActive="active" class="app-desktop-nav__link app-desktop-nav__link--offer" (mouseenter)="closeMega()">
+        <span class="material-icons !text-[17px]" aria-hidden="true">local_offer</span>{{ t('navOffers') }}
+      </a>
+      <a routerLink="/services" routerLinkActive="active" class="app-desktop-nav__link" (mouseenter)="closeMega()">{{ t('navWellnessServices') }}</a>
+      <a routerLink="/blog" routerLinkActive="active" class="app-desktop-nav__link ms-auto" (mouseenter)="closeMega()">{{ t('blog') }}</a>
+    </div>
   </nav>
+
+  @if (megaOpen()) {
+    <app-mega-menu id="mega-menu" class="absolute inset-x-0 top-full hidden lg:block" (navigate)="closeMega()" (mouseenter)="cancelMegaClose()" />
+  }
 </header>
+
+@if (megaOpen()) {
+  <div class="app-header__scrim fixed inset-0 z-30 hidden lg:block" (click)="closeMega()" (mouseenter)="scheduleMegaClose()" aria-hidden="true"></div>
+}

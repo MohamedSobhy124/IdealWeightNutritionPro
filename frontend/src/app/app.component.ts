@@ -12,6 +12,7 @@ import { AnalyticsService } from './core/services/analytics.service';
 import { organizationSchema, websiteSchema } from './core/seo/structured-data';
 import { environment } from '../environments/environment';
 import { FlashSaleBannerComponent } from './features/promotions/flash-sale-banner.component';
+import { CartDrawerComponent } from './features/cart/cart-drawer.component';
 import { CustomerBottomNavComponent } from './layout/customer-bottom-nav.component';
 import { CustomerDrawerComponent } from './layout/customer-drawer.component';
 import { CustomerFooterComponent } from './layout/customer-footer.component';
@@ -33,6 +34,7 @@ import { UiFeedbackHostComponent } from './shared/ui/ui-feedback-host.component'
     CustomerDrawerComponent,
     CustomerFooterComponent,
     CustomerBottomNavComponent,
+    CartDrawerComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',

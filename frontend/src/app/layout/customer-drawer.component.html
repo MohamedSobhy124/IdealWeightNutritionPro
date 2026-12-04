@@ -30,17 +30,61 @@
           name="mq"
         />
       </form>
-      <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
-        <p class="mb-2 px-3 pt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-600">{{ t('quickLinks') }}</p>
-        <div class="mb-2 flex flex-wrap gap-1.5 px-2">
-          <a routerLink="/offers" class="app-mobile-chip">{{ t('navOffers') }}</a>
-          <a routerLink="/flash-sales" class="app-mobile-chip">{{ t('flashSales') }}</a>
-          <a routerLink="/combos" class="app-mobile-chip">{{ t('combos') }}</a>
+      <nav class="flex-1 overflow-y-auto px-3 pb-4" [attr.aria-label]="t('primaryNavigation')">
+        <div class="mb-3 flex flex-wrap gap-1.5 px-1">
+          <a routerLink="/offers" class="app-mobile-chip app-mobile-chip--offer">
+            <span class="material-icons !text-[15px]" aria-hidden="true">local_offer</span>{{ t('navOffers') }}
+          </a>
+          <a routerLink="/flash-sales" class="app-mobile-chip">
+            <span class="material-icons !text-[15px]" aria-hidden="true">bolt</span>{{ t('flashSales') }}
+          </a>
+          <a routerLink="/combos" class="app-mobile-chip">
+            <span class="material-icons !text-[15px]" aria-hidden="true">redeem</span>{{ t('combos') }}
+          </a>
         </div>
-        <a routerLink="/" routerLinkActive="bg-brand-50 text-brand-700" [routerLinkActiveOptions]="{ exact: true }" class="block rounded-lg px-3 py-3 text-sm font-medium text-ink-700 hover:bg-ink-100">{{ t('navHome') }}</a>
-        @for (item of primaryNav; track item.link) {
-          <a [routerLink]="item.link" routerLinkActive="bg-brand-50 text-brand-700" class="block rounded-lg px-3 py-3 text-sm font-medium text-ink-700 hover:bg-ink-100">{{ t(item.labelKey) }}</a>
+
+        @if (nav.categories().length) {
+          <p class="app-drawer__heading">{{ t('megaShopByCategory') }}</p>
+          <ul class="m-0 mb-2 list-none space-y-0.5 p-0">
+            @for (c of nav.categories(); track c.id) {
+              <li>
+                <a routerLink="/shop" [queryParams]="{ categoryId: c.id }" class="app-drawer__cat">
+                  <span class="app-drawer__cat-icon">
+                    @if (c.imageUrl) {
+                      <img [src]="nav.imageUrl(c.imageUrl)" alt="" width="36" height="36" loading="lazy" class="h-full w-full object-cover" />
+                    } @else {
+                      <span class="material-icons !text-[20px]" aria-hidden="true">{{ icon(c) }}</span>
+                    }
+                  </span>
+                  <span class="flex-1 truncate">{{ locale.pick(c.name, c.nameAr || c.name) }}</span>
+                  <span class="material-icons !text-[18px] text-ink-300 rtl:-scale-x-100" aria-hidden="true">chevron_right</span>
+                </a>
+              </li>
+            }
+            <li>
+              <a routerLink="/shop" class="app-drawer__cat">
+                <span class="app-drawer__cat-icon app-drawer__cat-icon--all"><span class="material-icons !text-[20px]" aria-hidden="true">grid_view</span></span>
+                <span class="flex-1 truncate">{{ t('megaAllProducts') }}</span>
+                <span class="material-icons !text-[18px] text-ink-300 rtl:-scale-x-100" aria-hidden="true">chevron_right</span>
+              </a>
+            </li>
+          </ul>
         }
+
+        @if (nav.brands().length) {
+          <p class="app-drawer__heading">{{ t('megaShopByBrand') }}</p>
+          <div class="mb-3 flex flex-wrap gap-1.5 px-1">
+            @for (b of nav.brands(); track b.id) {
+              <a routerLink="/shop" [queryParams]="{ brandId: b.id }" class="app-mobile-chip">{{ locale.pick(b.name, b.nameAr || b.name) }}</a>
+            }
+          </div>
+        }
+
+        <p class="app-drawer__heading">{{ t('quickLinks') }}</p>
+        <a routerLink="/" routerLinkActive="bg-brand-50 text-brand-700" [routerLinkActiveOptions]="{ exact: true }" class="block rounded-lg px-3 py-3 text-sm font-medium text-ink-700 hover:bg-ink-100">{{ t('navHome') }}</a>
+        <a routerLink="/services" routerLinkActive="bg-brand-50 text-brand-700" class="block rounded-lg px-3 py-3 text-sm font-medium text-ink-700 hover:bg-ink-100">{{ t('navWellnessServices') }}</a>
+        <a routerLink="/blog" routerLinkActive="bg-brand-50 text-brand-700" class="block rounded-lg px-3 py-3 text-sm font-medium text-ink-700 hover:bg-ink-100">{{ t('blog') }}</a>
+        <a routerLink="/track" routerLinkActive="bg-brand-50 text-brand-700" class="block rounded-lg px-3 py-3 text-sm font-medium text-ink-700 hover:bg-ink-100">{{ t('trackOrder') }}</a>
       </nav>
       <div class="border-t border-ink-200 p-4">
         <div class="mb-3 flex items-center justify-between gap-3 min-[360px]:hidden">

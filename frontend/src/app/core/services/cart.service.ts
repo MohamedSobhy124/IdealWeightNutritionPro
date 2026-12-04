@@ -1,6 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { UI } from '../i18n/ui-text';
@@ -22,7 +21,6 @@ export class CartService {
   private readonly httpOptions = { withCredentials: true };
   private readonly toast = inject(UiToastService);
   private readonly locale = inject(LocaleService);
-  private readonly router = inject(Router);
 
   private readonly cartSignal = signal<CartResponse | null>(null);
   readonly cart = this.cartSignal.asReadonly();
@@ -31,6 +29,17 @@ export class CartService {
   /** Bumps on every announced add; the cart icons watch it to play their bounce. */
   private readonly addedTick = signal(0);
   readonly added = this.addedTick.asReadonly();
+
+  /** Mini-cart drawer visibility (mounted once in the app shell). */
+  readonly drawerOpen = signal(false);
+
+  openDrawer(): void {
+    this.drawerOpen.set(true);
+  }
+
+  closeDrawer(): void {
+    this.drawerOpen.set(false);
+  }
 
   load() {
     return this.http
@@ -49,13 +58,22 @@ export class CartService {
       );
   }
 
-  /** One success cue for every "add to cart" in the app: a toast with View cart, and the icon bounce. */
+  /**
+   * One success cue for every "add to cart" in the app: the icon bounce, plus
+   * the mini-cart drawer on wide screens or a toast (whose action opens the
+   * drawer) on phones, where a sliding panel after every tap is intrusive.
+   */
   private announceAdded(message?: string): void {
     this.addedTick.update((n) => n + 1);
+    const wide = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches;
+    if (wide) {
+      this.openDrawer();
+      return;
+    }
     const pick = (key: 'addedToCart' | 'viewCart') => this.locale.pick(UI[key].en, UI[key].ar);
     this.toast.success(message ?? pick('addedToCart'), {
       actionLabel: pick('viewCart'),
-      action: () => void this.router.navigate(['/cart']),
+      action: () => this.openDrawer(),
     });
   }
 

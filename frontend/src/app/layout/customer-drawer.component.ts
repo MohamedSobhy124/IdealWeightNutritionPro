@@ -5,7 +5,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { UI, UiKey } from '../core/i18n/ui-text';
 import { AuthService } from '../core/services/auth.service';
 import { LocaleService } from '../core/services/locale.service';
-import { CUSTOMER_PRIMARY_NAV } from './customer-nav';
+import { Category } from '../core/models/catalogue.models';
+import { StorefrontNavService } from '../core/services/storefront-nav.service';
+import { categoryIcon } from '../core/utils/category-icon';
 import { CustomerShellState } from './customer-shell.state';
 import { UiThemeToggleComponent } from '../shared/ui/ui-theme-toggle.component';
 
@@ -21,7 +23,15 @@ export class CustomerDrawerComponent {
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   readonly shell = inject(CustomerShellState);
-  readonly primaryNav = CUSTOMER_PRIMARY_NAV;
+  readonly nav = inject(StorefrontNavService);
+
+  constructor() {
+    this.nav.ensureLoaded();
+  }
+
+  icon(c: Category): string {
+    return categoryIcon(c);
+  }
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
