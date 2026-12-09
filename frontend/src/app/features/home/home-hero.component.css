@@ -91,6 +91,52 @@
 .hx__accent {
   display: block;
   color: rgb(var(--rgb-lime));
+  background: linear-gradient(100deg, rgb(var(--rgb-lime)) 0%, rgb(110 231 183) 55%, rgb(94 210 226) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Colour glows layered over the media for a livelier, less flat dark hero. */
+.hx__glow {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(60px);
+  pointer-events: none;
+  opacity: 0.55;
+}
+.hx__glow--a {
+  width: 22rem;
+  height: 22rem;
+  inset-block-start: -8rem;
+  inset-inline-start: -6rem;
+  background: rgb(16 185 129 / 0.55);
+}
+.hx__glow--b {
+  width: 18rem;
+  height: 18rem;
+  inset-block-end: -7rem;
+  inset-inline-start: 30%;
+  background: rgb(14 150 170 / 0.5);
+}
+.hx__glow--c {
+  width: 14rem;
+  height: 14rem;
+  inset-block-start: 10%;
+  inset-inline-end: 8%;
+  background: rgb(200 240 78 / 0.3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hx__glow {
+    animation: hx-drift 14s ease-in-out infinite alternate;
+  }
+  .hx__glow--b { animation-delay: -5s; }
+  .hx__glow--c { animation-delay: -9s; }
+}
+@keyframes hx-drift {
+  to {
+    transform: translate3d(2rem, 1.5rem, 0) scale(1.12);
+  }
 }
 
 :host-context([dir='rtl']) .hx__title {
@@ -132,8 +178,9 @@
   align-items: center;
   gap: 0.75rem;
   border-radius: 1.1rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(var(--rgb-night) / 0.6);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.04)), rgb(var(--rgb-night) / 0.45);
+  box-shadow: 0 18px 36px -20px rgb(0 0 0 / 0.6);
   padding: 0.55rem 0.75rem 0.55rem 0.55rem;
   color: #fff;
   text-decoration: none;

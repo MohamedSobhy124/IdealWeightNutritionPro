@@ -38,7 +38,7 @@
         <div class="ui-prose" [innerHTML]="displayContent(p)"></div>
 
         @if (p.relatedPosts.length > 0) {
-          <section class="border-t border-ink-200 pt-8">
+          <section class="border-t border-ink-200 pt-8" appReveal>
             <h2 class="mb-4 text-lg font-bold text-ink-900">{{ t('relatedArticles') }}</h2>
             <div class="content-grid-2 ui-stagger-children">
               @for (related of p.relatedPosts; track related.id) {

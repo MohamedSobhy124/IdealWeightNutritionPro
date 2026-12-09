@@ -408,7 +408,7 @@
                 <span class="material-icons rtl:rotate-180" aria-hidden="true">arrow_forward</span>
               </button>
             } @else {
-              <button type="submit" class="ui-btn-primary ui-btn-lg co-actions__next" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+              <button type="submit" class="ui-btn-gradient ui-btn-lg co-actions__next" [disabled]="submitting()" [attr.aria-busy]="submitting()">
                 <span class="material-icons" aria-hidden="true">lock</span>
                 {{ submitting() ? t('placingOrder') : t('placeOrder') }}
               </button>

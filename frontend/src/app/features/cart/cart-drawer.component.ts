@@ -111,7 +111,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
               <p class="m-0 text-xs text-ink-500">{{ t('cartDrawerDeliveryNote') }}</p>
               <div class="grid grid-cols-2 gap-2">
                 <a routerLink="/cart" class="ui-btn-secondary no-underline" (click)="close()">{{ t('viewCart') }}</a>
-                <a routerLink="/checkout" class="ui-btn-primary no-underline" (click)="close()">
+                <a routerLink="/checkout" class="ui-btn-gradient no-underline" (click)="close()">
                   {{ t('checkout') }}
                   <span class="material-icons !text-[18px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
                 </a>

@@ -37,7 +37,8 @@ import { RouterLink } from '@angular/router';
       height: 0.25rem;
       margin-bottom: 0.55rem;
       border-radius: 999px;
-      background: rgb(var(--rgb-lime));
+      background: var(--grad-spark);
+      box-shadow: 0 4px 10px -4px rgb(var(--rgb-lime) / 0.8);
     }
   `,
 })

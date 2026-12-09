@@ -140,6 +140,34 @@ html[dir='rtl'] .eyebrow {
   font-size: 0.78rem;
 }
 
+/* ---- Route transitions (router withViewTransitions) ------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 160ms ease-in both vt-fade-out;
+  }
+  ::view-transition-new(root) {
+    animation: 280ms cubic-bezier(0.32, 0.72, 0, 1) both vt-fade-in;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 /* ---- Scroll reveal (paired with the appReveal directive) -------------- */
 /* Only elements below the fold get the pending state, so SSR / no-JS /
    reduced-motion users and the first screen always render fully. */

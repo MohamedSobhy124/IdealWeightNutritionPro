@@ -22,6 +22,7 @@ import { UiCardComponent, UiEmptyStateComponent, UiModalComponent, UiProductCard
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { plainText, productSchema } from '../../core/seo/structured-data';
 import { shouldRefreshAfterHydration } from '../../core/seo/fresh-data';
+import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
 
 /** Page-local copy that has no shared key in ui-text.ts. */
 const COPY = {
@@ -39,7 +40,7 @@ interface InfoTab {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [
+  imports: [RevealOnScrollDirective, 
     RouterLink,
     DecimalPipe,
     FormsModule,
@@ -461,8 +462,7 @@ export class ProductDetailComponent implements OnInit {
     this.wishlistBusy.set(true);
     this.wishlistMessage.set(null);
     this.wishlist.toggle(product.id).subscribe({
-      next: (res) => {
-        this.wishlistMessage.set(res.isInWishlist ? this.t('wishlistAdded') : this.t('wishlistRemoved'));
+      next: () => {
         this.wishlistBusy.set(false);
       },
       error: () => {
@@ -583,8 +583,7 @@ export class ProductDetailComponent implements OnInit {
     this.relatedBusyId.set(product.id);
     this.relatedMessage.set(null);
     this.wishlist.toggle(product.id).subscribe({
-      next: (res) => {
-        this.relatedMessage.set(res.isInWishlist ? this.t('wishlistAdded') : this.t('wishlistRemoved'));
+      next: () => {
         this.relatedBusyId.set(null);
       },
       error: () => {

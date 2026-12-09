@@ -13,7 +13,7 @@ export interface UiBreadcrumb {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div [class]="compact() ? 'mb-0' : 'mb-4 sm:mb-6'">
+    <div [class]="compact() ? 'ui-page-header ui-page-header--compact mb-0' : 'ui-page-header mb-4 sm:mb-6'">
       @if (breadcrumbs().length) {
         <nav class="mb-1 flex flex-wrap items-center gap-1 text-xs text-ink-600" [attr.aria-label]="breadcrumbLabel()">
           @for (crumb of breadcrumbs(); track crumb.label; let last = $last) {

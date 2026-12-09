@@ -1,6 +1,6 @@
 import { IMAGE_LOADER, ImageLoaderConfig } from '@angular/common';
 import { ApplicationConfig, ErrorHandler, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withInMemoryScrolling, withNavigationErrorHandler } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withNavigationErrorHandler, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
@@ -24,6 +24,8 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
       // A lazy page whose chunk is gone after a new publish: reload into the new version.
       withNavigationErrorHandler(handleChunkNavigationError),
+      // Soft cross-fade between pages (styles in _base.scss); browsers without the API just navigate.
+      withViewTransitions({ skipInitialTransition: true }),
     ),
     provideAnimationsAsync(),
     provideHttpClient(

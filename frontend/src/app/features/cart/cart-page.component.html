@@ -218,7 +218,7 @@
             <strong>{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</strong>
           </div>
 
-          <a routerLink="/checkout" class="ui-btn-primary ui-btn-lg cart-pill-btn cart-cta hidden lg:flex">
+          <a routerLink="/checkout" class="ui-btn-gradient ui-btn-lg cart-pill-btn cart-cta hidden lg:flex">
             <span class="material-icons text-[20px]" aria-hidden="true">lock</span>
             {{ t('proceedCheckout') }}
             <span class="material-icons text-[20px] rtl:rotate-180" aria-hidden="true">arrow_forward</span>
@@ -247,7 +247,7 @@
         <span class="cart-bar__label">{{ t('total') }} · {{ countLabel() }}</span>
         <strong class="cart-bar__amount">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</strong>
       </div>
-      <a routerLink="/checkout" class="ui-btn-primary cart-pill-btn cart-bar__btn">
+      <a routerLink="/checkout" class="ui-btn-gradient cart-pill-btn cart-bar__btn">
         {{ t('proceedCheckout') }}
         <span class="material-icons text-[18px] rtl:rotate-180" aria-hidden="true">arrow_forward</span>
       </a>

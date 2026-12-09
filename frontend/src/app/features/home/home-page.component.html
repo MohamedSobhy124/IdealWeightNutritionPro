@@ -70,16 +70,16 @@
   }
 
   <!-- 2. Shop by category -------------------------------------------------- -->
-  <section class="home-section" [attr.aria-label]="t('homeCategoriesTitle')">
+  <section class="home-band home-band--mesh" [attr.aria-label]="t('homeCategoriesTitle')">
     <ui-section-header [title]="t('homeCategoriesTitle')" [subtitle]="t('homeCategoriesLead')" [viewAllLink]="'/shop'" [viewAllLabel]="t('viewAll')" />
-    <div class="cats">
+    <div class="cats ui-stagger-children">
       @if (loadingMerch()) {
         @for (i of [1, 2, 3, 4]; track i) {
           <ui-skeleton height="11rem" class="cats__item" />
         }
       } @else {
         @for (category of introCategories(); track category.id; let i = $index) {
-          <a class="cat-card cats__item group" [attr.data-tone]="i % 4" routerLink="/shop" [queryParams]="{ categoryId: category.id }">
+          <a class="cat-card cats__item group" [attr.data-tone]="i % 5" routerLink="/shop" [queryParams]="{ categoryId: category.id }">
             <span class="cat-card__art" aria-hidden="true">
               @if (category.imageUrl) {
                 <img [src]="catalogue.resolveImageUrl(category.imageUrl)" alt="" loading="lazy" width="160" height="160" />
@@ -213,7 +213,7 @@
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else if (bestSellers().length > 0) {
-    <section class="home-band home-band--tint" [attr.aria-label]="t('bestSellers')" appReveal>
+    <section class="home-band home-band--mesh" [attr.aria-label]="t('bestSellers')" appReveal>
       <ui-section-header
         [eyebrow]="t('homePicksEyebrow')"
         [title]="t('bestSellers')"
@@ -228,6 +228,12 @@
         }
       </ui-product-rail>
     </section>
+  }
+
+  @defer (on viewport) {
+    <app-home-goals [goals]="goals()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
   <!-- 5. New arrivals ------------------------------------------------------ -->
@@ -253,15 +259,7 @@
     <app-home-promo-pair [promos]="heroPromos()" appReveal />
   }
 
-  <app-home-price-bands [bands]="priceBands()" appReveal />
-
-  @defer (on viewport) {
-    <app-home-goals [goals]="goals()" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
-  }
-
-  <!-- 7. One product rail per department (first two before the brands band) -->
+  <!-- 7. Two department rails (the full range is one tap away in the shop) -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
@@ -275,25 +273,6 @@
   } @placeholder {
     <div class="home-defer-ph" aria-hidden="true"></div>
   }
-
-  <!-- 9. Remaining department rails ---------------------------------------- -->
-  @for (section of categoryRails().slice(2); track section.category.id; let i = $index) {
-    <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section, tint: i % 2 === 1 }" />
-  }
-
-  @defer (on viewport) {
-    <app-home-services [services]="services()" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
-  }
-
-  @defer (on viewport) {
-    <app-home-why [cards]="whyCards()" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
-  }
-
-  <app-home-blog [posts]="blogPosts()" appReveal />
 
   @defer (on viewport) {
     <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />

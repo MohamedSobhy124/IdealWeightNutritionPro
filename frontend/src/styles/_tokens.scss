@@ -40,6 +40,20 @@
   --rgb-citrus-soft: 255 244 236;
   --rgb-citrus-fg: 154 52 18;
 
+  /* ---- Playful accents (category tiles, icon chips, soft bands) --------- */
+  --rgb-sky: 14 150 170;
+  --rgb-sky-soft: 226 246 248;
+  --rgb-sky-fg: 12 104 120;
+  --rgb-berry: 219 68 110;
+  --rgb-berry-soft: 253 236 242;
+  --rgb-berry-fg: 168 36 78;
+  --rgb-sun: 234 160 20;
+  --rgb-sun-soft: 255 246 222;
+  --rgb-sun-fg: 146 90 6;
+  --rgb-violet: 112 84 220;
+  --rgb-violet-soft: 240 236 255;
+  --rgb-violet-fg: 84 58 180;
+
   /* ---- Product image stage ---------------------------------------------- */
   --rgb-stage: 246 248 246;
 
@@ -192,6 +206,18 @@
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --duration-reveal: 600ms;
 
+  /* ---- Gradients -------------------------------------------------------- */
+  --grad-brand: linear-gradient(135deg, rgb(11 106 86) 0%, rgb(14 150 170) 100%);
+  --grad-spark: linear-gradient(120deg, rgb(var(--rgb-lime)) 0%, rgb(62 200 140) 100%);
+  --grad-warm: linear-gradient(135deg, rgb(234 88 12) 0%, rgb(234 160 20) 100%);
+  --grad-berry: linear-gradient(135deg, rgb(219 68 110) 0%, rgb(112 84 220) 100%);
+  --grad-text: linear-gradient(100deg, rgb(var(--rgb-brand-500)) 0%, rgb(var(--rgb-sky)) 100%);
+  --grad-mesh:
+    radial-gradient(60% 80% at 0% 0%, rgb(var(--rgb-brand-100) / 0.7) 0%, transparent 60%),
+    radial-gradient(50% 70% at 100% 10%, rgb(var(--rgb-sky-soft) / 0.9) 0%, transparent 60%),
+    radial-gradient(60% 80% at 60% 100%, rgb(var(--rgb-lime-soft) / 0.9) 0%, transparent 65%),
+    rgb(var(--rgb-surface));
+
   color-scheme: light;
 }
 
@@ -217,6 +243,21 @@
   --rgb-citrus: 253 186 116;
   --rgb-citrus-soft: 58 38 18;
   --rgb-citrus-fg: 253 186 116;
+
+  --rgb-sky: 94 210 226;
+  --rgb-sky-soft: 14 40 46;
+  --rgb-sky-fg: 134 222 234;
+  --rgb-berry: 244 130 166;
+  --rgb-berry-soft: 54 22 34;
+  --rgb-berry-fg: 248 164 192;
+  --rgb-sun: 250 198 90;
+  --rgb-sun-soft: 50 38 12;
+  --rgb-sun-fg: 252 210 120;
+  --rgb-violet: 170 150 250;
+  --rgb-violet-soft: 32 26 60;
+  --rgb-violet-fg: 190 176 252;
+
+  --grad-text: linear-gradient(100deg, rgb(142 222 192) 0%, rgb(94 210 226) 100%);
 
   --rgb-stage: 22 30 26;
 

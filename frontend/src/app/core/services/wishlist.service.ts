@@ -1,13 +1,20 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { WishlistResponse, WishlistToggleResponse } from '../models/wishlist.models';
+import { UI } from '../i18n/ui-text';
+import { UiToastService } from '../../shared/ui/ui-toast.service';
+import { LocaleService } from './locale.service';
 
 @Injectable({ providedIn: 'root' })
 export class WishlistService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiBaseUrl;
+  private readonly toast = inject(UiToastService);
+  private readonly locale = inject(LocaleService);
+  private readonly router = inject(Router);
 
   private readonly countSignal = signal(0);
   private readonly productIdsSignal = signal<Set<number>>(new Set());
@@ -55,8 +62,22 @@ export class WishlistService {
           if (res.isInWishlist) next.add(productId);
           else next.delete(productId);
           this.productIdsSignal.set(next);
+          this.announceToggle(res.isInWishlist);
         })
       );
+  }
+
+  /** One toast for every heart tap in the app; "added" links straight to the wishlist. */
+  private announceToggle(added: boolean): void {
+    const pick = (key: 'wishlistAdded' | 'wishlistRemoved' | 'viewWishlist') => this.locale.pick(UI[key].en, UI[key].ar);
+    if (added) {
+      this.toast.success(pick('wishlistAdded'), {
+        actionLabel: pick('viewWishlist'),
+        action: () => void this.router.navigateByUrl('/wishlist'),
+      });
+    } else {
+      this.toast.info(pick('wishlistRemoved'), { duration: 2500 });
+    }
   }
 
   remove(wishlistItemId: number) {

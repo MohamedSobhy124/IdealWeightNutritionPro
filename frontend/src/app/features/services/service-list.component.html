@@ -39,7 +39,7 @@
   </header>
 
   <!-- How it works -->
-  <section class="svc-steps" [attr.aria-label]="c('howTitle')">
+  <section class="svc-steps" [attr.aria-label]="c('howTitle')" appReveal>
     <h2 class="svc-steps__title">{{ c('howTitle') }}</h2>
     <ol class="svc-steps__list">
       @for (step of steps; track step.icon; let i = $index) {

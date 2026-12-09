@@ -175,7 +175,7 @@
                     <span class="material-icons" aria-hidden="true">add</span>
                   </button>
                 </div>
-                <button type="button" class="ui-btn-primary ui-btn-lg pd-add" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
+                <button type="button" class="ui-btn-gradient ui-btn-lg pd-add" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
                   <span class="material-icons" aria-hidden="true">add_shopping_cart</span>
                   {{ adding() ? t('adding') : t('addToCart') }}
                 </button>
@@ -216,9 +216,9 @@
             }
 
             <ul class="pd-trust">
-              <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('trustedOriginals') }}</li>
-              <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('fastDelivery') }}</li>
-              <li><span class="material-icons" aria-hidden="true">lock</span>{{ t('securePayments') }}</li>
+              <li data-tone="brand"><span class="material-icons" aria-hidden="true">verified</span>{{ t('trustedOriginals') }}</li>
+              <li data-tone="sky"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('fastDelivery') }}</li>
+              <li data-tone="violet"><span class="material-icons" aria-hidden="true">lock</span>{{ t('securePayments') }}</li>
             </ul>
           </div>
 
@@ -241,7 +241,7 @@
       </div>
 
       <!-- Details tabs -->
-      <section class="pd-info ui-card">
+      <section class="pd-info ui-card" appReveal>
         <div class="ui-pill-tabs" role="tablist" [attr.aria-label]="t('viewDetails')">
           @for (tab of infoTabs(p); track tab.id) {
             <button
@@ -280,7 +280,7 @@
       <app-product-reviews id="product-reviews" [productId]="p.id" />
 
       @if (relatedProducts().length > 0) {
-        <section class="product-related">
+        <section class="product-related" appReveal>
           <ui-section-header
             [title]="t('relatedProducts')"
             [viewAllLink]="'/shop'"
@@ -319,7 +319,7 @@
       }
 
       @if (brandProducts().length > 1 && p.brand) {
-        <section class="product-related">
+        <section class="product-related" appReveal>
           <ui-section-header
             [title]="t('moreFromBrand').replace('{brand}', brandName(p.brand))"
             [viewAllLink]="'/shop'"
@@ -365,7 +365,7 @@
           <p class="pd-bar__was pd-bar__stock">{{ displayInStock() ? t('inStock') : t('outOfStock') }}</p>
         }
       </div>
-      <button type="button" class="ui-btn-primary pd-bar__btn" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
+      <button type="button" class="ui-btn-gradient pd-bar__btn" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
         <span class="material-icons" aria-hidden="true">add_shopping_cart</span>
         {{ adding() ? t('adding') : t('addToCart') }}
       </button>

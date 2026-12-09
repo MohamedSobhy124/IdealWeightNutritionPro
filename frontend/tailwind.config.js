@@ -23,12 +23,14 @@ module.exports = {
         lg: '2rem',
         xl: '2.5rem',
       },
+      // Content grows with the screen up to 1760px, so large monitors (1920px+) don't show wide empty gutters.
       screens: {
         sm: '640px',
         md: '768px',
         lg: '1024px',
         xl: '1280px',
         '2xl': '1440px',
+        '3xl': '1760px',
       },
     },
     screens: {
@@ -57,6 +59,10 @@ module.exports = {
           soft: token('citrus-soft'),
           fg: token('citrus-fg'),
         },
+        sky: { DEFAULT: token('sky'), soft: token('sky-soft'), fg: token('sky-fg') },
+        berry: { DEFAULT: token('berry'), soft: token('berry-soft'), fg: token('berry-fg') },
+        sun: { DEFAULT: token('sun'), soft: token('sun-soft'), fg: token('sun-fg') },
+        violet: { DEFAULT: token('violet'), soft: token('violet-soft'), fg: token('violet-fg') },
         stage: token('stage'),
         // Always-dark editorial bands (hero, promos, brands).
         night: {
@@ -125,8 +131,26 @@ module.exports = {
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
         },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        'pulse-soft': {
+          '0%, 100%': { opacity: '1', transform: 'scale(1)' },
+          '50%': { opacity: '0.75', transform: 'scale(0.96)' },
+        },
+      },
+      backgroundImage: {
+        'grad-brand': 'var(--grad-brand)',
+        'grad-spark': 'var(--grad-spark)',
+        'grad-warm': 'var(--grad-warm)',
+        'grad-berry': 'var(--grad-berry)',
+        'grad-mesh': 'var(--grad-mesh)',
       },
       animation: {
+        shimmer: 'shimmer 1.6s infinite',
+        float: 'float 6s ease-in-out infinite',
+        'pulse-soft': 'pulse-soft 2.4s ease-in-out infinite',
         'fade-in': 'fade-in 0.2s ease-out',
         'slide-up': 'slide-up 0.25s ease-out',
         'slide-in-end': 'slide-in-end 0.25s ease-out',

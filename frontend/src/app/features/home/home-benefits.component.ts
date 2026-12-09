@@ -15,8 +15,8 @@ import { STORE_BRANCHES } from '../../core/utils/store-branches';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ul class="bn" [attr.aria-label]="t('homeBenefitsLabel')">
-      @for (item of items(); track item.icon) {
-        <li class="bn__item">
+      @for (item of items(); track item.icon; let i = $index) {
+        <li class="bn__item" [attr.data-tone]="tones[i % tones.length]">
           <span class="bn__icon" aria-hidden="true"><span class="material-icons">{{ item.icon }}</span></span>
           <span class="min-w-0">
             <span class="bn__title">{{ item.title }}</span>
@@ -45,10 +45,19 @@ import { STORE_BRANCHES } from '../../core/utils/store-branches';
       align-items: center;
       gap: 0.75rem;
       scroll-snap-align: start;
+      --tone: var(--rgb-brand-50);
+      --tone-ink: var(--rgb-brand-600);
       border-radius: 1.25rem;
-      border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
-      background: rgb(var(--rgb-surface-raised));
+      border: 1px solid rgb(var(--tone-ink) / 0.16);
+      background: linear-gradient(135deg, rgb(var(--tone) / 0.85), rgb(var(--rgb-surface-raised)) 70%);
       padding: 0.85rem 1rem;
+      transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease;
+    }
+    .bn__item[data-tone='sky'] { --tone: var(--rgb-sky-soft); --tone-ink: var(--rgb-sky-fg); }
+    .bn__item[data-tone='berry'] { --tone: var(--rgb-berry-soft); --tone-ink: var(--rgb-berry-fg); }
+    .bn__item[data-tone='sun'] { --tone: var(--rgb-sun-soft); --tone-ink: var(--rgb-sun-fg); }
+    @media (hover: hover) {
+      .bn__item:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgb(var(--tone-ink) / 0.55); }
     }
     @media (min-width: 640px) { .bn__item { flex-basis: 46%; } }
     @media (min-width: 1024px) {
@@ -61,16 +70,19 @@ import { STORE_BRANCHES } from '../../core/utils/store-branches';
       flex-shrink: 0;
       align-items: center;
       justify-content: center;
-      border-radius: 0.85rem;
-      background: rgb(var(--rgb-brand-50));
-      color: rgb(var(--rgb-brand-600));
+      border-radius: 999px;
+      background: rgb(var(--tone-ink));
+      color: #fff;
+      box-shadow: 0 8px 18px -10px rgb(var(--tone-ink) / 0.9);
     }
+    :host-context(.dark) .bn__icon { color: rgb(var(--rgb-ink-50)); }
     .bn__title { display: block; font-size: 0.88rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
     .bn__lead { display: block; font-size: 0.76rem; line-height: 1.4; color: rgb(var(--rgb-ink-500)); }
   `,
 })
 export class HomeBenefitsComponent {
   private readonly locale = inject(LocaleService);
+  protected readonly tones = ['brand', 'sky', 'berry', 'sun'];
 
   protected readonly items = computed(() => {
     this.locale.locale();

@@ -81,13 +81,23 @@ export class AuthService {
   login(request: LoginRequest) {
     return this.http
       .post<AuthTokenResponse>(`${this.baseUrl}/auth/login`, request, this.authHttpOptions)
-      .pipe(tap((tokens) => this.persistTokens(tokens)));
+      .pipe(
+        tap((tokens) => {
+          this.persistTokens(tokens);
+          this.toast.success(this.locale.pick(UI.welcomeBackToast.en, UI.welcomeBackToast.ar));
+        }),
+      );
   }
 
   register(request: RegisterRequest) {
     return this.http
       .post<AuthTokenResponse>(`${this.baseUrl}/auth/register`, request, this.authHttpOptions)
-      .pipe(tap((tokens) => this.persistTokens(tokens)));
+      .pipe(
+        tap((tokens) => {
+          this.persistTokens(tokens);
+          this.toast.success(this.locale.pick(UI.accountCreatedToast.en, UI.accountCreatedToast.ar));
+        }),
+      );
   }
 
   sendRegistrationOtp(email: string) {
@@ -168,6 +178,7 @@ export class AuthService {
       this.http.post(`${this.baseUrl}/auth/logout`, { refreshToken }).subscribe({ error: () => undefined });
     }
     this.clear();
+    this.toast.info(this.locale.pick(UI.signedOutToast.en, UI.signedOutToast.ar), { duration: 3000 });
     this.router.navigate(['/auth/login']);
   }
 

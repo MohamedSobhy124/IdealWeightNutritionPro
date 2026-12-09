@@ -11,6 +11,7 @@ import { ServiceSubscriptionSummary } from '../../core/models/service.models';
 import { serviceTypeLabel } from '../../core/utils/status-label';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UiEmptyStateComponent, UiSkeletonComponent } from '../../shared/ui';
+import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
 
 /** Page-local copy (not shared, so kept out of ui-text.ts). */
 const COPY = {
@@ -33,7 +34,7 @@ type CopyKey = keyof typeof COPY;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, IwnCurrencyPipe, UiSkeletonComponent, UiEmptyStateComponent],
+  imports: [RevealOnScrollDirective, RouterLink, IwnCurrencyPipe, UiSkeletonComponent, UiEmptyStateComponent],
   templateUrl: './service-list.component.html',
   styleUrl: './service-list.component.css',
 })

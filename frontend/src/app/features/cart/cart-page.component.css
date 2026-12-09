@@ -774,7 +774,8 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: rgb(var(--rgb-success-fg));
+  background: var(--grad-spark);
+  box-shadow: 0 0 12px rgb(var(--rgb-lime) / 0.6);
   transition: width 0.3s ease;
 }
 

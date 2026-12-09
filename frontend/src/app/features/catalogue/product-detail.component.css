@@ -250,6 +250,9 @@
   padding: 1.25rem;
   border-radius: 1.75rem;
   box-shadow: var(--shadow-elevated);
+  background:
+    radial-gradient(80% 50% at 100% 0%, rgb(var(--rgb-sky-soft) / 0.7), transparent 70%),
+    rgb(var(--rgb-surface-raised));
 }
 
 @media (min-width: 640px) {
@@ -480,7 +483,7 @@
   flex: 1;
   min-width: 0;
   border-radius: 999px;
-  box-shadow: 0 12px 28px -12px rgb(var(--rgb-brand-solid) / 0.7);
+  box-shadow: 0 12px 28px -12px rgb(var(--rgb-sky) / 0.75);
 }
 
 .pd-buy .ui-btn-secondary {
@@ -535,6 +538,26 @@
   background: rgb(var(--rgb-brand-50));
   color: rgb(var(--rgb-brand-700));
   font-size: 1.1rem;
+}
+
+.pd-trust li[data-tone='sky'] .material-icons { background: rgb(var(--rgb-sky-soft)); color: rgb(var(--rgb-sky-fg)); }
+.pd-trust li[data-tone='violet'] .material-icons { background: rgb(var(--rgb-violet-soft)); color: rgb(var(--rgb-violet-fg)); }
+.pd-trust li[data-tone='berry'] .material-icons { background: rgb(var(--rgb-berry-soft)); color: rgb(var(--rgb-berry-fg)); }
+.pd-trust li[data-tone='sun'] .material-icons { background: rgb(var(--rgb-sun-soft)); color: rgb(var(--rgb-sun-fg)); }
+
+/* Related rails sit on a soft colourful band. */
+.product-related {
+  margin-top: 2rem;
+  border-radius: 1.75rem;
+  border: 1px solid rgb(var(--rgb-ink-200) / 0.55);
+  background: var(--grad-mesh);
+  padding: 1.5rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .product-related {
+    padding: 2rem;
+  }
 }
 
 .pd-trust--wide {

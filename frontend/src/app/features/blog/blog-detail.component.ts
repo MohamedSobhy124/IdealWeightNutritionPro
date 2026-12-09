@@ -9,11 +9,12 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { BlogPostDetail, BlogPostSummary } from '../../core/models/blog.models';
 import { blogPostingSchema, plainText } from '../../core/seo/structured-data';
 import { UiArticleCardComponent, UiBadgeComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
+import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, DatePipe, UiBadgeComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent, UiArticleCardComponent],
+  imports: [RevealOnScrollDirective, RouterLink, DatePipe, UiBadgeComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent, UiArticleCardComponent],
   templateUrl: './blog-detail.component.html',
   styleUrl: './blog-detail.component.css',
 })
