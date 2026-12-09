@@ -19,12 +19,14 @@
 }
 
 .svc-card {
+  --tone: var(--rgb-brand-50);
+  --tone-ink: var(--rgb-brand-600);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border-radius: 1.5rem;
-  border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
-  background: rgb(var(--rgb-surface-raised));
+  border: 1px solid rgb(var(--tone-ink) / 0.18);
+  background: linear-gradient(180deg, rgb(var(--rgb-surface-raised)) 55%, rgb(var(--tone) / 0.9));
   transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
 }
 
@@ -42,8 +44,22 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: rgb(var(--rgb-brand-50));
-  color: rgb(var(--rgb-brand-600));
+  background: rgb(var(--tone));
+  color: rgb(var(--tone-ink));
+}
+
+.svc-card[data-tone='sky'] { --tone: var(--rgb-sky-soft); --tone-ink: var(--rgb-sky-fg); }
+.svc-card[data-tone='berry'] { --tone: var(--rgb-berry-soft); --tone-ink: var(--rgb-berry-fg); }
+.svc-card[data-tone='violet'] { --tone: var(--rgb-violet-soft); --tone-ink: var(--rgb-violet-fg); }
+
+/* Soft tinted fade over the photo bottom. */
+.svc-card__media::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 40%;
+  background: linear-gradient(0deg, rgb(var(--tone-ink) / 0.35), transparent);
+  pointer-events: none;
 }
 
 .svc-card__media img {
@@ -65,8 +81,9 @@
   position: absolute;
   top: 0.75rem;
   inset-inline-start: 0.75rem;
+  z-index: 1;
   border-radius: 999px;
-  background: rgb(var(--rgb-citrus));
+  background: var(--grad-warm);
   padding: 0.2rem 0.6rem;
   font-size: 0.72rem;
   font-weight: 800;

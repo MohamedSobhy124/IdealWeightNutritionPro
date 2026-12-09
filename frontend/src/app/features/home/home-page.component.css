@@ -319,48 +319,64 @@
   font-size: 1.15rem;
 }
 
-.story__gallery {
+/* Store photo strip: scroll-snapped, colourful frames. */
+.story__strip {
+  display: flex;
+  gap: 0.75rem;
   margin-top: 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  padding-bottom: 0.5rem;
 }
 
-.story__photo {
+.story__shot {
+  --tone-ink: var(--rgb-brand-600);
+  flex: 0 0 min(72%, 15rem);
+  margin: 0;
+  scroll-snap-align: start;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  padding: 4px;
+  background: linear-gradient(135deg, rgb(var(--tone-ink)), rgb(var(--tone-ink) / 0.35));
+  box-shadow: 0 16px 30px -22px rgb(var(--tone-ink) / 0.9);
+}
+
+.story__shot[data-tone='sky'] { --tone-ink: var(--rgb-sky); }
+.story__shot[data-tone='berry'] { --tone-ink: var(--rgb-berry); }
+.story__shot[data-tone='sun'] { --tone-ink: var(--rgb-sun); }
+.story__shot[data-tone='violet'] { --tone-ink: var(--rgb-violet); }
+
+.story__shot img {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
-  max-height: 22rem;
-  object-fit: contain;
-  border-radius: 1.25rem;
-  background: rgb(var(--rgb-stage));
-  padding: 1rem;
+  object-fit: cover;
+  border-radius: calc(1.25rem - 4px);
+  transition: transform 0.5s var(--ease-out);
 }
 
-.story__thumbs {
+@media (hover: hover) {
+  .story__shot:hover img { transform: scale(1.05); }
+}
+
+.story__shot--more {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.65rem;
-  overflow-x: auto;
+  flex: 0 0 9rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 1rem;
+  background: var(--grad-brand);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
 }
 
-.story__thumb {
-  flex: 0 0 auto;
-  width: 3.75rem;
-  height: 3.75rem;
-  padding: 0.25rem;
-  border-radius: 0.8rem;
-  border: 1.5px solid transparent;
-  background: rgb(var(--rgb-stage));
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-}
-
-.story__thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.story__thumb--active {
-  border-color: rgb(var(--rgb-brand-solid));
-}
+.story__shot--more .material-icons { font-size: 1.75rem; color: rgb(var(--rgb-lime)); }
 
 .story__visit {
   background: rgb(var(--rgb-brand-50));

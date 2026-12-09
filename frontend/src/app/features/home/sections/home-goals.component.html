@@ -1,18 +1,58 @@
 @if (goals().length > 1) {
-  <section class="home-section" [attr.aria-label]="t('homeGoalsTitle')" appReveal>
+  <section class="home-section goals-band" [attr.aria-label]="t('homeGoalsTitle')" appReveal>
     <ui-section-header [eyebrow]="t('homeGoalsEyebrow')" [title]="t('homeGoalsTitle')" [subtitle]="t('homeGoalsLead')" />
-    <div class="goals">
-      @for (goal of goals(); track goal.key) {
-        <a class="goal-card group" [attr.data-goal]="goal.key" routerLink="/shop" [queryParams]="{ categoryId: goal.category.id }">
+
+    <div class="goals" role="tablist" [attr.aria-label]="t('homeGoalsTitle')">
+      @for (goal of goals(); track goal.key; let i = $index) {
+        <button
+          type="button"
+          role="tab"
+          class="goal-card"
+          [id]="'goal-tab-' + goal.key"
+          [attr.data-tone]="tones[i % tones.length]"
+          [attr.aria-selected]="selected()?.key === goal.key"
+          [attr.aria-controls]="'goal-panel'"
+          (click)="select(goal)"
+        >
           <span class="goal-card__icon" aria-hidden="true"><span class="material-icons">{{ goal.icon }}</span></span>
-          <span class="goal-card__title display-title">{{ t(goal.titleKey) }}</span>
-          <span class="goal-card__lead">{{ t(goal.leadKey) }}</span>
-          <span class="goal-card__go">
-            {{ categoryName(goal.category) }}
-            <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+          <span class="goal-card__text">
+            <span class="goal-card__title display-title">{{ t(goal.titleKey) }}</span>
+            <span class="goal-card__lead">{{ t(goal.leadKey) }}</span>
           </span>
-        </a>
+          <span class="goal-card__check material-icons" aria-hidden="true">check_circle</span>
+        </button>
       }
     </div>
+
+    @if (selected(); as goal) {
+      <div id="goal-panel" class="goals__panel" role="tabpanel" [attr.aria-labelledby]="'goal-tab-' + goal.key">
+        <div class="goals__panel-head">
+          <p class="goals__panel-title">
+            <span class="material-icons" aria-hidden="true">{{ goal.icon }}</span>
+            {{ t('homeGoalsPicks').replace('{goal}', t(goal.titleKey)) }}
+          </p>
+          <a class="goals__all" routerLink="/shop" [queryParams]="{ categoryId: goal.category.id }">
+            {{ t('homeGoalsShopAll').replace('{category}', categoryName(goal.category)) }}
+            <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        @if (loadingKey() === goal.key) {
+          <div class="product-carousel" aria-hidden="true">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <ui-skeleton height="19rem" class="product-carousel__item" />
+            }
+          </div>
+        } @else if (productsFor(goal.key).length > 0 && cardTemplate()) {
+          <ui-product-rail [label]="t(goal.titleKey)" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+            @for (p of productsFor(goal.key); track p.id) {
+              <ng-container [ngTemplateOutlet]="cardTemplate()!" [ngTemplateOutletContext]="{ $implicit: p }" />
+            }
+          </ui-product-rail>
+        } @else {
+          <p class="goals__empty">{{ t('homeGoalsEmpty') }}</p>
+        }
+      </div>
+    }
   </section>
 }

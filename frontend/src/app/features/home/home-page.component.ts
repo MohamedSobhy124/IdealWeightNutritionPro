@@ -1,5 +1,5 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { DecimalPipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -10,11 +10,13 @@ import {
 } from '../../core/models/catalogue.models';
 import { ComboOfferSummary } from '../../core/models/combo-offer.models';
 import { FlashSaleProductPrice, FlashSaleSummary } from '../../core/models/flash-sale.models';
+import { ServiceSubscriptionSummary } from '../../core/models/service.models';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { CartService } from '../../core/services/cart.service';
 import { ComboOfferService } from '../../core/services/combo-offer.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { VideoBanner, VideoBannerService } from '../../core/services/video-banner.service';
+import { ServiceSubscriptionService } from '../../core/services/service-subscription.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { AuthService } from '../../core/services/auth.service';
 import { WishlistService } from '../../core/services/wishlist.service';
@@ -33,8 +35,13 @@ import { HomePromoPairComponent } from './sections/home-promo-pair.component';
 import { HomeGoalsComponent } from './sections/home-goals.component';
 import { HomeBrandsComponent } from './sections/home-brands.component';
 import { HomeReviewsComponent } from './sections/home-reviews.component';
+import { HomeBlogComponent } from './sections/home-blog.component';
+import { HomeServicesComponent } from './sections/home-services.component';
+import { HomeNewsletterComponent } from './sections/home-newsletter.component';
+import { BlogService } from '../../core/services/blog.service';
+import { BlogPostSummary } from '../../core/models/blog.models';
 import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
-import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo } from './home-hero.component';
+import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo, HomeHeroStat } from './home-hero.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
@@ -75,6 +82,9 @@ type DealsTab = 'flash' | 'sale' | 'combos';
     HomeGoalsComponent,
     HomeBrandsComponent,
     HomeReviewsComponent,
+    HomeBlogComponent,
+    HomeServicesComponent,
+    HomeNewsletterComponent,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.css',
@@ -89,6 +99,9 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly flashSalesApi = inject(FlashSaleService);
   private readonly combosApi = inject(ComboOfferService);
   private readonly videoBannerApi = inject(VideoBannerService);
+  private readonly servicesApi = inject(ServiceSubscriptionService);
+  private readonly blogApi = inject(BlogService);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly reviewsApi = inject(ReviewService);
   private readonly seo = inject(SeoService);
 
@@ -98,6 +111,10 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly bestSellers = signal<ProductListItem[]>([]);
   readonly newArrivals = signal<ProductListItem[]>([]);
   readonly discountedProducts = signal<ProductListItem[]>([]);
+  readonly services = signal<ServiceSubscriptionSummary[]>([]);
+  readonly blogPosts = signal<BlogPostSummary[]>([]);
+  /** In-stock product count (from the best-sellers query) for the hero stats. */
+  readonly inStockCount = signal(0);
   readonly categorySections = signal<CategoryProductSection[]>([]);
   readonly videoBanner = signal<VideoBanner | null>(null);
   readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
@@ -145,6 +162,14 @@ export class HomePageComponent implements OnInit, OnDestroy {
     return { average, count: reviews.length };
   });
 
+  /** Real store numbers for the hero stat strip (any 0 is hidden by the hero). */
+  readonly heroStats = computed((): HomeHeroStat[] => [
+    { icon: 'inventory_2', label: this.t('heroStatProducts'), value: this.inStockCount(), suffix: '+' },
+    { icon: 'workspace_premium', label: this.t('heroStatBrands'), value: this.nav.brands().length },
+    { icon: 'storefront', label: this.t('heroStatBranches'), value: STORE_BRANCHES.length },
+    { icon: 'star', label: this.t('heroStatRating'), value: this.reviewSummary()?.average ?? 0, decimals: 1, suffix: '/5' },
+  ]);
+
   readonly aboutPhotos = [
     'https://idealweightnutrition.ae/Images/Products/AboutUs00.jpeg',
     'https://idealweightnutrition.ae/Images/Products/AboutUs0.jpeg',
@@ -152,7 +177,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
     'https://idealweightnutrition.ae/Images/Products/AboutUs2.jpeg',
     'https://idealweightnutrition.ae/Images/Products/AboutUs3.jpeg',
   ];
-  readonly aboutPhoto = signal(0);
   readonly welcomePoints = computed(() => [
     this.t('homeWelcomePoint1'),
     this.t('homeWelcomePoint2'),
@@ -394,6 +418,18 @@ export class HomePageComponent implements OnInit, OnDestroy {
     }
     this.nav.ensureLoaded();
     this.recentlyViewed.loadProducts().subscribe((items) => this.recentProducts.set(items));
+    // Below-the-fold extras load in the browser only, so server rendering /
+    // prerendering (which shares one API rate-limit bucket) stays lean.
+    if (isPlatformBrowser(this.platformId)) {
+      this.blogApi
+        .listPosts()
+        .pipe(catchError(() => of([] as BlogPostSummary[])))
+        .subscribe((posts) => this.blogPosts.set(posts ?? []));
+      this.servicesApi
+        .listServices()
+        .pipe(catchError(() => of([] as ServiceSubscriptionSummary[])))
+        .subscribe((services) => this.services.set((services ?? []).slice(0, HomePageComponent.homeSectionLimit)));
+    }
 
     forkJoin({
       flash: this.flashSalesApi.listActive().pipe(catchError(() => of([] as FlashSaleSummary[]))),
@@ -405,7 +441,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
         .listDiscountedProducts(HomePageComponent.productSectionSize)
         .pipe(catchError(() => of([] as ProductListItem[]))),
       categorySections: this.catalogue
-        .getCategoryProductSections(4, 12)
+        .getCategoryProductSections(6, 12)
         .pipe(catchError(() => of([] as CategoryProductSection[]))),
       bestSellers: this.catalogue
         .listProducts({
@@ -447,6 +483,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
         this.discountedProducts.set(rails.discounted);
         this.categorySections.set(categorySections);
         this.bestSellers.set(rails.bestSellers);
+        this.inStockCount.set(bestSellers.totalCount ?? 0);
         this.emitFeaturedProductsStructuredData();
         this.newArrivals.set(rails.newArrivals);
         this.featuredReviews.set(this.diverseReviews(featuredReviews, 6));

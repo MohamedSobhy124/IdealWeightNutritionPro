@@ -2,9 +2,9 @@
   <section class="home-section" [attr.aria-label]="t('homeServicesTitle')" appReveal>
     <ui-section-header [eyebrow]="t('homeServicesEyebrow')" [title]="t('homeServicesTitle')" [subtitle]="t('homeServicesLead')" [viewAllLink]="'/services'" [viewAllLabel]="t('viewAll')" />
     <div class="svc-grid">
-      @for (service of services().slice(0, 3); track service.id) {
+      @for (service of services().slice(0, 3); track service.id; let i = $index) {
         @let onOffer = service.hasActiveOffer && service.salePrice != null;
-        <article class="svc-card group">
+        <article class="svc-card group" [attr.data-tone]="['sky', 'berry', 'violet'][i % 3]">
           <a class="svc-card__media" [routerLink]="['/services', service.id]" tabindex="-1" aria-hidden="true">
             @if (service.imageUrl) {
               <img [src]="catalogue.resolveImageUrl(service.imageUrl)" alt="" loading="lazy" width="480" height="320" />
@@ -22,7 +22,7 @@
             }
             <div class="svc-card__foot">
               <ui-price [price]="onOffer ? (service.salePrice ?? service.price) : service.price" [listPrice]="onOffer ? service.price : 0" />
-              <a class="ui-btn-primary ui-btn-sm no-underline" [routerLink]="['/services', service.id]">{{ t('homeServicesBook') }}</a>
+              <a class="ui-btn-gradient ui-btn-sm no-underline" [routerLink]="['/services', service.id]">{{ t('homeServicesBook') }}</a>
             </div>
           </div>
         </article>

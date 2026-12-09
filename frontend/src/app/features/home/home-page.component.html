@@ -51,8 +51,7 @@
   <app-home-hero
     [media]="heroMedia()"
     [promos]="heroPromos()"
-    [rating]="reviewSummary()?.average ?? 0"
-    [ratingText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''"
+    [stats]="heroStats()"
   />
 
   <app-home-benefits />
@@ -231,7 +230,7 @@
   }
 
   @defer (on viewport) {
-    <app-home-goals [goals]="goals()" />
+    <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
   } @placeholder {
     <div class="home-defer-ph" aria-hidden="true"></div>
   }
@@ -259,7 +258,7 @@
     <app-home-promo-pair [promos]="heroPromos()" appReveal />
   }
 
-  <!-- 7. Two department rails (the full range is one tap away in the shop) -->
+  <!-- 7. Department rails 1–2 (up to four in total) -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
@@ -274,11 +273,26 @@
     <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
+  <!-- 9. Department rails 3–4 ------------------------------------------- -->
+  @for (section of categoryRails().slice(2, 4); track section.category.id; let i = $index) {
+    <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section, tint: i === 1 }" />
+  }
+
+  @defer (on viewport) {
+    <app-home-services [services]="services()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
+  }
+
   @defer (on viewport) {
     <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
   } @placeholder {
     <div class="home-defer-ph" aria-hidden="true"></div>
   }
+
+  <app-home-blog [posts]="blogPosts()" appReveal />
+
+  <app-home-newsletter />
 
   <!-- 13. Story & branches ------------------------------------------------- -->
   <section class="home-story" [attr.aria-label]="t('aboutHomeTitle')" appReveal>
@@ -290,22 +304,16 @@
           <li><span class="material-icons" aria-hidden="true">{{ point.icon }}</span>{{ point.label }}</li>
         }
       </ul>
-      <div class="story__gallery">
-        <img [src]="aboutPhotos[aboutPhoto()]" [alt]="t('aboutHomeTitle')" loading="lazy" width="640" height="480" class="story__photo" />
-        <div class="story__thumbs">
-          @for (photo of aboutPhotos; track photo; let i = $index) {
-            <button
-              type="button"
-              class="story__thumb"
-              [class.story__thumb--active]="aboutPhoto() === i"
-              (click)="aboutPhoto.set(i)"
-              [attr.aria-label]="slideLabel(i)"
-              [attr.aria-current]="aboutPhoto() === i ? 'true' : null"
-            >
-              <img [src]="photo" alt="" loading="lazy" width="64" height="64" />
-            </button>
-          }
-        </div>
+      <div class="story__strip" role="list" [attr.aria-label]="t('homeGalleryLabel')">
+        @for (photo of aboutPhotos; track photo; let i = $index) {
+          <figure class="story__shot" role="listitem" [attr.data-tone]="['sky', 'berry', 'sun', 'violet', 'brand'][i % 5]">
+            <img [src]="photo" [alt]="slideLabel(i) + ' – ' + t('aboutHomeTitle')" loading="lazy" width="480" height="360" />
+          </figure>
+        }
+        <a class="story__shot story__shot--more" role="listitem" routerLink="/about">
+          <span class="material-icons" aria-hidden="true">photo_library</span>
+          {{ t('homeGalleryMore') }}
+        </a>
       </div>
       <a routerLink="/about" class="ui-btn ui-btn-secondary mt-5 no-underline">{{ t('learnMoreAbout') }}</a>
     </div>

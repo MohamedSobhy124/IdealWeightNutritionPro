@@ -14,7 +14,7 @@ import { UiArticleCardComponent, UiSectionHeaderComponent } from '../../../share
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (posts().length > 0) {
-      <section [attr.aria-label]="t('homeBlogTitle')">
+      <section class="hb-band" [attr.aria-label]="t('homeBlogTitle')">
         <ui-section-header
           [eyebrow]="t('homeBlogEyebrow')"
           [title]="t('homeBlogTitle')"
@@ -22,9 +22,11 @@ import { UiArticleCardComponent, UiSectionHeaderComponent } from '../../../share
           [viewAllLink]="'/blog'"
           [viewAllLabel]="t('viewAll')"
         />
-        <div class="hb">
-          @for (post of posts().slice(0, 3); track post.id) {
+        <div class="hb ui-stagger-children">
+          @for (post of posts().slice(0, 3); track post.id; let i = $index) {
             <ui-article-card
+              class="hb__card"
+              [attr.data-tone]="['sky', 'berry', 'sun'][i % 3]"
               [title]="locale.pick(post.title, post.titleAr || post.title)"
               [link]="['/blog', post.slug]"
               [imageUrl]="post.imageUrl ? catalogue.resolveImageUrl(post.imageUrl) : null"
@@ -39,8 +41,36 @@ import { UiArticleCardComponent, UiSectionHeaderComponent } from '../../../share
   `,
   styles: `
     :host { display: block; }
+    .hb-band {
+      position: relative;
+      overflow: hidden;
+      border-radius: 1.75rem;
+      border: 1px solid rgb(var(--rgb-ink-200) / 0.55);
+      background: var(--grad-mesh);
+      padding: 1.75rem 1.25rem;
+    }
+    @media (min-width: 640px) { .hb-band { padding: 2.5rem 2rem; } }
+    @media (min-width: 1024px) { .hb-band { padding: 3rem; } }
     .hb { display: grid; gap: 1rem; }
     @media (min-width: 768px) { .hb { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    /* Coloured top edge per card. */
+    .hb__card {
+      --tone-ink: var(--rgb-brand-600);
+      display: block;
+      border-radius: 1.1rem;
+      padding-top: 4px;
+      background: rgb(var(--tone-ink));
+      transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease;
+    }
+    .hb__card[data-tone='sky'] { --tone-ink: var(--rgb-sky); }
+    .hb__card[data-tone='berry'] { --tone-ink: var(--rgb-berry); }
+    .hb__card[data-tone='sun'] { --tone-ink: var(--rgb-sun); }
+    @media (hover: hover) {
+      .hb__card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 22px 40px -22px rgb(var(--tone-ink) / 0.6);
+      }
+    }
   `,
 })
 export class HomeBlogComponent {
