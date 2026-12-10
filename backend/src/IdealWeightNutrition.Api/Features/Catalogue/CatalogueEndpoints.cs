@@ -123,6 +123,33 @@ public sealed class ListDiscountedProductsEndpoint : Endpoint<ListDiscountedProd
     }
 }
 
+public sealed class ListBoughtTogetherRequest
+{
+    public int ProductId { get; init; }
+    public int Limit { get; init; } = 3;
+}
+
+public sealed class ListBoughtTogetherEndpoint : Endpoint<ListBoughtTogetherRequest, IReadOnlyList<ProductListItemDto>>
+{
+    private readonly ICatalogueService _catalogue;
+
+    public ListBoughtTogetherEndpoint(ICatalogueService catalogue) => _catalogue = catalogue;
+
+    public override void Configure()
+    {
+        Get("catalogue/products/{productId:int}/bought-together");
+        AllowAnonymous();
+        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(10)).SetVaryByQuery("*")));
+        Summary(s => s.Summary = "Products most often ordered together with this one (real orders, in stock only).");
+    }
+
+    public override async Task HandleAsync(ListBoughtTogetherRequest req, CancellationToken ct)
+    {
+        var items = await _catalogue.ListBoughtTogetherAsync(req.ProductId, req.Limit, ct);
+        await Send.OkAsync(items, ct);
+    }
+}
+
 public sealed class GetCategoryProductSectionsRequest
 {
     public int MaxCategories { get; init; } = 6;

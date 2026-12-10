@@ -2,6 +2,7 @@ using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Catalogue;
 using IdealWeightNutrition.Contracts.Common;
 using IdealWeightNutrition.Domain.Catalogue;
+using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Infrastructure.Caching;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Persistence;
@@ -325,6 +326,56 @@ internal sealed class CatalogueService : ICatalogueService
         var ratings = await LoadRatingsAsync(results.Select(r => r.Product.Id), cancellationToken);
         var optionPreviews = await LoadOptionPreviewsAsync(results.Select(r => r.Product), cancellationToken);
         return results.Select(r => MapListItem(r.Product, ratings, optionPreviews)).ToList();
+    }
+
+    public async Task<IReadOnlyList<ProductListItemDto>> ListBoughtTogetherAsync(
+        int productId,
+        int limit = 3,
+        CancellationToken cancellationToken = default)
+    {
+        limit = Math.Clamp(limit, 1, 8);
+        string[] excludedStatuses = [OrderStatuses.Cancelled, OrderStatuses.Refunded, OrderStatuses.Returned];
+
+        var ordersWithProduct = _db.OrderDetails
+            .Where(d => d.ProductId == productId)
+            .Select(d => d.OrderHeaderId);
+
+        var ranked = await _db.OrderDetails
+            .AsNoTracking()
+            .Where(d => d.ProductId != productId && ordersWithProduct.Contains(d.OrderHeaderId))
+            .Join(
+                _db.OrderHeaders.Where(h => h.OrderStatus == null || !excludedStatuses.Contains(h.OrderStatus)),
+                d => d.OrderHeaderId,
+                h => h.Id,
+                (d, h) => new { d.ProductId, d.OrderHeaderId })
+            .Distinct()
+            .GroupBy(x => x.ProductId)
+            .Select(g => new { ProductId = g.Key, Orders = g.Count() })
+            .OrderByDescending(x => x.Orders)
+            .ThenBy(x => x.ProductId)
+            .Take(limit * 3)
+            .ToListAsync(cancellationToken);
+
+        if (ranked.Count == 0)
+            return [];
+
+        var ids = ranked.Select(r => r.ProductId).ToList();
+        var products = await _db.Products
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.Id) && !p.IsDeleted)
+            .Select(ListItemShape)
+            .ToListAsync(cancellationToken);
+
+        var ratings = await LoadRatingsAsync(products.Select(p => p.Id), cancellationToken);
+        var optionPreviews = await LoadOptionPreviewsAsync(products, cancellationToken);
+        var order = ranked.Select((r, i) => (r.ProductId, i)).ToDictionary(x => x.ProductId, x => x.i);
+
+        return products
+            .Select(p => MapListItem(p, ratings, optionPreviews))
+            .Where(p => p.InStock)
+            .OrderBy(p => order[p.Id])
+            .Take(limit)
+            .ToList();
     }
 
     public async Task<IReadOnlyList<CategoryProductSectionDto>> GetCategoryProductSectionsAsync(

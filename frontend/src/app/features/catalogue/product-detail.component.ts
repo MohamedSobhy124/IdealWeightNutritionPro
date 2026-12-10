@@ -1,4 +1,6 @@
 import { DecimalPipe, isPlatformBrowser } from '@angular/common';
+import { BoughtTogetherMain, ProductBoughtTogetherComponent } from './product-bought-together.component';
+import { STORE_BRANCHES } from '../../core/utils/store-branches';
 import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, OnInit, PLATFORM_ID, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -42,6 +44,7 @@ interface InfoTab {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [RevealOnScrollDirective, 
+    ProductBoughtTogetherComponent,
     RouterLink,
     DecimalPipe,
     FormsModule,
@@ -92,6 +95,22 @@ export class ProductDetailComponent implements OnInit {
   readonly reviewSummary = signal<ProductReviewSummary | null>(null);
   private readonly recentlyViewed = inject(RecentlyViewedService);
   readonly relatedProducts = signal<ProductListItem[]>([]);
+  /** Items most often ordered with this product (real orders). */
+  readonly boughtTogether = signal<ProductListItem[]>([]);
+  readonly boughtTogetherMain = computed((): BoughtTogetherMain | null => {
+    const p = this.product();
+    if (!p) return null;
+    const variant = this.selectedVariant();
+    return {
+      id: p.id,
+      variantId: variant?.id ?? null,
+      title: this.productTitle(p),
+      imageUrl: this.catalogue.resolveImageUrl(this.activeImage()),
+      price: this.displayPrice(),
+      addable: this.displayInStock() && (!this.isVariable(p) || !!variant),
+    };
+  });
+  readonly storeBranchCount = STORE_BRANCHES.length;
   /** Same-brand picks, excluding this product and anything already in the related rail. */
   readonly brandProducts = signal<ProductListItem[]>([]);
   readonly relatedBusyId = signal<number | null>(null);
@@ -310,6 +329,11 @@ export class ProductDetailComponent implements OnInit {
               this.applyProductSchema(p);
             },
             error: () => this.reviewSummary.set(null),
+          });
+          this.boughtTogether.set([]);
+          this.catalogue.listBoughtTogether(p.id, 3).subscribe({
+            next: (items) => this.boughtTogether.set(items.filter((item) => item.id !== p.id)),
+            error: () => this.boughtTogether.set([]),
           });
           if (p.category) {
             this.catalogue.listProducts({ categoryId: p.category.id, pageSize: 9 }).subscribe({

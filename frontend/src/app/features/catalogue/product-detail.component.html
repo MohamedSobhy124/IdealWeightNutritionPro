@@ -287,6 +287,33 @@
         </div>
       </section>
 
+      @if (boughtTogetherMain(); as fbtMain) {
+        <app-product-bought-together [main]="fbtMain" [items]="boughtTogether()" />
+      }
+
+      <!-- Why buy from us -->
+      <section class="pd-why" [attr.aria-label]="t('whyBuyTitle')">
+        <h2 class="pd-why__title display-title">{{ t('whyBuyTitle') }}</h2>
+        <ul class="pd-why__grid">
+          <li data-tone="brand">
+            <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">verified</span></span>
+            <span><strong>{{ t('trustedOriginals') }}</strong><span>{{ t('whyBuyOriginalLead') }}</span></span>
+          </li>
+          <li data-tone="sky">
+            <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">local_shipping</span></span>
+            <span><strong>{{ t('fastDelivery') }}</strong><span>{{ t('whyBuyDeliveryLead') }}</span></span>
+          </li>
+          <li data-tone="violet">
+            <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">credit_card</span></span>
+            <span><strong>{{ t('securePayments') }}</strong><span>{{ t('whyBuyPayLead') }}</span></span>
+          </li>
+          <li data-tone="sun">
+            <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">storefront</span></span>
+            <span><strong>{{ t('homeBenefitBranchesTitle').replace('{n}', '' + storeBranchCount) }}</strong><span>{{ t('whyBuyBranchesLead') }}</span></span>
+          </li>
+        </ul>
+      </section>
+
       <app-product-reviews id="product-reviews" [productId]="p.id" />
 
       @if (relatedProducts().length > 0) {

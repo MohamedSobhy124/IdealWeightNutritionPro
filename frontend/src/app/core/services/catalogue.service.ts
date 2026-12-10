@@ -52,6 +52,13 @@ export class CatalogueService {
     });
   }
 
+  /** Products most often ordered together with this one (real orders, in stock). */
+  listBoughtTogether(productId: number, limit = 3) {
+    return this.http.get<ProductListItem[]>(`${this.baseUrl}/catalogue/products/${productId}/bought-together`, {
+      params: new HttpParams().set('limit', String(limit)),
+    });
+  }
+
   getCategoryProductSections(maxCategories = 6, productsPerCategory = 4) {
     return this.http.get<CategoryProductSection[]>(`${this.baseUrl}/catalogue/category-sections`, {
       params: new HttpParams()

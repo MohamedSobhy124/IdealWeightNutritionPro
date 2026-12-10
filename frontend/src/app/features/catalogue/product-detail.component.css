@@ -743,3 +743,61 @@ app-product-reviews {
     transition: none;
   }
 }
+
+/* Why buy from us: four tinted tiles */
+.pd-why__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: rgb(var(--rgb-ink-900));
+}
+.pd-why__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pd-why__grid li {
+  --tone: var(--rgb-brand-50);
+  --tone-ink: var(--rgb-brand-700);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border-radius: 1rem;
+  background: rgb(var(--tone));
+  border: 1px solid rgb(var(--tone-ink) / 0.12);
+}
+.pd-why__grid li[data-tone='sky'] { --tone: var(--rgb-sky-soft); --tone-ink: var(--rgb-sky-fg); }
+.pd-why__grid li[data-tone='violet'] { --tone: var(--rgb-violet-soft); --tone-ink: var(--rgb-violet-fg); }
+.pd-why__grid li[data-tone='sun'] { --tone: var(--rgb-sun-soft); --tone-ink: var(--rgb-sun-fg); }
+.pd-why__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.75rem;
+  background: rgb(var(--rgb-surface-raised));
+  color: rgb(var(--tone-ink));
+  box-shadow: 0 6px 14px -10px rgb(var(--tone-ink) / 0.9);
+}
+.pd-why__icon .material-icons { font-size: 1.2rem; }
+.pd-why__grid strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: rgb(var(--rgb-ink-900));
+}
+.pd-why__grid li > span:last-child > span {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgb(var(--rgb-ink-600));
+}
+@media (min-width: 1024px) {
+  .pd-why__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
