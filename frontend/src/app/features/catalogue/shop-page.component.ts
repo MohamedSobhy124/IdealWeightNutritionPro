@@ -1,3 +1,4 @@
+import { FinderLauncherComponent } from '../finder/finder-launcher.component';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { productOptionChips, ProductOptionChips } from '../../core/utils/product-option-chips';
 import { PRICE_BANDS, priceBandLabel } from '../../core/utils/price-bands';
@@ -72,6 +73,7 @@ type FilterKey = 'search' | 'categoryId' | 'brandId' | 'sortBy' | 'availability'
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    FinderLauncherComponent,
     UiProductCardComponent,
     RouterLink,
     UiFilterDrawerComponent,

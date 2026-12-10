@@ -73,16 +73,6 @@
     />
   }
 
-  <!-- Supplement finder quiz -->
-  <a class="home-finder" routerLink="/finder">
-    <span class="home-finder__icon" aria-hidden="true"><span class="material-icons">auto_awesome</span></span>
-    <span class="home-finder__copy">
-      <span class="home-finder__title">{{ t('finderCtaTitle') }}</span>
-      <span class="home-finder__lead">{{ t('finderCtaLead') }}</span>
-    </span>
-    <span class="home-finder__go">{{ t('finderCtaButton') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span></span>
-  </a>
-
   <!-- 5. Favourites: Best sellers / New / On sale -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
@@ -246,3 +236,6 @@
     (addToCart)="quickViewAdd()"
   />
 }
+
+<!-- Floating supplement finder (first quiz question in a popover) -->
+<app-finder-launcher />

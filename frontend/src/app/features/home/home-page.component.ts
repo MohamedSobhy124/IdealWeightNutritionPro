@@ -2,6 +2,7 @@ import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { productOptionChips, ProductOptionChips } from '../../core/utils/product-option-chips';
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { FinderLauncherComponent } from '../finder/finder-launcher.component';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import {
@@ -60,6 +61,7 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
   standalone: true,
   imports: [
     RouterLink,
+    FinderLauncherComponent,
     NgTemplateOutlet,
     UiProductCardComponent,
     UiQuickViewComponent,

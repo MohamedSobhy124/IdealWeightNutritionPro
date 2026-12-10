@@ -924,6 +924,9 @@ export const UI = {
   finderSeeAll: { en: 'See all matches in the shop', ar: 'عرض كل النتائج في المتجر' },
   finderCtaTitle: { en: 'Not sure what to pick?', ar: 'محتار ماذا تختار؟' },
   finderCtaLead: { en: 'Answer 3 quick questions and get your picks.', ar: 'أجب عن 3 أسئلة سريعة واحصل على اختياراتك.' },
+  finderLauncherLabel: { en: 'Find your supplement', ar: 'اعثر على مكمّلك' },
+  finderOpenFull: { en: 'Not sure? Take the full quiz', ar: 'غير متأكد؟ ابدأ الاختبار الكامل' },
+  finderHide: { en: 'Hide for now', ar: 'إخفاء الآن' },
   finderCtaButton: { en: 'Take the quiz', ar: 'ابدأ الاختبار' },
   seoOffersTitle: { en: 'Supplement Offers & Discounts in the UAE', ar: 'عروض وخصومات المكملات الغذائية في الإمارات' },
   seoOffersDescription: {

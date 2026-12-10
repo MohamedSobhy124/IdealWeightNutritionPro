@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ProductListItem } from '../../core/models/catalogue.models';
 import { CartService } from '../../core/services/cart.service';
@@ -274,6 +274,18 @@ export class FinderPageComponent {
 
   constructor() {
     if (this.browser) this.nav.ensureLoaded();
+    // ?goal=strength (from the floating finder) answers question 1 for the customer.
+    const wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('goal');
+    if (wanted) {
+      const ref = effect(() => {
+        const match = this.goals().find((g) => g.key === wanted);
+        if (!match) return;
+        untracked(() => {
+          if (this.step() === 0 && !this.goal()) this.pickGoal(match);
+        });
+        ref.destroy();
+      });
+    }
   }
 
   pickGoal(goal: ResolvedShopGoal): void {
