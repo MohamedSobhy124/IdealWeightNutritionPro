@@ -125,10 +125,20 @@
                     · <span class="tabular-nums">{{ displayStockQuantity() }}</span> {{ t('leftInStock') }}
                   }
                 </span>
-                @if (freeDeliveryText(); as freeText) {
+                @if (freeDeliveryMeter(); as meter) {
+                  <span class="pd-meter" [class.is-done]="meter.done">
+                    <span class="pd-meter__row">
+                      <span class="material-icons pd-meter__icon" aria-hidden="true">{{ meter.done ? 'celebration' : 'local_shipping' }}</span>
+                      <span class="pd-meter__text">{{ meter.text }}</span>
+                    </span>
+                    <span class="pd-meter__track" aria-hidden="true">
+                      <span class="pd-meter__fill" [style.width.%]="meter.progress * 100"></span>
+                    </span>
+                  </span>
+                } @else if (freeDeliveryText()) {
                   <span class="pd-free">
                     <span class="material-icons pd-free__icon" aria-hidden="true">local_shipping</span>
-                    {{ freeText }}
+                    {{ freeDeliveryText() }}
                   </span>
                 }
               </div>

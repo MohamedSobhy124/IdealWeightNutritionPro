@@ -261,6 +261,11 @@ export const UI = {
   shipping: { en: 'Shipping', ar: 'الشحن' },
   freeShipping: { en: 'Free', ar: 'مجاني' },
   freeDeliveryUnlocked: { en: 'You get free delivery on this order.', ar: 'طلبك مؤهل للتوصيل المجاني.' },
+  freeDeliveryThisItem: { en: 'This item alone gets free delivery.', ar: 'هذا المنتج وحده يحصل على توصيل مجاني.' },
+  freeDeliveryAddThis: {
+    en: 'Add this and {amount} more for free delivery.',
+    ar: 'أضف هذا المنتج و{amount} إضافية للتوصيل المجاني.',
+  },
   freeDeliveryRemaining: { en: 'Add {amount} more to get free delivery.', ar: 'أضف {amount} للحصول على توصيل مجاني.' },
   freeDeliveryOver: { en: 'Free delivery on orders over {amount}', ar: 'توصيل مجاني للطلبات فوق {amount}' },
   freeDeliveryAlways: { en: 'Free delivery', ar: 'توصيل مجاني' },

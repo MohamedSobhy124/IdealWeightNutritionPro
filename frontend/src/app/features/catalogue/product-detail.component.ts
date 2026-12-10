@@ -13,6 +13,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { SeoService } from '../../core/services/seo.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { freeDeliveryLabel } from '../../core/utils/free-delivery-label';
+import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { Brand, ProductDetail, ProductListItem, ProductOption, ProductVariant } from '../../core/models/catalogue.models';
 import { ProductReviewSummary } from '../../core/models/review.models';
@@ -155,6 +156,37 @@ export class ProductDetailComponent implements OnInit {
   });
 
   readonly freeDeliveryText = computed(() => freeDeliveryLabel(this.product(), this.locale));
+
+  /**
+   * Live free-delivery meter: from the real cart when it has items (the server
+   * decides eligibility and the amount left), otherwise from this item's price
+   * against its own minimum. Null when the item has no free-delivery minimum.
+   */
+  readonly freeDeliveryMeter = computed((): { text: string; progress: number; done: boolean } | null => {
+    const p = this.product();
+    const minimum = p?.freeDeliveryMinimumAmount ?? 0;
+    if (!p?.allowFreeDelivery || minimum <= 0) return null;
+    const pick = (key: 'freeDeliveryUnlocked' | 'freeDeliveryRemaining' | 'freeDeliveryThisItem' | 'freeDeliveryAddThis') =>
+      this.locale.pick(UI[key].en, UI[key].ar);
+    const cart = this.cart.cart();
+    const live = cart && cart.items.length > 0 ? cart.freeDelivery : null;
+    if (live?.available && live.threshold) {
+      const done = live.qualifies;
+      return {
+        done,
+        progress: done ? 1 : Math.max(0.04, Math.min(1, (live.threshold - live.amountRemaining) / live.threshold)),
+        text: done ? pick('freeDeliveryUnlocked') : pick('freeDeliveryRemaining').replace('{amount}', formatIwnCurrency(live.amountRemaining, this.locale)),
+      };
+    }
+    if (cart && cart.items.length > 0) return null;
+    const price = this.displayPrice();
+    const remaining = Math.max(0, minimum - price);
+    return {
+      done: remaining === 0,
+      progress: Math.max(0.04, Math.min(1, price / minimum)),
+      text: remaining === 0 ? pick('freeDeliveryThisItem') : pick('freeDeliveryAddThis').replace('{amount}', formatIwnCurrency(remaining, this.locale)),
+    };
+  });
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
