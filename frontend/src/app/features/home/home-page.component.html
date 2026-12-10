@@ -33,6 +33,9 @@
     [flashLabel]="t('flashSaleBadge')"
     [wishlistLabel]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
     (toggleWishlist)="toggleWishlist($event, p.id)"
+    [showQuickView]="true"
+    [quickViewLabel]="t('quickView')"
+    (quickView)="openQuickView(p)"
     (quickAdd)="quickAdd(p)"
     (increase)="changeQuantity(p, 1)"
     (decrease)="changeQuantity(p, -1)"
@@ -200,3 +203,26 @@
     </div>
   </details>
 </div>
+
+<!-- Quick view dialog (opened from any product card on the page) -->
+@if (quickViewProduct(); as qv) {
+  @let qvPricing = cardPricing(qv);
+  <ui-quick-view
+    [open]="true"
+    [title]="productTitle(qv)"
+    [slug]="qv.slug"
+    [imageUrl]="catalogue.resolveImageUrl(qv.imageUrl)"
+    [price]="qvPricing.price"
+    [listPrice]="qvPricing.listPrice"
+    [brand]="qv.brandName ?? null"
+    [inStock]="qv.inStock"
+    [busy]="quickAddBusyId() === qv.id"
+    [inStockLabel]="t('inStock')"
+    [outOfStockLabel]="t('outOfStock')"
+    [addToCartLabel]="t('addToCart')"
+    [viewDetailsLabel]="t('viewDetails')"
+    [closeLabel]="t('closeDialog')"
+    (closed)="closeQuickView()"
+    (addToCart)="quickViewAdd()"
+  />
+}

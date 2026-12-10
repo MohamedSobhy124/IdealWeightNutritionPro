@@ -49,7 +49,7 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
 import { environment } from '../../../environments/environment';
-import { UiProductCardComponent, UiSkeletonComponent, UiProductRailComponent } from '../../shared/ui';
+import { UiProductCardComponent, UiQuickViewComponent, UiSkeletonComponent, UiProductRailComponent } from '../../shared/ui';
 import { StorefrontNavService } from '../../core/services/storefront-nav.service';
 import { categoryIcon } from '../../core/utils/category-icon';
 import { resolveShopGoals } from '../../core/utils/shop-goals';
@@ -61,6 +61,7 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     RouterLink,
     NgTemplateOutlet,
     UiProductCardComponent,
+    UiQuickViewComponent,
     UiSkeletonComponent,
     UiProductRailComponent,
     HomeHeroComponent,
@@ -115,6 +116,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly featuredReviews = signal<FeaturedReview[]>([]);
   readonly wishlistBusyId = signal<number | null>(null);
   readonly quickAddBusyId = signal<number | null>(null);
+  /** Product open in the quick-view dialog (from any card on the page). */
+  readonly quickViewProduct = signal<ProductListItem | null>(null);
 
   /** Only summarise real reviews; the static fallbacks must not pose as data. */
   readonly reviewSummary = computed(() => {
@@ -379,6 +382,21 @@ export class HomePageComponent implements OnInit, OnDestroy {
       addToCart: this.t('addToCart'),
       chooseVariant: this.t('chooseVariant'),
     });
+  }
+
+  openQuickView(product: ProductListItem): void {
+    this.quickViewProduct.set(product);
+  }
+
+  closeQuickView(): void {
+    this.quickViewProduct.set(null);
+  }
+
+  quickViewAdd(): void {
+    const product = this.quickViewProduct();
+    if (!product) return;
+    this.quickAdd(product);
+    this.closeQuickView();
   }
 
   quickAdd(product: ProductListItem): void {
