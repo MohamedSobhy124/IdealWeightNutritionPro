@@ -7,6 +7,8 @@ export interface UiTimelineItem {
   date?: string | null;
   active?: boolean;
   completed?: boolean;
+  /** Material icon shown in the step circle when the step is not done yet. */
+  icon?: string | null;
 }
 
 @Component({
@@ -54,6 +56,8 @@ export interface UiTimelineItem {
           >
             @if (item.completed && !item.active) {
               <span class="material-icons !text-[18px]">check</span>
+            } @else if (item.icon) {
+              <span class="material-icons !text-[17px]" aria-hidden="true">{{ item.icon }}</span>
             } @else {
               {{ $index + 1 }}
             }

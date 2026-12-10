@@ -180,6 +180,7 @@ internal sealed class OrderService : IOrderService
             {
                 OrderDetailId = d.Id,
                 ProductId = d.ProductId,
+                ProductVariantId = d.ProductVariantId,
                 Title = title,
                 Slug = slug,
                 Quantity = d.Count,

@@ -10,7 +10,7 @@ const STATUS_RANK: Record<string, number> = {
   'Preparing Shiping': 2,
   PreparingShipping: 2,
   Shipped: 3,
-  OutForDelivery: 3,
+  OutForDelivery: 3.5,
   Delivered: 4,
 };
 
@@ -43,12 +43,13 @@ export function buildOrderTimeline(order: OrderTimelineSource, t: TranslateFn): 
   }
 
   const rank = STATUS_RANK[status] ?? 0;
-  const steps: { key: UiKey; minRank: number; subtitle?: string | null }[] = [
-    { key: 'orderStepPlaced', minRank: 0 },
-    { key: 'orderStepPayment', minRank: 1, subtitle: payment || null },
-    { key: 'orderStepProcessing', minRank: 2 },
-    { key: 'orderStepShipped', minRank: 3 },
-    { key: 'orderStepDelivered', minRank: 4 },
+  const steps: { key: UiKey; minRank: number; icon: string; subtitle?: string | null }[] = [
+    { key: 'orderStepPlaced', minRank: 0, icon: 'receipt_long' },
+    { key: 'orderStepPayment', minRank: 1, icon: 'payments', subtitle: payment || null },
+    { key: 'orderStepProcessing', minRank: 2, icon: 'inventory_2' },
+    { key: 'orderStepShipped', minRank: 3, icon: 'local_shipping' },
+    { key: 'statusOutForDelivery', minRank: 3.5, icon: 'delivery_dining' },
+    { key: 'orderStepDelivered', minRank: 4, icon: 'home' },
   ];
 
   return steps.map((step, index) => {
@@ -58,6 +59,7 @@ export function buildOrderTimeline(order: OrderTimelineSource, t: TranslateFn): 
       title: t(step.key),
       subtitle: step.subtitle ?? null,
       date: index === 0 ? order.orderDate : null,
+      icon: step.icon,
       completed,
       active,
     };

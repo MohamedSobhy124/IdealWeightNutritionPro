@@ -4,6 +4,8 @@ public sealed class OrderLineDto
 {
     public int? OrderDetailId { get; init; }
     public required int ProductId { get; init; }
+    /// <summary>The variant bought (variable products), so "order again" can re-add the same option.</summary>
+    public int? ProductVariantId { get; init; }
     public required string Title { get; init; }
     public required string Slug { get; init; }
     public required int Quantity { get; init; }

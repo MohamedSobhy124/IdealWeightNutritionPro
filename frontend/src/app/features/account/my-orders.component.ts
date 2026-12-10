@@ -1,5 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
+import { CartService } from '../../core/services/cart.service';
+import { UiToastService } from '../../shared/ui/ui-toast.service';
 import { RouterLink } from '@angular/router';
 import { canRequestReturn } from '../../core/utils/return-eligibility';
 import { buildOrderTimeline } from '../../core/utils/order-timeline';
@@ -25,6 +28,68 @@ export class MyOrdersComponent implements OnInit {
   readonly orders = signal<OrderSummary[]>([]);
   readonly loading = signal(true);
   readonly downloadingId = signal<number | null>(null);
+  readonly reorderingId = signal<number | null>(null);
+  private readonly cart = inject(CartService);
+  private readonly toast = inject(UiToastService);
+
+  /** Most recent delivered order placed 21+ days ago: a gentle "time to restock?" nudge. */
+  readonly restock = computed(() => {
+    const now = Date.now();
+    for (const order of this.orders()) {
+      if (order.orderStatus !== 'Delivered') continue;
+      const days = Math.floor((now - new Date(order.orderDate).getTime()) / 86_400_000);
+      if (days >= 21 && days <= 120) return { order, days };
+      return null;
+    }
+    return null;
+  });
+
+  canOrderAgain(order: OrderSummary): boolean {
+    return order.orderStatus === 'Delivered';
+  }
+
+  /** Re-adds every line of a past order (same variant and quantity) to the cart. */
+  orderAgain(order: OrderSummary): void {
+    if (this.reorderingId()) return;
+    this.reorderingId.set(order.id);
+    this.ordersApi.getOrder(order.id).subscribe({
+      next: (detail) => {
+        const lines = detail.items ?? [];
+        from(lines)
+          .pipe(
+            concatMap((line) =>
+              this.cart
+                .addItem(
+                  { productId: line.productId, quantity: line.quantity, productVariantId: line.productVariantId ?? undefined },
+                  { silent: true },
+                )
+                .pipe(
+                  map(() => true),
+                  catchError(() => of(false)),
+                ),
+            ),
+            toArray(),
+          )
+          .subscribe((results) => {
+            this.reorderingId.set(null);
+            const added = results.filter(Boolean).length;
+            const missed = results.length - added;
+            if (added === 0) {
+              this.toast.error(this.t('orderAgainFailed'));
+              return;
+            }
+            const message = missed > 0
+              ? this.t('orderAgainPartial').replace('{n}', String(added)).replace('{m}', String(missed))
+              : this.t('orderAgainDone').replace('{n}', String(added)).replace('{id}', String(order.id));
+            this.toast.success(message, { actionLabel: this.t('viewCart'), action: () => this.cart.openDrawer() });
+          });
+      },
+      error: () => {
+        this.reorderingId.set(null);
+        this.toast.error(this.t('orderAgainFailed'));
+      },
+    });
+  }
   readonly canRequestReturn = canRequestReturn;
 
   t(key: UiKey): string {

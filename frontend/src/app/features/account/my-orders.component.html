@@ -14,6 +14,18 @@
       <a routerLink="/shop" class="ui-btn-primary">{{ t('startShopping') }}</a>
     </ui-empty-state>
   } @else {
+    @if (restock(); as r) {
+      <div class="restock">
+        <span class="restock__icon" aria-hidden="true"><span class="material-icons">autorenew</span></span>
+        <div class="restock__copy">
+          <p class="restock__title">{{ t('restockTitle') }}</p>
+          <p class="restock__lead">{{ t('restockLead').replace('{n}', '' + r.days).replace('{id}', '' + r.order.id) }}</p>
+        </div>
+        <button type="button" class="restock__btn" (click)="orderAgain(r.order)" [disabled]="reorderingId() !== null">
+          <span class="material-icons" aria-hidden="true">replay</span>{{ t('orderAgain') }}
+        </button>
+      </div>
+    }
     <div class="space-y-3 ui-stagger-children">
       @for (order of orders(); track order.id) {
         <article class="order-list-card ui-card ui-card-pad ui-hover-lift">
@@ -46,6 +58,12 @@
               <span class="material-icons text-[16px]">download</span>
               {{ downloadingId() === order.id ? t('loadingOrder') : t('downloadInvoice') }}
             </button>
+            @if (canOrderAgain(order)) {
+              <button type="button" class="ui-btn-primary ui-btn-sm" (click)="orderAgain(order)" [disabled]="reorderingId() !== null">
+                <span class="material-icons text-[16px]">replay</span>
+                {{ reorderingId() === order.id ? t('loadingOrder') : t('orderAgain') }}
+              </button>
+            }
             @if (canRequestReturn(order)) {
               <a [routerLink]="['/orders', order.id, 'return']" class="ui-btn-ghost ui-btn-sm">
                 <span class="material-icons text-[16px]">assignment_return</span>

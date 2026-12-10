@@ -1076,6 +1076,7 @@ internal sealed class AdminOrderService : IAdminOrderService
             {
                 OrderDetailId = d.Id,
                 ProductId = d.ProductId,
+                ProductVariantId = d.ProductVariantId,
                 Title = title,
                 Slug = slug,
                 Quantity = d.Count,

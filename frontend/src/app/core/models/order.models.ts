@@ -12,6 +12,8 @@ export interface OrderSummary {
 export interface OrderLine {
   orderDetailId?: number;
   productId: number;
+  /** Variant bought (variable products). */
+  productVariantId?: number | null;
   title: string;
   slug: string;
   quantity: number;
