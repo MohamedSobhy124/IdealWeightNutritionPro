@@ -1,10 +1,18 @@
 <section class="checkout-shell cart ui-fade-in">
   <header class="cart-head">
-    <div class="min-w-0">
-      <h1 class="display-title cart-head__title">{{ t('shoppingCart') }}</h1>
-      @if (!loading() && !error() && items().length > 0) {
-        <p class="cart-head__count">{{ countLabel() }}</p>
-      }
+    <div class="cart-head__main">
+      <span class="cart-head__bag" aria-hidden="true">
+        <span class="material-icons">shopping_bag</span>
+        @if (!loading() && !error() && items().length > 0) {
+          <span class="cart-head__bag-count">{{ items().length }}</span>
+        }
+      </span>
+      <div class="min-w-0">
+        <h1 class="display-title cart-head__title">{{ t('shoppingCart') }}</h1>
+        @if (!loading() && !error() && items().length > 0) {
+          <p class="cart-head__count">{{ countLabel() }}</p>
+        }
+      </div>
     </div>
 
     @if (!loading() && !error() && items().length > 0) {
@@ -60,9 +68,24 @@
     <div class="cart-grid">
       <!-- Line items -->
       <div class="min-w-0">
+        @if (freeDelivery()?.available) {
+          <div class="cart-fd" [class.is-done]="freeDelivery()?.qualifies" role="status">
+            <div class="cart-fd__top">
+              <span class="cart-fd__icon material-icons" aria-hidden="true">{{ freeDelivery()?.qualifies ? 'celebration' : 'local_shipping' }}</span>
+              <div class="min-w-0">
+                <p class="cart-fd__title">{{ freeDelivery()?.qualifies ? t('cartDrawerUnlocked') : t('cartDrawerAlmost') }}</p>
+                <p class="cart-fd__lead">{{ freeDelivery()?.qualifies ? t('freeDeliveryUnlocked') : freeDeliveryRemainingText() }}</p>
+              </div>
+            </div>
+            <div class="cart-fd__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="freeDelivery()?.qualifies ? 100 : freeDeliveryProgress()">
+              <div class="cart-fd__fill" [style.width.%]="freeDelivery()?.qualifies ? 100 : freeDeliveryProgress()"></div>
+              <span class="cart-fd__truck material-icons" aria-hidden="true" [style.inset-inline-start]="'calc(' + (freeDelivery()?.qualifies ? 100 : freeDeliveryProgress()) + '% - 0.85rem)'">local_shipping</span>
+            </div>
+          </div>
+        }
         <ul class="cart-list">
-          @for (item of items(); track item.lineId) {
-            <li class="cart-line">
+          @for (item of items(); track item.lineId; let i = $index) {
+            <li class="cart-line" [style.animation-delay.ms]="40 * i">
               <a [routerLink]="lineLink(item)" class="cart-line__media" tabindex="-1" aria-hidden="true">
                 <img [src]="catalogue.resolveImageUrl(item.imageUrl)" [alt]="lineTitle(item)" loading="lazy" />
               </a>
@@ -132,7 +155,9 @@
       <!-- Summary -->
       <aside class="ui-sticky-summary">
         <div class="cart-summary">
-          <h2 class="display-title cart-summary__title">{{ t('orderSummary') }}</h2>
+          <h2 class="display-title cart-summary__title">
+            <span class="cart-summary__title-icon material-icons" aria-hidden="true">receipt_long</span>{{ t('orderSummary') }}
+          </h2>
 
           <div class="cart-promo-wrap">
             @if (appliedPromo()) {
@@ -190,38 +215,16 @@
             }
           </dl>
 
-          @if (freeDelivery()?.available) {
-            <div class="cart-free" [class.cart-free--done]="freeDelivery()?.qualifies" role="status">
-              <span class="material-icons cart-free__icon" aria-hidden="true">local_shipping</span>
-              <div class="cart-free__body">
-                <p class="cart-free__text">
-                  {{ freeDelivery()?.qualifies ? t('freeDeliveryUnlocked') : freeDeliveryRemainingText() }}
-                </p>
-                @if (!freeDelivery()?.qualifies) {
-                  <div
-                    class="cart-free__bar"
-                    role="progressbar"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    [attr.aria-valuenow]="freeDeliveryProgress()"
-                    [attr.aria-label]="freeDeliveryRemainingText()"
-                  >
-                    <span class="cart-free__fill" [style.width.%]="freeDeliveryProgress()"></span>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-
           <div class="cart-total">
             <span>{{ t('total') }}</span>
             <strong>{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</strong>
           </div>
 
-          <a routerLink="/checkout" class="ui-btn-gradient ui-btn-lg cart-pill-btn cart-cta hidden lg:flex">
-            <span class="material-icons text-[20px]" aria-hidden="true">lock</span>
-            {{ t('proceedCheckout') }}
-            <span class="material-icons text-[20px] rtl:rotate-180" aria-hidden="true">arrow_forward</span>
+          <a routerLink="/checkout" class="cart-go hidden lg:flex">
+            <span class="cart-go__shine" aria-hidden="true"></span>
+            <span class="material-icons" aria-hidden="true">lock</span>
+            <span class="cart-go__label">{{ t('proceedCheckout') }}</span>
+            <span class="cart-go__total">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</span>
           </a>
 
           <ul class="cart-trust">
@@ -247,9 +250,11 @@
         <span class="cart-bar__label">{{ t('total') }} · {{ countLabel() }}</span>
         <strong class="cart-bar__amount">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</strong>
       </div>
-      <a routerLink="/checkout" class="ui-btn-gradient cart-pill-btn cart-bar__btn">
-        {{ t('proceedCheckout') }}
-        <span class="material-icons text-[18px] rtl:rotate-180" aria-hidden="true">arrow_forward</span>
+      <a routerLink="/checkout" class="cart-go cart-go--bar">
+        <span class="cart-go__shine" aria-hidden="true"></span>
+        <span class="material-icons" aria-hidden="true">lock</span>
+        <span class="cart-go__label">{{ t('checkout') }}</span>
+        <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
       </a>
     </div>
   }
