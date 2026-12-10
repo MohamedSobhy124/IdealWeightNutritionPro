@@ -349,53 +349,80 @@
   gap: 0.55rem;
 }
 
-/* ---- Payment methods band ------------------------------------------------ */
+/* ---- Payment methods band (sits on the page, just above the footer) ---- */
 
 .ft-trust {
+  padding-block: 2rem 1.75rem;
+}
+
+/* Gradient border + soft brand wash */
+.ft-trust__card {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  margin-block: 0.5rem 1.25rem;
-  padding: 1.25rem 1rem 1.35rem;
-  border-radius: 1.25rem;
-  border: 1px solid rgb(var(--rgb-lime) / 0.22);
+  gap: 1rem;
+  padding: 1.25rem 1rem;
+  border-radius: 1.4rem;
+  border: 1.5px solid transparent;
   background:
-    radial-gradient(60% 120% at 50% 0%, rgb(var(--rgb-lime) / 0.12), transparent 70%),
-    rgb(var(--footer-ink) / 0.04);
+    radial-gradient(70% 140% at 0% 0%, rgb(var(--rgb-lime) / 0.16), transparent 60%),
+    radial-gradient(60% 140% at 100% 100%, rgb(var(--rgb-sky) / 0.14), transparent 60%),
+    linear-gradient(rgb(var(--rgb-surface-raised)), rgb(var(--rgb-surface-raised))) padding-box,
+    linear-gradient(120deg, rgb(var(--rgb-brand-500)), rgb(var(--rgb-sky)), rgb(var(--rgb-violet)), rgb(var(--rgb-lime))) border-box;
+  box-shadow: 0 22px 44px -34px rgb(var(--rgb-forest-deep) / 0.75);
   text-align: center;
+}
+
+.ft-trust__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
 .ft-trust__title {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   margin: 0;
-  color: rgb(var(--footer-ink));
-  font-size: 1rem;
+  color: rgb(var(--rgb-ink-900));
+  font-size: 1.05rem;
   font-weight: 800;
 }
 
 .ft-trust__lock {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 999px;
-  background: rgb(var(--rgb-lime));
-  color: rgb(var(--rgb-forest-deep));
-  box-shadow: 0 0 0 4px rgb(var(--rgb-lime) / 0.18);
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.85rem;
+  background: var(--grad-brand);
+  color: #fff;
+  box-shadow: 0 10px 20px -10px rgb(var(--rgb-brand-600) / 0.9);
+}
+
+/* Slow pulse ring around the shield */
+.ft-trust__lock::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 1.05rem;
+  border: 2px solid rgb(var(--rgb-brand-500) / 0.45);
+  animation: ft-ring 2.6s ease-out infinite;
 }
 
 .ft-trust__lock .material-icons {
-  font-size: 1.05rem;
+  font-size: 1.3rem;
 }
 
 .ft-trust__lead {
-  margin: 0 0 0.6rem;
-  max-width: 34rem;
-  color: rgb(var(--footer-ink) / 0.7);
+  margin: 0;
+  max-width: 30rem;
+  color: rgb(var(--rgb-ink-600));
   font-size: 0.8rem;
   line-height: 1.5;
 }
@@ -412,12 +439,32 @@
 }
 
 .ft-pay li {
+  position: relative;
   display: block;
+  overflow: hidden;
   line-height: 0;
-  border-radius: 0.45rem;
-  box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 16px -10px rgb(var(--rgb-forest-deep) / 0.55), 0 0 0 1px rgb(var(--rgb-ink-200) / 0.9);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
+
+/* A light sweep that runs badge to badge */
+.ft-pay li::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: ft-shine 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ft-pay li:nth-child(2)::after { animation-delay: 0.15s; }
+.ft-pay li:nth-child(3)::after { animation-delay: 0.3s; }
+.ft-pay li:nth-child(4)::after { animation-delay: 0.45s; }
+.ft-pay li:nth-child(5)::after { animation-delay: 0.6s; }
+.ft-pay li:nth-child(6)::after { animation-delay: 0.75s; }
+.ft-pay li:nth-child(7)::after { animation-delay: 0.9s; }
 
 .ft-pay svg {
   display: block;
@@ -426,25 +473,55 @@
 }
 
 .ft-pay li:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 18px -8px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(var(--rgb-lime) / 0.5);
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 14px 22px -12px rgb(var(--rgb-forest-deep) / 0.6), 0 0 0 2px rgb(var(--rgb-brand-500) / 0.55);
+}
+
+@keyframes ft-shine {
+  0%, 70% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+
+@keyframes ft-ring {
+  0% { opacity: 0.9; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.25); }
 }
 
 @media (min-width: 640px) {
-  .ft-trust {
-    padding: 1.5rem 1.5rem 1.6rem;
-  }
-
-  .ft-trust__title {
-    font-size: 1.125rem;
+  .ft-trust__card {
+    padding: 1.4rem 1.6rem;
   }
 
   .ft-pay {
-    gap: 0.65rem;
+    gap: 0.6rem;
   }
 
   .ft-pay svg {
-    width: 4rem;
+    width: 3.9rem;
+  }
+}
+
+/* Desktop: text on one side, badges on the other */
+@media (min-width: 1024px) {
+  .ft-trust__card {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 1.4rem 1.75rem;
+    text-align: start;
+  }
+
+  .ft-trust__intro {
+    align-items: flex-start;
+  }
+
+  .ft-trust__title {
+    font-size: 1.2rem;
+  }
+
+  .ft-pay {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
   }
 }
 
@@ -475,6 +552,12 @@
 
   .ft-pay li {
     transition: none;
+  }
+
+  .ft-pay li::after,
+  .ft-trust__lock::after {
+    animation: none;
+    opacity: 0;
   }
 
   .ft-pay li:hover {
