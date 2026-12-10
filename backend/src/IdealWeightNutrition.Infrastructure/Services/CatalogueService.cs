@@ -113,9 +113,11 @@ internal sealed class CatalogueService : ICatalogueService
             .Select(ListItemShape)
             .ToListAsync(cancellationToken);
 
+        var ratings = await LoadRatingsAsync(items.Select(p => p.Id), cancellationToken);
+
         return new PagedResult<ProductListItemDto>
         {
-            Items = items.Select(MapListItem).ToList(),
+            Items = items.Select(p => MapListItem(p, ratings)).ToList(),
             Page = page,
             PageSize = pageSize,
             TotalCount = total
@@ -319,7 +321,8 @@ internal sealed class CatalogueService : ICatalogueService
                 .ToList();
         }
 
-        return results.Select(r => MapListItem(r.Product)).ToList();
+        var ratings = await LoadRatingsAsync(results.Select(r => r.Product.Id), cancellationToken);
+        return results.Select(r => MapListItem(r.Product, ratings)).ToList();
     }
 
     public async Task<IReadOnlyList<CategoryProductSectionDto>> GetCategoryProductSectionsAsync(
@@ -371,6 +374,7 @@ internal sealed class CatalogueService : ICatalogueService
             .GroupBy(p => p.CategryId)
             .ToDictionary(g => g.Key, g => g.Take(productsPerCategory).ToList());
 
+        var ratings = await LoadRatingsAsync(products.Select(p => p.Id), cancellationToken);
         var sections = new List<CategoryProductSectionDto>();
         foreach (var category in categories)
         {
@@ -386,7 +390,7 @@ internal sealed class CatalogueService : ICatalogueService
                     NameAr = category.NameAr,
                     ImageUrl = category.ImageUrl
                 },
-                Products = categoryProducts.Select(MapListItem).ToList()
+                Products = categoryProducts.Select(p => MapListItem(p, ratings)).ToList()
             });
         }
 
@@ -433,10 +437,39 @@ internal sealed class CatalogueService : ICatalogueService
             .ToList()
     };
 
-    private static ProductListItemDto MapListItem(Product p)
+    /// <summary>Approved-review average and count per product, in one grouped query.</summary>
+    private async Task<IReadOnlyDictionary<int, (double Average, int Count)>> LoadRatingsAsync(
+        IEnumerable<int> productIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = productIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, (double, int)>();
+
+        var rows = await _db.Reviews
+            .AsNoTracking()
+            .Where(r => r.IsApproved && r.ProductId != null && ids.Contains(r.ProductId.Value))
+            .GroupBy(r => r.ProductId!.Value)
+            .Select(g => new { ProductId = g.Key, Count = g.Count(), Average = g.Average(r => (double)r.Rating) })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => r.ProductId, r => (Math.Round(r.Average, 1), r.Count));
+    }
+
+    private static ProductListItemDto MapListItem(
+        Product p,
+        IReadOnlyDictionary<int, (double Average, int Count)>? ratings = null)
     {
         var (price, listPrice, inStock, displayVariantId) = ResolveDisplayPricing(p);
-        var image = p.Images.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.ImageUrl ?? p.ImageUrl;
+        var gallery = p.Images.OrderBy(i => i.DisplayOrder).Select(i => i.ImageUrl).ToList();
+        var image = gallery.FirstOrDefault() ?? p.ImageUrl;
+        var secondImage = gallery.Skip(1).FirstOrDefault(url => !string.IsNullOrEmpty(url) && url != image);
+        var stock = displayVariantId is int variantId
+            ? p.Variants.FirstOrDefault(v => v.Id == variantId)?.StockQuantity ?? 0
+            : p.ProductType == ProductType.Simple
+                ? p.StockQuantity
+                : p.Variants.Where(v => !v.IsDeleted).Sum(v => v.StockQuantity);
+        var rating = ratings is not null && ratings.TryGetValue(p.Id, out var r) ? r : (Average: 0d, Count: 0);
 
         return new ProductListItemDto
         {
@@ -455,7 +488,11 @@ internal sealed class CatalogueService : ICatalogueService
             IsNew = p.IsNew,
             IsTrending = p.IsTrending,
             DisplayVariantId = displayVariantId,
-            ProductType = p.ProductType.ToString()
+            ProductType = p.ProductType.ToString(),
+            AverageRating = rating.Average,
+            ReviewCount = rating.Count,
+            StockQuantity = Math.Max(0, stock),
+            SecondImageUrl = secondImage
         };
     }
 

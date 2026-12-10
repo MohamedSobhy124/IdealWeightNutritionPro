@@ -18,6 +18,14 @@ public sealed class ProductListItemDto
     public bool IsTrending { get; init; }
     public int? DisplayVariantId { get; init; }
     public required string ProductType { get; init; }
+    /// <summary>Average of approved reviews (0 when there are none).</summary>
+    public double AverageRating { get; init; }
+    /// <summary>Number of approved reviews.</summary>
+    public int ReviewCount { get; init; }
+    /// <summary>Units in stock for the displayed item (display variant, or the simple product).</summary>
+    public int StockQuantity { get; init; }
+    /// <summary>Second gallery image, for a hover swap on product cards.</summary>
+    public string? SecondImageUrl { get; init; }
 }
 
 public sealed class ProductDetailDto

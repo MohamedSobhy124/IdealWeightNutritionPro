@@ -23,6 +23,13 @@ export interface ProductListItem {
   isTrending: boolean;
   displayVariantId?: number | null;
   productType?: string;
+  /** Approved-review average (0 = no reviews). Older API builds omit it. */
+  averageRating?: number;
+  reviewCount?: number;
+  /** Units in stock for the displayed item. */
+  stockQuantity?: number;
+  /** Second gallery image for the card's hover swap. */
+  secondImageUrl?: string | null;
 }
 
 export interface ProductOptionValue {

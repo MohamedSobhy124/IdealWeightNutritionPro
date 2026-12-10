@@ -39,6 +39,10 @@ export type ProductCardDensity = 'compact' | 'comfortable';
           <span class="product-card__stock absolute start-2.5 bottom-2.5 z-10">
             {{ outOfStockLabel() }}
           </span>
+        } @else if (lowStockLabel() && stockLeft() > 0 && stockLeft() <= lowStockAt) {
+          <span class="product-card__low absolute start-2.5 bottom-2.5 z-10">
+            <span class="material-icons !text-[13px]" aria-hidden="true">schedule</span>{{ lowStockLabel() }}
+          </span>
         }
 
         <button
@@ -77,6 +81,9 @@ export type ProductCardDensity = 'compact' | 'comfortable';
               [class.opacity-60]="!inStock()"
               (load)="markSharpImage($event)"
             />
+            @if (secondImageUrl() && inStock()) {
+              <img class="product-card__alt" [src]="secondImageUrl()" alt="" loading="lazy" decoding="async" />
+            }
           } @else {
             <span class="flex h-full items-center justify-center text-ink-300">
               <span class="material-icons !text-[48px]">inventory_2</span>
@@ -276,6 +283,37 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       border-radius: 0.85rem;
     }
     .product-card__add:active { transform: scale(0.97); }
+    /* Low stock chip ("Only 3 left") from the real stock count. */
+    .product-card__low {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      border-radius: 999px;
+      padding: 0.2rem 0.55rem;
+      background: rgb(var(--rgb-berry));
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 1.3;
+      box-shadow: 0 6px 14px -8px rgb(var(--rgb-berry) / 0.9);
+    }
+    /* Second image fades in on hover (pointer devices only). */
+    .product-card__alt {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 1.25rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    @media (hover: hover) {
+      .group:hover .product-card__alt { opacity: 1; }
+      .group:hover .product-card__image img:not(.product-card__alt) { opacity: 0; }
+    }
+    .product-card__image img:not(.product-card__alt) { transition: opacity 0.35s ease; }
     .product-card__tag {
       display: inline-flex;
       align-items: center;
@@ -361,6 +399,12 @@ export class UiProductCardComponent {
   readonly trending = input(false);
   readonly newLabel = input('');
   readonly trendingLabel = input('');
+  /** Real units left; with a label, 1–5 shows a low-stock chip. */
+  readonly stockLeft = input(0);
+  readonly lowStockLabel = input('');
+  readonly lowStockAt = 5;
+  /** Optional second picture shown on hover. */
+  readonly secondImageUrl = input<string | null>(null);
   /** Quantity of this product already in the cart; above 0 the add button becomes a stepper. */
   readonly cartQuantity = input(0);
   readonly maxQuantity = input(0);
