@@ -153,10 +153,15 @@
     <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
-  <!-- 12. Discover: services, blog, stores -->
+  <!-- Blog -->
+  @defer (on viewport) {
+    <app-home-blog [posts]="blogPosts()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
+  }
+
+  <!-- 12. Discover: our stores -->
   <app-home-discover
-    [hasBlog]="blogPosts().length > 0"
-    [blogImage]="blogImage()"
     [storeImage]="storePhoto"
   />
 

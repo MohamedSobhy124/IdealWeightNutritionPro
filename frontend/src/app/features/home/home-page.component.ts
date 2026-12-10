@@ -38,6 +38,7 @@ import { HomeRailTab, HomeTabbedRailComponent } from './sections/home-tabbed-rai
 import { HomeBundlesComponent } from './sections/home-bundles.component';
 import { HomeDiscoverComponent } from './sections/home-discover.component';
 import { HomeServicesComponent } from './sections/home-services.component';
+import { HomeBlogComponent } from './sections/home-blog.component';
 import { OrderService } from '../../core/services/order.service';
 import { CartItem } from '../../core/models/cart.models';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
@@ -74,6 +75,7 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomeReviewsComponent,
     HomeDiscoverComponent,
     HomeServicesComponent,
+    HomeBlogComponent,
     HomeNewsletterComponent,
   ],
   templateUrl: './home-page.component.html',
@@ -171,11 +173,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
       return { title: this.t('homeRecentTitle'), icon: 'history', products: this.recentProducts() };
     }
     return null;
-  });
-
-  readonly blogImage = computed(() => {
-    const url = this.blogPosts().find((post) => post.imageUrl)?.imageUrl;
-    return url ? this.catalogue.resolveImageUrl(url) : null;
   });
 
   /** Store photo for the "Our stores" teaser. */

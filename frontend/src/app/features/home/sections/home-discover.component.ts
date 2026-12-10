@@ -67,9 +67,18 @@ interface DiscoverCard {
     }
     .dc__row::-webkit-scrollbar { display: none; }
     .dc__item { flex: 0 0 72%; scroll-snap-align: start; }
+    .dc__item:only-child { flex-basis: 100%; }
     @media (min-width: 640px) {
       .dc__title { font-size: 1.375rem; }
       .dc__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+      /* A lone card becomes a wide banner: picture beside the text. */
+      .dc__item:only-child { grid-column: 1 / -1; }
+      .dc__item:only-child .dcard { flex-direction: row; align-items: stretch; }
+      .dc__item:only-child .dcard__media { flex: 0 0 38%; aspect-ratio: auto; min-height: 8rem; }
+      .dc__item:only-child .dcard__badge { bottom: auto; top: 50%; inset-inline-start: auto; inset-inline-end: -1.15rem; translate: 0 -50%; }
+      .dc__item:only-child .dcard__body { justify-content: center; padding: 1rem 3rem 1rem 1.75rem; }
+      :host-context([dir='rtl']) .dc__item:only-child .dcard__body { padding: 1rem 1.75rem 1rem 3rem; }
+      .dc__item:only-child .dcard__go { bottom: 50%; translate: 0 50%; }
     }
 
     .dcard {
