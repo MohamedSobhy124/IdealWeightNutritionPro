@@ -1,8 +1,8 @@
-import { DecimalPipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import {
   Category,
   CategoryProductSection,
@@ -27,63 +27,51 @@ import {
   shouldNavigateToProductForQuickAdd,
 } from '../../core/utils/product-quick-add';
 import { FeaturedReview } from '../../core/models/review.models';
-import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
-import { FlashSaleCountdownComponent } from '../promotions/flash-sale-countdown.component';
-import { HomeBenefitsComponent } from './home-benefits.component';
-import { HomePromoPairComponent } from './sections/home-promo-pair.component';
 import { HomeGoalsComponent } from './sections/home-goals.component';
-import { HomeBrandsComponent } from './sections/home-brands.component';
 import { HomeReviewsComponent } from './sections/home-reviews.component';
-import { HomeBlogComponent } from './sections/home-blog.component';
-import { HomeServicesComponent } from './sections/home-services.component';
 import { HomeNewsletterComponent } from './sections/home-newsletter.component';
+import { HomeCategoryStripComponent } from './sections/home-category-strip.component';
+import { HomeTickerComponent } from './sections/home-ticker.component';
+import { HomeFlashDealsComponent } from './sections/home-flash-deals.component';
+import { HomeRailTab, HomeTabbedRailComponent } from './sections/home-tabbed-rail.component';
+import { HomeBundlesComponent } from './sections/home-bundles.component';
+import { HomeDiscoverComponent } from './sections/home-discover.component';
+import { OrderService } from '../../core/services/order.service';
+import { CartItem } from '../../core/models/cart.models';
+import { UiToastService } from '../../shared/ui/ui-toast.service';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { BlogService } from '../../core/services/blog.service';
 import { BlogPostSummary } from '../../core/models/blog.models';
 import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
-import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo, HomeHeroStat } from './home-hero.component';
+import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo } from './home-hero.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
 import { environment } from '../../../environments/environment';
-import {
-  UiBadgeComponent,
-  UiProductCardComponent,
-  UiSkeletonComponent,
-  UiSectionHeaderComponent,
-  UiProductRailComponent,
-} from '../../shared/ui';
-import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
-import { STORE_BRANCHES, STORE_CONTACT } from '../../core/utils/store-branches';
+import { UiProductCardComponent, UiSkeletonComponent, UiProductRailComponent } from '../../shared/ui';
 import { StorefrontNavService } from '../../core/services/storefront-nav.service';
 import { categoryIcon } from '../../core/utils/category-icon';
 import { resolveShopGoals } from '../../core/utils/shop-goals';
-
-type DealsTab = 'flash' | 'sale' | 'combos';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
     RouterLink,
-    DecimalPipe,
     NgTemplateOutlet,
-    IwnCurrencyPipe,
-    FlashSaleCountdownComponent,
-    UiBadgeComponent,
     UiProductCardComponent,
     UiSkeletonComponent,
-    UiSectionHeaderComponent,
     UiProductRailComponent,
-    RevealOnScrollDirective,
     HomeHeroComponent,
-    HomeBenefitsComponent,
-    HomePromoPairComponent,
+    HomeCategoryStripComponent,
+    HomeTickerComponent,
+    HomeFlashDealsComponent,
+    HomeTabbedRailComponent,
+    HomeBundlesComponent,
     HomeGoalsComponent,
-    HomeBrandsComponent,
     HomeReviewsComponent,
-    HomeBlogComponent,
-    HomeServicesComponent,
+    HomeDiscoverComponent,
     HomeNewsletterComponent,
   ],
   templateUrl: './home-page.component.html',
@@ -104,6 +92,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly reviewsApi = inject(ReviewService);
   private readonly seo = inject(SeoService);
+  private readonly ordersApi = inject(OrderService);
+  private readonly toast = inject(UiToastService);
 
   readonly flashSales = signal<FlashSaleSummary[]>([]);
   readonly combos = signal<ComboOfferSummary[]>([]);
@@ -113,8 +103,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly discountedProducts = signal<ProductListItem[]>([]);
   readonly services = signal<ServiceSubscriptionSummary[]>([]);
   readonly blogPosts = signal<BlogPostSummary[]>([]);
-  /** In-stock product count (from the best-sellers query) for the hero stats. */
-  readonly inStockCount = signal(0);
+  /** Products from the shopper's recent orders (browser + signed in only). */
+  readonly buyAgain = signal<ProductListItem[]>([]);
   readonly categorySections = signal<CategoryProductSection[]>([]);
   readonly videoBanner = signal<VideoBanner | null>(null);
   readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
@@ -126,34 +116,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly wishlistBusyId = signal<number | null>(null);
   readonly quickAddBusyId = signal<number | null>(null);
 
-  /** Deals band: one tinted section with tabs for whichever promo data exists. */
-  readonly dealsTabChoice = signal<DealsTab | null>(null);
-  readonly dealsTabs = computed(() => {
-    const tabs: { id: DealsTab; label: string; icon: string }[] = [];
-    if (this.flashSales().length > 0) tabs.push({ id: 'flash', label: this.t('flashSales'), icon: 'bolt' });
-    if (this.discountedProducts().length > 0) tabs.push({ id: 'sale', label: this.t('homeDealsOnSale'), icon: 'sell' });
-    if (this.combos().length > 0) tabs.push({ id: 'combos', label: this.t('comboOffers'), icon: 'inventory_2' });
-    return tabs;
-  });
-  readonly activeDealsTab = computed<DealsTab | null>(() => {
-    const tabs = this.dealsTabs();
-    const chosen = this.dealsTabChoice();
-    return tabs.find((tab) => tab.id === chosen)?.id ?? tabs[0]?.id ?? null;
-  });
-  readonly dealsViewAllLink = computed(() => {
-    switch (this.activeDealsTab()) {
-      case 'flash':
-        return '/flash-sales';
-      case 'combos':
-        return '/combos';
-      default:
-        return '/offers';
-    }
-  });
-
-  /** Opener tiles: up to 5 categories plus an "All products" tile. */
-  readonly introCategories = computed(() => this.categories().slice(0, 5));
-
   /** Only summarise real reviews; the static fallbacks must not pose as data. */
   readonly reviewSummary = computed(() => {
     const reviews = this.featuredReviews();
@@ -162,35 +124,71 @@ export class HomePageComponent implements OnInit, OnDestroy {
     return { average, count: reviews.length };
   });
 
-  /** Real store numbers for the hero stat strip (any 0 is hidden by the hero). */
-  readonly heroStats = computed((): HomeHeroStat[] => [
-    { icon: 'inventory_2', label: this.t('heroStatProducts'), value: this.inStockCount(), suffix: '+' },
-    { icon: 'workspace_premium', label: this.t('heroStatBrands'), value: this.nav.brands().length },
-    { icon: 'storefront', label: this.t('heroStatBranches'), value: STORE_BRANCHES.length },
-    { icon: 'star', label: this.t('heroStatRating'), value: this.reviewSummary()?.average ?? 0, decimals: 1, suffix: '/5' },
-  ]);
+  /** The live flash sale ending soonest (drives the flash-deals block). */
+  readonly liveSale = computed(() => {
+    const now = Date.now();
+    return (
+      this.flashSales()
+        .filter((sale) => new Date(sale.endDate).getTime() > now)
+        .sort((x, y) => new Date(x.endDate).getTime() - new Date(y.endDate).getTime())[0] ?? null
+    );
+  });
 
-  readonly aboutPhotos = [
-    'https://idealweightnutrition.ae/Images/Products/AboutUs00.jpeg',
-    'https://idealweightnutrition.ae/Images/Products/AboutUs0.jpeg',
-    'https://idealweightnutrition.ae/Images/Products/AboutUs1.jpeg',
-    'https://idealweightnutrition.ae/Images/Products/AboutUs2.jpeg',
-    'https://idealweightnutrition.ae/Images/Products/AboutUs3.jpeg',
-  ];
+  /** Best sellers / New / On sale behind tabs ("On sale" only when the deals block shows a flash sale instead). */
+  readonly pickTabs = computed((): HomeRailTab[] => {
+    const tabs: HomeRailTab[] = [
+      { id: 'best', label: this.t('bestSellers'), icon: 'trending_up', products: this.bestSellers(), link: '/shop', params: { sortBy: 'trending' } },
+      { id: 'new', label: this.t('newArrivals'), icon: 'fiber_new', products: this.newArrivals(), link: '/shop', params: { sortBy: 'new' } },
+    ];
+    if (this.liveSale()) {
+      tabs.push({ id: 'sale', label: this.t('homeDealsOnSale'), icon: 'sell', products: this.discountedProducts(), link: '/offers' });
+    }
+    return tabs;
+  });
+
+  /** One tab per department that has at least two products. */
+  readonly departmentTabs = computed((): HomeRailTab[] =>
+    this.categoryRails()
+      .slice(0, 6)
+      .map((section) => ({
+        id: `c${section.category.id}`,
+        label: this.categoryName(section.category),
+        icon: categoryIcon(section.category),
+        products: section.products,
+        link: '/shop',
+        params: { categoryId: String(section.category.id) },
+      })),
+  );
+
+  /** "Buy it again" for returning customers, else "Recently viewed" (2+ products). */
+  readonly personalRail = computed(() => {
+    if (this.buyAgain().length > 1) {
+      return { title: this.t('homeBuyAgainTitle'), icon: 'replay', products: this.buyAgain() };
+    }
+    if (this.recentProducts().length > 1) {
+      return { title: this.t('homeRecentTitle'), icon: 'history', products: this.recentProducts() };
+    }
+    return null;
+  });
+
+  readonly serviceImage = computed(() => {
+    const service = this.services()[0];
+    const url = service?.imageUrl;
+    return url ? this.catalogue.resolveImageUrl(url) : null;
+  });
+
+  readonly blogImage = computed(() => {
+    const url = this.blogPosts().find((post) => post.imageUrl)?.imageUrl;
+    return url ? this.catalogue.resolveImageUrl(url) : null;
+  });
+
+  /** Store photo for the "Our stores" teaser. */
+  readonly storePhoto = 'https://idealweightnutrition.ae/Images/Products/AboutUs0.jpeg';
+
   readonly welcomePoints = computed(() => [
     this.t('homeWelcomePoint1'),
     this.t('homeWelcomePoint2'),
     this.t('homeWelcomePoint3'),
-  ]);
-  readonly branches = computed(() =>
-    STORE_BRANCHES.map((b) => ({ name: this.t(b.nameKey), address: this.t(b.addressKey), map: b.mapUrl })),
-  );
-  readonly contact = STORE_CONTACT;
-  readonly aboutPoints = computed(() => [
-    { icon: 'workspace_premium', label: this.t('aboutPointQuality') },
-    { icon: 'favorite', label: this.t('aboutPointService') },
-    { icon: 'local_shipping', label: this.t('aboutPointShipping') },
-    { icon: 'storefront', label: this.t('aboutPointBranches') },
   ]);
   readonly seoPoints = computed(() => [
     { icon: 'verified', title: this.t('homeSeoOriginalTitle'), lead: this.t('homeSeoOriginalLead') },
@@ -224,16 +222,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   /** Departments with at least two products get their own rail. */
   readonly categoryRails = computed(() => this.categorySections().filter((s) => s.products.length >= 2));
 
-  readonly nextFlashEndDate = computed(() => {
-    const now = Date.now();
-    return (
-      this.flashSales()
-        .map((sale) => sale.endDate)
-        .filter((endDate) => new Date(endDate).getTime() > now)
-        .sort()[0] ?? null
-    );
-  });
-
   /** Hero media: the admin video banner, its poster, or the store photo fallback. */
   readonly heroMedia = computed((): HomeHeroMedia => {
     const banner = this.videoBanner();
@@ -244,15 +232,14 @@ export class HomePageComponent implements OnInit, OnDestroy {
     return { video: null, image: poster ?? HomePageComponent.heroFallbackPhoto };
   });
 
-  /** Up to two live promotions floated over the hero media (real flash sales / combos only). */
+  /** Banner slides: up to two live flash sales and two combos (real promotions only). */
   readonly heroPromos = computed(() => {
+    const now = Date.now();
     const promos: HomeHeroPromo[] = [];
-    const sale = this.flashSales().find((s) => new Date(s.endDate).getTime() > Date.now());
-    if (sale) {
+    for (const sale of this.flashSales().filter((s) => new Date(s.endDate).getTime() > now).slice(0, 2)) {
       promos.push({ kind: 'flash', title: this.flashName(sale), link: ['/flash-sales', sale.id], image: sale.imageUrl ? this.catalogue.resolveImageUrl(sale.imageUrl) : null, endDate: sale.endDate });
     }
-    const combo = this.combos()[0];
-    if (combo) {
+    for (const combo of this.combos().slice(0, 2)) {
       promos.push({ kind: 'combo', title: this.comboName(combo), link: ['/combos', combo.id], image: combo.imageUrl ? this.catalogue.resolveImageUrl(combo.imageUrl) : null, savings: Math.round(combo.savingsPercent ?? 0) });
     }
     return promos;
@@ -262,7 +249,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   /** Browser-only; filled from localStorage + live product data. */
   readonly recentProducts = signal<ProductListItem[]>([]);
   private readonly recentlyViewed = inject(RecentlyViewedService);
-  readonly brands = computed(() => this.nav.brands());
 
   /** Store photo shown in the hero until an admin video/poster banner is uploaded. */
   private static readonly heroFallbackPhoto = 'https://idealweightnutrition.ae/Images/Products/AboutUs2.jpeg';
@@ -319,8 +305,33 @@ export class HomePageComponent implements OnInit, OnDestroy {
       .replace('{n}', String(summary.count));
   }
 
-  slideLabel(index: number): string {
-    return this.t('slideNumber').replace('{n}', String(index + 1));
+  /** First product picture of a list, for the collection cards. */
+  collectionImage(products: ProductListItem[]): string | null {
+    const url = products.find((p) => p.imageUrl)?.imageUrl;
+    return url ? this.catalogue.resolveImageUrl(url) : null;
+  }
+
+  /** This product's own cart line (not a combo line), used for the card's quantity stepper. */
+  cartLine(product: ProductListItem): CartItem | null {
+    const items = this.cart.cart()?.items ?? [];
+    return items.find((item) => item.productId === product.id && !item.comboOfferId) ?? null;
+  }
+
+  /** Stepper on a card: +1 / -1 on the cart line; at 1, minus removes it. */
+  changeQuantity(product: ProductListItem, delta: 1 | -1): void {
+    const line = this.cartLine(product);
+    if (!line) return;
+    const next = line.quantity + delta;
+    if (delta > 0 && line.maxQuantity > 0 && next > line.maxQuantity) return;
+    this.quickAddBusyId.set(product.id);
+    const request = next <= 0 ? this.cart.removeItem(line.lineId) : this.cart.updateQuantity(line.lineId, next);
+    request.subscribe({
+      next: () => this.quickAddBusyId.set(null),
+      error: (err) => {
+        this.quickAddBusyId.set(null);
+        this.toast.error(apiErrorMessage(err, this.t('cartUpdateFailed')));
+      },
+    });
   }
 
   productTitle(p: ProductListItem): string {
@@ -421,6 +432,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
     // Below-the-fold extras load in the browser only, so server rendering /
     // prerendering (which shares one API rate-limit bucket) stays lean.
     if (isPlatformBrowser(this.platformId)) {
+      this.loadBuyAgain();
       this.blogApi
         .listPosts()
         .pipe(catchError(() => of([] as BlogPostSummary[])))
@@ -483,7 +495,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
         this.discountedProducts.set(rails.discounted);
         this.categorySections.set(categorySections);
         this.bestSellers.set(rails.bestSellers);
-        this.inStockCount.set(bestSellers.totalCount ?? 0);
         this.emitFeaturedProductsStructuredData();
         this.newArrivals.set(rails.newArrivals);
         this.featuredReviews.set(this.diverseReviews(featuredReviews, 6));
@@ -499,6 +510,38 @@ export class HomePageComponent implements OnInit, OnDestroy {
         this.loadingReviews.set(false);
       },
     });
+  }
+
+  /** Products from the last three orders, newest first, de-duplicated (up to 8). */
+  private loadBuyAgain(): void {
+    if (!this.auth.isAuthenticated()) return;
+    this.ordersApi
+      .listMyOrders()
+      .pipe(
+        map((orders) =>
+          [...(orders ?? [])]
+            .filter((order) => !/cancel/i.test(order.orderStatus ?? ''))
+            .sort((x, y) => new Date(y.orderDate).getTime() - new Date(x.orderDate).getTime())
+            .slice(0, 3),
+        ),
+        switchMap((orders) =>
+          orders.length === 0
+            ? of([])
+            : forkJoin(orders.map((order) => this.ordersApi.getOrder(order.id).pipe(catchError(() => of(null))))),
+        ),
+        map((details) => {
+          const slugs: string[] = [];
+          for (const order of details) {
+            for (const line of order?.items ?? []) {
+              if (line.slug && !slugs.includes(line.slug)) slugs.push(line.slug);
+            }
+          }
+          return slugs.slice(0, 8);
+        }),
+        switchMap((slugs) => this.recentlyViewed.loadBySlugs(slugs)),
+        catchError(() => of([] as ProductListItem[])),
+      )
+      .subscribe((products) => this.buyAgain.set(products));
   }
 
   ngOnDestroy(): void {

@@ -10,6 +10,7 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
   standalone: true,
   host: {
     '[class.is-inverse]': 'tone === "inverse"',
+    '[class.is-boxes]': 'tone === "boxes"',
   },
   template: `
     <span class="sr-only" role="timer" [attr.aria-live]="live ? 'polite' : null">{{ announcement() }}</span>
@@ -33,8 +34,8 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 })
 export class FlashSaleCountdownComponent implements OnInit, OnDestroy {
   @Input({ required: true }) endDate!: string;
-  /** `inverse` is for the brand-colored banner, where the type is white. */
-  @Input() tone: 'default' | 'inverse' = 'default';
+  /** `inverse` is for the brand-colored banner, where the type is white; `boxes` is solid digit tiles for deal headers. */
+  @Input() tone: 'default' | 'inverse' | 'boxes' = 'default';
   /** Announce changes. Leave off when many countdowns are on one page. */
   @Input() live = false;
 

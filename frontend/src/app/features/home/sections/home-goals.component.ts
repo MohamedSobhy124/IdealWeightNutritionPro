@@ -5,11 +5,10 @@ import { of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { Category, ProductListItem } from '../../../core/models/catalogue.models';
 import { ResolvedShopGoal } from '../../../core/utils/shop-goals';
-import { UiProductRailComponent, UiSectionHeaderComponent, UiSkeletonComponent } from '../../../shared/ui';
+import { UiProductRailComponent, UiSkeletonComponent } from '../../../shared/ui';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { LocaleService } from '../../../core/services/locale.service';
 import { CatalogueService } from '../../../core/services/catalogue.service';
-import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 
 /**
  * Shop by goal: pick a goal (resolved to a real category by the parent) and
@@ -19,7 +18,7 @@ import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-sc
 @Component({
   selector: 'app-home-goals',
   standalone: true,
-  imports: [RouterLink, NgTemplateOutlet, UiSectionHeaderComponent, UiProductRailComponent, UiSkeletonComponent, RevealOnScrollDirective],
+  imports: [RouterLink, NgTemplateOutlet, UiProductRailComponent, UiSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-goals.component.html',
   styleUrl: './home-goals.component.css',
@@ -32,7 +31,7 @@ export class HomeGoalsComponent {
   readonly goals = input<ResolvedShopGoal[]>([]);
   readonly cardTemplate = input<TemplateRef<{ $implicit: ProductListItem }> | null>(null);
 
-  protected readonly tones = ['brand', 'sky', 'berry', 'sun'];
+  protected readonly tones = ['sky', 'berry', 'sun', 'violet'];
   protected readonly selected = signal<ResolvedShopGoal | null>(null);
   protected readonly loadingKey = signal<string | null>(null);
   /** Products per goal key, so switching back is instant. */
@@ -61,6 +60,22 @@ export class HomeGoalsComponent {
         this.cache.update((c) => ({ ...c, [goal.key]: items }));
         if (this.loadingKey() === goal.key) this.loadingKey.set(null);
       });
+  }
+
+  /** Arrow keys move between goals (mirrored in RTL). */
+  protected onKey(event: KeyboardEvent): void {
+    const goals = this.goals();
+    const index = goals.findIndex((g) => g.key === this.selected()?.key);
+    const rtl = (event.target as HTMLElement).closest('[dir="rtl"]') !== null;
+    let next: number;
+    if (event.key === 'ArrowRight') next = index + (rtl ? -1 : 1);
+    else if (event.key === 'ArrowLeft') next = index + (rtl ? 1 : -1);
+    else return;
+    event.preventDefault();
+    next = (next + goals.length) % goals.length;
+    this.select(goals[next]);
+    const list = (event.target as HTMLElement).parentElement;
+    queueMicrotask(() => (list?.children[next] as HTMLElement | undefined)?.focus());
   }
 
   protected productsFor(key: string): ProductListItem[] {

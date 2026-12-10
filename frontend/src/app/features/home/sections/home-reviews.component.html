@@ -1,26 +1,27 @@
 @if (loading() || reviews().length > 0) {
-  <section class="home-section" [attr.aria-label]="t('customerReviewsTitle')" appReveal>
+  <section class="home-section" [attr.aria-label]="t('customerReviewsTitle')">
     <div class="reviews__head">
-      <ui-section-header [title]="t('customerReviewsTitle')" [subtitle]="t('customerReviewsLead')" />
+      <h2 class="reviews__title display-title">
+        <span class="reviews__icon" aria-hidden="true"><span class="material-icons">star</span></span>
+        {{ t('customerReviewsTitle') }}
+      </h2>
       @if (summary(); as summary) {
-        <div class="reviews__score">
-          <span class="reviews__avg display-title" dir="ltr">{{ summary.average.toFixed(1) }}</span>
-          <span class="flex flex-col gap-1">
-            <ui-rating-stars [rating]="summary.average" [size]="18" />
-            <span class="text-xs text-ink-500">{{ summaryText() }}</span>
-          </span>
+        <div class="reviews__score" [attr.aria-label]="summaryText()">
+          <span class="reviews__avg" dir="ltr">{{ summary.average.toFixed(1) }}</span>
+          <ui-rating-stars [rating]="summary.average" [size]="14" />
+          <span class="reviews__count">{{ summaryText() }}</span>
         </div>
       }
     </div>
     <div class="home-reviews">
       @if (loading()) {
         @for (i of [1, 2, 3]; track i) {
-          <ui-skeleton height="10rem" class="home-reviews__item" />
+          <ui-skeleton height="8.5rem" class="home-reviews__item" />
         }
       } @else {
         @for (review of reviews(); track review.id) {
           <figure class="rv-card home-reviews__item">
-            <ui-rating-stars [rating]="review.rating" [size]="15" />
+            <ui-rating-stars [rating]="review.rating" [size]="13" />
             <blockquote class="rv-card__quote">{{ review.quote }}</blockquote>
             <figcaption class="rv-card__by">
               <span class="rv-card__avatar" aria-hidden="true">{{ review.author.charAt(0) }}</span>

@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { UiRatingStarsComponent, UiSectionHeaderComponent, UiSkeletonComponent } from '../../../shared/ui';
+import { UiRatingStarsComponent, UiSkeletonComponent } from '../../../shared/ui';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { LocaleService } from '../../../core/services/locale.service';
-import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 
 /** Genuine featured reviews with the average score; hidden when there are none. */
 @Component({
   selector: 'app-home-reviews',
   standalone: true,
-  imports: [UiRatingStarsComponent, UiSectionHeaderComponent, UiSkeletonComponent, RevealOnScrollDirective],
+  imports: [UiRatingStarsComponent, UiSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home-reviews.component.html',
   styleUrl: './home-reviews.component.css',

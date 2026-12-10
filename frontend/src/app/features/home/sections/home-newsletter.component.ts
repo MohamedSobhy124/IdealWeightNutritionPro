@@ -8,7 +8,6 @@ import { LocaleService } from '../../../core/services/locale.service';
 import { NewsletterService } from '../../../core/services/newsletter.service';
 import { readGuestNewsletterEmail, writeGuestNewsletterEmail } from '../../../core/services/newsletter-storage';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import { RevealOnScrollDirective } from '../../../shared/directives/reveal-on-scroll.directive';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 
 /**
@@ -19,23 +18,15 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
 @Component({
   selector: 'app-home-newsletter',
   standalone: true,
-  imports: [FormsModule, RevealOnScrollDirective],
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="nl" [attr.aria-label]="t('newsletterTitle')" appReveal>
-      <span class="nl__glow nl__glow--a" aria-hidden="true"></span>
-      <span class="nl__glow nl__glow--b" aria-hidden="true"></span>
-
+    <section class="nl" [attr.aria-label]="t('newsletterTitle')">
       <div class="nl__copy">
         <span class="nl__icon" aria-hidden="true"><span class="material-icons">mark_email_unread</span></span>
-        <div>
+        <div class="min-w-0">
           <h2 class="nl__title display-title">{{ t('homeNewsletterTitle') }}</h2>
           <p class="nl__lead">{{ t('homeNewsletterLead') }}</p>
-          <ul class="nl__perks">
-            <li><span class="material-icons" aria-hidden="true">bolt</span>{{ t('homeNewsletterPerkDeals') }}</li>
-            <li><span class="material-icons" aria-hidden="true">new_releases</span>{{ t('homeNewsletterPerkNew') }}</li>
-            <li><span class="material-icons" aria-hidden="true">tips_and_updates</span>{{ t('homeNewsletterPerkTips') }}</li>
-          </ul>
         </div>
       </div>
 
@@ -46,7 +37,7 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
             {{ message() || t('newsletterSubscribed') }}
           </p>
         } @else if (auth.isAuthenticated()) {
-          <button type="button" class="ui-btn-lime ui-btn-lg nl__btn" (click)="subscribeAccount()" [disabled]="busy()" [attr.aria-busy]="busy()">
+          <button type="button" class="nl__btn nl__btn--wide" (click)="subscribeAccount()" [disabled]="busy()" [attr.aria-busy]="busy()">
             <span class="material-icons" aria-hidden="true">notifications_active</span>
             {{ t('homeNewsletterJoin') }}
           </button>
@@ -66,9 +57,9 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
               [ngModel]="email()"
               (ngModelChange)="email.set($event)"
               [attr.aria-invalid]="error() ? 'true' : null"
-              [attr.aria-describedby]="message() ? 'home-nl-msg' : null"
+              [attr.aria-describedby]="message() ? 'home-nl-msg' : 'home-nl-privacy'"
             />
-            <button type="submit" class="ui-btn-lime nl__btn" [disabled]="busy()" [attr.aria-busy]="busy()">
+            <button type="submit" class="nl__btn" [disabled]="busy()" [attr.aria-busy]="busy()">
               {{ t('homeNewsletterJoin') }}
             </button>
           </form>
@@ -76,7 +67,7 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
         @if (message() && !subscribed()) {
           <p id="home-nl-msg" class="nl__msg" [class.nl__msg--error]="error()" role="status">{{ message() }}</p>
         }
-        <p class="nl__privacy">
+        <p id="home-nl-privacy" class="nl__privacy">
           <span class="material-icons" aria-hidden="true">lock</span>{{ t('homeNewsletterPrivacy') }}
         </p>
       </div>
@@ -84,60 +75,70 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
   `,
   styles: `
     :host { display: block; }
+    /* Slim bar: icon + one line of copy, then an inline email field. */
     .nl {
       position: relative;
       isolation: isolate;
       overflow: hidden;
       display: grid;
-      gap: 1.5rem;
-      border-radius: 1.75rem;
-      padding: 1.75rem 1.25rem;
+      gap: 0.85rem;
+      border-radius: 1.25rem;
+      padding: 1rem;
       color: #fff;
       background: var(--grad-brand);
     }
-    @media (min-width: 640px) { .nl { padding: 2.5rem 2rem; } }
-    @media (min-width: 1024px) {
-      .nl { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 3rem; padding: 3rem; }
+    .nl::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset-inline-end: -4rem;
+      top: -5rem;
+      width: 13rem;
+      height: 13rem;
+      border-radius: 999px;
+      background: rgb(var(--rgb-lime) / 0.22);
+      filter: blur(10px);
     }
-    .nl__glow { position: absolute; z-index: -1; border-radius: 999px; filter: blur(50px); pointer-events: none; }
-    .nl__glow--a { width: 18rem; height: 18rem; inset-block-start: -8rem; inset-inline-end: -4rem; background: rgb(200 240 78 / 0.45); }
-    .nl__glow--b { width: 16rem; height: 16rem; inset-block-end: -9rem; inset-inline-start: 20%; background: rgb(219 68 110 / 0.35); }
-    .nl__copy { display: flex; align-items: flex-start; gap: 1rem; }
+    .nl__copy { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
     .nl__icon {
-      display: grid; place-items: center; flex-shrink: 0;
-      width: 3.25rem; height: 3.25rem; border-radius: 1.1rem;
-      background: rgb(255 255 255 / 0.16); border: 1px solid rgb(255 255 255 / 0.3);
-      color: rgb(var(--rgb-lime));
+      display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 0.85rem;
+      background: rgb(255 255 255 / 0.18);
     }
-    .nl__icon .material-icons { font-size: 1.6rem; }
-    .nl__title { margin: 0; font-size: var(--font-display-sm); color: #fff; }
-    .nl__lead { margin: 0.5rem 0 0; color: rgb(255 255 255 / 0.85); line-height: 1.6; }
-    .nl__perks { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.9rem 0 0; padding: 0; list-style: none; font-size: 0.82rem; font-weight: 700; }
-    .nl__perks li { display: inline-flex; align-items: center; gap: 0.3rem; }
-    .nl__perks .material-icons { font-size: 1rem; color: rgb(var(--rgb-lime)); }
-    .nl__form {
-      display: flex; gap: 0.4rem; padding: 0.35rem;
-      border-radius: 999px; background: rgb(255 255 255 / 0.95);
-      box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.55);
-    }
+    .nl__icon .material-icons { font-size: 1.35rem; color: rgb(var(--rgb-lime)); }
+    .nl__title { margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.25; }
+    .nl__lead { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.45; opacity: 0.88; }
+    .nl__form { display: flex; gap: 0.4rem; padding: 0.3rem; border-radius: 999px; background: rgb(255 255 255 / 0.96); }
     .nl__form input {
-      flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
-      padding-inline: 1rem; font: inherit; color: rgb(20 28 24);
+      flex: 1; min-width: 0; min-height: 2.5rem; padding-inline: 0.85rem; border: 0; outline: none;
+      background: transparent; color: rgb(17 24 39); font: inherit; font-size: 0.875rem;
     }
-    .nl__form input::placeholder { color: rgb(94 105 98); }
-    .nl__btn { border-radius: 999px; }
-    .nl__form .nl__btn { min-height: 2.9rem; padding-inline: 1.25rem; }
-    .nl__note, .nl__privacy { margin: 0.6rem 0 0; font-size: 0.78rem; color: rgb(255 255 255 / 0.8); }
-    .nl__privacy { display: flex; align-items: center; gap: 0.3rem; }
-    .nl__privacy .material-icons { font-size: 0.95rem; }
-    .nl__msg { margin: 0.6rem 0 0; font-size: 0.85rem; font-weight: 700; }
-    .nl__msg--error { color: rgb(255 214 214); }
-    .nl__done {
-      display: flex; align-items: center; gap: 0.5rem; margin: 0;
-      border-radius: 1rem; background: rgb(255 255 255 / 0.16); border: 1px solid rgb(255 255 255 / 0.3);
-      padding: 1rem 1.1rem; font-weight: 700;
+    .nl__form:focus-within { box-shadow: 0 0 0 3px rgb(var(--rgb-lime) / 0.6); }
+    .nl__btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; flex: none;
+      min-height: 2.5rem; padding: 0.35rem 1.1rem; border: 0; border-radius: 999px;
+      background: rgb(var(--rgb-lime)); color: rgb(var(--rgb-forest-deep));
+      font: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease;
     }
+    .nl__btn:hover { filter: brightness(1.05); }
+    .nl__btn:active { transform: scale(0.97); }
+    .nl__btn:disabled { opacity: 0.7; cursor: progress; }
+    .nl__btn--wide { width: 100%; }
+    .nl__btn .material-icons { font-size: 18px; }
+    .nl__note, .nl__privacy, .nl__msg { margin: 0.45rem 0 0; font-size: 0.7rem; opacity: 0.85; }
+    .nl__privacy { display: flex; align-items: center; gap: 0.25rem; }
+    .nl__privacy .material-icons { font-size: 13px; }
+    .nl__msg { font-weight: 700; opacity: 1; }
+    .nl__msg--error { color: rgb(255 228 230); }
+    .nl__done { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 700; font-size: 0.875rem; }
     .nl__done .material-icons { color: rgb(var(--rgb-lime)); }
+
+    @media (min-width: 768px) {
+      .nl { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); align-items: center; gap: 2rem; padding: 1.25rem 1.75rem; }
+      .nl__title { font-size: 1.2rem; }
+      .nl__lead { font-size: 0.82rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .nl__btn { transition: none; } .nl__btn:active { transform: none; } }
   `,
 })
 export class HomeNewsletterComponent {

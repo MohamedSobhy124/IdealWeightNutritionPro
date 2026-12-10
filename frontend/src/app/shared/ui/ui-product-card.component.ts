@@ -26,6 +26,13 @@ export type ProductCardDensity = 'compact' | 'comfortable';
           @if (discountPercent() > 0) {
             <span class="product-card__off" dir="ltr">-{{ discountPercent() }}%</span>
           }
+          @if (isNew() && newLabel()) {
+            <span class="product-card__tag product-card__tag--new">{{ newLabel() }}</span>
+          } @else if (trending() && trendingLabel()) {
+            <span class="product-card__tag product-card__tag--hot">
+              <span class="material-icons !text-[12px]" aria-hidden="true">local_fire_department</span>{{ trendingLabel() }}
+            </span>
+          }
         </div>
 
         @if (!inStock()) {
@@ -91,6 +98,32 @@ export type ProductCardDensity = 'compact' | 'comfortable';
         </a>
 
         <div class="product-card__actions mt-auto flex gap-2 pt-2.5">
+          @if (cartQuantity() > 0) {
+            <div class="product-card__stepper" role="group" [attr.aria-label]="inCartLabel() + ' - ' + title()">
+              <button
+                type="button"
+                class="product-card__step"
+                [disabled]="busy()"
+                (click)="decrease.emit()"
+                [attr.aria-label]="(cartQuantity() > 1 ? decreaseLabel() : removeLabel()) + ' - ' + title()"
+              >
+                <span class="material-icons !text-[18px]" aria-hidden="true">{{ cartQuantity() > 1 ? 'remove' : 'delete_outline' }}</span>
+              </button>
+              <span class="product-card__qty" aria-live="polite" [attr.aria-busy]="busy()">
+                <bdi>{{ cartQuantity() }}</bdi>
+                <span class="product-card__qty-label">{{ inCartLabel() }}</span>
+              </span>
+              <button
+                type="button"
+                class="product-card__step"
+                [disabled]="busy() || (maxQuantity() > 0 && cartQuantity() >= maxQuantity())"
+                (click)="increase.emit()"
+                [attr.aria-label]="increaseLabel() + ' - ' + title()"
+              >
+                <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          } @else {
           <button
             type="button"
             class="product-card__add ui-btn-primary w-full min-w-0 flex-1"
@@ -102,6 +135,7 @@ export type ProductCardDensity = 'compact' | 'comfortable';
             <span class="material-icons !text-[18px]" aria-hidden="true">add_shopping_cart</span>
             <span class="truncate text-xs font-semibold sm:text-sm">{{ quickAddLabel() }}</span>
           </button>
+          }
         </div>
       </div>
     </article>
@@ -241,6 +275,64 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       min-height: 2.75rem;
       border-radius: 0.85rem;
     }
+    .product-card__add:active { transform: scale(0.97); }
+    .product-card__tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.1rem;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.65rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .product-card__tag--new { background: rgb(var(--rgb-sky)); color: #fff; }
+    .product-card__tag--hot { background: rgb(var(--rgb-sun-soft)); color: rgb(var(--rgb-sun-fg)); }
+    /* In-cart quantity stepper (replaces the add button once the item is in the cart). */
+    .product-card__stepper {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.25rem;
+      min-height: 2.75rem;
+      padding: 0.2rem;
+      border-radius: 0.85rem;
+      background: rgb(var(--rgb-brand-500) / 0.1);
+      border: 1px solid rgb(var(--rgb-brand-500) / 0.3);
+      animation: pc-pop 0.25s ease;
+    }
+    .product-card__step {
+      display: grid;
+      place-items: center;
+      width: 2.3rem;
+      height: 2.3rem;
+      border: 0;
+      border-radius: 0.65rem;
+      background: rgb(var(--rgb-brand-600));
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .product-card__step:active { transform: scale(0.92); }
+    .product-card__step:disabled { opacity: 0.45; cursor: not-allowed; }
+    .product-card__qty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      font-size: 0.95rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: rgb(var(--rgb-brand-700));
+    }
+    .product-card__qty[aria-busy='true'] { opacity: 0.55; }
+    .product-card__qty-label { font-size: 0.6rem; font-weight: 600; color: rgb(var(--rgb-ink-500)); white-space: nowrap; }
+    @keyframes pc-pop { from { transform: scale(0.96); opacity: 0.4; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .product-card__stepper { animation: none; }
+      .product-card__add:active, .product-card__step:active { transform: none; }
+    }
   `,
 })
 export class UiProductCardComponent {
@@ -264,8 +356,22 @@ export class UiProductCardComponent {
   readonly flashLabel = input('Flash');
   readonly wishlistLabel = input('Wishlist');
   readonly outOfStockLabel = input('Out of stock');
+  /** "New" / "Trending" tags (shown only with a label; one at a time, New first). */
+  readonly isNew = input(false);
+  readonly trending = input(false);
+  readonly newLabel = input('');
+  readonly trendingLabel = input('');
+  /** Quantity of this product already in the cart; above 0 the add button becomes a stepper. */
+  readonly cartQuantity = input(0);
+  readonly maxQuantity = input(0);
+  readonly inCartLabel = input('In cart');
+  readonly increaseLabel = input('Increase quantity');
+  readonly decreaseLabel = input('Decrease quantity');
+  readonly removeLabel = input('Remove');
 
   readonly quickAdd = output<void>();
+  readonly increase = output<void>();
+  readonly decrease = output<void>();
   readonly quickView = output<void>();
   readonly toggleWishlist = output<Event>();
 

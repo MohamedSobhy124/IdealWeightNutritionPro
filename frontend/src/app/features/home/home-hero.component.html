@@ -1,5 +1,5 @@
 <section
-  class="hx"
+  class="bn"
   [attr.aria-label]="t('homeIntroTitle') + ' ' + t('homeIntroTitleAccent')"
   [attr.aria-roledescription]="slides().length > 1 ? 'carousel' : null"
   (mouseenter)="hovering.set(true)"
@@ -7,141 +7,101 @@
   (focusin)="hovering.set(true)"
   (focusout)="hovering.set(false)"
 >
-  <!-- Full-bleed media: store photo first (LCP), admin video fades in over it. Stays mounted across slides. -->
-  <div class="hx__media" aria-hidden="true">
-    <img [src]="media().image" alt="" width="1600" height="900" fetchpriority="high" class="hx__img" />
-    @if (showVideo()) {
-      @defer (on immediate) {
-        <video class="hx__img hx__video" autoplay muted [muted]="true" loop playsinline preload="auto" (loadeddata)="applyPlayback()">
-          <source [src]="media().video!" type="video/mp4" />
-        </video>
-      }
-    }
-    <span class="hx__scrim"></span>
-    <span class="hx__glow hx__glow--a"></span>
-    <span class="hx__glow hx__glow--b"></span>
-    <span class="hx__glow hx__glow--c"></span>
-  </div>
+  <h1 class="sr-only">{{ t('homeIntroTitle') }} {{ t('homeIntroTitleAccent') }}</h1>
 
-  @if (showVideo()) {
-    <button type="button" class="hx__pause" (click)="togglePlayback()" [attr.aria-pressed]="userPaused()" [attr.aria-label]="userPaused() ? t('homeHeroPlay') : t('homeHeroPause')">
-      <span class="material-icons" aria-hidden="true">{{ userPaused() ? 'play_arrow' : 'pause' }}</span>
-    </button>
-  }
-
-  <div class="hx__inner" (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)">
-    <div class="hx__slides">
-      @for (slide of slides(); track slide.id; let i = $index) {
-        <div
-          class="hx__slide"
-          [class.hx__slide--active]="active() === i"
-          [attr.aria-hidden]="active() === i ? null : 'true'"
-          [attr.inert]="active() === i ? null : ''"
-          [attr.role]="slides().length > 1 ? 'group' : null"
-          [attr.aria-roledescription]="slides().length > 1 ? 'slide' : null"
-          [attr.aria-label]="slides().length > 1 ? slideLabel(i) : null"
-        >
-          <div class="hx__copy">
-            @if (slide.kind === 'brand') {
-              <span class="hx__eyebrow"><span class="hx__dot" aria-hidden="true"></span>{{ t('homeHeroEyebrow') }}</span>
-              <h1 class="hx__title display-title">
-                {{ t('homeIntroTitle') }}
-                <span class="hx__accent">{{ t('homeIntroTitleAccent') }}</span>
-              </h1>
-              <p class="hx__lead">{{ t('homeIntroLead') }}</p>
-              <div class="hx__actions">
-                <a routerLink="/shop" class="ui-btn-lime ui-btn-lg no-underline">
-                  {{ t('shopNow') }}
-                  <span class="material-icons !text-[20px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-                </a>
-                <a routerLink="/shop" [queryParams]="{ sortBy: 'trending' }" class="ui-btn-night ui-btn-lg no-underline">
-                  <span class="material-icons !text-[20px]" aria-hidden="true">trending_up</span>{{ t('homeHeroCtaBestsellers') }}
-                </a>
-              </div>
-              @if (chips().length) {
-                <nav class="hx__chips" [attr.aria-label]="t('megaShopByCategory')">
-                  @for (c of chips(); track c.id) {
-                    <a class="hx__chip" routerLink="/shop" [queryParams]="{ categoryId: c.id }">{{ categoryName(c) }}</a>
-                  }
-                </nav>
+  <div class="bn__track" (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)">
+    @for (slide of slides(); track slide.id; let i = $index) {
+      <div
+        class="bn__slide"
+        [attr.data-kind]="slide.kind"
+        [class.bn__slide--active]="active() === i"
+        [attr.aria-hidden]="active() === i ? null : 'true'"
+        [attr.inert]="active() === i ? null : ''"
+        [attr.role]="slides().length > 1 ? 'group' : null"
+        [attr.aria-roledescription]="slides().length > 1 ? 'slide' : null"
+        [attr.aria-label]="slides().length > 1 ? slideLabel(i) : null"
+      >
+        @if (slide.kind === 'brand') {
+          <div class="bn__media" aria-hidden="true">
+            <img [src]="media().image" alt="" width="1600" height="700" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
+            @if (showVideo()) {
+              @defer (on idle) {
+                <video autoplay muted [muted]="true" loop playsinline preload="metadata" (loadeddata)="applyPlayback()">
+                  <source [src]="media().video!" type="video/mp4" />
+                </video>
               }
-            } @else {
-              <span class="hx__eyebrow hx__eyebrow--deal">
-                <span class="material-icons !text-[15px]" aria-hidden="true">{{ slide.kind === 'flash' ? 'bolt' : 'redeem' }}</span>
-                @if (slide.kind === 'flash') {
-                  {{ t('flashSaleBadge') }}
-                } @else {
-                  {{ slide.savings ? t('homeHeroSave').replace('{n}', '' + slide.savings) : t('homeHeroComboBadge') }}
-                }
-              </span>
-              <p class="hx__title hx__title--deal display-title">{{ slide.title }}</p>
-              @if (slide.endDate) {
-                <p class="hx__lead hx__countdown">{{ t('saleEndsIn') }} <app-flash-sale-countdown [endDate]="slide.endDate" /></p>
-              } @else {
-                <p class="hx__lead">{{ t('homeHeroDealLead') }}</p>
-              }
-              <div class="hx__actions">
-                <a [routerLink]="slide.link" class="ui-btn-lime ui-btn-lg no-underline">
-                  {{ slide.kind === 'flash' ? t('shopSale') : t('viewCombo') }}
-                  <span class="material-icons !text-[20px] rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-                </a>
-              </div>
             }
-
-            <ul class="hx__trust">
-              @for (b of trust(); track b.icon; let bi = $index) {
-                <li class="hx__badge" [class.hx__badge--extra]="bi > 1">
-                  <span class="ui-icon-chip hx__badge-icon" [attr.data-tone]="b.tone" aria-hidden="true"><span class="material-icons">{{ b.icon }}</span></span>
-                  {{ b.label }}
-                </li>
-              }
-            </ul>
+            <span class="bn__scrim"></span>
           </div>
-
-          @if (slide.kind !== 'brand') {
-            <a class="hx__deal-card" [routerLink]="slide.link" tabindex="-1" aria-hidden="true">
-              @if (slide.image) {
-                <img [src]="slide.image" alt="" width="320" height="320" loading="lazy" />
-              } @else {
-                <span class="material-icons">{{ slide.kind === 'flash' ? 'bolt' : 'inventory_2' }}</span>
-              }
+          <div class="bn__copy">
+            <span class="bn__tag"><span class="material-icons" aria-hidden="true">verified</span>{{ t('homeHeroEyebrow') }}</span>
+            <p class="bn__title display-title">
+              {{ t('homeIntroTitle') }} <span class="bn__accent">{{ t('homeIntroTitleAccent') }}</span>
+            </p>
+            <a routerLink="/shop" class="bn__cta">
+              {{ t('shopNow') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
             </a>
-          }
-        </div>
-      }
-    </div>
-
-    @if (slides().length > 1) {
-      <div class="hx__dots">
-        @for (slide of slides(); track slide.id; let i = $index) {
-          <button
-            type="button"
-            class="hx__dot-btn"
-            [class.hx__dot-btn--active]="active() === i"
-            [attr.aria-label]="slideLabel(i)"
-            [attr.aria-current]="active() === i ? 'true' : null"
-            (click)="goTo(i)"
-          >
-            @if (active() === i && autoplaying()) {
-              <span class="hx__dot-fill" [style.animation-duration.ms]="intervalMs"></span>
+          </div>
+        } @else {
+          <span class="bn__shape bn__shape--a" aria-hidden="true"></span>
+          <span class="bn__shape bn__shape--b" aria-hidden="true"></span>
+          <div class="bn__copy">
+            <span class="bn__tag">
+              <span class="material-icons" aria-hidden="true">{{ slide.kind === 'flash' ? 'bolt' : 'redeem' }}</span>
+              @if (slide.kind === 'flash') {
+                {{ t('flashSaleBadge') }}
+              } @else {
+                {{ slide.savings ? t('homeHeroSave').replace('{n}', '' + slide.savings) : t('homeHeroComboBadge') }}
+              }
+            </span>
+            <p class="bn__title display-title">{{ slide.title }}</p>
+            @if (slide.endDate) {
+              <p class="bn__meta">{{ t('saleEndsIn') }} <app-flash-sale-countdown [endDate]="slide.endDate" tone="inverse" /></p>
             }
-          </button>
+            <a [routerLink]="slide.link" class="bn__cta">
+              {{ slide.kind === 'flash' ? t('shopSale') : t('viewCombo') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+          <a class="bn__art" [routerLink]="slide.link" tabindex="-1" aria-hidden="true">
+            @if (slide.image) {
+              <img [src]="slide.image" alt="" width="360" height="360" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
+            } @else {
+              <span class="material-icons">{{ slide.kind === 'flash' ? 'bolt' : 'inventory_2' }}</span>
+            }
+          </a>
         }
       </div>
     }
   </div>
 
-  @if (visibleStats().length) {
-    <dl class="hx__stats" #statsEl>
-      @for (s of visibleStats(); track s.label) {
-        <div class="hx__stat">
-          <dt class="hx__stat-label">{{ s.label }}</dt>
-          <dd class="hx__stat-value">
-            <span class="material-icons" aria-hidden="true">{{ s.icon }}</span>
-            <bdi dir="ltr">{{ formatStat(s) }}</bdi>
-          </dd>
-        </div>
+  @if (slides().length > 1) {
+    <button type="button" class="bn__arrow bn__arrow--prev" (click)="step(-1)" [attr.aria-label]="t('previousSlide')">
+      <span class="material-icons rtl:-scale-x-100" aria-hidden="true">chevron_left</span>
+    </button>
+    <button type="button" class="bn__arrow bn__arrow--next" (click)="step(1)" [attr.aria-label]="t('nextSlide')">
+      <span class="material-icons rtl:-scale-x-100" aria-hidden="true">chevron_right</span>
+    </button>
+    <div class="bn__dots">
+      @for (slide of slides(); track slide.id; let i = $index) {
+        <button
+          type="button"
+          class="bn__dot"
+          [class.bn__dot--active]="active() === i"
+          [attr.aria-label]="slideLabel(i)"
+          [attr.aria-current]="active() === i ? 'true' : null"
+          (click)="goTo(i)"
+        >
+          @if (active() === i && autoplaying()) {
+            <span class="bn__dot-fill" [style.animation-duration.ms]="intervalMs"></span>
+          }
+        </button>
       }
-    </dl>
+    </div>
+  }
+
+  @if (slides().length > 1 || showVideo()) {
+    <button type="button" class="bn__pause" (click)="togglePlayback()" [attr.aria-pressed]="userPaused()" [attr.aria-label]="userPaused() ? t('homeHeroPlay') : t('homeHeroPause')">
+      <span class="material-icons" aria-hidden="true">{{ userPaused() ? 'play_arrow' : 'pause' }}</span>
+    </button>
   }
 </section>

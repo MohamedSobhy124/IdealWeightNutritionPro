@@ -1,5 +1,6 @@
 <ng-template #productCard let-p>
   @let pricing = cardPricing(p);
+  @let line = cartLine(p);
   <ui-product-card class="product-carousel__item"
     density="compact"
     [alwaysShowActions]="true"
@@ -11,6 +12,16 @@
     [listPrice]="pricing.listPrice"
     [flashSale]="pricing.isFlashSale"
     [inStock]="p.inStock"
+    [isNew]="p.isNew"
+    [trending]="p.isTrending"
+    [newLabel]="t('cardNewTag')"
+    [trendingLabel]="t('cardTrendingTag')"
+    [cartQuantity]="line?.quantity ?? 0"
+    [maxQuantity]="line?.maxQuantity ?? 0"
+    [inCartLabel]="t('cardInCart')"
+    [increaseLabel]="t('increaseQuantity')"
+    [decreaseLabel]="t('decreaseQuantity')"
+    [removeLabel]="t('remove')"
     [inWishlist]="isInWishlist(p.id)"
     [busy]="wishlistBusyId() === p.id || quickAddBusyId() === p.id"
     [quickAddLabel]="quickAddLabel(p)"
@@ -18,340 +29,126 @@
     [wishlistLabel]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
     (toggleWishlist)="toggleWishlist($event, p.id)"
     (quickAdd)="quickAdd(p)"
+    (increase)="changeQuantity(p, 1)"
+    (decrease)="changeQuantity(p, -1)"
   />
 </ng-template>
 
-<ng-template #categoryRail let-section let-tint="tint">
-  <section class="home-section" [class.home-band]="tint" [class.home-band--tint]="tint" [attr.aria-label]="categoryName(section.category)" appReveal>
-    <ui-section-header
-      [eyebrow]="t('homeCategoryRailEyebrow')"
-      [title]="categoryName(section.category)"
-      [viewAllLink]="'/shop'"
-      [viewAllQueryParams]="{ categoryId: '' + section.category.id }"
-      [viewAllLabel]="t('viewAll')"
-    />
-    <ui-product-rail [label]="categoryName(section.category)" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
-      @for (p of section.products; track p.id) {
-        <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
-      }
-    </ui-product-rail>
-  </section>
-</ng-template>
-
 <ng-template #railSkeleton>
-  <div class="product-carousel" aria-hidden="true">
-    @for (i of [1, 2, 3, 4]; track i) {
-      <ui-skeleton height="19rem" class="product-carousel__item" />
-    }
+  <div aria-hidden="true">
+    <ui-skeleton height="1.75rem" class="mb-3 block max-w-[12rem]" />
+    <div class="product-carousel">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <ui-skeleton height="17rem" class="product-carousel__item" />
+      }
+    </div>
   </div>
 </ng-template>
 
 <div class="home-stack ui-fade-in" [attr.aria-label]="t('homeContent')">
-  <!-- 1. Hero: full-width video banner ----------------------------------- -->
-  <app-home-hero
-    [media]="heroMedia()"
-    [promos]="heroPromos()"
-    [stats]="heroStats()"
-  />
+  <!-- 1. Banner slider: live offers + store banner -->
+  <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" />
 
-  <app-home-benefits />
+  <!-- 2–3. Category icons + quick filter chips -->
+  <app-home-category-strip [categories]="categories()" [goals]="goals()" [loading]="loadingMerch()" />
 
-  <!-- Recently viewed (this browser only; hidden until 2+ products) ------- -->
-  @if (recentProducts().length > 1) {
-    <section class="home-section" [attr.aria-label]="t('homeRecentTitle')">
-      <ui-section-header [eyebrow]="t('homeRecentEyebrow')" [title]="t('homeRecentTitle')" />
-      <ui-product-rail [label]="t('homeRecentTitle')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
-        @for (p of recentProducts(); track p.id) {
-          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
-        }
-      </ui-product-rail>
-    </section>
-  }
+  <app-home-ticker />
 
-  <!-- 2. Shop by category -------------------------------------------------- -->
-  <section class="home-band home-band--mesh" [attr.aria-label]="t('homeCategoriesTitle')">
-    <ui-section-header [title]="t('homeCategoriesTitle')" [subtitle]="t('homeCategoriesLead')" [viewAllLink]="'/shop'" [viewAllLabel]="t('viewAll')" />
-    <div class="cats ui-stagger-children">
-      @if (loadingMerch()) {
-        @for (i of [1, 2, 3, 4]; track i) {
-          <ui-skeleton height="11rem" class="cats__item" />
-        }
-      } @else {
-        @for (category of introCategories(); track category.id; let i = $index) {
-          <a class="cat-card cats__item group" [attr.data-tone]="i % 5" routerLink="/shop" [queryParams]="{ categoryId: category.id }">
-            <span class="cat-card__art" aria-hidden="true">
-              @if (category.imageUrl) {
-                <img [src]="catalogue.resolveImageUrl(category.imageUrl)" alt="" loading="lazy" width="160" height="160" />
-              } @else {
-                <span class="material-icons">{{ categoryIcon(category) }}</span>
-              }
-            </span>
-            <span class="cat-card__name">{{ categoryName(category) }}</span>
-            <span class="cat-card__go">
-              {{ t('shopNow') }}
-              <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-            </span>
-          </a>
-        }
-        <a class="cat-card cat-card--all cats__item group" routerLink="/shop">
-          <span class="cat-card__art" aria-hidden="true"><span class="material-icons">grid_view</span></span>
-          <span class="cat-card__name">{{ t('homeIntroAllProducts') }}</span>
-          <span class="cat-card__go">
-            {{ t('viewAll') }}
-            <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-          </span>
-        </a>
-      }
-    </div>
-  </section>
-
-  <!-- 3. Featured offers (deals band) ------------------------------------------------------ -->
+  <!-- 4. Flash deals (or hot deals) -->
   @if (loadingPromos()) {
-    <div class="home-band home-band--deals" aria-hidden="true">
-      <ui-skeleton height="2.25rem" class="mb-5 block max-w-xs" />
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        @for (i of [1, 2, 3]; track i) {
-          <ui-skeleton height="15rem" />
-        }
-      </div>
-    </div>
-  } @else if (dealsTabs().length > 0) {
-    <section class="home-band home-band--deals" [attr.aria-label]="t('homeDealsTitle')" appReveal>
-      <div class="deals__head">
-        <div class="min-w-0">
-          <p class="deals__eyebrow"><span class="material-icons" aria-hidden="true">schedule</span>{{ t('homeDealsEyebrow') }}</p>
-          <h2 class="deals__title display-title">{{ t('homeDealsTitle') }}</h2>
-          @if (activeDealsTab() === 'flash' && nextFlashEndDate(); as endDate) {
-            <p class="deals__countdown">{{ t('saleEndsIn') }} <app-flash-sale-countdown [endDate]="endDate" /></p>
-          }
-        </div>
-        <a class="deals__viewall" [routerLink]="dealsViewAllLink()">
-          {{ t('viewAll') }}
-          <span class="material-icons !text-[18px] rtl:rotate-180" aria-hidden="true">arrow_forward</span>
-        </a>
-      </div>
-
-      @if (dealsTabs().length > 1) {
-        <div class="ui-pill-tabs ui-pill-tabs--inverse mb-5" role="tablist" [attr.aria-label]="t('homeDealsTitle')">
-          @for (tab of dealsTabs(); track tab.id) {
-            <button
-              type="button"
-              role="tab"
-              class="ui-pill-tab"
-              [attr.aria-selected]="activeDealsTab() === tab.id"
-              (click)="dealsTabChoice.set(tab.id)"
-            >
-              <span class="material-icons !text-[18px]" aria-hidden="true">{{ tab.icon }}</span>{{ tab.label }}
-            </button>
-          }
-        </div>
-      }
-
-      @switch (activeDealsTab()) {
-        @case ('flash') {
-          <div class="deals__grid ui-stagger-children">
-            @for (sale of flashSales(); track sale.id) {
-              <article class="deal-card">
-                <a class="deal-card__media" [routerLink]="['/flash-sales', sale.id]" tabindex="-1" aria-hidden="true">
-                  @if (sale.imageUrl) {
-                    <img [src]="catalogue.resolveImageUrl(sale.imageUrl)" alt="" loading="lazy" width="640" height="360" />
-                  } @else {
-                    <span class="material-icons deal-card__icon">bolt</span>
-                  }
-                  <span class="deal-card__badge"><ui-badge variant="citrus">{{ t('flashSaleBadge') }}</ui-badge></span>
-                </a>
-                <div class="deal-card__body">
-                  <h3 class="deal-card__title"><a [routerLink]="['/flash-sales', sale.id]">{{ flashName(sale) }}</a></h3>
-                  <p class="deal-card__meta">
-                    <app-flash-sale-countdown [endDate]="sale.endDate" />
-                    <span aria-hidden="true">·</span>
-                    {{ sale.productCount }} {{ t('productsLabel') }}
-                  </p>
-                  <a class="ui-btn-primary deal-card__cta" [routerLink]="['/flash-sales', sale.id]">{{ t('shopSale') }}</a>
-                </div>
-              </article>
-            }
-          </div>
-        }
-        @case ('combos') {
-          <div class="deals__grid ui-stagger-children">
-            @for (combo of combos(); track combo.id) {
-              <article class="deal-card">
-                <a class="deal-card__media" [routerLink]="['/combos', combo.id]" tabindex="-1" aria-hidden="true">
-                  @if (combo.imageUrl) {
-                    <img [src]="catalogue.resolveImageUrl(combo.imageUrl)" alt="" loading="lazy" width="640" height="360" />
-                  } @else {
-                    <span class="material-icons deal-card__icon">inventory_2</span>
-                  }
-                  <span class="deal-card__badge"><ui-badge variant="citrus">−{{ combo.savingsPercent | number: '1.0-0' }}%</ui-badge></span>
-                </a>
-                <div class="deal-card__body">
-                  <h3 class="deal-card__title"><a [routerLink]="['/combos', combo.id]">{{ comboName(combo) }}</a></h3>
-                  <p class="deal-card__meta">
-                    <span class="deal-card__price">{{ combo.comboPrice | iwnCurrency }}</span>
-                    <span class="line-through">{{ combo.originalPrice | iwnCurrency }}</span>
-                  </p>
-                  <a class="ui-btn-primary deal-card__cta" [routerLink]="['/combos', combo.id]">{{ t('viewCombo') }}</a>
-                </div>
-              </article>
-            }
-          </div>
-        }
-        @case ('sale') {
-          <ui-product-rail [label]="t('homeDealsOnSale')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
-            @for (p of discountedProducts(); track p.id) {
-              <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
-            }
-          </ui-product-rail>
-        }
-      }
-    </section>
+    <ng-container [ngTemplateOutlet]="railSkeleton" />
+  } @else {
+    <app-home-flash-deals
+      [sale]="liveSale()"
+      [saleName]="liveSale() ? flashName(liveSale()!) : ''"
+      [fallback]="discountedProducts()"
+      [cardTemplate]="productCard"
+    />
   }
 
-  <!-- 4. Best sellers --------------------------------------------------- -->
+  <!-- 5. Favourites: Best sellers / New / On sale -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
-  } @else if (bestSellers().length > 0) {
-    <section class="home-band home-band--mesh" [attr.aria-label]="t('bestSellers')" appReveal>
-      <ui-section-header
-        [eyebrow]="t('homePicksEyebrow')"
-        [title]="t('bestSellers')"
-        [subtitle]="t('homeBestLead')"
-        [viewAllLink]="'/shop'"
-        [viewAllQueryParams]="{ sortBy: 'trending' }"
-        [viewAllLabel]="t('viewAll')"
-      />
-      <ui-product-rail [label]="t('bestSellers')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
-        @for (p of bestSellers(); track p.id) {
+  } @else {
+    <app-home-tabbed-rail [heading]="t('homeShopPicksTitle')" icon="star" [tabs]="pickTabs()" [cardTemplate]="productCard" />
+  }
+
+  <!-- 6. Collections pair -->
+  @if (!loadingProducts()) {
+    <nav class="collections" [attr.aria-label]="t('homeCollectionsLabel')">
+      <a class="col-card" data-kind="offers" routerLink="/offers">
+        <span class="col-card__body">
+          <span class="col-card__title display-title">{{ t('navOffers') }}</span>
+          <span class="col-card__lead">{{ t('homeCollectionOffersLead') }}</span>
+          <span class="col-card__go">{{ t('shopNow') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span></span>
+        </span>
+        @if (collectionImage(discountedProducts()); as img) {
+          <span class="col-card__art" aria-hidden="true"><img [src]="img" alt="" width="160" height="160" loading="lazy" /></span>
+        }
+      </a>
+      <a class="col-card" data-kind="new" routerLink="/shop" [queryParams]="{ sortBy: 'new' }">
+        <span class="col-card__body">
+          <span class="col-card__title display-title">{{ t('newArrivals') }}</span>
+          <span class="col-card__lead">{{ t('homeCollectionNewLead') }}</span>
+          <span class="col-card__go">{{ t('shopNow') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span></span>
+        </span>
+        @if (collectionImage(newArrivals()); as img) {
+          <span class="col-card__art" aria-hidden="true"><img [src]="img" alt="" width="160" height="160" loading="lazy" /></span>
+        }
+      </a>
+    </nav>
+  }
+
+  <!-- 7. Bundles -->
+  <app-home-bundles [combos]="combos()" />
+
+  <!-- 8. Buy again (signed in, with orders) or recently viewed -->
+  @if (personalRail(); as rail) {
+    <section class="home-section" [attr.aria-label]="rail.title">
+      <div class="sec-head">
+        <h2 class="sec-title display-title">
+          <span class="sec-icon" aria-hidden="true"><span class="material-icons">{{ rail.icon }}</span></span>
+          {{ rail.title }}
+        </h2>
+      </div>
+      <ui-product-rail [label]="rail.title" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+        @for (p of rail.products; track p.id) {
           <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
         }
       </ui-product-rail>
     </section>
   }
 
+  <!-- 9. Shop by goal -->
   @defer (on viewport) {
     <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
   } @placeholder {
     <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
-  <!-- 5. New arrivals ------------------------------------------------------ -->
-  @if (!loadingProducts() && newArrivals().length > 0) {
-    <section class="home-section" [attr.aria-label]="t('newArrivals')" appReveal>
-      <ui-section-header
-        [eyebrow]="t('homeNewEyebrow')"
-        [title]="t('newArrivals')"
-        [subtitle]="t('homeNewLead')"
-        [viewAllLink]="'/shop'"
-        [viewAllQueryParams]="{ sortBy: 'new' }"
-        [viewAllLabel]="t('viewAll')"
-      />
-      <ui-product-rail [label]="t('newArrivals')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
-        @for (p of newArrivals(); track p.id) {
-          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
-        }
-      </ui-product-rail>
-    </section>
+  <!-- Newsletter bar (mid-page, away from the footer's own form) -->
+  <app-home-newsletter />
+
+  <!-- 10. Explore departments -->
+  @if (!loadingProducts()) {
+    <app-home-tabbed-rail [heading]="t('homeDepartmentsTitle')" icon="category" [tabs]="departmentTabs()" [cardTemplate]="productCard" />
   }
 
-  @if (!loadingPromos()) {
-    <app-home-promo-pair [promos]="heroPromos()" appReveal />
-  }
-
-  <!-- 7. Department rails 1–2 (up to four in total) -->
-  @if (loadingProducts()) {
-    <ng-container [ngTemplateOutlet]="railSkeleton" />
-  } @else {
-    @for (section of categoryRails().slice(0, 2); track section.category.id; let i = $index) {
-      <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section, tint: i === 1 }" />
-    }
-  }
-
-  @defer (on viewport) {
-    <app-home-brands [brands]="brands()" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
-  }
-
-  <!-- 9. Department rails 3–4 ------------------------------------------- -->
-  @for (section of categoryRails().slice(2, 4); track section.category.id; let i = $index) {
-    <ng-container [ngTemplateOutlet]="categoryRail" [ngTemplateOutletContext]="{ $implicit: section, tint: i === 1 }" />
-  }
-
-  @defer (on viewport) {
-    <app-home-services [services]="services()" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
-  }
-
+  <!-- 11. Reviews strip -->
   @defer (on viewport) {
     <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
   } @placeholder {
     <div class="home-defer-ph" aria-hidden="true"></div>
   }
 
-  <app-home-blog [posts]="blogPosts()" appReveal />
-
-  <app-home-newsletter />
-
-  <!-- 13. Story & branches ------------------------------------------------- -->
-  <section class="home-story" [attr.aria-label]="t('aboutHomeTitle')" appReveal>
-    <div class="story__about">
-      <ui-section-header [eyebrow]="t('homeWelcomeBadge')" [title]="t('aboutHomeTitle')" />
-      <p class="story__lead">{{ t('aboutHomeLead') }}</p>
-      <ul class="story__points">
-        @for (point of aboutPoints(); track point.label) {
-          <li><span class="material-icons" aria-hidden="true">{{ point.icon }}</span>{{ point.label }}</li>
-        }
-      </ul>
-      <div class="story__strip" role="list" [attr.aria-label]="t('homeGalleryLabel')">
-        @for (photo of aboutPhotos; track photo; let i = $index) {
-          <figure class="story__shot" role="listitem" [attr.data-tone]="['sky', 'berry', 'sun', 'violet', 'brand'][i % 5]">
-            <img [src]="photo" [alt]="slideLabel(i) + ' – ' + t('aboutHomeTitle')" loading="lazy" width="480" height="360" />
-          </figure>
-        }
-        <a class="story__shot story__shot--more" role="listitem" routerLink="/about">
-          <span class="material-icons" aria-hidden="true">photo_library</span>
-          {{ t('homeGalleryMore') }}
-        </a>
-      </div>
-      <a routerLink="/about" class="ui-btn ui-btn-secondary mt-5 no-underline">{{ t('learnMoreAbout') }}</a>
-    </div>
-
-    <div class="story__visit">
-      <h2 class="story__visit-title display-title">{{ t('homeVisitUsTitle') }}</h2>
-      <p class="story__visit-lead">{{ t('ourBranchesLead') }}</p>
-      <ul class="story__branches">
-        @for (branch of branches(); track branch.name) {
-          <li class="branch-card">
-            <span class="branch-card__pin" aria-hidden="true"><span class="material-icons">storefront</span></span>
-            <div class="min-w-0 flex-1">
-              <h3 class="branch-card__name">{{ branch.name }}</h3>
-              <p class="branch-card__address">{{ branch.address }}</p>
-              <div class="branch-card__actions">
-                <a class="branch-card__btn branch-card__btn--primary" [href]="branch.map" target="_blank" rel="noopener noreferrer">
-                  <span class="material-icons" aria-hidden="true">directions</span>{{ t('homeBranchesDirections') }}
-                </a>
-                <a class="branch-card__btn" [href]="contact.phoneHref">
-                  <span class="material-icons" aria-hidden="true">call</span>{{ t('homeBranchesCall') }}
-                </a>
-              </div>
-            </div>
-          </li>
-        }
-      </ul>
-      <div class="story__contact">
-        <a [href]="contact.phoneHref">
-          <span class="material-icons" aria-hidden="true">call</span>
-          <span><span class="story__contact-label">{{ t('phone') }}</span><bdi dir="ltr">{{ contact.phoneDisplay }}</bdi></span>
-        </a>
-        <a [href]="'mailto:' + contact.email">
-          <span class="material-icons" aria-hidden="true">mail</span>
-          <span><span class="story__contact-label">{{ t('email') }}</span>{{ contact.email }}</span>
-        </a>
-      </div>
-    </div>
-  </section>
+  <!-- 12. Discover: services, blog, stores -->
+  <app-home-discover
+    [hasServices]="services().length > 0"
+    [serviceImage]="serviceImage()"
+    [hasBlog]="blogPosts().length > 0"
+    [blogImage]="blogImage()"
+    [storeImage]="storePhoto"
+  />
 
   <!-- SEO copy: kept in the DOM, collapsed for a calmer page ------------- -->
   <details class="home-seo">

@@ -34,10 +34,15 @@ export class RecentlyViewedService {
   loadProducts(excludeId?: number): Observable<ProductListItem[]> {
     if (!this.isBrowser) return of([]);
     const entries = this.read().filter((e) => e.id !== excludeId).slice(0, MAX_SHOWN);
-    if (entries.length === 0) return of([]);
+    return this.loadBySlugs(entries.map((e) => e.slug));
+  }
+
+  /** Live list items for the given product slugs (missing products are skipped). Browser only. */
+  loadBySlugs(slugs: string[]): Observable<ProductListItem[]> {
+    if (!this.isBrowser || slugs.length === 0) return of([]);
     return forkJoin(
-      entries.map((e) =>
-        this.catalogue.getProductBySlug(e.slug, true).pipe(
+      slugs.map((slug) =>
+        this.catalogue.getProductBySlug(slug, true).pipe(
           map((p) => this.toListItem(p)),
           catchError(() => of(null)),
         ),
