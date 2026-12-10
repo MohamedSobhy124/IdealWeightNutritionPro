@@ -105,6 +105,7 @@ public static class DependencyInjection
         services.AddScoped<IEmailService, SmtpEmailService>();
         services.AddScoped<IOrderNotificationService, OrderNotificationService>();
         services.AddScoped<IVideoBannerService, VideoBannerService>();
+        services.AddScoped<IStorefrontThemeService, StorefrontThemeService>();
         services.AddScoped<ISeoService, SeoService>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IOtpService, OtpService>();

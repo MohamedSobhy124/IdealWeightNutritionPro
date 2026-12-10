@@ -256,6 +256,12 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('./video-banner/admin-video-banner.component').then((m) => m.AdminVideoBannerComponent),
       },
+      {
+        path: 'storefront-theme',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () =>
+          import('./storefront-theme/admin-storefront-theme.component').then((m) => m.AdminStorefrontThemeComponent),
+      },
     ],
   },
 ];

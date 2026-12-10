@@ -29,3 +29,6 @@ data/
 # Environment
 .env
 .env.local
+
+# Runtime storefront settings (seasonal theme)
+backend/src/IdealWeightNutrition.Api/App_Data/

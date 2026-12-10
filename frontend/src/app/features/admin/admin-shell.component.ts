@@ -151,6 +151,7 @@ export class AdminShellComponent implements OnInit {
       items: [
         { labelKey: 'navBlog', link: '/admin/blog', icon: 'article', adminOnly: true },
         { labelKey: 'navVideoBanner', link: '/admin/video-banner', icon: 'smart_display', adminOnly: true },
+        { labelKey: 'navSeasonTheme', link: '/admin/storefront-theme', icon: 'palette', adminOnly: true },
       ],
     },
     {
