@@ -145,17 +145,24 @@
         <a
           routerLink="/shop"
           [queryParams]="{ categoryId: c.id }"
-          class="app-desktop-nav__link"
+          class="app-desktop-nav__link app-desktop-nav__cat"
           [class.active]="activeCategoryId() === c.id"
           (mouseenter)="closeMega()"
         >{{ locale.pick(c.name, c.nameAr || c.name) }}</a>
       }
 
-      <a routerLink="/offers" routerLinkActive="active" class="app-desktop-nav__link app-desktop-nav__link--offer" (mouseenter)="closeMega()">
-        <span class="material-icons !text-[17px]" aria-hidden="true">local_offer</span>{{ t('navOffers') }}
-      </a>
-      <a routerLink="/services" routerLinkActive="active" class="app-desktop-nav__link" (mouseenter)="closeMega()">{{ t('navWellnessServices') }}</a>
-      <a routerLink="/blog" routerLinkActive="active" class="app-desktop-nav__link ms-auto" (mouseenter)="closeMega()">{{ t('blog') }}</a>
+      <!-- Offers, services and blog: one grouped pill at the end of the bar -->
+      <div class="app-desktop-nav__extras ms-auto" (mouseenter)="closeMega()">
+        <a routerLink="/offers" routerLinkActive="active" class="app-desktop-nav__chip app-desktop-nav__chip--offer">
+          <span class="material-icons" aria-hidden="true">local_fire_department</span>{{ t('navOffers') }}
+        </a>
+        <a routerLink="/services" routerLinkActive="active" class="app-desktop-nav__chip app-desktop-nav__chip--services">
+          <span class="material-icons" aria-hidden="true">self_improvement</span>{{ t('navWellnessServices') }}
+        </a>
+        <a routerLink="/blog" routerLinkActive="active" class="app-desktop-nav__chip app-desktop-nav__chip--blog">
+          <span class="material-icons" aria-hidden="true">menu_book</span>{{ t('blog') }}
+        </a>
+      </div>
     </div>
   </nav>
 

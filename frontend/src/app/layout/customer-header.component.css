@@ -141,6 +141,94 @@
   background: rgb(var(--rgb-citrus-soft));
 }
 
+/* Category links: show 3 on small desktops, all 5 from 1280px, so the bar never overflows. */
+@media (max-width: 1279.98px) {
+  .app-desktop-nav__cat:nth-of-type(n + 4) {
+    display: none;
+  }
+}
+
+/* End group: Offers · Services · Blog in one soft segmented pill */
+.app-desktop-nav__extras {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgb(var(--rgb-ink-100) / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-ink-200) / 0.6);
+}
+
+.app-desktop-nav__chip {
+  --chip-fg: var(--rgb-ink-700);
+  --chip-icon: var(--rgb-brand-600);
+  --chip-soft: var(--rgb-surface-raised);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 2rem;
+  padding: 0 0.8rem 0 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgb(var(--chip-fg));
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:host-context([dir='rtl']) .app-desktop-nav__chip {
+  padding: 0 0.65rem 0 0.8rem;
+}
+
+.app-desktop-nav__chip .material-icons {
+  font-size: 17px;
+  color: rgb(var(--chip-icon));
+  transition: transform 0.2s var(--ease-out);
+}
+
+.app-desktop-nav__chip--offer {
+  --chip-fg: var(--rgb-citrus-fg);
+  --chip-icon: var(--rgb-berry);
+  --chip-soft: var(--rgb-citrus-soft);
+}
+
+.app-desktop-nav__chip--services {
+  --chip-icon: var(--rgb-sky-fg);
+  --chip-soft: var(--rgb-sky-soft);
+}
+
+.app-desktop-nav__chip--blog {
+  --chip-icon: var(--rgb-violet-fg);
+  --chip-soft: var(--rgb-violet-soft);
+}
+
+.app-desktop-nav__chip:hover,
+.app-desktop-nav__chip.active {
+  background: rgb(var(--chip-soft));
+  box-shadow: 0 4px 12px -8px rgb(var(--rgb-ink-900) / 0.5);
+}
+
+.app-desktop-nav__chip:hover .material-icons {
+  transform: scale(1.15) rotate(-6deg);
+}
+
+.app-desktop-nav__chip.active {
+  color: rgb(var(--chip-fg));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-desktop-nav__chip,
+  .app-desktop-nav__chip .material-icons {
+    transition: none;
+  }
+
+  .app-desktop-nav__chip:hover .material-icons {
+    transform: none;
+  }
+}
+
 .app-header__scrim {
   background: rgb(var(--rgb-scrim) / 0.25);
   animation: fade-in 0.2s ease both;
