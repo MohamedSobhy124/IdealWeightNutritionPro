@@ -32,6 +32,12 @@ export interface HomeHeroPromo {
   savings?: number;
 }
 
+/** A real product shown floating on the store banner. */
+export interface HomeHeroShowcase {
+  image: string;
+  link: unknown[];
+}
+
 type BannerSlide =
   | { id: string; kind: 'brand' }
   | ({ id: string } & HomeHeroPromo);
@@ -56,6 +62,10 @@ export class HomeHeroComponent {
 
   readonly media = input.required<HomeHeroMedia>();
   readonly promos = input<HomeHeroPromo[]>([]);
+  /** Up to three real products floating on the store banner. */
+  readonly showcase = input<HomeHeroShowcase[]>([]);
+  /** Best real discount on sale right now (whole %); 5+ shows an "Up to N% off" chip. */
+  readonly maxDiscount = input(0);
 
   protected readonly intervalMs = 6000;
 

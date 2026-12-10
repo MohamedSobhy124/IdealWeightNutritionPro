@@ -46,7 +46,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 import { BlogService } from '../../core/services/blog.service';
 import { BlogPostSummary } from '../../core/models/blog.models';
 import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
-import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo } from './home-hero.component';
+import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo, HomeHeroShowcase } from './home-hero.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
@@ -236,6 +236,24 @@ export class HomePageComponent implements OnInit, OnDestroy {
       promos.push({ kind: 'combo', title: this.comboName(combo), link: ['/combos', combo.id], image: combo.imageUrl ? this.catalogue.resolveImageUrl(combo.imageUrl) : null, savings: Math.round(combo.savingsPercent ?? 0) });
     }
     return promos;
+  });
+
+  /** Three in-stock best sellers with pictures, floating on the store banner. */
+  readonly heroShowcase = computed((): HomeHeroShowcase[] =>
+    this.bestSellers()
+      .filter((p) => p.inStock && p.imageUrl)
+      .slice(0, 3)
+      .map((p) => ({ image: this.catalogue.resolveImageUrl(p.imageUrl), link: ['/product', p.slug] })),
+  );
+
+  /** Best real discount among the products on sale now (whole %, rounded down). */
+  readonly maxDiscount = computed(() => {
+    let best = 0;
+    for (const p of this.discountedProducts()) {
+      const { price, listPrice } = this.cardPricing(p);
+      if (listPrice > price && listPrice > 0) best = Math.max(best, (listPrice - price) / listPrice);
+    }
+    return Math.floor(best * 100);
   });
 
   readonly goals = computed(() => resolveShopGoals(this.categories()));

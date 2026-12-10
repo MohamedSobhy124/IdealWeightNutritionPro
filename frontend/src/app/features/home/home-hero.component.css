@@ -89,13 +89,173 @@
   height: 100%;
   object-fit: cover;
 }
+.bn__media img {
+  animation: bn-kenburns 18s ease-in-out infinite alternate;
+}
+/* Brand-tinted scrim: deep forest behind the copy, fading to a teal wash. */
 .bn__scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgb(8 30 22 / 0.85) 0%, rgb(8 30 22 / 0.55) 55%, rgb(8 30 22 / 0.1) 100%);
+  background:
+    linear-gradient(90deg, rgb(var(--rgb-forest-deep) / 0.94) 0%, rgb(var(--rgb-forest-deep) / 0.72) 45%, rgb(var(--rgb-brand-600) / 0.25) 100%),
+    linear-gradient(0deg, rgb(0 0 0 / 0.25), transparent 40%);
 }
 :host-context([dir='rtl']) .bn__scrim {
-  background: linear-gradient(270deg, rgb(8 30 22 / 0.85) 0%, rgb(8 30 22 / 0.55) 55%, rgb(8 30 22 / 0.1) 100%);
+  background:
+    linear-gradient(270deg, rgb(var(--rgb-forest-deep) / 0.94) 0%, rgb(var(--rgb-forest-deep) / 0.72) 45%, rgb(var(--rgb-brand-600) / 0.25) 100%),
+    linear-gradient(0deg, rgb(0 0 0 / 0.25), transparent 40%);
+}
+.bn__glow {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(40px);
+  pointer-events: none;
+}
+.bn__glow--a {
+  inset-inline-start: -4rem;
+  top: -5rem;
+  width: 16rem;
+  height: 16rem;
+  background: rgb(var(--rgb-lime) / 0.35);
+}
+.bn__glow--b {
+  inset-inline-end: 18%;
+  bottom: -7rem;
+  width: 14rem;
+  height: 14rem;
+  background: rgb(var(--rgb-sky) / 0.4);
+}
+
+/* "Up to N% off" chip (real best discount) */
+.bn__deal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--grad-warm);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -8px rgb(var(--rgb-berry) / 0.9);
+  animation: bn-pulse 2.4s ease-in-out infinite;
+}
+.bn__deal .material-icons {
+  font-size: 15px;
+}
+
+.bn__perks {
+  display: none;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.88);
+}
+.bn__perks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.bn__perks .material-icons {
+  font-size: 15px;
+  color: rgb(var(--rgb-lime));
+}
+
+.bn__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.bn__cta--ghost {
+  display: none;
+  background: rgb(255 255 255 / 0.12) !important;
+  color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35) !important;
+  backdrop-filter: blur(6px);
+}
+.bn__cta--ghost:hover {
+  background: rgb(255 255 255 / 0.2) !important;
+}
+/* A soft light sweep across the main button every few seconds. */
+.bn__cta--shine {
+  position: relative;
+  overflow: hidden;
+}
+.bn__cta--shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.65) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: bn-shine 4.5s ease-in-out infinite 1.5s;
+}
+
+/* Floating real products on the store banner */
+.bn__stack {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 34%;
+  height: 82%;
+  z-index: 1;
+}
+.bn__tile {
+  position: absolute;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 18px 34px -16px rgb(0 0 0 / 0.65);
+  animation: bn-float 6s ease-in-out infinite;
+}
+.bn__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.4rem;
+}
+.bn__tile--0 {
+  height: 78%;
+  inset-inline-end: 4%;
+  top: 11%;
+  rotate: -5deg;
+  z-index: 3;
+}
+.bn__tile--1,
+.bn__tile--2 {
+  display: none;
+}
+
+@keyframes bn-kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.08) translate(-1%, -1%); }
+}
+@keyframes bn-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+@keyframes bn-shine {
+  0%, 60% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+@keyframes bn-pulse {
+  0%, 100% { box-shadow: 0 8px 18px -8px rgb(var(--rgb-berry) / 0.9); }
+  50% { box-shadow: 0 8px 24px -4px rgb(var(--rgb-berry) / 1); }
+}
+:host-context([dir='rtl']) .bn__cta--shine::after {
+  animation-name: bn-shine-rtl;
+}
+@keyframes bn-shine-rtl {
+  0%, 60% { transform: translateX(120%); }
+  85%, 100% { transform: translateX(-120%); }
 }
 
 .bn__copy {
@@ -312,7 +472,38 @@
   opacity: 1;
 }
 
+@media (min-width: 400px) {
+  .bn__cta--ghost {
+    display: inline-flex;
+  }
+}
+
 @media (min-width: 640px) {
+  .bn__perks {
+    display: flex;
+  }
+  .bn__tile--1 {
+    display: block;
+    height: 52%;
+    inset-inline-end: 62%;
+    top: 4%;
+    rotate: 7deg;
+    z-index: 2;
+    animation-delay: -2s;
+  }
+  .bn__tile--2 {
+    display: block;
+    height: 46%;
+    inset-inline-end: 56%;
+    bottom: 2%;
+    rotate: -9deg;
+    z-index: 1;
+    animation-delay: -4s;
+  }
+  .bn__stack {
+    width: 40%;
+    inset-inline-end: 1.5rem;
+  }
   .bn__slide {
     aspect-ratio: 16 / 6;
   }
@@ -372,6 +563,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bn__media img,
+  .bn__tile,
+  .bn__deal,
+  .bn__cta--shine::after {
+    animation: none;
+  }
   .bn__slide,
   .bn__slide--active {
     transform: none;

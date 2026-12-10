@@ -32,16 +32,43 @@
               }
             }
             <span class="bn__scrim"></span>
+            <span class="bn__glow bn__glow--a"></span>
+            <span class="bn__glow bn__glow--b"></span>
           </div>
           <div class="bn__copy">
-            <span class="bn__tag"><span class="material-icons" aria-hidden="true">verified</span>{{ t('homeHeroEyebrow') }}</span>
+            @if (maxDiscount() >= 5) {
+              <a class="bn__deal" routerLink="/offers">
+                <span class="material-icons" aria-hidden="true">local_fire_department</span>{{ t('homeHeroUpTo').replace('{n}', '' + maxDiscount()) }}
+              </a>
+            } @else {
+              <span class="bn__tag"><span class="material-icons" aria-hidden="true">verified</span>{{ t('homeHeroEyebrow') }}</span>
+            }
             <p class="bn__title display-title">
               {{ t('homeIntroTitle') }} <span class="bn__accent">{{ t('homeIntroTitleAccent') }}</span>
             </p>
-            <a routerLink="/shop" class="bn__cta">
-              {{ t('shopNow') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-            </a>
+            <ul class="bn__perks">
+              <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('heroPointOriginal') }}</li>
+              <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('homeHeroPerkDelivery') }}</li>
+              <li><span class="material-icons" aria-hidden="true">credit_card</span>{{ t('homeHeroPerkPay') }}</li>
+            </ul>
+            <div class="bn__ctas">
+              <a routerLink="/shop" class="bn__cta bn__cta--shine">
+                {{ t('shopNow') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a routerLink="/offers" class="bn__cta bn__cta--ghost">
+                <span class="material-icons" aria-hidden="true">local_offer</span>{{ t('navOffers') }}
+              </a>
+            </div>
           </div>
+          @if (showcase().length > 0) {
+            <div class="bn__stack" aria-hidden="true">
+              @for (item of showcase(); track item.link; let si = $index) {
+                <a [class]="'bn__tile bn__tile--' + si" [routerLink]="item.link" tabindex="-1">
+                  <img [src]="item.image" alt="" width="200" height="200" loading="lazy" />
+                </a>
+              }
+            </div>
+          }
         } @else {
           <span class="bn__shape bn__shape--a" aria-hidden="true"></span>
           <span class="bn__shape bn__shape--b" aria-hidden="true"></span>

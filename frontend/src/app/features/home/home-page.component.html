@@ -52,7 +52,7 @@
 
 <div class="home-stack ui-fade-in" [attr.aria-label]="t('homeContent')">
   <!-- 1. Banner slider: live offers + store banner -->
-  <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" />
+  <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" [showcase]="heroShowcase()" [maxDiscount]="maxDiscount()" />
 
   <!-- 2. Quick filter chips -->
   <app-home-category-strip [goals]="goals()" />
