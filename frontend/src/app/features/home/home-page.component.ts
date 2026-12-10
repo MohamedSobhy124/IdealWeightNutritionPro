@@ -31,8 +31,6 @@ import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/
 import { HomeGoalsComponent } from './sections/home-goals.component';
 import { HomeReviewsComponent } from './sections/home-reviews.component';
 import { HomeNewsletterComponent } from './sections/home-newsletter.component';
-import { HomeCategoryStripComponent } from './sections/home-category-strip.component';
-import { HomeTickerComponent } from './sections/home-ticker.component';
 import { HomeFlashDealsComponent } from './sections/home-flash-deals.component';
 import { HomeRailTab, HomeTabbedRailComponent } from './sections/home-tabbed-rail.component';
 import { HomeBundlesComponent } from './sections/home-bundles.component';
@@ -66,8 +64,6 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     UiSkeletonComponent,
     UiProductRailComponent,
     HomeHeroComponent,
-    HomeCategoryStripComponent,
-    HomeTickerComponent,
     HomeFlashDealsComponent,
     HomeTabbedRailComponent,
     HomeBundlesComponent,
