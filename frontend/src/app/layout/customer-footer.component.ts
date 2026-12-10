@@ -24,6 +24,10 @@ const COPY = {
   visit: { en: 'Our branches', ar: 'فروعنا' },
   rights: { en: 'All rights reserved.', ar: 'جميع الحقوق محفوظة.' },
   securePay: { en: 'Secure payment', ar: 'دفع آمن' },
+  securePayLead: {
+    en: 'Pay by card or wallet, or pay later with Tabby and Tamara.',
+    ar: 'ادفع بالبطاقة أو المحفظة، أو ادفع لاحقاً مع تابي وتمارا.',
+  },
 } as const;
 
 @Component({
