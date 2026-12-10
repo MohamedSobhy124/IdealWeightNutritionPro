@@ -35,7 +35,7 @@
       <div class="pd-hero">
         <!-- Gallery -->
         <div class="pd-media">
-          <div class="pd-stage">
+          <div class="pd-stage" data-fly-default>
             <div #gallery class="product-gallery" (scroll)="onGalleryScroll($event)">
               @for (img of displayImages(); track img; let i = $index) {
                 <div class="product-gallery__slide" [attr.data-gallery-index]="i">

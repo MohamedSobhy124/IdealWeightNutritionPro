@@ -5,6 +5,7 @@ import { filter } from 'rxjs/operators';
 import { UI, UiKey } from './core/i18n/ui-text';
 import { AuthService } from './core/services/auth.service';
 import { CartService } from './core/services/cart.service';
+import { FlyToCartService } from './core/services/fly-to-cart.service';
 import { LocaleService } from './core/services/locale.service';
 import { SeoService } from './core/services/seo.service';
 import { WishlistService } from './core/services/wishlist.service';
@@ -42,6 +43,7 @@ import { UiFeedbackHostComponent } from './shared/ui/ui-feedback-host.component'
 export class AppComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly cart = inject(CartService);
+  private readonly flyToCart = inject(FlyToCartService);
   private readonly wishlist = inject(WishlistService);
   private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
@@ -86,6 +88,7 @@ export class AppComponent implements OnInit {
   ngOnInit(): void {
     if (isPlatformBrowser(this.platformId)) {
       this.applyCultureFromQuery();
+      this.flyToCart.start();
       this.scheduleNonCritical(() => this.cart.load().subscribe());
       this.isAdminRoute.set(this.detectAdminRoute());
       if (this.auth.isAuthenticated() && !this.auth.profile()) {
