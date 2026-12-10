@@ -1,0 +1,44 @@
+@if (services().length > 0) {
+  <section class="svc" [attr.aria-label]="t('homeServicesTitle')">
+    <div class="svc__head">
+      <h2 class="svc__title display-title">
+        <span class="svc__icon" aria-hidden="true"><span class="material-icons">self_improvement</span></span>
+        {{ t('homeServicesTitle') }}
+      </h2>
+      <a class="svc__all" routerLink="/services">
+        {{ t('viewAll') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">chevron_right</span>
+      </a>
+    </div>
+    <ul class="svc__row">
+      @for (service of services().slice(0, 4); track service.id; let i = $index) {
+        @let onOffer = service.hasActiveOffer && service.salePrice != null;
+        <li class="svc__item">
+          <article class="svc-card" [attr.data-tone]="['sky', 'berry', 'violet', 'sun'][i % 4]">
+            <a class="svc-card__media" [routerLink]="['/services', service.id]" tabindex="-1" aria-hidden="true">
+              @if (service.imageUrl) {
+                <img [src]="catalogue.resolveImageUrl(service.imageUrl)" alt="" loading="lazy" width="480" height="270" />
+              } @else {
+                <span class="material-icons">self_improvement</span>
+              }
+              @if (onOffer) {
+                <span class="svc-card__badge"><span class="material-icons" aria-hidden="true">local_offer</span>{{ t('homeServicesOffer') }}</span>
+              }
+            </a>
+            <div class="svc-card__body">
+              <h3 class="svc-card__title"><a [routerLink]="['/services', service.id]">{{ serviceTitle(service) }}</a></h3>
+              @if (serviceLead(service)) {
+                <p class="svc-card__lead">{{ serviceLead(service) }}</p>
+              }
+              <div class="svc-card__foot">
+                <ui-price [price]="onOffer ? (service.salePrice ?? service.price) : service.price" [listPrice]="onOffer ? service.price : 0" />
+                <a class="svc-card__book" [routerLink]="['/services', service.id]">
+                  <span class="material-icons" aria-hidden="true">event_available</span>{{ t('homeServicesBook') }}
+                </a>
+              </div>
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+  </section>
+}

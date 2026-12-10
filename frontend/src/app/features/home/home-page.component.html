@@ -139,6 +139,13 @@
     <app-home-tabbed-rail [heading]="t('homeDepartmentsTitle')" icon="category" [tabs]="departmentTabs()" [cardTemplate]="productCard" />
   }
 
+  <!-- Wellness services -->
+  @defer (on viewport) {
+    <app-home-services [services]="services()" />
+  } @placeholder {
+    <div class="home-defer-ph" aria-hidden="true"></div>
+  }
+
   <!-- 11. Reviews strip -->
   @defer (on viewport) {
     <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
@@ -148,8 +155,6 @@
 
   <!-- 12. Discover: services, blog, stores -->
   <app-home-discover
-    [hasServices]="services().length > 0"
-    [serviceImage]="serviceImage()"
     [hasBlog]="blogPosts().length > 0"
     [blogImage]="blogImage()"
     [storeImage]="storePhoto"

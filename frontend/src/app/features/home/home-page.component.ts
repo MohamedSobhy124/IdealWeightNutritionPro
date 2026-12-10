@@ -37,6 +37,7 @@ import { HomeFlashDealsComponent } from './sections/home-flash-deals.component';
 import { HomeRailTab, HomeTabbedRailComponent } from './sections/home-tabbed-rail.component';
 import { HomeBundlesComponent } from './sections/home-bundles.component';
 import { HomeDiscoverComponent } from './sections/home-discover.component';
+import { HomeServicesComponent } from './sections/home-services.component';
 import { OrderService } from '../../core/services/order.service';
 import { CartItem } from '../../core/models/cart.models';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
@@ -72,6 +73,7 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomeGoalsComponent,
     HomeReviewsComponent,
     HomeDiscoverComponent,
+    HomeServicesComponent,
     HomeNewsletterComponent,
   ],
   templateUrl: './home-page.component.html',
@@ -169,12 +171,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
       return { title: this.t('homeRecentTitle'), icon: 'history', products: this.recentProducts() };
     }
     return null;
-  });
-
-  readonly serviceImage = computed(() => {
-    const service = this.services()[0];
-    const url = service?.imageUrl;
-    return url ? this.catalogue.resolveImageUrl(url) : null;
   });
 
   readonly blogImage = computed(() => {
