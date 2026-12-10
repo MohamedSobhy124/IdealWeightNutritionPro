@@ -70,6 +70,11 @@ export const routes: Routes = [
       import('./features/promotions/combo-offer.routes').then((m) => m.COMBO_OFFER_ROUTES),
   },
   {
+    path: 'finder',
+    data: { seoTitle: 'finderTitle' satisfies UiKey, seoDescription: 'finderLead' satisfies UiKey },
+    loadComponent: () => import('./features/finder/finder-page.component').then((m) => m.FinderPageComponent),
+  },
+  {
     path: 'offers',
     data: {
       seoTitle: 'seoOffersTitle' satisfies UiKey,
