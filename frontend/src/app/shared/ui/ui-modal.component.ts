@@ -39,6 +39,34 @@ import {
         padding-bottom: 0;
       }
     }
+
+    .ui-modal__float-close {
+      position: absolute;
+      top: 0.75rem;
+      inset-inline-end: 0.75rem;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border: 1px solid rgb(var(--rgb-ink-200) / 0.8);
+      border-radius: 999px;
+      background: rgb(var(--rgb-surface-raised) / 0.92);
+      color: rgb(var(--rgb-ink-700));
+      box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.5);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+    .ui-modal__float-close:hover {
+      color: rgb(var(--rgb-ink-900));
+      transform: rotate(90deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ui-modal__float-close:hover {
+        transform: none;
+      }
+    }
   `,
   template: `
     @if (open()) {
@@ -65,6 +93,20 @@ import {
           class="relative z-10 flex w-full flex-col overflow-hidden bg-surface text-ink-900 shadow-overlay overscroll-contain"
           [class]="panelClass()"
         >
+          @if (bare()) {
+            <h2 [id]="headingId" class="sr-only">{{ heading() }}</h2>
+            <button
+              type="button"
+              class="ui-modal__float-close"
+              (click)="closed.emit()"
+              [attr.aria-label]="closeLabel()"
+            >
+              <span class="material-icons !text-[20px]" aria-hidden="true">close</span>
+            </button>
+            <div class="min-h-0 flex-1 overflow-y-auto" style="overscroll-behavior: contain">
+              <ng-content select="[modal-bare]"></ng-content>
+            </div>
+          } @else {
           <header class="flex shrink-0 items-start justify-between gap-3 border-b border-ink-200 px-5 py-4">
             <div class="min-w-0">
               <h2 [id]="headingId" class="text-balance text-base font-semibold text-ink-900">{{ heading() }}</h2>
@@ -85,6 +127,7 @@ import {
             <ng-content></ng-content>
           </div>
           <ng-content select="[modal-footer]"></ng-content>
+          }
         </div>
       </div>
     }
@@ -107,6 +150,8 @@ export class UiModalComponent {
   readonly closeLabel = input('Close');
   readonly panelId = input<string | null>(null);
   readonly clearBottomNav = input(false);
+  /** No header bar: the content fills the panel and a round close button floats on top. */
+  readonly bare = input(false);
   readonly closed = output<void>();
 
   protected readonly headingId = `ui-modal-heading-${++UiModalComponent.seq}`;

@@ -81,9 +81,6 @@ export type ProductCardDensity = 'compact' | 'comfortable';
               [class.opacity-60]="!inStock()"
               (load)="markSharpImage($event)"
             />
-            @if (secondImageUrl() && inStock()) {
-              <img class="product-card__alt" [src]="secondImageUrl()" alt="" loading="lazy" decoding="async" />
-            }
           } @else {
             <span class="flex h-full items-center justify-center text-ink-300">
               <span class="material-icons !text-[48px]">inventory_2</span>
@@ -344,23 +341,6 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       line-height: 1.3;
       box-shadow: 0 6px 14px -8px rgb(var(--rgb-berry) / 0.9);
     }
-    /* Second image fades in on hover (pointer devices only). */
-    .product-card__alt {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      padding: 1.25rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.35s ease;
-    }
-    @media (hover: hover) {
-      .group:hover .product-card__alt { opacity: 1; }
-      .group:hover .product-card__image img:not(.product-card__alt) { opacity: 0; }
-    }
-    .product-card__image img:not(.product-card__alt) { transition: opacity 0.35s ease; }
     .product-card__tag {
       display: inline-flex;
       align-items: center;

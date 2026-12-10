@@ -398,6 +398,7 @@
 
   @if (quickViewProduct(); as qv) {
     @let pricing = cardPricing(qv);
+  @let qvOpts = cardOptions(qv);
     <ui-quick-view
       [open]="true"
       [title]="productTitle(qv)"
@@ -407,10 +408,15 @@
       [listPrice]="pricing.listPrice"
       [brand]="qv.brandName ?? null"
       [inStock]="qv.inStock"
+      [rating]="qv.averageRating ?? 0"
+      [reviewCount]="qv.reviewCount ?? 0"
+      [optionChips]="qvOpts.chips"
+      [optionsMore]="qvOpts.more"
+      [optionsLabel]="qvOpts.label"
       [busy]="quickAddBusyId() === qv.id"
       [inStockLabel]="t('inStock')"
       [outOfStockLabel]="t('outOfStock')"
-      [addToCartLabel]="t('addToCart')"
+      [addToCartLabel]="quickAddLabel(qv)"
       [viewDetailsLabel]="t('viewDetails')"
       [closeLabel]="t('closeDialog')"
       (closed)="closeQuickView()"
