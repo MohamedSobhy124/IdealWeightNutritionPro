@@ -117,7 +117,12 @@ export class UiModalComponent {
       this.document.body.appendChild(this.host.nativeElement);
     });
     effect(() => this.setScrollLock(this.open()));
-    inject(DestroyRef).onDestroy(() => this.setScrollLock(false));
+    inject(DestroyRef).onDestroy(() => {
+      this.setScrollLock(false);
+      // The host was moved to <body>, so Angular no longer removes it with its parent
+      // (e.g. a quick view inside an @if): remove it ourselves or an empty panel stays on screen.
+      if (this.isBrowser) this.host.nativeElement.remove();
+    });
   }
 
   protected panelClass(): string {
