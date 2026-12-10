@@ -26,6 +26,23 @@ public sealed class ProductListItemDto
     public int StockQuantity { get; init; }
     /// <summary>Second gallery image, for a hover swap on product cards.</summary>
     public string? SecondImageUrl { get; init; }
+    /// <summary>First choice the shopper makes (e.g. flavour), for chips on product cards; null for simple products.</summary>
+    public ProductOptionPreviewDto? OptionPreview { get; init; }
+}
+
+/// <summary>A product's first option with up to four of its values, plus how many values it has in total.</summary>
+public sealed class ProductOptionPreviewDto
+{
+    public string Name { get; init; } = string.Empty;
+    public string NameAr { get; init; } = string.Empty;
+    public IReadOnlyList<ProductOptionPreviewValueDto> Values { get; init; } = [];
+    public int TotalValues { get; init; }
+}
+
+public sealed class ProductOptionPreviewValueDto
+{
+    public string Value { get; init; } = string.Empty;
+    public string ValueAr { get; init; } = string.Empty;
 }
 
 public sealed class ProductDetailDto

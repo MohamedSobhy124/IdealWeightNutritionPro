@@ -1,4 +1,5 @@
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { productOptionChips, ProductOptionChips } from '../../core/utils/product-option-chips';
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -358,6 +359,10 @@ export class HomePageComponent implements OnInit, OnDestroy {
 
   comboName(combo: ComboOfferSummary): string {
     return this.locale.pick(combo.name, combo.nameAr);
+  }
+
+  cardOptions(product: ProductListItem): ProductOptionChips {
+    return productOptionChips(product, this.locale);
   }
 
   cardPricing(product: ProductListItem): ProductCardPricing {

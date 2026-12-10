@@ -253,9 +253,13 @@
         <div class="product-grid product-grid--sidebar shop-grid ui-stagger-children">
           @for (p of products(); track p.id) {
             @let pricing = cardPricing(p);
+            @let opts = cardOptions(p);
             <ui-product-card
               density="compact"
               [alwaysShowActions]="true"
+              [optionChips]="opts.chips"
+              [optionsMore]="opts.more"
+              [optionsLabel]="opts.label"
               [title]="productTitle(p)"
               [slug]="p.slug"
               [brand]="p.brandName || null"

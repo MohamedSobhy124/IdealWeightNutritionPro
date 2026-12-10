@@ -114,10 +114,11 @@ internal sealed class CatalogueService : ICatalogueService
             .ToListAsync(cancellationToken);
 
         var ratings = await LoadRatingsAsync(items.Select(p => p.Id), cancellationToken);
+        var optionPreviews = await LoadOptionPreviewsAsync(items, cancellationToken);
 
         return new PagedResult<ProductListItemDto>
         {
-            Items = items.Select(p => MapListItem(p, ratings)).ToList(),
+            Items = items.Select(p => MapListItem(p, ratings, optionPreviews)).ToList(),
             Page = page,
             PageSize = pageSize,
             TotalCount = total
@@ -322,7 +323,8 @@ internal sealed class CatalogueService : ICatalogueService
         }
 
         var ratings = await LoadRatingsAsync(results.Select(r => r.Product.Id), cancellationToken);
-        return results.Select(r => MapListItem(r.Product, ratings)).ToList();
+        var optionPreviews = await LoadOptionPreviewsAsync(results.Select(r => r.Product), cancellationToken);
+        return results.Select(r => MapListItem(r.Product, ratings, optionPreviews)).ToList();
     }
 
     public async Task<IReadOnlyList<CategoryProductSectionDto>> GetCategoryProductSectionsAsync(
@@ -375,6 +377,7 @@ internal sealed class CatalogueService : ICatalogueService
             .ToDictionary(g => g.Key, g => g.Take(productsPerCategory).ToList());
 
         var ratings = await LoadRatingsAsync(products.Select(p => p.Id), cancellationToken);
+        var optionPreviews = await LoadOptionPreviewsAsync(products, cancellationToken);
         var sections = new List<CategoryProductSectionDto>();
         foreach (var category in categories)
         {
@@ -390,7 +393,7 @@ internal sealed class CatalogueService : ICatalogueService
                     NameAr = category.NameAr,
                     ImageUrl = category.ImageUrl
                 },
-                Products = categoryProducts.Select(p => MapListItem(p, ratings)).ToList()
+                Products = categoryProducts.Select(p => MapListItem(p, ratings, optionPreviews)).ToList()
             });
         }
 
@@ -437,6 +440,62 @@ internal sealed class CatalogueService : ICatalogueService
             .ToList()
     };
 
+    /// <summary>
+    /// First option (lowest display order) of each variable product with up to four values,
+    /// in one query, for the option chips on product cards.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<int, ProductOptionPreviewDto>> LoadOptionPreviewsAsync(
+        IEnumerable<Product> products,
+        CancellationToken cancellationToken)
+    {
+        var ids = products
+            .Where(p => p.ProductType == ProductType.Variable)
+            .Select(p => p.Id)
+            .Distinct()
+            .ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, ProductOptionPreviewDto>();
+
+        var options = await _db.ProductOptions
+            .AsNoTracking()
+            .Where(o => ids.Contains(o.ProductId) && !o.IsDeleted)
+            .Select(o => new
+            {
+                o.ProductId,
+                o.Id,
+                o.Name,
+                o.NameAr,
+                o.DisplayOrder,
+                Values = o.OptionValues
+                    .Where(v => !v.IsDeleted)
+                    .OrderBy(v => v.DisplayOrder)
+                    .ThenBy(v => v.Id)
+                    .Select(v => new { v.Value, v.ValueAr })
+                    .ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        return options
+            .Where(o => o.Values.Count > 0)
+            .GroupBy(o => o.ProductId)
+            .ToDictionary(
+                g => g.Key,
+                g =>
+                {
+                    var first = g.OrderBy(o => o.DisplayOrder).ThenBy(o => o.Id).First();
+                    return new ProductOptionPreviewDto
+                    {
+                        Name = first.Name,
+                        NameAr = first.NameAr,
+                        Values = first.Values
+                            .Take(4)
+                            .Select(v => new ProductOptionPreviewValueDto { Value = v.Value, ValueAr = v.ValueAr })
+                            .ToList(),
+                        TotalValues = first.Values.Count
+                    };
+                });
+    }
+
     /// <summary>Approved-review average and count per product, in one grouped query.</summary>
     private async Task<IReadOnlyDictionary<int, (double Average, int Count)>> LoadRatingsAsync(
         IEnumerable<int> productIds,
@@ -458,7 +517,8 @@ internal sealed class CatalogueService : ICatalogueService
 
     private static ProductListItemDto MapListItem(
         Product p,
-        IReadOnlyDictionary<int, (double Average, int Count)>? ratings = null)
+        IReadOnlyDictionary<int, (double Average, int Count)>? ratings = null,
+        IReadOnlyDictionary<int, ProductOptionPreviewDto>? optionPreviews = null)
     {
         var (price, listPrice, inStock, displayVariantId) = ResolveDisplayPricing(p);
         var gallery = p.Images.OrderBy(i => i.DisplayOrder).Select(i => i.ImageUrl).ToList();
@@ -492,7 +552,8 @@ internal sealed class CatalogueService : ICatalogueService
             AverageRating = rating.Average,
             ReviewCount = rating.Count,
             StockQuantity = Math.Max(0, stock),
-            SecondImageUrl = secondImage
+            SecondImageUrl = secondImage,
+            OptionPreview = optionPreviews is not null && optionPreviews.TryGetValue(p.Id, out var preview) ? preview : null
         };
     }
 

@@ -1,9 +1,13 @@
 <ng-template #productCard let-p>
   @let pricing = cardPricing(p);
+  @let opts = cardOptions(p);
   @let line = cartLine(p);
   <ui-product-card class="product-carousel__item"
     density="compact"
     [alwaysShowActions]="true"
+    [optionChips]="opts.chips"
+    [optionsMore]="opts.more"
+    [optionsLabel]="opts.label"
     [title]="productTitle(p)"
     [slug]="p.slug"
     [brand]="p.brandName || null"

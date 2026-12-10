@@ -98,6 +98,16 @@ export type ProductCardDensity = 'compact' | 'comfortable';
             <p class="product-card__brand">{{ brand() }}</p>
           }
           <h3 class="product-card__title">{{ title() }}</h3>
+          @if (optionChips().length > 0) {
+            <span class="product-card__opts" [attr.aria-label]="optionsLabel()">
+              @for (chip of optionChips(); track chip) {
+                <span class="product-card__opt">{{ chip }}</span>
+              }
+              @if (optionsMore() > 0) {
+                <span class="product-card__opt product-card__opt--more" dir="ltr">+{{ optionsMore() }}</span>
+              }
+            </span>
+          }
           @if (rating() > 0) {
             <ui-rating-stars class="mt-1.5" [rating]="rating()" [count]="reviewCount()" [size]="13" [showValue]="true" />
           }
@@ -272,6 +282,37 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       transition: color 0.15s ease;
     }
     .group:hover .product-card__title { color: rgb(var(--rgb-brand-600)); }
+    /* Option chips (e.g. flavours): one line, extra values folded into "+N". */
+    .product-card__opts {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.25rem;
+      margin-top: 0.35rem;
+      overflow: hidden;
+      mask-image: linear-gradient(90deg, #000 85%, transparent);
+    }
+    :host-context([dir='rtl']) .product-card__opts { mask-image: linear-gradient(270deg, #000 85%, transparent); }
+    .product-card__opt {
+      flex: none;
+      max-width: 7.5rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: rgb(var(--rgb-ink-100) / 0.8);
+      border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
+      color: rgb(var(--rgb-ink-600));
+      font-size: 0.66rem;
+      font-weight: 600;
+      line-height: 1.5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .product-card__opt--more {
+      background: rgb(var(--rgb-brand-50));
+      border-color: rgb(var(--rgb-brand-500) / 0.25);
+      color: rgb(var(--rgb-brand-700));
+      font-weight: 800;
+    }
     :host-context([dir='rtl']) .product-card__title {
       font-family: 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif;
       letter-spacing: 0;
@@ -405,6 +446,12 @@ export class UiProductCardComponent {
   readonly lowStockAt = 5;
   /** Optional second picture shown on hover. */
   readonly secondImageUrl = input<string | null>(null);
+  /** Option values to show as small chips under the title (e.g. flavours). */
+  readonly optionChips = input<string[]>([]);
+  /** How many more values exist beyond the chips ("+N"). */
+  readonly optionsMore = input(0);
+  /** Accessible name for the chip row, e.g. "Flavour: Chocolate, Vanilla and 3 more". */
+  readonly optionsLabel = input<string | null>(null);
   /** Quantity of this product already in the cart; above 0 the add button becomes a stepper. */
   readonly cartQuantity = input(0);
   readonly maxQuantity = input(0);

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { productOptionChips, ProductOptionChips } from '../../core/utils/product-option-chips';
 import { PRICE_BANDS, priceBandLabel } from '../../core/utils/price-bands';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -145,6 +146,10 @@ export class ShopPageComponent implements OnInit {
 
   isInWishlist(productId: number): boolean {
     return this.wishlist.isInWishlist(productId);
+  }
+
+  cardOptions(product: ProductListItem): ProductOptionChips {
+    return productOptionChips(product, this.locale);
   }
 
   cardPricing(product: ProductListItem): ProductCardPricing {

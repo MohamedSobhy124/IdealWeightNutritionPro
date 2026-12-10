@@ -30,6 +30,8 @@ export interface ProductListItem {
   stockQuantity?: number;
   /** Second gallery image for the card's hover swap. */
   secondImageUrl?: string | null;
+  /** First option (e.g. flavour) with up to 4 values, for chips on cards. */
+  optionPreview?: ProductOptionPreview | null;
 }
 
 export interface ProductOptionValue {
@@ -114,4 +116,11 @@ export interface ProductQuery {
 export interface CategoryProductSection {
   category: Category;
   products: ProductListItem[];
+}
+
+export interface ProductOptionPreview {
+  name: string;
+  nameAr: string;
+  values: { value: string; valueAr: string }[];
+  totalValues: number;
 }
