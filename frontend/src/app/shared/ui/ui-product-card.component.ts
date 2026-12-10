@@ -184,8 +184,14 @@ export type ProductCardDensity = 'compact' | 'comfortable';
         radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
         rgb(var(--rgb-stage));
     }
+    /* Dark mode: a soft "spotlight" pedestal. White photo backgrounds multiply into the
+       lit centre, so products glow on the card instead of sitting in white boxes. */
     :host-context(.dark) .product-card__media {
-      background: rgb(var(--rgb-stage));
+      background: radial-gradient(70% 66% at 50% 48%, #f3f6f4 0%, #e6ece8 48%, #a9b5ae 74%, rgb(var(--rgb-stage)) 100%);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
+    }
+    :host-context(.dark) .product-card__image img {
+      mix-blend-mode: multiply;
     }
     .product-card__img--zoom {
       transition: transform 0.6s var(--ease-out);

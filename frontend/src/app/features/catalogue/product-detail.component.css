@@ -652,8 +652,11 @@ app-product-reviews {
   border-radius: 999px;
 }
 
-/* Images sit on a dark stage in dark mode; multiply would hide them. */
-:host-context(.dark) .product-gallery__img,
+/* Dark mode: a light spotlight behind the photo. White photo backgrounds multiply
+   into the lit centre, which fades out into the dark page. */
+:host-context(.dark) .pd-stage {
+  background: radial-gradient(62% 60% at 50% 48%, #f3f6f4 0%, #e6ece8 48%, #a9b5ae 74%, rgb(var(--rgb-stage)) 100%);
+}
 :host-context(.dark) .product-thumb img {
   mix-blend-mode: normal;
 }
