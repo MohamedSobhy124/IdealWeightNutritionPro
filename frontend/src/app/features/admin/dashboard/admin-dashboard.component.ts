@@ -80,18 +80,20 @@ export class AdminDashboardComponent implements OnInit {
     return {
       labels: [
         this.t('filterPending'),
+        this.t('filterPaid'),
         this.t('filterProcessing'),
         this.t('filterShipped'),
         this.t('filterDelivered'),
         this.t('filterCancelled'),
+        this.t('filterReturned'),
       ],
       datasets: [
         {
           data: d
-            ? [d.ordersPending, d.ordersProcessing, d.ordersShipped, d.ordersDelivered, d.ordersCancelled]
+            ? [d.ordersPending, d.ordersApproved, d.ordersProcessing, d.ordersShipped, d.ordersDelivered, d.ordersCancelled, d.ordersReturned]
             : [],
           // Chart.js needs HEX (not CSS vars). Nutrition brand chart palette.
-          backgroundColor: ['#B45309', '#175CD3', '#6BBA98', '#0B6A56', '#B42318'],
+          backgroundColor: ['#B45309', '#7A5AF8', '#175CD3', '#6BBA98', '#0B6A56', '#B42318', '#98A2B3'],
           borderWidth: 0,
         },
       ],
@@ -154,7 +156,7 @@ export class AdminDashboardComponent implements OnInit {
   /** "Needs attention" tiles: each links to the list already filtered to that work. */
   attention(d: AdminDashboard): AttentionTile[] {
     const items: AttentionTile[] = [
-      { label: this.t('filterPending'), sub: this.t('navOrders'), value: d.ordersPending, icon: 'pending_actions', tone: 'warning', link: '/admin/orders', params: { status: 'Pending' } },
+      { label: this.t('readyToProcess'), sub: this.t('navOrders'), value: d.ordersReadyToProcess, icon: 'pending_actions', tone: 'warning', link: '/admin/orders', params: { status: 'ReadyToProcess' } },
       { label: this.t('pendingReturns'), sub: this.t('navReturns'), value: d.pendingReturns, icon: 'assignment_return', tone: 'info', link: '/admin/returns', params: null },
       { label: this.t('pendingStockNotifications'), sub: this.t('navStockNotifications'), value: d.pendingStockNotifications, icon: 'notifications_active', tone: 'brand', link: '/admin/stock-notifications', params: null },
     ];

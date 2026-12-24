@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 7 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 8 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -144,6 +144,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="adm-01"></a>
 #### ADM-01. Orders hide the variant and the combo contents
+
+**Fixed in batch 8.**
 - **Where:** admin order detail, return detail, invoice and order emails. **Proof:** Ran for the order page ([screenshot](evidence/admin-order-without-variant.jpg)); Code for the rest.
 - **Evidence:** `SVC/AdminOrderService.cs:1069-1086`; `ADM/orders/admin-order-detail.component.html:124-131`; `SVC/OrderNotificationService.cs:248-259`; `SVC/CartService.cs:183-194`.
 - **Impact:** a flavour or size order shows only the product name. A three-product combo shows as one unit of its first product. Staff can ship the wrong goods.
@@ -393,6 +395,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** none.
 
 #### ADM-03. Moving between two records keeps the first one on screen
+
+**Fixed in batch 8.**
 - **Where:** order, return, product, service purchase and other edit pages. **Proof:** Ran for orders: the address said 444, the page still showed order 453.
 - **Evidence:** `ADM/orders/admin-order-detail.component.ts:128-137`, with the same pattern in the other detail pages.
 - **Impact:** staff can ship, cancel or refund the wrong order.
@@ -419,6 +423,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** API, Rule.
 
 #### ADM-06. "Revenue today" counts unpaid and cancelled orders
+
+**Fixed in batch 8.**
 - **Where:** dashboard. **Proof:** Ran. It showed AED 4,045; paid orders came to AED 1,697.
 - **Evidence:** `SVC/AdminDashboardService.cs:36-39`.
 - **Impact:** decisions are based on wrong sales figures.
@@ -426,6 +432,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** API, Rule.
 
 #### ADM-07. Paid orders waiting for work are not counted
+
+**Fixed in batch 8.**
 - **Where:** menu badge and dashboard. **Proof:** Code.
 - **Evidence:** `SVC/PaymentService.cs:1124-1140`; `ADM/admin-shell.component.ts:251`; `ADM/dashboard/admin-dashboard.component.ts:91, 157`.
 - **Impact:** abandoned orders raise the badge; paid orders do not.
@@ -445,6 +453,14 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Impact:** past 200 accounts, some users (including staff) cannot be found or deactivated.
 - **Fix:** add paging and search on the server.
 - **Effort:** M. **Changes:** API.
+
+#### ADM-34. Editing a blog post deletes its bullet lists
+
+**Found while checking batch 8. Not fixed.**
+- **Severity:** High. **Where:** blog form, both languages. **Proof:** Ran for opening a post; Code for saving it. All 16 posts in the test copy have lists. Of the list items in the Arabic or English text shown first, the editor kept 0 of 4 in post 1, 5 of 29 in post 2 and 2 of 17 in post 3.
+- **Evidence:** `FE/shared/components/rich-text-editor/rich-text-editor.component.ts` puts the saved HTML straight into the editor, and Quill drops normal `<ul>` lists that way.
+- **Impact:** up to about 30% of a post's text disappears when the text is edited and saved. Until batch 8 it also happened when only the title was changed.
+- **Fix:** load the text through Quill's own HTML converter, with a test on lists. **Effort:** S. **Changes:** none.
 
 #### SEC-02. Employees can refund, change prices and export all customers
 - **Where:** orders and returns. **Proof:** Ran for forced cancel and the full order export; Code for the rest.
@@ -501,7 +517,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-31 | Shop, 320 px, Arabic | The page scrolls sideways by 5 to 32 px | Ran. The exact element was not isolated | Let the toolbar wrap | S | none |
 | CUS-32 | Bought together | If one item fails, the others stay in the cart and a retry duplicates them | Code. `FE/features/catalogue/product-bought-together.component.ts:183-195` | Report what was added | S | none |
 | ADM-10 | Reviews | Employees see it in the menu but always get "no permission" | Ran. `ADM/admin.routes.ts:72-76`; `API/Features/Admin/AdminReviewEndpoints.cs:22` | Give access or hide it | S | Rule |
-| ADM-11 | Orders list | The "Approved" payment filter finds nothing; Paid and others are missing; the tab count and rows differ | Code. `ADM/orders/admin-orders.component.ts:34, 90` | Use the real statuses | S | API |
+| ADM-11 | Orders list | **Fixed in batch 8.** The "Approved" payment filter finds nothing; Paid and others are missing; the tab count and rows differ | Code. `ADM/orders/admin-orders.component.ts:34, 90` | Use the real statuses | S | API |
 | ADM-12 | Combo and flash lists | **Fixed in batch 3.** Every combo says "Out of stock" and the item count is "—" | Ran. `ADM/combo-offers/admin-combo-offers.component.html:49-51` | Match the field names | S | API |
 | ADM-13 | Flash sale, combo edit | **Fixed in batch 3.** Removed products come back after reload and cannot be added again | Code. `SVC/AdminFlashSaleService.cs:254-257`; `SVC/AdminComboOfferService.cs:365-368` | Leave out deleted items | S | API |
 | ADM-14 | Flash sale, combo edit | No way to choose a variant | Code. `admin-flash-sale-form.component.ts:274-284` | Add a variant picker | M | none |
@@ -648,7 +664,7 @@ Each batch is one commit with tests and before/after checks. **Decision** shows 
 | 11. Security hardening | SEC-02, SEC-06 to SEC-10, SEC-12 to SEC-22 | Permissions | M |
 | 12. Dark mode and contrast | CUS-07, CUS-30, CUS-39, ADM-27 | none | M |
 | 13. Customer mobile and states | CUS-08, CUS-12, CUS-16 to CUS-23, CUS-25 to CUS-29, CUS-31 to CUS-45 | API for Arabic names | L |
-| 14. Admin forms and lists | ADM-08 to ADM-10, ADM-14 to ADM-26, ADM-28 to ADM-33 | API, permissions | L |
+| 14. Admin forms and lists | ADM-08 to ADM-10, ADM-14 to ADM-26, ADM-28 to ADM-34 | API, permissions | L |
 | 15. Speed and search | PRF-02 to PRF-08, SEO-01 to SEO-03 | none | L |
 | 16. Reports and clean-up | PAY-21 to PAY-26, QLT-01 to QLT-06 | DB, API | L |
 
@@ -661,7 +677,7 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 3. **Live addresses.** Is the live API still on `ftempurl.com`? If so, please test a guest cart on an iPhone.
 4. **Stock (Q2).** Should stock be reserved when the order is placed? I recommend yes, released after the payment limit.
 5. **Staff.** Should Employees be able to refund, force-cancel, change prices, export customers and moderate reviews? I recommend Admin only, except reviews.
-6. **Revenue.** Should it count paid orders plus delivered COD, minus refunds? Include delivery and VAT?
+6. **Revenue.** Should it count paid orders plus delivered COD, minus refunds? Include delivery and VAT? (Built in batch 8: yes, with delivery and VAT included, and the dashboard says so. Easy to change.)
 7. **Guest promos (Q5).** Should limits apply to guests by email? I recommend yes. (Built as "yes" in batch 7.)
 8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically? (Built as "yes" in batch 7.)
 9. **Combos.** Are any items marked "required" in the live combos? In the copied data none are.
@@ -815,3 +831,27 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Good to know:** limits count from publishing on; older guest orders are not added. During a flash sale a customer cannot add more than the units left at that price; a larger line that was already in the cart keeps the normal price. If a customer pays two orders that used the same last use, both are accepted, and the order history says "Promo Limit Passed" (for a service, only the log). "Maximum discount" now also limits fixed-amount codes on products. Staff see no discount amount for a service that also had an offer, because the two are saved as one number.
 
 **Left as it is:** the promo code that can be linked to a service offer is still not a condition: the offer applies to everyone, as the page shows.
+
+### Batch 8: what staff see in orders (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| ADM-01 | Order lines show the variant bought, or the combo's name with everything in it. The same names are used on the admin order and return pages, the customer's order, return and return request pages, the invoice, the confirmation email, and the staff emails about returns and short stock. |
+| ADM-03 | Moving to another record opens a fresh page for it, on every admin page and on the customer's order, return, combo and flash sale pages. Staff are still asked first when there are unsaved changes. The blog editor no longer reports changes when nothing was edited. |
+| ADM-06 | "Revenue today" has its own card and counts money received today for orders, minus refunds made today. It counts on the day the money moves, so a cash order counts when the cash is collected. |
+| ADM-07 | "Ready to process" counts paid, company account and cash orders nobody has started on. It drives the menu badge, the first dashboard tile and a new tab in the orders list. A test compares it with the "Start processing" button for every combination of statuses. |
+| ADM-11 | A tab now lists exactly the orders it counts. "Processing" includes orders being prepared, "Shipped" includes out for delivery, and a new tab holds returned and refunded orders, so every order is under one status tab. The payment filter offers the real statuses. |
+
+**API:** order and return lines have `variantName`, `variantNameAr`, `comboName`, `comboNameAr` and `contents`. The dashboard has `ordersReadyToProcess` and `ordersReturned`; order statistics have `readyToProcess` and `returned`. The orders list accepts `status=ReadyToProcess`, and the main statuses match their whole tab. `revenueToday` keeps its name with the new meaning.
+
+**Database:** no change.
+
+**Revenue rule (question 6):** orders with payment Paid, Partially refunded or Refunded, on their payment date, minus finished refunds on their own date. Delivery and VAT are included. Company orders count once paid. Service purchases are not included, as before. An order that staff force-complete now gets a payment date, so it counts too.
+
+**Verified:** 308 backend and 79 frontend tests, and the production build. Before and after on the test copy: revenue showed AED 45,167.40 (every order placed that day) and now shows AED 6,049.70, the same as a direct count in the database; delivering a cash order of 444 added 444, and a refund of 11 took off 11. The "Approved" tab counted 69 and listed 64; every tab now matches. Six kinds of admin page kept the first record before and show the right one now. The screens were opened in English, Arabic at 375 px and dark mode, and the invoice and email were read.
+
+**Not verified:** the staff emails about returns and short stock were not opened, only built from the same names. Employee and Admin sign-ins were tried, but not on live data.
+
+**Left as it is:** the contents of a combo are read from the combo as it is set up now, and the staff page says so. Saving a copy with each order needs a database change. The product profit export still counts a combo under its first product. Tamara still receives the product title only.
+
+**Good to know:** some variants have Arabic text in their English fields, so it also shows in English orders and invoices. Correct it in the product's options.

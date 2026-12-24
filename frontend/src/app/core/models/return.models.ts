@@ -1,3 +1,5 @@
+import { OrderLineInfo } from './order.models';
+
 export interface CreateReturnItemRequest {
   orderDetailId: number;
   quantity: number;
@@ -14,7 +16,7 @@ export interface CreateReturnRequest {
   items: CreateReturnItemRequest[];
 }
 
-export interface ReturnItem {
+export interface ReturnItem extends OrderLineInfo {
   id: number;
   orderDetailId: number;
   productId: number;

@@ -1,5 +1,15 @@
 namespace IdealWeightNutrition.Contracts.Orders;
 
+/// <summary>One product inside a combo.</summary>
+public sealed class OrderLineContentDto
+{
+    public required int ProductId { get; init; }
+    public required string Title { get; init; }
+    public string? VariantName { get; init; }
+    public string? VariantNameAr { get; init; }
+    public required int Quantity { get; init; }
+}
+
 public sealed class OrderLineDto
 {
     public int? OrderDetailId { get; init; }
@@ -7,6 +17,13 @@ public sealed class OrderLineDto
     /// <summary>The variant bought (variable products), so "order again" can re-add the same option.</summary>
     public int? ProductVariantId { get; init; }
     public required string Title { get; init; }
+    public string? VariantName { get; init; }
+    public string? VariantNameAr { get; init; }
+    /// <summary>Set when a combo was bought; the product fields then hold its first product.</summary>
+    public string? ComboName { get; init; }
+    public string? ComboNameAr { get; init; }
+    /// <summary>What one combo contains, as the combo is set up now.</summary>
+    public IReadOnlyList<OrderLineContentDto> Contents { get; init; } = [];
     public required string Slug { get; init; }
     public required int Quantity { get; init; }
     public required double UnitPrice { get; init; }
@@ -172,6 +189,10 @@ public sealed class UpdateOrderDetailsRequest
 
 public sealed class AdminOrderQuery
 {
+    /// <summary>
+    /// An order status, or "ReadyToProcess" for the orders staff can start on. The main statuses also
+    /// match the ones shown under the same tab: "Paid" includes Approved, "Shipped" includes OutForDelivery.
+    /// </summary>
     public string? Status { get; init; }
     public string? PaymentStatus { get; init; }
     public string? PaymentMethod { get; init; }
@@ -193,12 +214,16 @@ public sealed class AdminOrderListResponse
 public sealed class AdminOrderStatisticsDto
 {
     public required int All { get; init; }
+    /// <summary>Paid, company account and cash orders nobody started on yet.</summary>
+    public required int ReadyToProcess { get; init; }
     public required int Pending { get; init; }
     public required int Approved { get; init; }
     public required int Processing { get; init; }
     public required int Shipped { get; init; }
     public required int Delivered { get; init; }
     public required int Cancelled { get; init; }
+    /// <summary>Return requested or approved, returned, and refunded.</summary>
+    public required int Returned { get; init; }
 }
 
 public sealed class AdminOrderAuditLogDto

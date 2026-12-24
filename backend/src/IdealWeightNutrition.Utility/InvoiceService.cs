@@ -39,6 +39,8 @@ namespace IdealWeightNutrition.Utility
     public sealed class InvoiceLine
     {
         public string Name { get; set; } = string.Empty;
+        /// <summary>Smaller text under the name, for example what a combo contains.</summary>
+        public string? Details { get; set; }
         public int Count { get; set; }
         public double Price { get; set; }
     }
@@ -304,7 +306,12 @@ namespace IdealWeightNutrition.Utility
                     var vatAmountPerUnit = priceInclVat * (vatRate / (1 + vatRate));
                     var priceExclVat = priceInclVat - vatAmountPerUnit;
 
-                    table.Cell().Element(CellStyle).Text(item.Name).FontSize(7);
+                    table.Cell().Element(CellStyle).Column(description =>
+                    {
+                        description.Item().Text(item.Name).FontSize(7);
+                        if (!string.IsNullOrWhiteSpace(item.Details))
+                            description.Item().PaddingTop(2).Text(item.Details).FontSize(6).FontColor(Colors.Grey.Darken1);
+                    });
                     table.Cell().Element(CellStyle).AlignCenter().Text(item.Count.ToString()).FontSize(7);
                     table.Cell().Element(CellStyle).AlignCenter().Text($"AED {priceExclVat:N2}").FontSize(7);
                     table.Cell().Element(CellStyle).AlignCenter().Text($"{vatRate * 100:F2}%").FontSize(9);

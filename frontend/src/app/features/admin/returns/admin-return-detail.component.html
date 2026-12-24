@@ -72,8 +72,8 @@
           @for (line of r.items; track line.id) {
             <li class="flex items-center justify-between gap-3 px-5 py-3.5 text-sm sm:px-6">
               <div class="min-w-0">
-                <span class="block font-medium text-ink-900">{{ line.productTitle }}</span>
-                <span class="block text-xs text-ink-500">× {{ line.quantity }}</span>
+                <ui-order-line class="font-medium text-ink-900" [title]="line.productTitle" [line]="line" [contentsLabel]="t('comboContainsNow')" />
+                <span class="mt-1 block text-xs text-ink-500">× {{ line.quantity }}</span>
               </div>
               <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ line.returnPrice | iwnCurrency }}</span>
             </li>

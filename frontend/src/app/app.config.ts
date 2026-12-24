@@ -1,10 +1,11 @@
 import { IMAGE_LOADER, ImageLoaderConfig } from '@angular/common';
 import { ApplicationConfig, ErrorHandler, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withInMemoryScrolling, withNavigationErrorHandler, withViewTransitions } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, withInMemoryScrolling, withNavigationErrorHandler, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 
 import { routes } from './app.routes';
+import { RecordRouteReuseStrategy } from './core/utils/record-route-reuse';
 import { ChunkLoadErrorHandler, handleChunkNavigationError } from './core/utils/chunk-load-recovery';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { devProxyInterceptor } from './core/interceptors/dev-proxy.interceptor';
@@ -27,6 +28,7 @@ export const appConfig: ApplicationConfig = {
       // Soft cross-fade between pages (styles in _base.scss); browsers without the API just navigate.
       withViewTransitions({ skipInitialTransition: true }),
     ),
+    { provide: RouteReuseStrategy, useClass: RecordRouteReuseStrategy },
     provideAnimationsAsync(),
     provideHttpClient(
       withFetch(),

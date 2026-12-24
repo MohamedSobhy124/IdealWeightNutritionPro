@@ -10,7 +10,7 @@ export const FLASH_SALE_ROUTES: Routes = [
   },
   {
     path: ':id',
-    data: { seoDynamic: true },
+    data: { seoDynamic: true, pagePerRecord: true },
     loadComponent: () =>
       import('./flash-sale-detail.component').then((m) => m.FlashSaleDetailComponent),
   },

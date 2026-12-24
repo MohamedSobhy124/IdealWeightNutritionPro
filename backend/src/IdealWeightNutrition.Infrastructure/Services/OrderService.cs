@@ -164,25 +164,23 @@ internal sealed class OrderService : IOrderService
         Domain.Checkout.OrderHeader order,
         CancellationToken cancellationToken)
     {
-        var productIds = order.Details.Select(d => d.ProductId).Distinct().ToList();
-        var products = await _db.Products
-            .AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
+        var names = await _db.NameLinesAsync(order.Details.ToList(), cancellationToken);
 
         var items = order.Details.Select(d =>
         {
-            products.TryGetValue(d.ProductId, out var product);
-            var title = product?.Title ?? $"Product #{d.ProductId}";
-            var slug = product?.GetSlug() ?? d.ProductId.ToString();
-
+            var name = names[d.Id];
             return new OrderLineDto
             {
                 OrderDetailId = d.Id,
                 ProductId = d.ProductId,
                 ProductVariantId = d.ProductVariantId,
-                Title = title,
-                Slug = slug,
+                Title = name.Title,
+                VariantName = name.VariantName,
+                VariantNameAr = name.VariantNameAr,
+                ComboName = name.ComboName,
+                ComboNameAr = name.ComboNameAr,
+                Contents = name.Contents,
+                Slug = name.Slug,
                 Quantity = d.Count,
                 UnitPrice = d.Price,
                 LineTotal = d.Price * d.Count

@@ -7,6 +7,8 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: '',
     canActivate: [staffGuard],
+    // Every admin page reads its record once, so another record gets a new page.
+    data: { pagePerRecord: true },
     // Chart.js is admin-only; registering it here keeps ~230 kB out of the storefront bundle.
     providers: [provideCharts(withDefaultRegisterables())],
     loadComponent: () =>

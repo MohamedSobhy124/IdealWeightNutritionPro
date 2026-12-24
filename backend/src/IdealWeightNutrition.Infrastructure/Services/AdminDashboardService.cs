@@ -2,6 +2,7 @@ using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Admin;
 using IdealWeightNutrition.Contracts.Orders;
 using IdealWeightNutrition.Domain.Catalogue;
+using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,7 @@ internal sealed class AdminDashboardService : IAdminDashboardService
         var tomorrowStart = todayStart.AddDays(1);
 
         var now = _clock.Now;
+        var readyToProcess = _db.ReadyToProcess();
 
         // All the scalar counts in ONE round trip (each was its own query before; the database is
         // remote, so round trips dominate). SELECT 1 is just a one-row source for the subqueries.
@@ -33,9 +35,18 @@ internal sealed class AdminDashboardService : IAdminDashboardService
             .Select(_ => new
             {
                 OrdersToday = _db.OrderHeaders.Count(o => o.OrderDate >= todayStart && o.OrderDate < tomorrowStart),
-                RevenueToday = _db.OrderHeaders
-                    .Where(o => o.OrderDate >= todayStart && o.OrderDate < tomorrowStart)
+                // Counted on the day the money moves, so cash orders count when they are delivered.
+                ReceivedToday = _db.OrderHeaders
+                    .Where(o => o.PaymentDate >= todayStart && o.PaymentDate < tomorrowStart
+                        && (o.PaymentStatus == PaymentStatuses.Paid
+                            || o.PaymentStatus == PaymentStatuses.PartiallyRefunded
+                            || o.PaymentStatus == PaymentStatuses.Refunded))
                     .Sum(o => (double?)o.OrderTotal),
+                RefundedToday = _db.OrderRefunds
+                    .Where(r => r.Status == OrderRefundStatuses.Succeeded
+                        && r.CompletedAt >= todayStart && r.CompletedAt < tomorrowStart)
+                    .Sum(r => (decimal?)r.Amount),
+                ReadyToProcess = readyToProcess.Count(),
                 PendingReturns = _db.ReturnRequests.Count(r => r.Status == ReturnStatuses.Pending),
                 ActiveReturns = _db.ReturnRequests.Count(
                     r => r.Status == ReturnStatuses.Pending
@@ -90,15 +101,15 @@ internal sealed class AdminDashboardService : IAdminDashboardService
             .Sum(c => c.Count);
 
         var orderStatusCounts = await _db.OrderHeaders.AsNoTracking()
-            .GroupBy(o => o.OrderStatus ?? OrderStatuses.Pending)
+            .GroupBy(o => o.OrderStatus == null || o.OrderStatus == "" ? OrderStatuses.Pending : o.OrderStatus)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
-        int CountOrders(Func<string, bool> match) => orderStatusCounts.Where(c => match(c.Status)).Sum(c => c.Count);
+        int CountOrders(string[] group) => orderStatusCounts.Where(c => group.Contains(c.Status)).Sum(c => c.Count);
 
         return new AdminDashboardDto
         {
             OrdersToday = counts.OrdersToday,
-            RevenueToday = counts.RevenueToday ?? 0,
+            RevenueToday = Math.Round((counts.ReceivedToday ?? 0) - (double)(counts.RefundedToday ?? 0), 2),
             PendingReturns = counts.PendingReturns,
             ActiveReturns = counts.ActiveReturns,
             LowStockProducts = counts.SimpleLow + counts.VariantLow,
@@ -115,12 +126,14 @@ internal sealed class AdminDashboardService : IAdminDashboardService
             ServicePurchasesApproved = CountPurchases("Approved"),
             ServicePurchasesRejected = CountPurchases("Rejected"),
             OrdersTotal = orderStatusCounts.Sum(c => c.Count),
-            OrdersPending = CountOrders(s => s == OrderStatuses.Pending),
-            OrdersApproved = CountOrders(s => s is OrderStatuses.Approved or OrderStatuses.Paid),
-            OrdersProcessing = CountOrders(s => s == OrderStatuses.Processing),
-            OrdersShipped = CountOrders(s => s == OrderStatuses.Shipped),
-            OrdersDelivered = CountOrders(s => s == OrderStatuses.Delivered),
-            OrdersCancelled = CountOrders(s => s == OrderStatuses.Cancelled),
+            OrdersReadyToProcess = counts.ReadyToProcess,
+            OrdersPending = CountOrders(OrderGroups.Pending),
+            OrdersApproved = CountOrders(OrderGroups.Paid),
+            OrdersProcessing = CountOrders(OrderGroups.Processing),
+            OrdersShipped = CountOrders(OrderGroups.Shipped),
+            OrdersDelivered = CountOrders(OrderGroups.Delivered),
+            OrdersCancelled = CountOrders(OrderGroups.Cancelled),
+            OrdersReturned = CountOrders(OrderGroups.Returned),
             RecentOrders = recentOrders
         };
     }

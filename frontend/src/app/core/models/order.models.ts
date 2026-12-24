@@ -9,7 +9,25 @@ export interface OrderSummary {
   returnDeadline?: string | null;
 }
 
-export interface OrderLine {
+/** One product inside a combo. */
+export interface OrderLineContent {
+  productId: number;
+  title: string;
+  variantName?: string | null;
+  variantNameAr?: string | null;
+  quantity: number;
+}
+
+/** What makes an order line more than its product: the variant, or the combo and what is in it. */
+export interface OrderLineInfo {
+  variantName?: string | null;
+  variantNameAr?: string | null;
+  comboName?: string | null;
+  comboNameAr?: string | null;
+  contents?: OrderLineContent[];
+}
+
+export interface OrderLine extends OrderLineInfo {
   orderDetailId?: number;
   productId: number;
   /** Variant bought (variable products). */

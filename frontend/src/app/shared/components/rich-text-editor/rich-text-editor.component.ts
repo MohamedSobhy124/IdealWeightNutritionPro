@@ -30,6 +30,7 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
 
   private quill?: Quill;
   private pendingValue = '';
+  private loading = false;
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
@@ -49,11 +50,10 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
     });
 
     this.host.nativeElement.querySelector('.ql-editor')?.setAttribute('dir', this.direction);
-    if (this.pendingValue) {
-      this.quill.root.innerHTML = this.pendingValue;
-    }
+    if (this.pendingValue) this.show(this.pendingValue);
 
     this.quill.on('text-change', () => {
+      if (this.loading) return;
       const html = this.quill?.root.innerHTML ?? '';
       const value = html === '<p><br></p>' ? '' : html;
       this.onChange(value);
@@ -71,12 +71,20 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
   writeValue(value: string | null): void {
     const html = value ?? '';
     if (this.quill) {
-      if (this.quill.root.innerHTML !== html) {
-        this.quill.root.innerHTML = html;
-      }
+      if (this.quill.root.innerHTML !== html) this.show(html);
     } else {
       this.pendingValue = html;
     }
+  }
+
+  /** Quill tidies the HTML it is given and reports that as a change, which is not an edit by staff. */
+  private show(html: string): void {
+    if (!this.quill) return;
+    this.loading = true;
+    this.quill.root.innerHTML = html;
+    // Quill would notice by itself a moment later; asking now keeps its report inside the flag.
+    this.quill.update();
+    this.loading = false;
   }
 
   registerOnChange(fn: (value: string) => void): void {

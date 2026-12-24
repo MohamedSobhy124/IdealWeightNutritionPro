@@ -8,8 +8,9 @@ export type UiTrendDirection = 'up' | 'down' | 'flat';
   standalone: true,
   imports: [UiSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block h-full' },
   template: `
-    <div class="ui-card ui-card-pad">
+    <div class="ui-card ui-card-pad h-full">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <p class="truncate text-sm font-medium text-ink-500">{{ label() }}</p>

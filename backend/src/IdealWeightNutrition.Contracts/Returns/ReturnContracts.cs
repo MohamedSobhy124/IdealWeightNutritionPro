@@ -1,3 +1,5 @@
+using IdealWeightNutrition.Contracts.Orders;
+
 namespace IdealWeightNutrition.Contracts.Returns;
 
 public sealed class CreateReturnItemRequest
@@ -24,6 +26,13 @@ public sealed class ReturnItemDto
     public required int OrderDetailId { get; init; }
     public required int ProductId { get; init; }
     public required string ProductTitle { get; init; }
+    public string? VariantName { get; init; }
+    public string? VariantNameAr { get; init; }
+    /// <summary>Set when a combo was bought; the product fields then hold its first product.</summary>
+    public string? ComboName { get; init; }
+    public string? ComboNameAr { get; init; }
+    /// <summary>What one combo contains, as the combo is set up now.</summary>
+    public IReadOnlyList<OrderLineContentDto> Contents { get; init; } = [];
     public required int Quantity { get; init; }
     public required decimal ReturnPrice { get; init; }
     public string? ItemReason { get; init; }

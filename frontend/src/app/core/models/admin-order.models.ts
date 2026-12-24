@@ -1,3 +1,5 @@
+import { OrderLine } from './order.models';
+
 export interface AdminOrderListItem {
   id: number;
   orderDate: string;
@@ -49,17 +51,10 @@ export interface AdminOrderDetail {
   trackingNumber?: string;
   carrier?: string;
   isGuestOrder: boolean;
-  items: {
-    orderDetailId?: number;
-    productId: number;
-    title: string;
-    slug: string;
-    quantity: number;
-    unitPrice: number;
-    lineTotal: number;
+  items: (OrderLine & {
     /** Units that were already sold when the payment arrived. */
     stockShort?: number;
-  }[];
+  })[];
   /** The steps the API accepts right now. The API holds the rules; the screen only shows them. */
   allowedActions: AdminOrderAction[];
   refundedAmount: number;
@@ -131,12 +126,16 @@ export interface UpdateOrderDetailsRequest {
 
 export interface AdminOrderStatistics {
   all: number;
+  /** Paid, company account and cash orders nobody started on yet. */
+  readyToProcess: number;
   pending: number;
   approved: number;
   processing: number;
   shipped: number;
   delivered: number;
   cancelled: number;
+  /** Return requested or approved, returned, and refunded. */
+  returned: number;
 }
 
 export interface AdminOrderAuditLog {

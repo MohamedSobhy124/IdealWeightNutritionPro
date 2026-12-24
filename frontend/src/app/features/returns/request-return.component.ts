@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { UI, UiKey } from '../../core/i18n/ui-text';
-import { Order, OrderLine } from '../../core/models/order.models';
+import { Order, OrderLine, OrderLineInfo } from '../../core/models/order.models';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { OrderService } from '../../core/services/order.service';
@@ -14,17 +14,21 @@ import {
   UiBadgeComponent,
   UiEmptyStateComponent,
   UiFormFieldComponent,
+  UiOrderLineComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
   statusVariant,
 } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { orderLineName } from '../../core/utils/order-line-name';
 
 type ReturnStepId = 'reason' | 'items' | 'review';
 
 interface ReturnLineRow {
   orderDetailId: number;
   title: string;
+  /** Variant, or combo name and contents. */
+  info: OrderLineInfo;
   unitPrice: number;
   maxQuantity: number;
   quantity: number;
@@ -35,7 +39,7 @@ interface ReturnLineRow {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, IwnCurrencyPipe, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiFormFieldComponent, UiBadgeComponent],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, IwnCurrencyPipe, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiFormFieldComponent, UiBadgeComponent, UiOrderLineComponent],
   templateUrl: './request-return.component.html',
   styleUrl: './request-return.component.css',
 })
@@ -144,6 +148,7 @@ export class RequestReturnComponent implements OnInit {
       rows.push({
         orderDetailId: item.orderDetailId,
         title: item.title,
+        info: item,
         unitPrice: item.unitPrice,
         maxQuantity: item.quantity,
         quantity: 0,
@@ -152,6 +157,10 @@ export class RequestReturnComponent implements OnInit {
       });
     }
     this.lines.set(rows);
+  }
+
+  lineName(line: ReturnLineRow): string {
+    return orderLineName(line.title, line.info, this.locale.isArabic());
   }
 
   selectedCount(): number {

@@ -55,10 +55,7 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         if (order is null || string.IsNullOrWhiteSpace(order.Email))
             return;
 
-        var productIds = order.Details.Select(d => d.ProductId).Distinct().ToList();
-        var products = await _db.Products.AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
+        var names = await _db.NameLinesAsync(order.Details.ToList(), cancellationToken);
 
         InvoiceCustomer? invoiceCustomer = null;
         if (!string.IsNullOrEmpty(order.ApplicationUserId))
@@ -92,7 +89,7 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         }
 
         var invoiceOrder = MapInvoiceOrder(order);
-        var invoiceLines = order.Details.Select(d => MapInvoiceLine(d, products)).ToList();
+        var invoiceLines = order.Details.Select(d => MapInvoiceLine(d, names[d.Id])).ToList();
         var subject = $"Order Confirmation #{order.Id} - Ideal Weight";
         var body = BuildConfirmationEmailBody(order, invoiceLines);
 
@@ -194,10 +191,7 @@ internal sealed class OrderNotificationService : IOrderNotificationService
     private async Task<byte[]?> BuildInvoicePdfAsync(OrderHeader order, CancellationToken cancellationToken)
     {
         var orderId = order.Id;
-        var productIds = order.Details.Select(d => d.ProductId).Distinct().ToList();
-        var products = await _db.Products.AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
+        var names = await _db.NameLinesAsync(order.Details.ToList(), cancellationToken);
 
         InvoiceCustomer? invoiceCustomer = null;
         if (!string.IsNullOrEmpty(order.ApplicationUserId))
@@ -215,7 +209,7 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         }
 
         var invoiceOrder = MapInvoiceOrder(order);
-        var invoiceLines = order.Details.Select(d => MapInvoiceLine(d, products)).ToList();
+        var invoiceLines = order.Details.Select(d => MapInvoiceLine(d, names[d.Id])).ToList();
 
         try
         {
@@ -245,18 +239,13 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         OrderSubtotal = order.OrderSubtotal
     };
 
-    private static InvoiceLine MapInvoiceLine(
-        OrderDetail detail,
-        IReadOnlyDictionary<int, Domain.Catalogue.Product> products)
+    private static InvoiceLine MapInvoiceLine(OrderDetail detail, OrderLineName name) => new()
     {
-        products.TryGetValue(detail.ProductId, out var product);
-        return new InvoiceLine
-        {
-            Name = product?.Title ?? $"Product #{detail.ProductId}",
-            Count = detail.Count,
-            Price = detail.Price
-        };
-    }
+        Name = name.Text,
+        Details = name.Details,
+        Count = detail.Count,
+        Price = detail.Price
+    };
 
     private string BuildConfirmationEmailBody(OrderHeader order, IReadOnlyList<InvoiceLine> items)
     {
@@ -264,7 +253,10 @@ internal sealed class OrderNotificationService : IOrderNotificationService
         var rows = string.Join(
             string.Empty,
             items.Select(i =>
-                $"<tr><td>{System.Net.WebUtility.HtmlEncode(i.Name)}</td>" +
+                $"<tr><td>{System.Net.WebUtility.HtmlEncode(i.Name)}" +
+                (i.Details is null
+                    ? "</td>"
+                    : $"<br><span style=\"color:#6b7280;font-size:13px;\">{System.Net.WebUtility.HtmlEncode(i.Details)}</span></td>") +
                 $"<td>{i.Count}</td><td>AED {i.Price * i.Count:N2}</td></tr>"));
 
         var orderUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{order.Id}";

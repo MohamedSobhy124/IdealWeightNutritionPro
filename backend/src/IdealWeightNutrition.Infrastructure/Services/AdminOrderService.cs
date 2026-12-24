@@ -237,20 +237,22 @@ internal sealed class AdminOrderService : IAdminOrderService
     {
         // Grouped in SQL instead of loading the status of every order ever placed.
         var counts = await _db.OrderHeaders.AsNoTracking()
-            .GroupBy(o => o.OrderStatus ?? OrderStatuses.Pending)
+            .GroupBy(o => o.OrderStatus == null || o.OrderStatus == "" ? OrderStatuses.Pending : o.OrderStatus)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToListAsync(cancellationToken);
-        int Count(Func<string, bool> match) => counts.Where(c => match(c.Status)).Sum(c => c.Count);
+        int Count(string[] group) => counts.Where(c => group.Contains(c.Status)).Sum(c => c.Count);
 
         return new AdminOrderStatisticsDto
         {
             All = counts.Sum(c => c.Count),
-            Pending = Count(s => s == OrderStatuses.Pending),
-            Approved = Count(s => s is OrderStatuses.Approved or OrderStatuses.Paid),
-            Processing = Count(s => s == OrderStatuses.Processing),
-            Shipped = Count(s => s == OrderStatuses.Shipped),
-            Delivered = Count(s => s == OrderStatuses.Delivered),
-            Cancelled = Count(s => s == OrderStatuses.Cancelled)
+            ReadyToProcess = await _db.ReadyToProcess().CountAsync(cancellationToken),
+            Pending = Count(OrderGroups.Pending),
+            Approved = Count(OrderGroups.Paid),
+            Processing = Count(OrderGroups.Processing),
+            Shipped = Count(OrderGroups.Shipped),
+            Delivered = Count(OrderGroups.Delivered),
+            Cancelled = Count(OrderGroups.Cancelled),
+            Returned = Count(OrderGroups.Returned)
         };
     }
 
@@ -280,12 +282,20 @@ internal sealed class AdminOrderService : IAdminOrderService
 
     private IQueryable<Domain.Checkout.OrderHeader> BuildQuery(AdminOrderQuery query)
     {
-        var q = _db.OrderHeaders.AsNoTracking().AsQueryable();
+        var status = query.Status?.Trim();
+        var q = (status == OrderGroups.ReadyFilter ? _db.ReadyToProcess() : _db.OrderHeaders).AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(query.Status) && !string.Equals(query.Status, "all", StringComparison.OrdinalIgnoreCase))
-            q = q.Where(o => o.OrderStatus == query.Status);
+        if (!string.IsNullOrEmpty(status)
+            && status != OrderGroups.ReadyFilter
+            && !string.Equals(status, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            q = q.Where(OrderGroups.HasStatus(status));
+        }
 
-        if (!string.IsNullOrWhiteSpace(query.PaymentStatus))
+        // Orders without a payment status are shown as Pending, so the filter finds them too.
+        if (query.PaymentStatus == PaymentStatuses.Pending)
+            q = q.Where(o => o.PaymentStatus == null || o.PaymentStatus == "" || o.PaymentStatus == PaymentStatuses.Pending);
+        else if (!string.IsNullOrWhiteSpace(query.PaymentStatus))
             q = q.Where(o => o.PaymentStatus == query.PaymentStatus);
 
         if (!string.IsNullOrWhiteSpace(query.PaymentMethod))
@@ -558,6 +568,9 @@ internal sealed class AdminOrderService : IAdminOrderService
 
             if (order.ShippingDate == DateTime.MinValue)
                 order.ShippingDate = _clock.Now;
+            // Marked paid just now, so it counts in today's revenue.
+            if (!OrderRules.IsPaymentSettled(oldPaymentStatus))
+                order.PaymentDate = _clock.Now;
             await _db.SaveChangesAsync(cancellationToken);
 
             if (!holdsStock)
@@ -853,25 +866,23 @@ internal sealed class AdminOrderService : IAdminOrderService
         Domain.Checkout.OrderHeader order,
         CancellationToken cancellationToken)
     {
-        var productIds = order.Details.Select(d => d.ProductId).Distinct().ToList();
-        var products = await _db.Products
-            .AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
+        var names = await _db.NameLinesAsync(order.Details.ToList(), cancellationToken);
 
         var items = order.Details.Select(d =>
         {
-            products.TryGetValue(d.ProductId, out var product);
-            var title = product?.Title ?? $"Product #{d.ProductId}";
-            var slug = product?.GetSlug() ?? d.ProductId.ToString();
-
+            var name = names[d.Id];
             return new OrderLineDto
             {
                 OrderDetailId = d.Id,
                 ProductId = d.ProductId,
                 ProductVariantId = d.ProductVariantId,
-                Title = title,
-                Slug = slug,
+                Title = name.Title,
+                VariantName = name.VariantName,
+                VariantNameAr = name.VariantNameAr,
+                ComboName = name.ComboName,
+                ComboNameAr = name.ComboNameAr,
+                Contents = name.Contents,
+                Slug = name.Slug,
                 Quantity = d.Count,
                 UnitPrice = d.Price,
                 LineTotal = d.Price * d.Count,

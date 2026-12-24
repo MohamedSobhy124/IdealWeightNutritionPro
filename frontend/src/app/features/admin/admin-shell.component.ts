@@ -248,7 +248,7 @@ export class AdminShellComponent implements OnInit {
     this.dashboardApi.getDashboard().subscribe({
       next: (d) =>
         this.navCounts.set({
-          '/admin/orders': d.ordersPending ?? 0,
+          '/admin/orders': d.ordersReadyToProcess ?? 0,
           '/admin/returns': d.pendingReturns ?? 0,
           '/admin/stock-notifications': d.pendingStockNotifications ?? 0,
           '/admin/service-purchases': d.servicePurchasesPending ?? 0,

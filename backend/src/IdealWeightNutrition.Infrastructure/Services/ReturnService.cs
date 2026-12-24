@@ -56,12 +56,6 @@ internal sealed class ReturnService : IReturnService
             .Where(d => d.OrderHeaderId == order.Id)
             .ToListAsync(cancellationToken);
 
-        var productIds = orderDetails.Select(d => d.ProductId).Distinct().ToList();
-        var products = await _db.Products
-            .AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
-
         decimal refundTotal = 0;
         var returnItems = new List<ReturnRequestItem>();
 
@@ -111,7 +105,7 @@ internal sealed class ReturnService : IReturnService
         await TryNotifyCustomerAsync(returnRequest.Id, cancellationToken);
         await _adminNotifications.NotifyNewReturnRequestAsync(returnRequest.Id, cancellationToken);
 
-        return await MapReturnAsync(returnRequest.Id, products, cancellationToken);
+        return await MapReturnAsync(returnRequest.Id, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ReturnListItemDto>> ListUserReturnsAsync(
@@ -155,7 +149,7 @@ internal sealed class ReturnService : IReturnService
         if (!isOwner && !_accessTokens.IsValid(access.OrderId, access.OrderUserId, access.Email, accessToken))
             return null;
 
-        return await MapReturnAsync(returnId, null, cancellationToken);
+        return await MapReturnAsync(returnId, cancellationToken);
     }
 
     public async Task<IReadOnlyList<ReturnListItemDto>> ListAdminReturnsAsync(
@@ -193,7 +187,7 @@ internal sealed class ReturnService : IReturnService
             .Where(r => r.Id == returnId)
             .Select(r => r.OrderHeader!)
             .FirstAsync(cancellationToken);
-        return await MapReturnAsync(returnId, null, cancellationToken, await _refunds.GetSummaryAsync(order, cancellationToken));
+        return await MapReturnAsync(returnId, cancellationToken, await _refunds.GetSummaryAsync(order, cancellationToken));
     }
 
     public async Task<ReturnActionResponse> ApproveReturnAsync(
@@ -444,7 +438,6 @@ internal sealed class ReturnService : IReturnService
 
     private async Task<ReturnRequestDto> MapReturnAsync(
         int returnId,
-        Dictionary<int, Product>? products,
         CancellationToken cancellationToken,
         RefundSummary? orderRefunds = null)
     {
@@ -453,25 +446,29 @@ internal sealed class ReturnService : IReturnService
             .Include(r => r.Items)
             .FirstAsync(r => r.Id == returnId, cancellationToken);
 
-        products ??= await LoadProductsForReturnItemsAsync(returnRequest.Items, cancellationToken);
-
         var detailIds = returnRequest.Items.Select(i => i.OrderDetailId).ToList();
         var details = await _db.OrderDetails.AsNoTracking()
             .Where(d => detailIds.Contains(d.Id))
             .ToDictionaryAsync(d => d.Id, cancellationToken);
+        var names = await _db.NameLinesAsync(details.Values, cancellationToken);
 
         var items = returnRequest.Items.Select(i =>
         {
             details.TryGetValue(i.OrderDetailId, out var detail);
             var productId = detail?.ProductId ?? 0;
-            products.TryGetValue(productId, out var product);
+            var name = names.GetValueOrDefault(i.OrderDetailId);
 
             return new ReturnItemDto
             {
                 Id = i.Id,
                 OrderDetailId = i.OrderDetailId,
                 ProductId = productId,
-                ProductTitle = product?.Title ?? $"Product #{productId}",
+                ProductTitle = name?.Title ?? $"Product #{productId}",
+                VariantName = name?.VariantName,
+                VariantNameAr = name?.VariantNameAr,
+                ComboName = name?.ComboName,
+                ComboNameAr = name?.ComboNameAr,
+                Contents = name?.Contents ?? [],
                 Quantity = i.Quantity,
                 ReturnPrice = i.ReturnPrice,
                 ItemReason = i.ItemReason,
@@ -494,20 +491,6 @@ internal sealed class ReturnService : IReturnService
             OrderRefundableAmount = orderRefunds?.Refundable,
             CanSendRefund = orderRefunds?.CanSend
         };
-    }
-
-    private async Task<Dictionary<int, Product>> LoadProductsForReturnItemsAsync(
-        IEnumerable<ReturnRequestItem> items,
-        CancellationToken cancellationToken)
-    {
-        var detailIds = items.Select(i => i.OrderDetailId).ToList();
-        var details = await _db.OrderDetails.AsNoTracking()
-            .Where(d => detailIds.Contains(d.Id))
-            .ToListAsync(cancellationToken);
-        var productIds = details.Select(d => d.ProductId).Distinct().ToList();
-        return await _db.Products.AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, cancellationToken);
     }
 
     private async Task TryNotifyCustomerAsync(int returnId, CancellationToken cancellationToken)

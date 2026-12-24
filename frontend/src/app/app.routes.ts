@@ -101,7 +101,7 @@ export const routes: Routes = [
       import('./features/orders/order-tracking.component').then((m) => m.OrderTrackingComponent),
   },  {
     path: 'order/confirmation/:id',
-    data: { seoNoIndex: true },
+    data: { seoNoIndex: true, pagePerRecord: true },
     loadComponent: () =>
       import('./features/orders/order-confirmation.component').then(
         (m) => m.OrderConfirmationComponent
@@ -144,13 +144,13 @@ export const routes: Routes = [
   },
   {
     path: 'orders/:orderId/return',
-    data: { seoNoIndex: true },
+    data: { seoNoIndex: true, pagePerRecord: true },
     loadComponent: () =>
       import('./features/returns/request-return.component').then((m) => m.RequestReturnComponent),
   },
   {
     path: 'returns/:id',
-    data: { seoNoIndex: true },
+    data: { seoNoIndex: true, pagePerRecord: true },
     loadComponent: () =>
       import('./features/returns/return-detail.component').then((m) => m.ReturnDetailComponent),
   },

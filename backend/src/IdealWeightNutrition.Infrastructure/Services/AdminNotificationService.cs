@@ -69,21 +69,15 @@ internal sealed class AdminNotificationService : IAdminNotificationService
                 .Where(d => detailIds.Contains(d.Id))
                 .ToDictionaryAsync(d => d.Id, cancellationToken);
 
-            var productIds = details.Values.Select(d => d.ProductId).Distinct().ToList();
-            var products = await _db.Products
-                .AsNoTracking()
-                .Where(p => productIds.Contains(p.Id))
-                .ToDictionaryAsync(p => p.Id, cancellationToken);
+            var names = await _db.NameLinesAsync(details.Values, cancellationToken);
 
             var itemsRows = string.Join(
                 "",
                 returnRequest.Items.Select(item =>
                 {
-                    details.TryGetValue(item.OrderDetailId, out var detail);
-                    var title = detail is not null && products.TryGetValue(detail.ProductId, out var product)
-                        ? product.Title
-                        : "Unknown product";
-                    var encodedTitle = WebUtility.HtmlEncode(title);
+                    var name = names.GetValueOrDefault(item.OrderDetailId);
+                    var encodedTitle = WebUtility.HtmlEncode(name?.Text ?? "Unknown product")
+                        + (name?.Details is null ? "" : "<br>" + WebUtility.HtmlEncode(name.Details));
                     var condition = WebUtility.HtmlEncode(item.ItemCondition ?? "N/A");
                     return $"""
                         <tr>
@@ -213,13 +207,13 @@ internal sealed class AdminNotificationService : IAdminNotificationService
         {
             var lines = await _db.OrderDetails.AsNoTracking()
                 .Where(d => d.OrderHeaderId == orderId && d.StockShort > 0)
-                .Join(_db.Products.AsNoTracking(), d => d.ProductId, p => p.Id, (d, p) => new { p.Title, d.StockShort })
                 .ToListAsync(cancellationToken);
             if (lines.Count == 0)
                 return;
+            var names = await _db.NameLinesAsync(lines, cancellationToken);
 
             const string title = "Paid Order Is Short of Stock";
-            var missing = string.Join(", ", lines.Select(l => $"{l.StockShort} x {l.Title}"));
+            var missing = string.Join(", ", lines.Select(l => $"{l.StockShort} x {names[l.Id].Text}"));
             var message = $"Order #{orderId} was paid, but these items were already sold: {missing}.";
 
             var recipients = await ResolveAdminRecipientsAsync(cancellationToken);

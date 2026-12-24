@@ -26,6 +26,7 @@ export { UiThemeToggleComponent } from './ui-theme-toggle.component';
 export { UiTabsComponent, type UiTabItem } from './ui-tabs.component';
 export { UiArticleCardComponent } from './ui-article-card.component';
 export { UiServiceCardComponent } from './ui-service-card.component';
+export { UiOrderLineComponent } from './ui-order-line.component';
 export { UiTimelineComponent, type UiTimelineItem } from './ui-timeline.component';
 export { UiFilterBarComponent } from './ui-filter-bar.component';
 export { UiSegmentedComponent, type UiSegmentedOption } from './ui-segmented.component';

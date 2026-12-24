@@ -129,12 +129,12 @@
             }
           </div>
           <ul class="m-0 list-none divide-y divide-ink-100 p-0">
-            @for (item of o.items; track item.productId) {
+            @for (item of o.items; track item.orderDetailId) {
               <li class="px-5 py-3.5 text-sm sm:px-6">
                 <div class="flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <span class="block font-medium text-ink-900">{{ item.title }}</span>
-                    <span class="block text-xs text-ink-500">{{ item.quantity }} × {{ item.unitPrice | iwnCurrency }}</span>
+                    <ui-order-line class="font-medium text-ink-900" [title]="item.title" [line]="item" [contentsLabel]="t('comboContainsNow')" />
+                    <span class="mt-1 block text-xs text-ink-500">{{ item.quantity }} × {{ item.unitPrice | iwnCurrency }}</span>
                     @if (item.stockShort) {
                       <ui-badge class="mt-1 inline-block" variant="danger">{{ t('stockShortBadge').replace('{count}', '' + item.stockShort) }}</ui-badge>
                     }

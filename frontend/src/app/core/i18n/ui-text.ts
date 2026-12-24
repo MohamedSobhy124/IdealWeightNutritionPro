@@ -474,6 +474,7 @@ export const UI = {
   placed: { en: 'Placed', ar: 'تاريخ الطلب' },
   status: { en: 'Status', ar: 'الحالة' },
   items: { en: 'Items', ar: 'المنتجات' },
+  comboContains: { en: 'Each combo contains:', ar: 'تحتوي كل باقة على:' },
   deliveringTo: { en: 'Delivering to', ar: 'التوصيل إلى' },
   trackAnotherOrder: { en: 'Track another order', ar: 'تتبع طلب آخر' },
   noArticles: { en: 'No articles published yet.', ar: 'لا توجد مقالات منشورة بعد.' },

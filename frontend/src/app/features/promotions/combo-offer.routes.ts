@@ -10,7 +10,7 @@ export const COMBO_OFFER_ROUTES: Routes = [
   },
   {
     path: ':id',
-    data: { seoDynamic: true },
+    data: { seoDynamic: true, pagePerRecord: true },
     loadComponent: () =>
       import('./combo-offer-detail.component').then((m) => m.ComboOfferDetailComponent),
   },

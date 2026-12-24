@@ -86,10 +86,10 @@
 
       <ui-card [heading]="t('items')" class="block">
         <ul class="divide-y divide-ink-100 text-sm">
-          @for (item of o.items; track item.productId) {
+          @for (item of o.items; track item.orderDetailId) {
             <li class="flex justify-between gap-3 py-2.5">
-              <span class="text-ink-700">{{ item.title }} × {{ item.quantity }}</span>
-              <span class="font-medium tabular-nums text-ink-900">{{ item.lineTotal | iwnCurrency }}</span>
+              <ui-order-line class="text-ink-700" [title]="item.title" [line]="item"> × {{ item.quantity }}</ui-order-line>
+              <span class="shrink-0 font-medium tabular-nums text-ink-900">{{ item.lineTotal | iwnCurrency }}</span>
             </li>
           }
         </ul>

@@ -27,15 +27,17 @@ import {
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 
-/** Status tabs: API status value ('' = all) and the statistics field that counts it. */
+/** Status tabs: API filter value ('' = all) and the statistics field that counts it. The API groups the rarer statuses. */
 const STATUS_TABS: { value: string; label: AdminUiKey; stat: keyof AdminOrderStatistics }[] = [
   { value: '', label: 'filterAll', stat: 'all' },
+  { value: 'ReadyToProcess', label: 'readyToProcess', stat: 'readyToProcess' },
   { value: 'Pending', label: 'filterPending', stat: 'pending' },
-  { value: 'Paid', label: 'filterApproved', stat: 'approved' },
+  { value: 'Paid', label: 'filterPaid', stat: 'approved' },
   { value: 'Processing', label: 'filterProcessing', stat: 'processing' },
   { value: 'Shipped', label: 'filterShipped', stat: 'shipped' },
   { value: 'Delivered', label: 'filterDelivered', stat: 'delivered' },
   { value: 'Cancelled', label: 'filterCancelled', stat: 'cancelled' },
+  { value: 'Returned', label: 'filterReturned', stat: 'returned' },
 ];
 
 @Component({
@@ -87,7 +89,9 @@ export class AdminOrdersComponent implements OnInit {
   dateFrom = '';
   dateTo = '';
 
-  readonly paymentStatusOptions = ['Pending', 'Approved', 'Rejected', 'Refunded'];
+  readonly paymentStatusOptions = [
+    'Pending', 'Paid', 'Authorized', 'ApprovedForDelayedPayment', 'PartiallyRefunded', 'Refunded', 'Rejected', 'Cancelled',
+  ];
   readonly paymentMethodOptions = ['COD', 'Geidea', 'Tamara', 'Tabby'];
 
   t(key: AdminUiKey): string {
@@ -118,7 +122,7 @@ export class AdminOrdersComponent implements OnInit {
   readonly subtitle = computed(() => {
     const s = this.stats();
     if (!s) return `${this.totalCount()} ${this.t('ordersSubtitle')}`;
-    return s.pending ? `${s.all} ${this.t('ordersSubtitle')} · ${s.pending} ${this.t('toProcess')}` : `${s.all} ${this.t('ordersSubtitle')}`;
+    return s.readyToProcess ? `${s.all} ${this.t('ordersSubtitle')} · ${s.readyToProcess} ${this.t('toProcess')}` : `${s.all} ${this.t('ordersSubtitle')}`;
   });
 
   readonly chips = computed<UiTableFilterChip[]>(() => {

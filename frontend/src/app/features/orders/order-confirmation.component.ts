@@ -11,12 +11,12 @@ import { canRequestReturn } from '../../core/utils/return-eligibility';
 import { buildOrderTimeline } from '../../core/utils/order-timeline';
 import { statusLabel } from '../../core/utils/status-label';
 
-import { UiBadgeComponent, UiCardComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent, statusVariant } from '../../shared/ui';
+import { UiBadgeComponent, UiCardComponent, UiEmptyStateComponent, UiOrderLineComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent, statusVariant } from '../../shared/ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, DatePipe, IwnCurrencyPipe, UiPageHeaderComponent, UiCardComponent, UiSkeletonComponent, UiEmptyStateComponent, UiBadgeComponent, UiTimelineComponent],
+  imports: [RouterLink, DatePipe, IwnCurrencyPipe, UiPageHeaderComponent, UiCardComponent, UiSkeletonComponent, UiEmptyStateComponent, UiBadgeComponent, UiTimelineComponent, UiOrderLineComponent],
   templateUrl: './order-confirmation.component.html',
   styleUrl: './order-confirmation.component.css',
 })

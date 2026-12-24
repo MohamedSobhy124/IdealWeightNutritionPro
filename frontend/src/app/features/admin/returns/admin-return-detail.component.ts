@@ -20,6 +20,7 @@ import {
   UiCardComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
+  UiOrderLineComponent,
   UiSkeletonComponent,
   UiTimelineComponent,
 } from '../../../shared/ui';
@@ -34,6 +35,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
     FormsModule,
     RouterLink,
     UiPageHeaderComponent,
+    UiOrderLineComponent,
     UiCardComponent,
     UiBadgeComponent,
     UiFormFieldComponent,

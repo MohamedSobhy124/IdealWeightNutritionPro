@@ -57,7 +57,7 @@
         <ul class="divide-y divide-ink-100 text-sm">
           @for (line of r.items; track line.id) {
             <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
-              <span class="text-ink-700">{{ line.productTitle }} × {{ line.quantity }}</span>
+              <ui-order-line class="text-ink-700" [title]="line.productTitle" [line]="line"> × {{ line.quantity }}</ui-order-line>
               <span class="font-medium tabular-nums text-ink-900">{{ line.returnPrice | iwnCurrency }}</span>
               @if (line.itemCondition) {
                 <ui-badge variant="neutral">{{ line.itemCondition }}</ui-badge>
