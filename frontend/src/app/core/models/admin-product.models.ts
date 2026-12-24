@@ -124,7 +124,9 @@ export interface AddAdminProductOptionValueRequest {
 export interface UpdateAdminProductVariantDetailRequest {
   price: number;
   listPrice?: number;
-  stockQuantity: number;
+  /** Sent only when staff changed it, together with the count they saw. */
+  stockQuantity?: number;
+  expectedStockQuantity?: number;
   minimumStockAlert: number;
   sku?: string;
   expiryDate?: string;
@@ -151,7 +153,9 @@ export interface UpdateAdminProductVariantRequest {
   id: number;
   price: number;
   listPrice?: number;
-  stockQuantity: number;
+  /** Sent only when staff changed it, together with the count they saw. */
+  stockQuantity?: number;
+  expectedStockQuantity?: number;
 }
 
 export interface UpdateAdminProductRequest extends Partial<AdminProductContent> {
@@ -163,7 +167,9 @@ export interface UpdateAdminProductRequest extends Partial<AdminProductContent> 
   price: number;
   listPrice: number;
   storeCost?: number | null;
-  stockQuantity: number;
+  /** Sent only when staff changed it, together with the count they saw. */
+  stockQuantity?: number;
+  expectedStockQuantity?: number;
   minimumStockAlert: number;
   isNew: boolean;
   isTrending: boolean;

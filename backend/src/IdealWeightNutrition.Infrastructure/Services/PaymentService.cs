@@ -1119,6 +1119,7 @@ internal sealed class PaymentService : IPaymentService
         var oldOrderStatus = order.OrderStatus;
         var oldPaymentStatus = order.PaymentStatus;
         var now = _clock.Now;
+        bool isShort;
 
         // The return page, the webhook and the background job can all confirm the same
         // order at the same moment. The status change is therefore an atomic conditional
@@ -1149,7 +1150,8 @@ internal sealed class PaymentService : IPaymentService
 
             SyncTrackedStatus(order, PaymentStatuses.Paid, OrderStatuses.Paid, now);
 
-            await _inventory.DeductStockForOrderAsync(order.Id, cancellationToken);
+            // Normally held since checkout; taken now only when it was given back in between.
+            isShort = await _inventory.DeductStockForOrderAsync(order.Id, cancellationToken);
 
             if (order.PromoCodeId is > 0 && !string.IsNullOrEmpty(order.ApplicationUserId))
             {
@@ -1162,6 +1164,8 @@ internal sealed class PaymentService : IPaymentService
 
             await transaction.CommitAsync(cancellationToken);
         }
+
+        await _inventory.SendStockAlertsAsync(cancellationToken);
 
         if (oldOrderStatus == OrderStatuses.Cancelled)
         {
@@ -1181,6 +1185,20 @@ internal sealed class PaymentService : IPaymentService
             oldPaymentStatus,
             order.PaymentStatus,
             cancellationToken);
+
+        if (isShort)
+        {
+            _logger.LogWarning("Order #{OrderId} was paid, but some of its goods are no longer in stock.", order.Id);
+            await AuditSystemAsync(
+                order.Id,
+                "Stock Short",
+                "Some items were already sold when this payment arrived. Check the items before shipping.",
+                order.OrderStatus,
+                order.OrderStatus,
+                order.PaymentStatus,
+                order.PaymentStatus,
+                cancellationToken);
+        }
 
         await _cart.ClearCartAsync(userId ?? order.ApplicationUserId, guestCartId, cancellationToken);
 
@@ -1828,6 +1846,8 @@ internal sealed class PaymentService : IPaymentService
         foreach (var order in pendingOrders)
             await VerifyPendingOrderAsync(order, now, cancellationToken);
 
+        await ReleaseForgottenStockAsync(cancellationToken);
+
         var pendingPurchases = await _db.ServicePurchases
             .Where(p =>
                 p.PaymentStatus == PaymentStatuses.Pending
@@ -1838,6 +1858,20 @@ internal sealed class PaymentService : IPaymentService
 
         foreach (var purchase in pendingPurchases)
             await VerifyPendingServicePurchaseAsync(purchase, now, cancellationToken);
+    }
+
+    /// <summary>Frees stock that a cancelled order still holds because the app stopped halfway.</summary>
+    private async Task ReleaseForgottenStockAsync(CancellationToken cancellationToken)
+    {
+        var orderIds = await _db.OrderHeaders.AsNoTracking()
+            .Where(o => o.StockTaken == true
+                && o.OrderStatus == OrderStatuses.Cancelled
+                && o.PaymentStatus == PaymentStatuses.Rejected)
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var orderId in orderIds)
+            await _inventory.ReleaseReservedStockAsync(orderId, cancellationToken);
     }
 
     private async Task VerifyPendingOrderAsync(
@@ -2178,6 +2212,7 @@ internal sealed class PaymentService : IPaymentService
         }
 
         SyncTrackedStatus(order, paymentStatus, OrderStatuses.Cancelled, now);
+        await _inventory.ReleaseReservedStockAsync(order.Id, cancellationToken);
 
         // Online orders record promo usage only once paid, so there is normally nothing to
         // release; this covers any usage recorded earlier.

@@ -45,6 +45,7 @@ internal sealed class OrderDetailConfiguration : IEntityTypeConfiguration<OrderD
         builder.ToTable("orderDetails");
         builder.HasKey(d => d.Id);
         builder.Property(d => d.PromoCodeDiscountAmount).HasColumnType("decimal(18,2)");
+        builder.Property(d => d.StockShort).HasDefaultValue(0);
     }
 }
 

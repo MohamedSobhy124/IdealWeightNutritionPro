@@ -26,4 +26,7 @@ public sealed class GuestCartLine
 public sealed class GuestCart
 {
     public List<GuestCartLine> Items { get; set; } = new();
+
+    /// <summary>Online orders placed from this cart that may still be waiting for payment.</summary>
+    public List<int> OpenOrderIds { get; set; } = new();
 }

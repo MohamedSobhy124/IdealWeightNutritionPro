@@ -29,6 +29,7 @@ internal sealed class CheckoutService : ICheckoutService
     private readonly ILogger<CheckoutService> _logger;
 
     private readonly IOrderAccessTokenService _accessTokens;
+    private readonly OwnStockHolds _ownHolds;
 
     public CheckoutService(
         AppDbContext db,
@@ -44,9 +45,11 @@ internal sealed class CheckoutService : ICheckoutService
         IInAppNotificationService inAppNotifications,
         IOrderNotificationService orderNotifications,
         IOrderAccessTokenService accessTokens,
+        OwnStockHolds ownHolds,
         ILogger<CheckoutService> logger)
     {
         _accessTokens = accessTokens;
+        _ownHolds = ownHolds;
         _db = db;
         _cart = cart;
         _promoCodes = promoCodes;
@@ -243,7 +246,8 @@ internal sealed class CheckoutService : ICheckoutService
         ValidateOrderRequest(request);
 
         var cart = await RequireNonEmptyCartAsync(userId, guestCartId, cancellationToken);
-        await _inventory.EnsureStockAvailableAsync(cart.Items, cancellationToken);
+        var ownOrderIds = await _ownHolds.FindOrdersAsync(userId, guestCartId, cancellationToken);
+        await _inventory.EnsureStockAvailableAsync(cart.Items, ownOrderIds, cancellationToken);
 
         var email = request.Email.Trim().ToLowerInvariant();
         var isGuest = string.IsNullOrEmpty(userId);
@@ -364,6 +368,7 @@ internal sealed class CheckoutService : ICheckoutService
                 .Where(p => orderProductIds.Contains(p.Id) && !p.IsDeleted)
                 .ToDictionaryAsync(p => p.Id, cancellationToken);
 
+        var lines = new List<OrderDetail>();
         foreach (var item in cart.Items)
         {
             var variantId = item.ProductVariantId;
@@ -373,10 +378,11 @@ internal sealed class CheckoutService : ICheckoutService
             {
                 variantId = product.Variants
                     .Where(v => !v.IsDeleted && v.StockQuantity > 0)
-                    .MinBy(v => v.Price)?.Id;
+                    .MinBy(v => v.Price)?.Id
+                    ?? throw new InvalidOperationException($"\"{item.Title}\" is out of stock.");
             }
 
-            _db.OrderDetails.Add(new OrderDetail
+            lines.Add(new OrderDetail
             {
                 OrderHeaderId = order.Id,
                 ProductId = item.ProductId,
@@ -388,19 +394,20 @@ internal sealed class CheckoutService : ICheckoutService
             });
         }
 
+        // Every order holds its stock from here on. An online order that is not paid in time gives it
+        // back when it is cancelled (PaymentVerification settings).
+        await _inventory.ReserveStockForOrderAsync(order.Id, lines, ownOrderIds, cancellationToken);
+        _db.OrderDetails.AddRange(lines);
         await _db.SaveChangesAsync(cancellationToken);
 
-        if (!isOnlinePayment)
-        {
-            await _inventory.DeductStockForOrderAsync(order.Id, cancellationToken);
-
-            if (order.PromoCodeId is > 0 && !string.IsNullOrEmpty(orderUserId))
-            {
-                await _promoCodes.RecordUsageAsync(order.PromoCodeId.Value, orderUserId, order.Id, cancellationToken);
-            }
-        }
+        if (!isOnlinePayment && order.PromoCodeId is > 0 && !string.IsNullOrEmpty(orderUserId))
+            await _promoCodes.RecordUsageAsync(order.PromoCodeId.Value, orderUserId, order.Id, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+        await _inventory.SendStockAlertsAsync(cancellationToken);
+
+        if (isOnlinePayment && userId is null)
+            await _cart.RememberOpenOrderAsync(guestCartId, order.Id, cancellationToken);
 
         if (otpRequired)
         {
@@ -432,6 +439,7 @@ internal sealed class CheckoutService : ICheckoutService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Payment initiation failed for order {OrderId}", order.Id);
+                await _inventory.ReleaseReservedStockAsync(order.Id, CancellationToken.None);
                 throw new InvalidOperationException(ex.Message);
             }
         }

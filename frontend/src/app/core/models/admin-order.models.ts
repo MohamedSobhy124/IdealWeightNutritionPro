@@ -57,6 +57,8 @@ export interface AdminOrderDetail {
     quantity: number;
     unitPrice: number;
     lineTotal: number;
+    /** Units that were already sold when the payment arrived. */
+    stockShort?: number;
   }[];
   /** The steps the API accepts right now. The API holds the rules; the screen only shows them. */
   allowedActions: AdminOrderAction[];

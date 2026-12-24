@@ -102,9 +102,12 @@ internal static class OrderRules
         paymentStatus is PaymentStatuses.Paid or PaymentStatuses.DelayedPayment
             or PaymentStatuses.Authorized or PaymentStatuses.PartiallyRefunded;
 
-    /// <summary>Stock is taken at checkout for COD and once payment is confirmed for online orders.</summary>
-    public static bool StockWasDeducted(string? paymentMethod, string? paymentStatus) =>
-        paymentMethod == PaymentMethods.Cod || IsPaymentSettled(paymentStatus);
+    /// <summary>
+    /// Whether an order's goods are out of the stock count. Orders record it themselves; older ones
+    /// took stock at checkout for cash and once payment was confirmed for online payment.
+    /// </summary>
+    public static bool HoldsStock(bool? stockTaken, string? paymentMethod, string? paymentStatus) =>
+        stockTaken ?? (paymentMethod == PaymentMethods.Cod || IsPaymentSettled(paymentStatus));
 
     /// <summary>The customer's own money is with us or the gateway (not a company order on account).</summary>
     private static bool HoldsMoney(string? paymentStatus) =>

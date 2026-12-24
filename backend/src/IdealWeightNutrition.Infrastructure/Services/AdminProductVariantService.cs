@@ -153,6 +153,7 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
 
         option.IsDeleted = true;
         await _db.SaveChangesAsync(cancellationToken);
+        await _db.SumVariantStockAsync(productId, cancellationToken);
     }
 
     public async Task<AdminProductOptionValueDto> AddOptionValueAsync(
@@ -232,6 +233,7 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
 
         value.IsDeleted = true;
         await _db.SaveChangesAsync(cancellationToken);
+        await _db.SumVariantStockAsync(productId, cancellationToken);
     }
 
     public async Task<GenerateVariantsResponse> GenerateVariantsAsync(
@@ -344,6 +346,10 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
         if (request.Price < 0 || request.StockQuantity < 0)
             throw new InvalidOperationException("Price and stock cannot be negative.");
 
+        // Sales of this product wait until the save is done, so the count read here stays true.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.LockProductAsync(productId, cancellationToken);
+
         var variant = await _db.Set<ProductVariant>()
             .FirstOrDefaultAsync(v => v.Id == variantId && v.ProductId == productId && !v.IsDeleted, cancellationToken)
             ?? throw new InvalidOperationException("Variant not found.");
@@ -351,7 +357,8 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
         var previousStock = variant.StockQuantity;
 
         variant.Price = (decimal)request.Price;
-        variant.StockQuantity = request.StockQuantity;
+        variant.StockQuantity = StockChangedException.Resolve(
+            previousStock, request.StockQuantity, request.ExpectedStockQuantity);
         variant.MinimumStockAlert = request.MinimumStockAlert;
         variant.Sku = string.IsNullOrWhiteSpace(request.Sku) ? null : request.Sku.Trim();
         variant.ExpiryDate = request.ExpiryDate;
@@ -359,6 +366,8 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             variant.ListPrice = (decimal)request.ListPrice.Value;
 
         await _db.SaveChangesAsync(cancellationToken);
+        await _db.SumVariantStockAsync(productId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         if (previousStock == 0 && variant.StockQuantity > 0)
             await _stockFulfillment.ProcessProductRestockedAsync(productId, variantId, cancellationToken);

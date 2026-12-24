@@ -218,6 +218,10 @@ if (app.Configuration.GetValue("Database:InitializeOnStartup", true))
 {
     await DatabaseInitializer.InitializeAsync(app.Services, app.Logger, app.Configuration);
 }
+else
+{
+    await DatabaseInitializer.WarnAboutMissingScriptsAsync(app.Services, app.Logger);
+}
 
 app.UseForwardedHeaders();
 

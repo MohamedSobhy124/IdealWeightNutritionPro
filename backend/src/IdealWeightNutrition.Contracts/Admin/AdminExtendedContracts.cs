@@ -111,7 +111,10 @@ public sealed class UpdateAdminProductVariantDetailRequest
 {
     public double Price { get; init; }
     public double? ListPrice { get; init; }
-    public int StockQuantity { get; init; }
+    /// <summary>Sent only when staff changed it; null keeps the current stock.</summary>
+    public int? StockQuantity { get; init; }
+    /// <summary>The stock the editor showed. The save is refused when it is no longer the current one.</summary>
+    public int? ExpectedStockQuantity { get; init; }
     public int MinimumStockAlert { get; init; } = 5;
     public string? Sku { get; init; }
     public DateTime? ExpiryDate { get; init; }

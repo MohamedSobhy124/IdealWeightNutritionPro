@@ -45,19 +45,32 @@ internal sealed class CartService : ICartService
     private readonly AppliedPromoStore _promos;
     private readonly IPromoCodeService _promoCodes;
     private readonly IDateTimeProvider _clock;
+    private readonly OwnStockHolds _ownHolds;
 
     public CartService(
         AppDbContext db,
         GuestCartStore guestCarts,
         AppliedPromoStore promos,
         IPromoCodeService promoCodes,
-        IDateTimeProvider clock)
+        IDateTimeProvider clock,
+        OwnStockHolds ownHolds)
     {
         _db = db;
         _guestCarts = guestCarts;
         _promos = promos;
         _promoCodes = promoCodes;
         _clock = clock;
+        _ownHolds = ownHolds;
+    }
+
+    public async Task RememberOpenOrderAsync(string? guestCartId, int orderId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(guestCartId))
+            return;
+
+        var guest = await _guestCarts.GetAsync(guestCartId, ct);
+        guest.OpenOrderIds = guest.OpenOrderIds.Append(orderId).TakeLast(5).ToList();
+        await _guestCarts.SaveAsync(guestCartId, guest, ct);
     }
 
     public string CreateGuestCartId() => Guid.NewGuid().ToString("N");
@@ -89,7 +102,7 @@ internal sealed class CartService : ICartService
                 ct)
             : null;
 
-        var product = await LoadProductAsync(request.ProductId, ct)
+        var product = await LoadProductAsync(request.ProductId, userId, guestCartId, ct)
             ?? throw new InvalidOperationException("Product not found.");
 
         var variantId = ResolveVariantId(product, request.ProductVariantId);
@@ -167,7 +180,7 @@ internal sealed class CartService : ICartService
         int quantity,
         CancellationToken ct)
     {
-        var (combo, firstItem, maxQty) = await ResolveComboOfferAsync(comboOfferId, ct);
+        var (combo, firstItem, maxQty) = await ResolveComboOfferAsync(comboOfferId, userId, guestCartId, ct);
 
         if (userId is not null)
         {
@@ -247,13 +260,13 @@ internal sealed class CartService : ICartService
             {
                 if (line.ComboOfferId is > 0)
                 {
-                    var (_, _, maxQty) = await ResolveComboOfferAsync(line.ComboOfferId.Value, ct);
+                    var (_, _, maxQty) = await ResolveComboOfferAsync(line.ComboOfferId.Value, userId, null, ct);
                     if (request.Quantity > maxQty)
                         throw new InvalidOperationException($"Only {maxQty} combo(s) available.");
                 }
                 else
                 {
-                    var product = await LoadProductAsync(line.ProductId, ct)
+                    var product = await LoadProductAsync(line.ProductId, userId, null, ct)
                         ?? throw new InvalidOperationException("Product not found.");
                     var flashMax = await GetFlashSaleMaxQuantityAsync(line.FlashSaleItemId, ct);
                     ValidateProductStock(product, line.ProductVariantId, request.Quantity, flashMax);
@@ -279,13 +292,13 @@ internal sealed class CartService : ICartService
         {
             if (guestLine.ComboOfferId is > 0)
             {
-                var (_, _, maxQty) = await ResolveComboOfferAsync(guestLine.ComboOfferId.Value, ct);
+                var (_, _, maxQty) = await ResolveComboOfferAsync(guestLine.ComboOfferId.Value, null, guestCartId, ct);
                 if (request.Quantity > maxQty)
                     throw new InvalidOperationException($"Only {maxQty} combo(s) available.");
             }
             else
             {
-                var product = await LoadProductAsync(guestLine.ProductId, ct)
+                var product = await LoadProductAsync(guestLine.ProductId, null, guestCartId, ct)
                     ?? throw new InvalidOperationException("Product not found.");
                 var flashMax = await GetFlashSaleMaxQuantityAsync(guestLine.FlashSaleItemId, ct);
                 ValidateProductStock(product, guestLine.ProductVariantId, request.Quantity, flashMax);
@@ -391,7 +404,7 @@ internal sealed class CartService : ICartService
             {
                 try
                 {
-                    var (_, firstItem, maxQty) = await ResolveComboOfferAsync(guestItem.ComboOfferId.Value, ct);
+                    var (_, firstItem, maxQty) = await ResolveComboOfferAsync(guestItem.ComboOfferId.Value, userId, guestCartId, ct);
                     var existingCombo = userLines.FirstOrDefault(l => l.ComboOfferId == guestItem.ComboOfferId);
                     var newQty = (existingCombo?.Count ?? 0) + guestItem.Quantity;
                     if (newQty > maxQty)
@@ -428,7 +441,7 @@ internal sealed class CartService : ICartService
             if (exists)
                 continue;
 
-            var product = await LoadProductAsync(guestItem.ProductId, ct);
+            var product = await LoadProductAsync(guestItem.ProductId, userId, guestCartId, ct);
             if (product is null)
                 continue;
 
@@ -518,12 +531,14 @@ internal sealed class CartService : ICartService
         if (lines.Count == 0)
             return (lines, new Dictionary<int, Product>());
 
-        var products = await LoadProductsForCartLinesAsync(lines, ct);
+        var products = await LoadProductsForCartLinesAsync(lines, userId, guestCartId, ct);
         return (lines, products);
     }
 
     private async Task<Dictionary<int, Product>> LoadProductsForCartLinesAsync(
         List<CartLineSource> lines,
+        string? userId,
+        string? guestCartId,
         CancellationToken ct)
     {
         var productIds = lines.Select(l => l.ProductId).Distinct().ToList();
@@ -548,12 +563,14 @@ internal sealed class CartService : ICartService
         if (productIds.Count == 0)
             return new Dictionary<int, Product>();
 
-        return await _db.Products
+        var products = await _db.Products
             .AsNoTracking()
             .Include(p => p.Images.Where(i => i.ImageInfo == null))
             .Include(p => p.Variants.Where(v => !v.IsDeleted))
             .Where(p => productIds.Contains(p.Id) && !p.IsDeleted)
             .ToDictionaryAsync(p => p.Id, ct);
+        OwnStockHolds.AddTo(products.Values, await _ownHolds.LoadAsync(userId, guestCartId, ct));
+        return products;
     }
 
     private async Task<CartResponse> GetUserCartAsync(string userId, CancellationToken ct)
@@ -589,7 +606,7 @@ internal sealed class CartService : ICartService
         if (lines.Count == 0)
             return EmptyCart();
 
-        var products = await LoadProductsForCartLinesAsync(lines, ct);
+        var products = await LoadProductsForCartLinesAsync(lines, null, guestCartId, ct);
         return await BuildCartResponseAsync(lines, products, null, guestCartId, ct);
     }
 
@@ -884,13 +901,22 @@ internal sealed class CartService : ICartService
         int? FlashSaleItemId,
         int? ComboOfferId);
 
-    private async Task<Product?> LoadProductAsync(int productId, CancellationToken ct) =>
-        await _db.Products
+    private async Task<Product?> LoadProductAsync(int productId, string? userId, string? guestCartId, CancellationToken ct)
+    {
+        // Not tracked: the customer's own held units are added to the counts below.
+        var product = await _db.Products
+            .AsNoTracking()
             .Include(p => p.Variants.Where(v => !v.IsDeleted))
             .FirstOrDefaultAsync(p => p.Id == productId && !p.IsDeleted, ct);
+        if (product is not null)
+            OwnStockHolds.AddTo([product], await _ownHolds.LoadAsync(userId, guestCartId, ct));
+        return product;
+    }
 
     private async Task<(ComboOffer Combo, ComboOfferItem FirstItem, int MaxQty)> ResolveComboOfferAsync(
         int comboOfferId,
+        string? userId,
+        string? guestCartId,
         CancellationToken ct)
     {
         var now = _clock.Now;
@@ -913,6 +939,7 @@ internal sealed class CartService : ICartService
             .Include(p => p.Variants.Where(v => !v.IsDeleted))
             .Where(p => productIds.Contains(p.Id) && !p.IsDeleted)
             .ToDictionaryAsync(p => p.Id, ct);
+        OwnStockHolds.AddTo(products.Values, await _ownHolds.LoadAsync(userId, guestCartId, ct));
 
         if (!ComboOfferService.IsInStock(combo, products))
             throw new InvalidOperationException("This combo is out of stock.");

@@ -31,7 +31,7 @@ import {
   type UiFormSection,
 } from '../../../shared/ui';
 import { AdminProductContentFieldsComponent } from './admin-product-content-fields.component';
-import { previewSlug, SLUG_MAX_LENGTH, TITLE_AR_MAX_LENGTH } from './product-form.utils';
+import { previewSlug, SLUG_MAX_LENGTH, stockEdit, TITLE_AR_MAX_LENGTH } from './product-form.utils';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 
 
@@ -149,7 +149,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   private formSnapshot(): string {
     return JSON.stringify([
       this.title, this.titleAr, this.slug, this.categoryId, this.brandId, this.content,
-      this.price, this.listPrice, this.storeCost, this.stockQuantity, this.minimumStockAlert,
+      this.price, this.listPrice, this.storeCost, this.stockQuantity !== this.product()?.stockQuantity, this.minimumStockAlert,
       this.isNew, this.isTrending, this.allowFreeDelivery, this.freeDeliveryMinimumAmount, this.isDeleted, this.expiryDate,
     ]);
   }
@@ -475,21 +475,59 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       .updateVariant(p.id, variant.id, {
         price: variant.price,
         listPrice: variant.listPrice,
-        stockQuantity: variant.stockQuantity,
+        ...stockEdit(this.loadedVariant(variant.id)?.stockQuantity, variant.stockQuantity),
         minimumStockAlert: variant.minimumStockAlert,
         sku: variant.sku,
         expiryDate: variant.expiryDate || undefined,
       })
       .subscribe({
-        next: () => {
+        next: (saved) => {
+          this.setVariantStock(saved.id, saved.stockQuantity);
           this.toast.success(this.t('variantSaved'));
           this.variantBusyId.set(null);
         },
         error: (err) => {
-          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
           this.variantBusyId.set(null);
+          if (err?.status === 409) {
+            this.showCurrentStock(p.id, variant.id);
+            return;
+          }
+          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
         },
       });
+  }
+
+  /** Units were sold or returned since the page was opened: show the real count, keep every other edit. */
+  private showCurrentStock(productId: number, variantId?: number): void {
+    this.productsApi.get(productId).subscribe({
+      next: (fresh) => {
+        const count = variantId ? fresh.variants.find((v) => v.id === variantId)?.stockQuantity ?? 0 : fresh.stockQuantity;
+        const message = this.t('stockChanged').replace('{count}', String(count));
+        if (variantId) {
+          this.setVariantStock(variantId, count);
+        } else {
+          this.product.update((current) => (current ? { ...current, stockQuantity: count } : current));
+          this.stockQuantity = count;
+          this.formErrors.set([{ fieldId: 'pd-stock', message }]);
+        }
+        this.toast.error(message);
+      },
+      error: (err) => this.toast.error(apiErrorMessage(err, this.t('saveFailed'))),
+    });
+  }
+
+  private loadedVariant(id: number): AdminProductVariant | undefined {
+    return this.product()?.variants.find((v) => v.id === id);
+  }
+
+  private setVariantStock(id: number, stockQuantity: number): void {
+    const apply = (list: AdminProductVariant[]) => list.map((v) => (v.id === id ? { ...v, stockQuantity } : v));
+    this.variants.update(apply);
+    this.product.update((current) => {
+      if (!current) return current;
+      const variants = apply(current.variants);
+      return { ...current, variants, stockQuantity: variants.reduce((sum, v) => sum + v.stockQuantity, 0) };
+    });
   }
 
 
@@ -592,7 +630,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         price: this.price,
         listPrice: this.listPrice,
         storeCost: this.storeCost,
-        stockQuantity: this.stockQuantity,
+        ...stockEdit(p.stockQuantity, this.stockQuantity),
         minimumStockAlert: this.minimumStockAlert,
         isNew: this.isNew,
         isTrending: this.isTrending,
@@ -608,8 +646,12 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.saving.set(false);
         },
         error: (err) => {
-          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
           this.saving.set(false);
+          if (err?.status === 409) {
+            this.showCurrentStock(p.id);
+            return;
+          }
+          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
         },
       });
   }

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import {
+  AdminProductVariant,
   AdminProductDetail,
   AdminProductImage,
   AdminProductListResponse,
@@ -141,7 +142,7 @@ export class AdminProductService {
   }
 
   updateVariant(productId: number, variantId: number, request: UpdateAdminProductVariantDetailRequest) {
-    return this.http.put(`${this.baseUrl}/admin/products/${productId}/variants/${variantId}`, request, {
+    return this.http.put<AdminProductVariant>(`${this.baseUrl}/admin/products/${productId}/variants/${variantId}`, request, {
       withCredentials: true,
     });
   }

@@ -448,7 +448,7 @@
           <!-- Inventory -->
           <ui-card [heading]="t('sectionInventory')">
             <div class="grid grid-cols-2 gap-3">
-              <ui-form-field class="col-span-2" [label]="t('stockQuantity')" [required]="true" for="pd-stock" [error]="fieldError('pd-stock')">
+              <ui-form-field class="col-span-2" [label]="t('stockQuantity')" [required]="true" for="pd-stock" [error]="fieldError('pd-stock')" [hint]="t('stockHint')">
                 <input id="pd-stock" class="ui-input" type="number" min="0" step="1" [(ngModel)]="stockQuantity" name="stockQuantity" required />
               </ui-form-field>
               <ui-form-field [label]="t('minStockAlert')" for="pd-min">

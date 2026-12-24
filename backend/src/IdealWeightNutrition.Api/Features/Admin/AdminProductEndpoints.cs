@@ -93,6 +93,10 @@ public sealed class UpdateAdminProductEndpoint : Endpoint<UpdateAdminProductRequ
             var product = await _products.UpdateProductAsync(productId, req, ct);
             await Send.OkAsync(product, ct);
         }
+        catch (StockChangedException ex)
+        {
+            ThrowError(ex.Message, StatusCodes.Status409Conflict);
+        }
         catch (InvalidOperationException ex)
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);

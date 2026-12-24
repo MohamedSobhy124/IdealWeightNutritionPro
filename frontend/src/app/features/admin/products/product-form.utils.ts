@@ -22,3 +22,8 @@ export function previewSlug(text: string): string {
     .slice(0, SLUG_MAX_LENGTH)
     .replace(/-+$/g, '');
 }
+
+/** The stock part of a save: nothing when staff did not touch it, so a sale made meanwhile is never undone. */
+export function stockEdit(seen: number | undefined, edited: number): { stockQuantity?: number; expectedStockQuantity?: number } {
+  return edited === seen ? {} : { stockQuantity: edited, expectedStockQuantity: seen };
+}

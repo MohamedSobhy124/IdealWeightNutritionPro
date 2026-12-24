@@ -423,7 +423,7 @@ internal sealed class AdminOrderService : IAdminOrderService
 
         await MoveAsync(order, OrderStatuses.Cancelled, PaymentStatuses.Cancelled, cancellationToken);
 
-        if (OrderRules.StockWasDeducted(order.PaymentMethod, oldPaymentStatus))
+        if (OrderRules.HoldsStock(order.StockTaken, order.PaymentMethod, oldPaymentStatus))
             await _reversal.RestoreStockAsync(order, cancellationToken);
 
         // The order was never fulfilled, so its promo use no longer counts.
@@ -501,9 +501,11 @@ internal sealed class AdminOrderService : IAdminOrderService
         var order = await RequireAllowedAsync(orderId, OrderActions.ForceComplete, cancellationToken);
         var oldOrderStatus = order.OrderStatus;
         var oldPaymentStatus = order.PaymentStatus;
-        var stockWasTaken = OrderRules.StockWasDeducted(order.PaymentMethod, oldPaymentStatus);
+        var holdsStock = OrderRules.HoldsStock(order.StockTaken, order.PaymentMethod, oldPaymentStatus);
 
         // Marking the order paid also takes its stock and promo use, as a confirmed payment would.
+        // Cash and already paid orders recorded their promo use before.
+        var recordsPromo = order.PaymentMethod != PaymentMethods.Cod && !OrderRules.IsPaymentSettled(oldPaymentStatus);
         await using (var transaction = await _db.Database.BeginTransactionAsync(cancellationToken))
         {
             await MoveAsync(
@@ -516,18 +518,18 @@ internal sealed class AdminOrderService : IAdminOrderService
                 order.ShippingDate = _clock.Now;
             await _db.SaveChangesAsync(cancellationToken);
 
-            if (!stockWasTaken)
-            {
+            if (!holdsStock)
                 await _inventory.DeductStockForOrderAsync(order.Id, cancellationToken);
-                if (order.PromoCodeId is > 0 && !string.IsNullOrEmpty(order.ApplicationUserId))
-                {
-                    await _promoCodes.RecordUsageAsync(
-                        order.PromoCodeId.Value, order.ApplicationUserId, order.Id, cancellationToken);
-                }
+            if (recordsPromo && order.PromoCodeId is > 0 && !string.IsNullOrEmpty(order.ApplicationUserId))
+            {
+                await _promoCodes.RecordUsageAsync(
+                    order.PromoCodeId.Value, order.ApplicationUserId, order.Id, cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);
         }
+
+        await _inventory.SendStockAlertsAsync(cancellationToken);
 
         await _audit.LogAsync(
             order.Id,
@@ -568,7 +570,7 @@ internal sealed class AdminOrderService : IAdminOrderService
         // Give stock and the promo use back only when the goods never left the building.
         if (OrderRules.IsBeforeShipping(oldOrderStatus))
         {
-            if (OrderRules.StockWasDeducted(order.PaymentMethod, oldPaymentStatus))
+            if (OrderRules.HoldsStock(order.StockTaken, order.PaymentMethod, oldPaymentStatus))
                 await _reversal.RestoreStockAsync(order, cancellationToken);
             await _reversal.ReleasePromoUsageAsync(order, cancellationToken);
         }
@@ -677,11 +679,12 @@ internal sealed class AdminOrderService : IAdminOrderService
 
         await _db.SaveChangesAsync(cancellationToken);
 
-        // These orders took their stock at checkout, so a new quantity moves the difference.
-        if (OrderRules.StockWasDeducted(order.PaymentMethod, order.PaymentStatus))
+        // The order already holds stock, so a new quantity moves the difference.
+        if (OrderRules.HoldsStock(order.StockTaken, order.PaymentMethod, order.PaymentStatus))
             await _inventory.AdjustStockForLineAsync(line.Id, line.Count - oldQuantity, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+        await _inventory.SendStockAlertsAsync(cancellationToken);
         await _audit.LogAsync(
             order.Id,
             "Update Order Line",
@@ -826,7 +829,8 @@ internal sealed class AdminOrderService : IAdminOrderService
                 Slug = slug,
                 Quantity = d.Count,
                 UnitPrice = d.Price,
-                LineTotal = d.Price * d.Count
+                LineTotal = d.Price * d.Count,
+                StockShort = d.StockShort
             };
         }).ToList();
 

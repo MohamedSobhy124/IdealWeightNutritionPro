@@ -146,7 +146,8 @@ internal sealed class AdminNotificationService : IAdminNotificationService
         try
         {
             var product = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == productId, cancellationToken);
-            if (product is null || product.IsDeleted)
+            // A variant product's own count is only the total; its variants raise their own alerts.
+            if (product is null || product.IsDeleted || product.ProductType == ProductType.Variable)
                 return;
 
             var isOutOfStock = product.StockQuantity == 0;
@@ -203,6 +204,40 @@ internal sealed class AdminNotificationService : IAdminNotificationService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to check stock levels for variant #{VariantId}", variantId);
+        }
+    }
+
+    public async Task NotifyStockShortageAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var lines = await _db.OrderDetails.AsNoTracking()
+                .Where(d => d.OrderHeaderId == orderId && d.StockShort > 0)
+                .Join(_db.Products.AsNoTracking(), d => d.ProductId, p => p.Id, (d, p) => new { p.Title, d.StockShort })
+                .ToListAsync(cancellationToken);
+            if (lines.Count == 0)
+                return;
+
+            const string title = "Paid Order Is Short of Stock";
+            var missing = string.Join(", ", lines.Select(l => $"{l.StockShort} x {l.Title}"));
+            var message = $"Order #{orderId} was paid, but these items were already sold: {missing}.";
+
+            var recipients = await ResolveAdminRecipientsAsync(cancellationToken);
+            var adminUrl = $"{_appUrls.FrontendBaseUrl.TrimEnd('/')}/admin/orders/{orderId}";
+            var body = $"""
+                <p><strong>{title}</strong></p>
+                <p>{WebUtility.HtmlEncode(message)}</p>
+                <p>Restock the items before shipping, or refund the customer.</p>
+                <p><a href="{adminUrl}">View order in admin</a></p>
+                """;
+            await SendToRecipientsAsync(recipients, $"[Urgent] Order #{orderId} is short of stock", body, cancellationToken);
+
+            await _inAppNotifications.NotifyAdminsAsync(
+                title, message, "Order", orderId, cancellationToken: cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to notify admins that order #{OrderId} is short of stock", orderId);
         }
     }
 

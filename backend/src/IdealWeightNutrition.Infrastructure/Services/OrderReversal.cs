@@ -48,7 +48,9 @@ internal sealed class OrderReversal
     {
         try
         {
-            await _inventory.RestoreStockForOrderAsync(order.Id, cancellationToken);
+            if (!await _inventory.RestoreStockForOrderAsync(order.Id, cancellationToken))
+                return;
+
             await _audit.LogAsync(
                 order.Id,
                 "Restore Stock",

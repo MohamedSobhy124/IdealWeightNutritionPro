@@ -89,6 +89,15 @@ export const ADMIN_UI = {
   freeDeliveryMinimumInvalid: { en: 'Enter a minimum of 0 or more (0 = always free).', ar: 'أدخل حدًا أدنى 0 أو أكثر (0 = مجاني دائمًا).' },
   freeDeliveryMinimumHint: { en: 'Compared with the cart subtotal before promo discounts. 0 = always free.', ar: 'تتم مقارنته بإجمالي السلة قبل خصم الكوبون. 0 = مجاني دائمًا.' },
   stockQuantity: { en: 'Stock quantity', ar: 'كمية المخزون' },
+  stockHint: {
+    en: 'Orders take stock as soon as they are placed. An online order that is not paid in time gives it back.',
+    ar: 'تُخصم الكمية فور تسجيل الطلب. وإذا لم يُدفع الطلب الإلكتروني في الوقت المحدد تعود الكمية إلى المخزون.',
+  },
+  stockChanged: {
+    en: 'Stock changed to {count} while you were editing, so nothing was saved. Check the count and save again.',
+    ar: 'تغيّر المخزون إلى {count} أثناء التعديل، لذلك لم يُحفظ شيء. راجع الكمية ثم احفظ مرة أخرى.',
+  },
+  stockShortBadge: { en: 'Out of stock when paid: {count}', ar: 'غير متوفر عند الدفع: {count}' },
   markDeleted: { en: 'Mark as deleted (hidden from shop)', ar: 'تعيين كمحذوف (مخفي من المتجر)' },
   variants: { en: 'Variants', ar: 'المتغيرات' },
   variant: { en: 'Variant', ar: 'متغير' },

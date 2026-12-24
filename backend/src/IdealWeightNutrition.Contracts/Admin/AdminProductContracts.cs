@@ -96,7 +96,10 @@ public sealed class UpdateAdminProductVariantRequest
 {
     public int Id { get; init; }
     public double Price { get; init; }
-    public int StockQuantity { get; init; }
+    /// <summary>Sent only when staff changed it; null keeps the current stock.</summary>
+    public int? StockQuantity { get; init; }
+    /// <summary>The stock the editor showed. The save is refused when it is no longer the current one.</summary>
+    public int? ExpectedStockQuantity { get; init; }
     public double? ListPrice { get; init; }
 }
 
@@ -120,7 +123,10 @@ public sealed class UpdateAdminProductRequest
     public double Price { get; init; }
     public double ListPrice { get; init; }
     public double? StoreCost { get; init; }
-    public int StockQuantity { get; init; }
+    /// <summary>Sent only when staff changed it; null keeps the current stock.</summary>
+    public int? StockQuantity { get; init; }
+    /// <summary>The stock the editor showed. The save is refused when it is no longer the current one.</summary>
+    public int? ExpectedStockQuantity { get; init; }
     public int MinimumStockAlert { get; init; } = 5;
     public bool IsNew { get; init; }
     public bool IsTrending { get; init; }

@@ -478,7 +478,8 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
     }
 
     private InventoryService Inventory(AppDbContext db) =>
-        new(db, _clock, NoOp<IAdminNotificationService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create());
+        new(db, _clock, NoOp<IAdminNotificationService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create(),
+            null!, NullLogger<InventoryService>.Instance);
 
     private OrderReversal Reversal(AppDbContext db) =>
         new(Inventory(db), new PromoCodeService(db, _clock), Audit(db), NullLogger<OrderReversal>.Instance);

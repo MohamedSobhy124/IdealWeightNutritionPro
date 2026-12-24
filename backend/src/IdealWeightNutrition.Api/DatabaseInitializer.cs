@@ -29,6 +29,7 @@ internal static class DatabaseInitializer
                 await EnsureRefreshTokensTableAsync(db);
                 await EnsureDistributedCacheTableAsync(db, configuration, logger);
                 await EnsureOrderRefundsTableAsync(db, logger);
+                await EnsureStockReservationAsync(db, logger);
                 await SeedRolesAsync(roleManager);
                 await SeedAdminAsync(scope.ServiceProvider, configuration, logger);
             }
@@ -123,19 +124,58 @@ internal static class DatabaseInitializer
     }
 
     /// <summary>Runs backend/sql/2026-12-order-refunds.sql, which does nothing when the table exists.</summary>
-    internal static async Task EnsureOrderRefundsTableAsync(AppDbContext db, ILogger logger)
+    internal static Task EnsureOrderRefundsTableAsync(AppDbContext db, ILogger logger) =>
+        RunScriptAsync(db, logger, "order-refunds.sql", "backend/sql/2026-12-order-refunds.sql");
+
+    /// <summary>Adds the columns that record which orders hold stock (backend/sql/2026-12-stock-reservation.sql).</summary>
+    internal static Task EnsureStockReservationAsync(AppDbContext db, ILogger logger) =>
+        RunScriptAsync(db, logger, "stock-reservation.sql", "backend/sql/2026-12-stock-reservation.sql");
+
+    private static async Task RunScriptAsync(AppDbContext db, ILogger logger, string resource, string file)
     {
         try
         {
-            await using var stream = typeof(DatabaseInitializer).Assembly.GetManifestResourceStream("order-refunds.sql")!;
+            await using var stream = typeof(DatabaseInitializer).Assembly.GetManifestResourceStream(resource)!;
             using var reader = new StreamReader(stream);
             await db.Database.ExecuteSqlRawAsync(await reader.ReadToEndAsync());
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Could not create the OrderRefunds table. Run backend/sql/2026-12-order-refunds.sql on the database.");
+            logger.LogError(ex, "A database script failed. Run {File} on the database by hand.", file);
         }
     }
+
+    /// <summary>
+    /// For servers that skip the startup scripts (Production): says plainly which file is missing,
+    /// because without these columns every order page fails.
+    /// </summary>
+    public static async Task WarnAboutMissingScriptsAsync(IServiceProvider services, ILogger logger)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try
+        {
+            var missing = await FindMissingScriptsAsync(db, timeout.Token);
+            if (missing.Count > 0)
+            {
+                logger.LogCritical(
+                    "The database is not up to date. Orders will fail until these files are run on it: {Files}",
+                    string.Join(", ", missing));
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not check whether the database is up to date.");
+        }
+    }
+
+    internal static async Task<IReadOnlyList<string>> FindMissingScriptsAsync(AppDbContext db, CancellationToken cancellationToken) =>
+        await db.Database.SqlQuery<string>($"""
+            SELECT N'backend/sql/2026-12-order-refunds.sql' AS [Value] WHERE OBJECT_ID(N'dbo.OrderRefunds', N'U') IS NULL
+            UNION ALL
+            SELECT N'backend/sql/2026-12-stock-reservation.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'StockTaken') IS NULL
+            """).ToListAsync(cancellationToken);
 
     private static bool IsPlainIdentifier(string value) =>
         value.Length is > 0 and <= 128 && value.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');

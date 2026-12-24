@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 4 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 5 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -242,6 +242,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="stk-01"></a>
 #### STK-01. The last unit can be sold more than once
+
+**Fixed in batch 5.**
+
 - **Where:** checkout and payment confirmation. **Proof:** Ran. Two orders for one remaining unit were both paid. This is open question Q2 in the payments plan.
 - **Evidence:** `SVC/InventoryService.cs:158-162, 242-276`; stock is reduced after payment and stops at 0.
 - **Impact:** you take money for goods you do not have, with no warning.
@@ -250,6 +253,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="stk-02"></a>
 #### STK-02. Stock goes wrong when actions happen together
+
+**Fixed in batch 5.**
+
 - **Where:** payment confirmation and cancel. **Proof:** Ran. Eight parallel paid orders reduced stock by 4 instead of 8. Four parallel cancels of a 5-unit order left 60 in stock instead of 50.
 - **Evidence:** `SVC/InventoryService.cs:242-276, 406-440`; `SVC/AdminOrderService.cs:447-485`.
 - **Impact:** stock counts drift, which leads to overselling.
@@ -257,6 +263,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** none.
 
 #### STK-03. Products with variants cannot be bought when the parent count is 0
+
+**Fixed in batch 5.**
+
 - **Where:** checkout. **Proof:** Ran. A variant with 20 in stock was refused: "Only 0 item(s) available".
 - **Evidence:** `SVC/InventoryService.cs:158-162, 276`; `SVC/AdminProductService.cs:229-252`. The parent count goes down with sales and staff cannot edit it.
 - **Impact:** in-stock products stop selling, and staff cannot see why.
@@ -264,6 +273,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** DB (data correction).
 
 #### STK-04. Saving a product puts sold units back in stock
+
+**Fixed in batch 5.**
+
 - **Where:** product and variant edit. **Proof:** Code.
 - **Evidence:** `ADM/products/admin-product-detail.component.ts:595`; `SVC/AdminProductService.cs:229-233`; `SVC/AdminProductVariantService.cs:354`.
 - **Impact:** units sold while the page is open return to stock when staff save any change.
@@ -708,10 +720,31 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 
 **API:** new `POST admin/orders/{orderId}/refunds/{refundId}/resolve`, open to the same staff as refunds. Order and return details have new fields. `POST admin/returns/{id}/complete` needs `sendRefund: true` or a transaction number for online orders.
 
-**Database:** `backend/sql/2026-12-order-refunds.sql` creates the table and imports past refunds from the order history. The API runs it at start; it can also be run by hand.
+**Database:** `backend/sql/2026-12-order-refunds.sql` creates the table and imports past refunds from the order history. **Correction (batch 5):** the live site does not run it at start, because `appsettings.Production.json` turns startup scripts off (`Database:InitializeOnStartup: false`). Run it by hand on the live database before publishing.
 
 **Verified:** 194 backend and 57 frontend tests, and the production build. Before and after, against stand-in payment providers: three refunds of 300 on a 383 order (now only the first is accepted), forced cancel, return refund, shipping a refunded order, and editing a paid order. Six full refunds at once sent one refund. In the browser: refund, record, needs checking, return and cash order edit, plus Arabic at 375 px and dark mode.
 
 **Not verified:** nothing was sent to the real Geidea, Tabby or Tamara. The import ran on test data only.
 
-**For you to do:** publish the API and the storefront together. If the API log says it could not create the `OrderRefunds` table, run the script by hand; admin order pages do not open without it. Cash on delivery orders still do not become "Paid" on delivery (PAY-17, batch 6), so until then their refunds are only possible through a return.
+**For you to do:** publish the API and the storefront together. Run the script above on the live database first; admin order pages do not open without it. Cash on delivery orders still do not become "Paid" on delivery (PAY-17, batch 6), so until then their refunds are only possible through a return.
+
+### Batch 5: stock (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| STK-01 | Every order takes its stock when it is placed, not when it is paid, and is refused if there is not enough. An unpaid online order gives the stock back when the payment fails, is cancelled or passes the time limit (20 minutes, checked every 5). A customer who tries again takes over the stock of their own unpaid order. If a payment still arrives after the stock went to someone else, the order is accepted, the missing units show on it as "Out of stock when paid", and staff get an email and a notification. |
+| STK-02 | Stock counts are locked in one fixed order and changed by plain additions and subtractions, so simultaneous orders, payments, cancellations and returns no longer overwrite each other. Each order records whether its goods are out of the count, so they are taken once and given back once. |
+| STK-03 | For products with variants, only the variant's own count decides. The product's count is the total of its variants and follows every change. |
+| STK-04 | Saving a product or variant leaves stock alone unless the count was edited. If stock moved while the page was open, nothing is saved, the page shows the current count and keeps the other edits. |
+
+**API:** `stockQuantity` is optional when updating a product or variant, and needs `expectedStockQuantity` (the count the page showed). The answer is 409 when stock has changed. Order lines have a new `stockShort`.
+
+**Database:** `backend/sql/2026-12-stock-reservation.sql` adds `orderHeaders.StockTaken` and `orderDetails.StockShort`, and once sets each variant product's count to the total of its variants. It can be run twice safely. When startup scripts are off, the API now logs a fatal message naming any script that is missing.
+
+**Verified:** 213 backend and 60 frontend tests, and the production build. Before and after, on the test copy with stand-in payment providers: three customers ordering one unit (all three paid before; now one order is accepted), eight payments at once (stock fell by 2 before, by 8 now), a variant whose product count is 0, and saving a product after a sale. 24 checkouts at once for 20 units sold exactly 20. That check first exposed database deadlocks between simultaneous checkouts, which were fixed and have their own test. In the browser: product and variant saves with a stock conflict, the order badge, and the cart after coming back from payment, plus Arabic at 375 px and dark mode.
+
+**Not verified:** nothing was sent to the real Geidea, Tabby or Tamara. The script ran on test data only. Stock coming back after the time limit is covered by database tests, not by waiting for the live timer.
+
+**For you to do, in this order:** run `backend/sql/2026-12-order-refunds.sql` and `backend/sql/2026-12-stock-reservation.sql` on the live database, then publish the API and the storefront together. Orders fail if the API is published first. Keep `PaymentVerification:Enabled` on; without it, unpaid orders hold their stock.
+
+**Left as it is:** a product can show "out of stock" for up to about 25 minutes while someone is paying. A combo that contains a variant product without a chosen variant uses the product's total and does not lower a variant's count (3 such rows in the test data); choose a variant in those combos.

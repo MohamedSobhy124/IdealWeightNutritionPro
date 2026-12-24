@@ -53,6 +53,8 @@ public sealed class OrderHeader
     public double? DiscountAmount { get; set; }
     public int? PromoCodeId { get; set; }
     public string? PromoCodeText { get; set; }
+    /// <summary>True while this order's goods are out of the stock count. Null on orders from before this was recorded.</summary>
+    public bool? StockTaken { get; set; }
     public ICollection<OrderDetail> Details { get; set; } = new List<OrderDetail>();
 }
 
@@ -67,6 +69,8 @@ public sealed class OrderDetail
     public int? FlashSaleItemId { get; set; }
     public int? ComboOfferId { get; set; }
     public decimal? PromoCodeDiscountAmount { get; set; }
+    /// <summary>Units that were no longer in stock when this order's payment arrived.</summary>
+    public int StockShort { get; set; }
 }
 
 public sealed class OrderAuditLog

@@ -145,6 +145,10 @@ internal sealed class AdminProductService : IAdminProductService
         if (request.FreeDeliveryMinimumAmount < 0)
             throw new InvalidOperationException("Free delivery minimum amount cannot be negative.");
 
+        // Sales of this product wait until the save is done, so the counts read here stay true.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.LockProductAsync(productId, cancellationToken);
+
         var product = await _db.Products
             .Include(p => p.Category)
             .Include(p => p.Brand)
@@ -228,7 +232,8 @@ internal sealed class AdminProductService : IAdminProductService
 
         if (product.ProductType == ProductType.Simple)
         {
-            product.StockQuantity = request.StockQuantity;
+            product.StockQuantity = StockChangedException.Resolve(
+                product.StockQuantity, request.StockQuantity, request.ExpectedStockQuantity);
             product.MinimumStockAlert = request.MinimumStockAlert;
         }
         else if (request.Variants is { Count: > 0 })
@@ -245,13 +250,16 @@ internal sealed class AdminProductService : IAdminProductService
                     continue;
 
                 variant.Price = (decimal)variantUpdate.Price;
-                variant.StockQuantity = variantUpdate.StockQuantity;
+                variant.StockQuantity = StockChangedException.Resolve(
+                    variant.StockQuantity, variantUpdate.StockQuantity, variantUpdate.ExpectedStockQuantity);
                 if (variantUpdate.ListPrice is >= 0)
                     variant.ListPrice = (decimal)variantUpdate.ListPrice.Value;
             }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+        await _db.SumVariantStockAsync(productId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         if (product.Category is null)
             await _db.Entry(product).Reference(p => p.Category).LoadAsync(cancellationToken);
@@ -552,7 +560,9 @@ internal sealed class AdminProductService : IAdminProductService
             Price = product.Price,
             ListPrice = product.ListPrice,
             StoreCost = product.StoreCost,
-            StockQuantity = product.StockQuantity,
+            StockQuantity = product.ProductType == ProductType.Variable
+                ? product.Variants.Where(v => !v.IsDeleted).Sum(v => v.StockQuantity)
+                : product.StockQuantity,
             MinimumStockAlert = product.MinimumStockAlert,
             IsNew = product.IsNew,
             IsTrending = product.IsTrending,

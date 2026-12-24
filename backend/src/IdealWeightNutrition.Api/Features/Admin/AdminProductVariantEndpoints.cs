@@ -133,6 +133,7 @@ public sealed class UpdateAdminProductVariantEndpoint : Endpoint<UpdateAdminProd
             return;
         }
         try { await Send.OkAsync(await _variants.UpdateVariantAsync(productId, variantId, req, ct), ct); }
+        catch (StockChangedException ex) { ThrowError(ex.Message, StatusCodes.Status409Conflict); }
         catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
