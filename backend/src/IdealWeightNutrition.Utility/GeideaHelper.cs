@@ -851,6 +851,7 @@ namespace IdealWeightNutrition.Utility
 					return new GeideaRefundResponse
 					{
 						Success = false,
+						OutcomeUnknown = GatewayFailure.IsOutcomeUnknown(response.StatusCode),
 						Message = $"Refund failed: {response.StatusCode}. Response: {responseContent}"
 					};
 				}
@@ -860,6 +861,7 @@ namespace IdealWeightNutrition.Utility
 				return new GeideaRefundResponse
 				{
 					Success = false,
+					OutcomeUnknown = GatewayFailure.IsOutcomeUnknown(ex),
 					Message = $"Error processing refund: {ex.Message}"
 				};
 			}
@@ -930,6 +932,9 @@ namespace IdealWeightNutrition.Utility
 
 	public class GeideaRefundResponse
 	{
+		/// <summary>No clear answer: the refund may have been made. Never retry without checking the gateway.</summary>
+		public bool OutcomeUnknown { get; set; }
+
 		public bool Success { get; set; }
 		public string Message { get; set; }
 		public string RefundId { get; set; }

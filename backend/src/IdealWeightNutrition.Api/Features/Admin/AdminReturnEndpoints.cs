@@ -250,3 +250,35 @@ public sealed class RefundOrderEndpoint : Endpoint<RefundOrderRequest, RefundOrd
         }
     }
 }
+
+public sealed class ResolveRefundEndpoint : Endpoint<ResolveRefundRequest, RefundOrderResponse>
+{
+    private readonly IAdminOrderService _orders;
+
+    public ResolveRefundEndpoint(IAdminOrderService orders) => _orders = orders;
+
+    public override void Configure()
+    {
+        Post("admin/orders/{orderId}/refunds/{refundId}/resolve");
+        Policies(AuthPolicies.Employee);
+    }
+
+    public override async Task HandleAsync(ResolveRefundRequest req, CancellationToken ct)
+    {
+        if (!int.TryParse(Route<string>("orderId"), out var orderId) || orderId <= 0
+            || !int.TryParse(Route<string>("refundId"), out var refundId) || refundId <= 0)
+        {
+            ThrowError("Invalid refund id.", StatusCodes.Status400BadRequest);
+            return;
+        }
+
+        try
+        {
+            await Send.OkAsync(await _orders.ResolveRefundAsync(orderId, refundId, req, ct), ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ThrowError(ex.Message, StatusCodes.Status400BadRequest);
+        }
+    }
+}

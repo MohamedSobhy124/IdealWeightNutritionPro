@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 3 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 4 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -165,6 +165,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="pay-02"></a>
 #### PAY-02. Refunds are not added up or protected from double submit
+
+**Fixed in batch 4.**
+
 - **Where:** `POST /api/admin/orders/{id}/refund`. **Proof:** Ran. Three refunds of AED 300 were accepted on an AED 383 order. Four parallel full refunds produced two gateway refunds.
 - **Evidence:** `SVC/AdminOrderService.cs:712-722, 749-800`; the form suggests the full total again (`ADM/orders/admin-order-detail.component.ts:452`).
 - **Impact:** customers can be refunded more than they paid. The real gateway may refuse, but nothing on our side stops it.
@@ -173,6 +176,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="pay-03"></a>
 #### PAY-03. Forced cancel of a paid order keeps the money and blocks the refund
+
+**Fixed in batch 4.**
+
 - **Where:** order detail, danger zone. **Proof:** Ran. Nothing was sent to the gateway and the refund was then refused.
 - **Evidence:** `SVC/AdminOrderService.cs:555-596, 716-717`.
 - **Impact:** the customer has paid, the order is cancelled, and staff cannot refund from the admin.
@@ -180,6 +186,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** API, Rule.
 
 #### PAY-04. "Complete & refund" on a return sends no money
+
+**Fixed in batch 4.**
+
 - **Where:** admin return detail. **Proof:** Code.
 - **Evidence:** `SVC/ReturnService.cs:285-295`; `ADM/returns/admin-return-detail.component.html:112-122`.
 - **Impact:** staff believe the customer was refunded. The whole order is marked refunded even for one item, and the real refund is then blocked.
@@ -222,6 +231,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** DB, Rule.
 
 #### PAY-10. Refunded and unpaid orders can be moved to processing
+
+**Fixed in batch 4.**
+
 - **Where:** order detail. **Proof:** Ran for a refunded order.
 - **Evidence:** `SVC/AdminOrderService.cs:352-359, 378-400, 449-485, 528-554`.
 - **Impact:** goods can be shipped for refunded or unpaid orders. Forced completion marks an order paid without taking stock.
@@ -429,9 +441,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-13 | Returns | A rejected return leaves the order stuck; the customer cannot ask again | Ran. `SVC/ReturnService.cs:226-252` | Restore the earlier status | S | Rule |
 | PAY-14 | Returns | The 14-day window counts from shipping, not delivery; two parallel requests can open two returns | Code. `SVC/ReturnEligibility.cs:16`; `SVC/ReturnService.cs:370-382` | Store the delivery date; allow one open return | M | DB, Rule |
 | PAY-15 | Returns | If stock cannot be restored, nothing is logged | Code. `SVC/ReturnService.cs:297-304` | Do both together; log failures | S | none |
-| PAY-16 | Refund | A full refund does not return stock or the promo use | Code. `SVC/AdminOrderService.cs:794-800` | Restore before shipping, otherwise ask | S | Rule |
+| PAY-16 | Refund | **Fixed in batch 4.** A full refund does not return stock or the promo use | Code. `SVC/AdminOrderService.cs:794-800` | Restore before shipping, otherwise ask | S | Rule |
 | PAY-17 | COD orders | Payment never becomes "Paid" after delivery, so they cannot be refunded in the admin | Ran. `SVC/AdminOrderService.cs:417-428, 712` | Add "Cash collected" | S | API, Rule |
-| PAY-18 | Order items | Items can be edited on paid, shipped or refunded orders; total and stock no longer match | Code. `SVC/AdminOrderService.cs:656-700` | Allow only before payment and shipping | S | Rule |
+| PAY-18 | Order items | **Fixed in batch 4.** Items can be edited on paid, shipped or refunded orders; total and stock no longer match | Code. `SVC/AdminOrderService.cs:656-700` | Allow only before payment and shipping | S | Rule |
 | PAY-19 | Promo limits | Several unpaid orders can hold the same one-use code, then all be paid | Code. `SVC/PromoCodeService.cs:47-113` | Reserve the use when the order is placed | M | DB, Rule |
 | PAY-20 | Flash price in cart | After a sale ends the cart still shows the sale price, then checkout refuses the order. A corrected flash price is ignored for existing carts | Ran (ended sale); Code (corrected price). `SVC/CartService.cs:694-698`; `SVC/InventoryService.cs:111-125` | Re-read the price on every cart load and tell the customer | S | Rule |
 | PAY-21 | Service purchases | The discount is subtracted twice in VAT and totals; the full amount shows as "paid" while still pending | Code. `SVC/AdminServicePurchaseService.cs:113-115, 267-271`; `SVC/ServiceCheckoutService.cs:209-214` | Use the net total; set the paid amount on payment | S | API |
@@ -682,3 +694,24 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Verified:** 152 backend and 50 frontend tests, and the production build. In the browser, before and after: order and product search, both offer lists, the flash sale form and the call button; after only: the combo list in Arabic, dark, at 375 px. With a sale on, four server-rendered pages gave no answer in 10 seconds before the fix, and answered in 0.8 seconds or less after it.
 
 **Not verified:** the product pickers in the promo code and combo forms were not opened again; they use the same product search. Removing a combo product was checked by a database test only.
+
+### Batch 4: refunds and cancellations (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| PAY-02 | Every refund is saved in the new table `OrderRefunds` before the payment provider is called. Refunds add up and stop at the order total, only one runs at a time, and the same click sent twice is one refund. If the provider gives no clear answer, the refund shows "Needs checking" and the order waits until staff say whether the money was sent. The order page shows the history and what is left. |
+| PAY-03 | An order the customer has paid for cannot be force-cancelled; staff cancel or refund it instead. A forced cancel needs a reason and also tries to cancel the open payment at the provider. |
+| PAY-04 | Completing a return either sends its refund or records one made another way (a transaction number is required, except for cash on delivery). Only the return's amount is refunded, so the rest of the order can still be refunded. If the refund fails, the return stays open. |
+| PAY-10 | One set of rules in the API (`SVC/OrderRules.cs`) decides which steps an order allows, and the screen shows only those. Refunded, cancelled and unpaid online orders cannot be processed or shipped. A forced completion of an unpaid online order takes its stock and counts its promo code. |
+| PAY-16 | A full refund before shipping returns the stock and the promo use. After shipping, staff choose whether the items go back in stock. |
+| PAY-18 | Items can be edited only before shipping, on cash orders not yet paid and company orders on account. A new quantity moves the stock difference. Online orders cannot be edited at all, because their amount is fixed at the provider. |
+
+**API:** new `POST admin/orders/{orderId}/refunds/{refundId}/resolve`, open to the same staff as refunds. Order and return details have new fields. `POST admin/returns/{id}/complete` needs `sendRefund: true` or a transaction number for online orders.
+
+**Database:** `backend/sql/2026-12-order-refunds.sql` creates the table and imports past refunds from the order history. The API runs it at start; it can also be run by hand.
+
+**Verified:** 194 backend and 57 frontend tests, and the production build. Before and after, against stand-in payment providers: three refunds of 300 on a 383 order (now only the first is accepted), forced cancel, return refund, shipping a refunded order, and editing a paid order. Six full refunds at once sent one refund. In the browser: refund, record, needs checking, return and cash order edit, plus Arabic at 375 px and dark mode.
+
+**Not verified:** nothing was sent to the real Geidea, Tabby or Tamara. The import ran on test data only.
+
+**For you to do:** publish the API and the storefront together. If the API log says it could not create the `OrderRefunds` table, run the script by hand; admin order pages do not open without it. Cash on delivery orders still do not become "Paid" on delivery (PAY-17, batch 6), so until then their refunds are only possible through a return.

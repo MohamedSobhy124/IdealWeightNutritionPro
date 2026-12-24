@@ -8,9 +8,7 @@ using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
-using IdealWeightNutrition.Utility;
 using Microsoft.Extensions.Logging.Abstractions;
-using MsOptions = Microsoft.Extensions.Options.Options;
 
 namespace IdealWeightNutrition.Application.Tests.Admin;
 
@@ -188,10 +186,8 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
         new(db, null!, NoOp<IEmailService>.Create());
 
     private static AdminOrderService Orders(AppDbContext db) =>
-        new(db, new Clock(), new Microsoft.AspNetCore.Http.HttpContextAccessor(),
-            MsOptions.Create(new GeideaSettings()), MsOptions.Create(new TamaraSettings()), MsOptions.Create(new TappySettings()),
-            NoOp<IPaymentService>.Create(), NoOp<IOrderNotificationService>.Create(), NoOp<IInventoryService>.Create(),
-            NoOp<IPromoCodeService>.Create(), NullLogger<AdminOrderService>.Instance);
+        // Searching uses the database only.
+        new(db, new Clock(), null!, null!, null!, null!, null!, null!, null!, null!, NullLogger<AdminOrderService>.Instance);
 
     private sealed class Clock : IDateTimeProvider
     {

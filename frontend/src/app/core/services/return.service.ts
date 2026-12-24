@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import {
+  CompleteReturnRequest,
   CreateReturnRequest,
   RefundOrderRequest,
   RefundOrderResponse,
@@ -56,7 +57,7 @@ export class ReturnService {
     return this.http.post(`${this.baseUrl}/admin/returns/${id}/receive`, {}, { withCredentials: true });
   }
 
-  complete(id: number, body: { refundTransactionId?: string } = {}) {
+  complete(id: number, body: CompleteReturnRequest) {
     return this.http.post(`${this.baseUrl}/admin/returns/${id}/complete`, body, { withCredentials: true });
   }
 
@@ -68,5 +69,14 @@ export class ReturnService {
     return this.http.post<RefundOrderResponse>(`${this.baseUrl}/admin/orders/${orderId}/refund`, body, {
       withCredentials: true,
     });
+  }
+
+  /** Staff checked the gateway portal and say whether an unclear refund was sent. */
+  resolveRefund(orderId: number, refundId: number, body: { wasSent: boolean; reference?: string }) {
+    return this.http.post<RefundOrderResponse>(
+      `${this.baseUrl}/admin/orders/${orderId}/refunds/${refundId}/resolve`,
+      body,
+      { withCredentials: true }
+    );
   }
 }

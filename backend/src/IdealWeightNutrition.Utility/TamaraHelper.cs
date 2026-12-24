@@ -886,6 +886,8 @@ namespace IdealWeightNutrition.Utility
                     return new TamaraRefundResponse
                     {
                         Success = false,
+                        // Without an error from Tamara there is no proof that it refused.
+                        OutcomeUnknown = response.Meta?.Errors?.Errors?.Any() != true,
                         Message = errorMessage
                     };
                 }
@@ -960,6 +962,8 @@ namespace IdealWeightNutrition.Utility
                 return new TamaraRefundResponse
                 {
                     Success = false,
+                    OutcomeUnknown = ex.GetType().FullName?.Contains("Tamara") != true
+                        && GatewayFailure.IsOutcomeUnknown(ex),
                     Message = errorMessage
                 };
             }
@@ -1400,6 +1404,9 @@ namespace IdealWeightNutrition.Utility
 
     public class TamaraRefundResponse
     {
+        /// <summary>No clear answer: the refund may have been made. Never retry without checking the gateway.</summary>
+        public bool OutcomeUnknown { get; set; }
+
         public bool Success { get; set; }
         public string Message { get; set; }
 

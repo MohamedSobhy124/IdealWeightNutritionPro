@@ -58,6 +58,38 @@ export interface AdminOrderDetail {
     unitPrice: number;
     lineTotal: number;
   }[];
+  /** The steps the API accepts right now. The API holds the rules; the screen only shows them. */
+  allowedActions: AdminOrderAction[];
+  refundedAmount: number;
+  refundableAmount: number;
+  /** False when a refund can only be recorded, for example cash on delivery. */
+  canSendRefund: boolean;
+  /** The goods left the store: staff choose whether a full refund returns them to stock. */
+  askRestock: boolean;
+  refunds: AdminOrderRefund[];
+}
+
+export type AdminOrderAction =
+  | 'startProcessing'
+  | 'ship'
+  | 'deliver'
+  | 'cancel'
+  | 'forceComplete'
+  | 'forceCancel'
+  | 'editItems'
+  | 'refund';
+
+export interface AdminOrderRefund {
+  id: number;
+  amount: number;
+  status: 'Processing' | 'NeedsCheck' | 'Succeeded' | 'Failed';
+  recordedOnly: boolean;
+  returnRequestId?: number;
+  gatewayRefundId?: string;
+  reason?: string;
+  note?: string;
+  createdByEmail?: string;
+  createdAt: string;
 }
 
 export interface ShipOrderRequest {

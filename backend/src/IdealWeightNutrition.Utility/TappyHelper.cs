@@ -912,6 +912,7 @@ namespace IdealWeightNutrition.Utility
 					return new TappyRefundResponse
 					{
 						Success = false,
+						OutcomeUnknown = GatewayFailure.IsOutcomeUnknown(response.StatusCode),
 						Message = $"Refund failed: {errorMessage} (Status: {response.StatusCode})"
 					};
 				}
@@ -921,6 +922,7 @@ namespace IdealWeightNutrition.Utility
 				return new TappyRefundResponse
 				{
 					Success = false,
+					OutcomeUnknown = GatewayFailure.IsOutcomeUnknown(ex),
 					Message = $"Error processing refund: {ex.Message}"
 				};
 			}
@@ -999,6 +1001,9 @@ namespace IdealWeightNutrition.Utility
 
     public class TappyRefundResponse
     {
+        /// <summary>No clear answer: the refund may have been made. Never retry without checking the gateway.</summary>
+        public bool OutcomeUnknown { get; set; }
+
         public bool Success { get; set; }
         public string Message { get; set; }
         public string RefundId { get; set; }

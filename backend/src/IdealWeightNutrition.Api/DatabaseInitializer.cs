@@ -28,6 +28,7 @@ internal static class DatabaseInitializer
 
                 await EnsureRefreshTokensTableAsync(db);
                 await EnsureDistributedCacheTableAsync(db, configuration, logger);
+                await EnsureOrderRefundsTableAsync(db, logger);
                 await SeedRolesAsync(roleManager);
                 await SeedAdminAsync(scope.ServiceProvider, configuration, logger);
             }
@@ -118,6 +119,21 @@ internal static class DatabaseInitializer
             logger.LogError(ex,
                 "Could not create the distributed cache table [{Schema}].[{Table}]. Run backend/sql/2026-11-distributed-cache.sql on the database.",
                 schema, table);
+        }
+    }
+
+    /// <summary>Runs backend/sql/2026-12-order-refunds.sql, which does nothing when the table exists.</summary>
+    internal static async Task EnsureOrderRefundsTableAsync(AppDbContext db, ILogger logger)
+    {
+        try
+        {
+            await using var stream = typeof(DatabaseInitializer).Assembly.GetManifestResourceStream("order-refunds.sql")!;
+            using var reader = new StreamReader(stream);
+            await db.Database.ExecuteSqlRawAsync(await reader.ReadToEndAsync());
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not create the OrderRefunds table. Run backend/sql/2026-12-order-refunds.sql on the database.");
         }
     }
 

@@ -36,6 +36,10 @@ export interface ReturnRequest {
   refundAmount?: number;
   refundStatus?: string;
   items: ReturnItem[];
+  /** Admin only: what can still be refunded on the order. */
+  orderRefundableAmount?: number;
+  /** Admin only: false when the refund can only be recorded, for example cash on delivery. */
+  canSendRefund?: boolean;
 }
 
 export interface ReturnListItem {
@@ -50,6 +54,19 @@ export interface ReturnListItem {
 export interface RefundOrderRequest {
   refundAmount: number;
   reason?: string;
+  /** The money was already given back another way: record it, send nothing. */
+  recordOnly?: boolean;
+  reference?: string;
+  restock?: boolean;
+  /** One value per form, so the same request sent twice makes one refund. */
+  requestKey?: string;
+}
+
+export interface CompleteReturnRequest {
+  /** True sends the money through the payment gateway; false records a refund made another way. */
+  sendRefund: boolean;
+  refundAmount?: number;
+  refundTransactionId?: string;
 }
 
 export interface RefundOrderResponse {

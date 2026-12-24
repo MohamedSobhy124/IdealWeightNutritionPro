@@ -111,12 +111,30 @@
 
         @if (r.status === 'Processing') {
           <form class="mt-4 space-y-3 border-t border-ink-100 pt-4" (ngSubmit)="complete()">
-            <ui-form-field [label]="t('refundTransactionId')">
-              <input class="ui-input" dir="ltr" [(ngModel)]="refundTransactionId" name="refundTransactionId" />
-            </ui-form-field>
+            @if (hasRefund(r)) {
+              <ui-form-field class="block" [label]="t('amountAed')">
+                <input type="number" min="0.01" step="0.01" [max]="r.orderRefundableAmount!" class="ui-input" [(ngModel)]="refundAmount" name="refundAmount" />
+              </ui-form-field>
+              @if (r.canSendRefund) {
+                <ui-form-field class="block" [label]="t('refundMethod')">
+                  <select class="ui-select" [(ngModel)]="refundMode" name="refundMode">
+                    <option value="send">{{ t('refundSendGateway') }}</option>
+                    <option value="record">{{ t('refundRecord') }}</option>
+                  </select>
+                </ui-form-field>
+              }
+              @if (refundMode === 'record') {
+                <p class="m-0 text-xs text-ink-500">{{ t('refundRecordHint') }}</p>
+                <ui-form-field class="block" [label]="t('refundTransactionId')" [required]="!!r.canSendRefund">
+                  <input class="ui-input" dir="ltr" maxlength="200" [(ngModel)]="refundTransactionId" name="refundTransactionId" />
+                </ui-form-field>
+              }
+            } @else {
+              <p class="m-0 text-sm text-ink-600">{{ t('returnNoRefundDue') }}</p>
+            }
             <button type="submit" class="ui-btn-primary ui-btn-sm w-full" [disabled]="busy()">
               <span class="material-icons !text-[18px]" aria-hidden="true">currency_exchange</span>
-              {{ t('completeRefund') }}
+              {{ completeLabel(r) }}
             </button>
           </form>
         }

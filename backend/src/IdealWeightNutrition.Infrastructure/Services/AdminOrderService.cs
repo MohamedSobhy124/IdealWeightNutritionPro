@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using System.Text;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Orders;
@@ -7,12 +6,8 @@ using IdealWeightNutrition.Contracts.Returns;
 using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Infrastructure.Persistence;
-using IdealWeightNutrition.Infrastructure.Options;
-using IdealWeightNutrition.Utility;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
 
@@ -22,39 +17,39 @@ internal sealed class AdminOrderService : IAdminOrderService
 
     private readonly AppDbContext _db;
     private readonly IDateTimeProvider _clock;
-    private readonly IHttpContextAccessor _httpContext;
-    private readonly GeideaSettings _geidea;
-    private readonly TamaraSettings _tamara;
-    private readonly TappySettings _tabby;
     private readonly IPaymentService _payments;
     private readonly IOrderNotificationService _orderNotifications;
     private readonly IInventoryService _inventory;
     private readonly IPromoCodeService _promoCodes;
+    private readonly IOrderGateway _gateway;
+    private readonly IOrderRefundService _refunds;
+    private readonly OrderReversal _reversal;
+    private readonly OrderAuditTrail _audit;
     private readonly ILogger<AdminOrderService> _logger;
 
     public AdminOrderService(
         AppDbContext db,
         IDateTimeProvider clock,
-        IHttpContextAccessor httpContext,
-        IOptions<GeideaSettings> geidea,
-        IOptions<TamaraSettings> tamara,
-        IOptions<TappySettings> tabby,
         IPaymentService payments,
         IOrderNotificationService orderNotifications,
         IInventoryService inventory,
         IPromoCodeService promoCodes,
+        IOrderGateway gateway,
+        IOrderRefundService refunds,
+        OrderReversal reversal,
+        OrderAuditTrail audit,
         ILogger<AdminOrderService> logger)
     {
         _db = db;
         _clock = clock;
-        _httpContext = httpContext;
-        _geidea = geidea.Value;
-        _tamara = tamara.Value;
-        _tabby = tabby.Value;
         _payments = payments;
         _orderNotifications = orderNotifications;
         _inventory = inventory;
         _promoCodes = promoCodes;
+        _gateway = gateway;
+        _refunds = refunds;
+        _reversal = reversal;
+        _audit = audit;
         _logger = logger;
     }
 
@@ -348,18 +343,11 @@ internal sealed class AdminOrderService : IAdminOrderService
         int orderId,
         CancellationToken cancellationToken = default)
     {
-        var order = await RequireOrderAsync(orderId, cancellationToken);
-
-        if (order.OrderStatus == OrderStatuses.Cancelled)
-            throw new InvalidOperationException("Cancelled orders cannot be processed.");
-
-        if (order.OrderStatus == OrderStatuses.Delivered)
-            throw new InvalidOperationException("Delivered orders cannot be moved back to processing.");
-
+        var order = await RequireAllowedAsync(orderId, OrderActions.StartProcessing, cancellationToken);
         var oldStatus = order.OrderStatus;
-        order.OrderStatus = OrderStatuses.Processing;
-        await _db.SaveChangesAsync(cancellationToken);
-        await LogAuditAsync(order.Id, "Start Processing", oldOrderStatus: oldStatus, newOrderStatus: order.OrderStatus, cancellationToken: cancellationToken);
+
+        await MoveAsync(order, OrderStatuses.Processing, order.PaymentStatus, cancellationToken);
+        await _audit.LogAsync(order.Id, "Start Processing", oldOrderStatus: oldStatus, newOrderStatus: order.OrderStatus, cancellationToken: cancellationToken);
 
         return ActionResponse(order, "Order marked as processing.");
     }
@@ -374,37 +362,23 @@ internal sealed class AdminOrderService : IAdminOrderService
         if (string.IsNullOrWhiteSpace(request.TrackingNumber))
             throw new InvalidOperationException("Tracking number is required.");
 
-        var order = await RequireOrderAsync(orderId, cancellationToken);
-
-        if (order.OrderStatus == OrderStatuses.Cancelled)
-            throw new InvalidOperationException("Cancelled orders cannot be shipped.");
-        if (order.OrderStatus == OrderStatuses.Delivered)
-            throw new InvalidOperationException("Order is already delivered.");
-
+        var order = await RequireAllowedAsync(orderId, OrderActions.Ship, cancellationToken);
         var now = _clock.Now;
         var oldStatus = order.OrderStatus;
 
-        // Tamara only releases the money once the shipment is captured. Do it before
-        // changing anything so a failed capture leaves the order unshipped.
-        string? captureNote = null;
-        if (order.PaymentMethod == PaymentMethods.Tamara
-            && !string.IsNullOrEmpty(order.PaymentIntentId)
-            && _tamara.Enabled
-            && IsPaymentSettled(order.PaymentStatus))
-        {
-            captureNote = await CaptureTamaraAsync(order, request.Carrier.Trim(), now, cancellationToken);
-        }
+        // Done before changing anything, so a failed capture leaves the order unshipped.
+        var captureNote = await _gateway.CaptureOnShippingAsync(order, request.Carrier.Trim(), now, cancellationToken);
 
+        await MoveAsync(order, OrderStatuses.Shipped, order.PaymentStatus, cancellationToken);
         order.Carrier = request.Carrier.Trim();
         order.TrackingNumber = request.TrackingNumber.Trim();
-        order.OrderStatus = OrderStatuses.Shipped;
         order.ShippingDate = now;
 
         if (order.PaymentStatus == PaymentStatuses.DelayedPayment)
             order.PaymentDueDate = now.AddDays(30);
 
         await _db.SaveChangesAsync(cancellationToken);
-        await LogAuditAsync(
+        await _audit.LogAsync(
             order.Id,
             "Ship Order",
             actionDetails: $"Carrier: {order.Carrier}, Tracking: {order.TrackingNumber}" + (captureNote is null ? "" : $". {captureNote}"),
@@ -419,15 +393,11 @@ internal sealed class AdminOrderService : IAdminOrderService
         int orderId,
         CancellationToken cancellationToken = default)
     {
-        var order = await RequireOrderAsync(orderId, cancellationToken);
-
-        if (order.OrderStatus is not (OrderStatuses.Shipped or OrderStatuses.OutForDelivery))
-            throw new InvalidOperationException("Only shipped orders can be marked as delivered.");
-
+        var order = await RequireAllowedAsync(orderId, OrderActions.Deliver, cancellationToken);
         var oldStatus = order.OrderStatus;
-        order.OrderStatus = OrderStatuses.Delivered;
-        await _db.SaveChangesAsync(cancellationToken);
-        await LogAuditAsync(order.Id, "Mark Delivered", oldOrderStatus: oldStatus, newOrderStatus: order.OrderStatus, cancellationToken: cancellationToken);
+
+        await MoveAsync(order, OrderStatuses.Delivered, order.PaymentStatus, cancellationToken);
+        await _audit.LogAsync(order.Id, "Mark Delivered", oldOrderStatus: oldStatus, newOrderStatus: order.OrderStatus, cancellationToken: cancellationToken);
 
         try
         {
@@ -445,50 +415,21 @@ internal sealed class AdminOrderService : IAdminOrderService
         int orderId,
         CancellationToken cancellationToken = default)
     {
-        var order = await RequireOrderAsync(orderId, cancellationToken);
-
-        if (order.OrderStatus == OrderStatuses.Cancelled)
-            throw new InvalidOperationException("Order is already cancelled.");
-
-        if (order.OrderStatus is OrderStatuses.Shipped or OrderStatuses.OutForDelivery or OrderStatuses.Delivered)
-            throw new InvalidOperationException("Shipped or delivered orders cannot be cancelled. Use a refund instead.");
-
+        var order = await RequireAllowedAsync(orderId, OrderActions.Cancel, cancellationToken);
         var oldOrderStatus = order.OrderStatus;
         var oldPaymentStatus = order.PaymentStatus;
 
-        // Online orders: cancel/void at the gateway first. If the customer's money is
-        // held (authorised/paid) a gateway failure blocks the cancel so it can never
-        // be left authorised on the customer's card; unpaid sessions are best-effort.
-        string? gatewayNote = null;
-        if (IsOnlineMethod(order.PaymentMethod))
-        {
-            var gateway = await TryCancelAtGatewayAsync(order, cancellationToken);
-            if (!gateway.Ok)
-            {
-                if (gateway.Blocking || IsPaymentSettled(oldPaymentStatus))
-                    throw new InvalidOperationException(gateway.Message);
+        var gatewayNote = await CancelAtGatewayAsync(order, cancellationToken);
 
-                _logger.LogWarning(
-                    "Gateway cancel skipped for unpaid order #{OrderId} ({Method}): {Message}",
-                    order.Id, order.PaymentMethod, gateway.Message);
-            }
+        await MoveAsync(order, OrderStatuses.Cancelled, PaymentStatuses.Cancelled, cancellationToken);
 
-            gatewayNote = gateway.Message;
-        }
-
-        var restoreStock = StockWasDeducted(order.PaymentMethod, oldPaymentStatus);
-
-        order.OrderStatus = OrderStatuses.Cancelled;
-        order.PaymentStatus = PaymentStatuses.Cancelled;
-        await _db.SaveChangesAsync(cancellationToken);
-
-        if (restoreStock)
-            await RestoreStockSafeAsync(order, cancellationToken);
+        if (OrderRules.StockWasDeducted(order.PaymentMethod, oldPaymentStatus))
+            await _reversal.RestoreStockAsync(order, cancellationToken);
 
         // The order was never fulfilled, so its promo use no longer counts.
-        await ReleasePromoUsageSafeAsync(order, cancellationToken);
+        await _reversal.ReleasePromoUsageAsync(order, cancellationToken);
 
-        await LogAuditAsync(
+        await _audit.LogAsync(
             order.Id,
             "Cancel Order",
             actionDetails: gatewayNote,
@@ -499,6 +440,32 @@ internal sealed class AdminOrderService : IAdminOrderService
             cancellationToken: cancellationToken);
 
         return ActionResponse(order, "Order cancelled.");
+    }
+
+    /// <summary>
+    /// Online orders are cancelled/voided at the gateway first. If the customer's money is held
+    /// (authorised/paid) a gateway failure blocks the cancel, so it can never be left authorised
+    /// on the customer's card; unpaid sessions are best-effort.
+    /// </summary>
+    private async Task<string?> CancelAtGatewayAsync(
+        Domain.Checkout.OrderHeader order,
+        CancellationToken cancellationToken)
+    {
+        if (!OrderRules.IsOnlineMethod(order.PaymentMethod))
+            return null;
+
+        var gateway = await _gateway.CancelAsync(order, cancellationToken);
+        if (!gateway.Ok)
+        {
+            if (gateway.Blocking || OrderRules.IsPaymentSettled(order.PaymentStatus))
+                throw new InvalidOperationException(gateway.Message);
+
+            _logger.LogWarning(
+                "Gateway cancel skipped for unpaid order #{OrderId} ({Method}): {Message}",
+                order.Id, order.PaymentMethod, gateway.Message);
+        }
+
+        return gateway.Message;
     }
 
     public async Task<AdminOrderActionResponse> RecheckPaymentStatusAsync(
@@ -512,7 +479,7 @@ internal sealed class AdminOrderService : IAdminOrderService
         var oldOrderStatus = order.OrderStatus;
         var oldPaymentStatus = order.PaymentStatus;
         var completed = await _payments.CompleteAsync(orderId, order.ApplicationUserId, null, cancellationToken);
-        await LogAuditAsync(
+        await _audit.LogAsync(
             order.Id,
             "Recheck Payment Status",
             actionDetails: completed.Message,
@@ -531,17 +498,38 @@ internal sealed class AdminOrderService : IAdminOrderService
         ForceOrderActionRequest request,
         CancellationToken cancellationToken = default)
     {
-        var order = await RequireOrderAsync(orderId, cancellationToken);
+        var order = await RequireAllowedAsync(orderId, OrderActions.ForceComplete, cancellationToken);
         var oldOrderStatus = order.OrderStatus;
         var oldPaymentStatus = order.PaymentStatus;
+        var stockWasTaken = OrderRules.StockWasDeducted(order.PaymentMethod, oldPaymentStatus);
 
-        order.OrderStatus = OrderStatuses.Delivered;
-        if (order.PaymentStatus is null or PaymentStatuses.Pending or PaymentStatuses.Rejected)
-            order.PaymentStatus = PaymentStatuses.Paid;
-        order.ShippingDate = order.ShippingDate == DateTime.MinValue ? _clock.Now : order.ShippingDate;
+        // Marking the order paid also takes its stock and promo use, as a confirmed payment would.
+        await using (var transaction = await _db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            await MoveAsync(
+                order,
+                OrderStatuses.Delivered,
+                OrderRules.IsPaymentSettled(oldPaymentStatus) ? oldPaymentStatus : PaymentStatuses.Paid,
+                cancellationToken);
 
-        await _db.SaveChangesAsync(cancellationToken);
-        await LogAuditAsync(
+            if (order.ShippingDate == DateTime.MinValue)
+                order.ShippingDate = _clock.Now;
+            await _db.SaveChangesAsync(cancellationToken);
+
+            if (!stockWasTaken)
+            {
+                await _inventory.DeductStockForOrderAsync(order.Id, cancellationToken);
+                if (order.PromoCodeId is > 0 && !string.IsNullOrEmpty(order.ApplicationUserId))
+                {
+                    await _promoCodes.RecordUsageAsync(
+                        order.PromoCodeId.Value, order.ApplicationUserId, order.Id, cancellationToken);
+                }
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await _audit.LogAsync(
             order.Id,
             "Force Complete Order",
             actionDetails: string.IsNullOrWhiteSpace(request.Reason) ? "No reason provided." : $"Reason: {request.Reason.Trim()}",
@@ -559,34 +547,36 @@ internal sealed class AdminOrderService : IAdminOrderService
         ForceOrderActionRequest request,
         CancellationToken cancellationToken = default)
     {
-        var order = await RequireOrderAsync(orderId, cancellationToken);
+        if (string.IsNullOrWhiteSpace(request.Reason))
+            throw new InvalidOperationException("Enter a reason for the forced cancel.");
+
+        var order = await RequireAllowedAsync(orderId, OrderActions.ForceCancel, cancellationToken);
         var oldOrderStatus = order.OrderStatus;
         var oldPaymentStatus = order.PaymentStatus;
 
-        // Give stock back only when this call actually cancels the order, the goods
-        // never left the building, and stock had been taken in the first place.
-        var restoreStock = oldOrderStatus != OrderStatuses.Cancelled
-            && oldOrderStatus is not (OrderStatuses.Shipped or OrderStatuses.OutForDelivery or OrderStatuses.Delivered
-                or OrderStatuses.Returned or OrderStatuses.Refunded)
-            && StockWasDeducted(order.PaymentMethod, oldPaymentStatus);
+        // The customer may still have the payment page open: close it, so a late payment is not lost.
+        var gatewayNote = oldPaymentStatus == PaymentStatuses.Refunded
+            ? null
+            : await CancelAtGatewayAsync(order, cancellationToken);
 
-        var releasePromo = oldOrderStatus is not (OrderStatuses.Shipped or OrderStatuses.OutForDelivery
-            or OrderStatuses.Delivered or OrderStatuses.Returned or OrderStatuses.Refunded);
+        await MoveAsync(
+            order,
+            OrderStatuses.Cancelled,
+            oldPaymentStatus == PaymentStatuses.Refunded ? oldPaymentStatus : PaymentStatuses.Cancelled,
+            cancellationToken);
 
-        order.OrderStatus = OrderStatuses.Cancelled;
-        order.PaymentStatus = PaymentStatuses.Cancelled;
-        await _db.SaveChangesAsync(cancellationToken);
+        // Give stock and the promo use back only when the goods never left the building.
+        if (OrderRules.IsBeforeShipping(oldOrderStatus))
+        {
+            if (OrderRules.StockWasDeducted(order.PaymentMethod, oldPaymentStatus))
+                await _reversal.RestoreStockAsync(order, cancellationToken);
+            await _reversal.ReleasePromoUsageAsync(order, cancellationToken);
+        }
 
-        if (restoreStock)
-            await RestoreStockSafeAsync(order, cancellationToken);
-
-        if (releasePromo)
-            await ReleasePromoUsageSafeAsync(order, cancellationToken);
-
-        await LogAuditAsync(
+        await _audit.LogAsync(
             order.Id,
             "Force Cancel Order",
-            actionDetails: string.IsNullOrWhiteSpace(request.Reason) ? "No reason provided." : $"Reason: {request.Reason.Trim()}",
+            actionDetails: $"Reason: {request.Reason.Trim()}" + (string.IsNullOrEmpty(gatewayNote) ? "" : $" ({gatewayNote})"),
             oldOrderStatus: oldOrderStatus,
             newOrderStatus: order.OrderStatus,
             oldPaymentStatus: oldPaymentStatus,
@@ -641,7 +631,7 @@ internal sealed class AdminOrderService : IAdminOrderService
             return ActionResponse(order, "No changes to save.");
 
         await _db.SaveChangesAsync(cancellationToken);
-        await LogAuditAsync(
+        await _audit.LogAsync(
             order.Id,
             "Update Order Details",
             actionDetails: "Changed: " + string.Join(", ", changed),
@@ -664,10 +654,10 @@ internal sealed class AdminOrderService : IAdminOrderService
         if (request.UnitPrice < 0)
             throw new InvalidOperationException("Unit price cannot be negative.");
 
-        var order = await _db.OrderHeaders
-            .Include(o => o.Details)
-            .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken)
-            ?? throw new InvalidOperationException("Order not found.");
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.LockOrderAsync(orderId, cancellationToken);
+        var order = await RequireAllowedAsync(orderId, OrderActions.EditItems, cancellationToken);
+        await _db.Entry(order).Collection(o => o.Details).LoadAsync(cancellationToken);
 
         var line = order.Details.FirstOrDefault(d => d.Id == request.OrderDetailId)
             ?? throw new InvalidOperationException("Order line not found.");
@@ -686,7 +676,13 @@ internal sealed class AdminOrderService : IAdminOrderService
         order.OrderTotal = Math.Max(0, newSubtotal - discount + shipping);
 
         await _db.SaveChangesAsync(cancellationToken);
-        await LogAuditAsync(
+
+        // These orders took their stock at checkout, so a new quantity moves the difference.
+        if (OrderRules.StockWasDeducted(order.PaymentMethod, order.PaymentStatus))
+            await _inventory.AdjustStockForLineAsync(line.Id, line.Count - oldQuantity, cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        await _audit.LogAsync(
             order.Id,
             "Update Order Line",
             actionDetails:
@@ -705,335 +701,83 @@ internal sealed class AdminOrderService : IAdminOrderService
         RefundOrderRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (request.RefundAmount <= 0)
-            throw new InvalidOperationException("Refund amount must be greater than 0.");
-
-        var order = await RequireOrderAsync(orderId, cancellationToken);
-
-        if (order.PaymentStatus != PaymentStatuses.Paid
-            && order.PaymentStatus != PaymentStatuses.PartiallyRefunded)
-            throw new InvalidOperationException("Only paid orders can be refunded.");
-
-        if (order.OrderStatus == OrderStatuses.Cancelled)
-            throw new InvalidOperationException("Cancelled orders cannot be refunded.");
-
-        if ((decimal)request.RefundAmount > (decimal)order.OrderTotal)
-            throw new InvalidOperationException("Refund amount cannot exceed order total.");
-
-        var isFullRefund = request.RefundAmount >= (decimal)order.OrderTotal;
-        string? gatewayRefundId = null;
-        var oldOrderStatus = order.OrderStatus;
-        var oldPaymentStatus = order.PaymentStatus;
-
-        switch (order.PaymentMethod)
-        {
-            case PaymentMethods.Tamara when !string.IsNullOrEmpty(order.PaymentIntentId) && _tamara.Enabled:
+        var refund = await _refunds.RefundAsync(
+            orderId,
+            new RefundCommand(request.RefundAmount)
             {
-                var helper = new TamaraHelper(_tamara);
+                Reason = request.Reason,
+                RecordOnly = request.RecordOnly,
+                Reference = request.Reference,
+                Restock = request.Restock,
+                RequestKey = request.RequestKey
+            },
+            cancellationToken);
 
-                // Tamara can only refund a captured payment. If the order never shipped the
-                // money is merely authorised: a full "refund" becomes a cancel, a partial
-                // one is impossible until the order is captured.
-                var tamaraState = await helper.GetOrderDetailsAsync(order.PaymentIntentId);
-                if (tamaraState.Success && !TamaraIsCaptured(tamaraState.Status))
-                {
-                    if (!isFullRefund)
-                        throw new InvalidOperationException(
-                            "Tamara has not captured this payment yet (the order has not shipped). Partial refunds are only possible after shipping; cancel the order instead.");
+        return RefundResponse(await RequireOrderAsync(orderId, cancellationToken), refund, "Refund processed successfully.");
+    }
 
-                    var cancel = await TryCancelAtGatewayAsync(order, cancellationToken);
-                    if (!cancel.Ok)
-                        throw new InvalidOperationException(cancel.Message);
-                    break;
-                }
+    public async Task<RefundOrderResponse> ResolveRefundAsync(
+        int orderId,
+        int refundId,
+        ResolveRefundRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var refund = await _refunds.ResolveAsync(orderId, refundId, request.WasSent, request.Reference, cancellationToken);
+        return RefundResponse(
+            await RequireOrderAsync(orderId, cancellationToken),
+            refund,
+            request.WasSent ? "Refund confirmed." : "Refund marked as not sent. You can try again.");
+    }
 
-                var refund = await helper.RefundOrderAsync(order.PaymentIntentId, new TamaraRefundRequest
-                {
-                    TotalAmount = new TamaraAmount
-                    {
-                        Amount = request.RefundAmount,
-                        Currency = _tamara.Currency ?? "AED"
-                    },
-                    Comment = request.Reason ?? $"Refund for order {order.Id}"
-                });
-                if (!refund.Success)
-                    throw new InvalidOperationException(refund.Message ?? "Tamara refund failed.");
-                gatewayRefundId = refund.RefundId;
-                break;
-            }
-            case PaymentMethods.Geidea:
-            {
-                var helper = new GeideaHelper(_geidea);
-                var refund = await helper.RefundPaymentAsync(
-                    order.Id.ToString(),
-                    request.RefundAmount,
-                    reason: request.Reason);
-                if (!refund.Success)
-                    throw new InvalidOperationException(refund.Message ?? "Geidea refund failed.");
-                gatewayRefundId = refund.RefundId;
-                break;
-            }
-            case PaymentMethods.Tabby when !string.IsNullOrEmpty(order.SessionId):
-            {
-                var helper = new TappyHelper(_tabby);
-                var refund = await helper.RefundPaymentAsync(
-                    order.SessionId,
-                    request.RefundAmount,
-                    reason: request.Reason);
-                if (!refund.Success)
-                    throw new InvalidOperationException(refund.Message ?? "Tabby refund failed.");
-                gatewayRefundId = refund.RefundId;
-                break;
-            }
-            case PaymentMethods.Cod:
-                break;
-            default:
-                throw new InvalidOperationException(
-                    $"Refunds for payment method '{order.PaymentMethod}' are not supported yet.");
-        }
-
-        order.PaymentStatus = isFullRefund
-            ? PaymentStatuses.Refunded
-            : PaymentStatuses.PartiallyRefunded;
-        if (isFullRefund)
-            order.OrderStatus = OrderStatuses.Refunded;
-
-        await _db.SaveChangesAsync(cancellationToken);
-        await LogAuditAsync(
-            order.Id,
-            "Refund Order",
-            actionDetails: $"Amount: AED {request.RefundAmount:F2}" + (string.IsNullOrWhiteSpace(request.Reason) ? "" : $", Reason: {request.Reason}"),
-            oldOrderStatus: oldOrderStatus,
-            newOrderStatus: order.OrderStatus,
-            oldPaymentStatus: oldPaymentStatus,
-            newPaymentStatus: order.PaymentStatus,
-            cancellationToken: cancellationToken);
-
-        return new RefundOrderResponse
+    private static RefundOrderResponse RefundResponse(
+        Domain.Checkout.OrderHeader order,
+        Domain.Checkout.OrderRefund refund,
+        string message) =>
+        new()
         {
             OrderId = order.Id,
             OrderStatus = order.OrderStatus ?? OrderStatuses.Pending,
             PaymentStatus = order.PaymentStatus ?? PaymentStatuses.Pending,
-            RefundAmount = request.RefundAmount,
-            GatewayRefundId = gatewayRefundId,
-            Message = "Refund processed successfully."
-        };
-    }
-
-    private static bool IsOnlineMethod(string? method) =>
-        method is PaymentMethods.Geidea or PaymentMethods.Tamara or PaymentMethods.Tabby;
-
-    /// <summary>True when the customer's money is held or taken (paid, delayed, authorised).</summary>
-    private static bool IsPaymentSettled(string? paymentStatus) =>
-        paymentStatus is PaymentStatuses.Paid or PaymentStatuses.DelayedPayment
-            or PaymentStatuses.Authorized or PaymentStatuses.PartiallyRefunded;
-
-    /// <summary>Stock is taken at checkout for COD and once payment is confirmed for online orders.</summary>
-    private static bool StockWasDeducted(string? paymentMethod, string? paymentStatus) =>
-        paymentMethod == PaymentMethods.Cod || IsPaymentSettled(paymentStatus);
-
-    private static bool TamaraIsCaptured(string? status) =>
-        !string.IsNullOrEmpty(status)
-        && (status.Contains("captur", StringComparison.OrdinalIgnoreCase)
-            || status.Contains("refund", StringComparison.OrdinalIgnoreCase));
-
-    private async Task ReleasePromoUsageSafeAsync(Domain.Checkout.OrderHeader order, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var released = await _promoCodes.ReleaseUsageForOrderAsync(order.Id, cancellationToken);
-            if (released > 0)
-            {
-                await LogAuditAsync(
-                    order.Id,
-                    "Promo Usage Released",
-                    actionDetails: "The promo code use was given back because the order was cancelled.",
-                    cancellationToken: cancellationToken);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to release promo usage for cancelled order #{OrderId}", order.Id);
-        }
-    }
-
-    private async Task RestoreStockSafeAsync(Domain.Checkout.OrderHeader order, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await _inventory.RestoreStockForOrderAsync(order.Id, cancellationToken);
-            await LogAuditAsync(
-                order.Id,
-                "Restore Stock",
-                "Stock returned to inventory after cancellation.",
-                cancellationToken: cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            // The cancel itself already succeeded; surface the problem in the logs.
-            _logger.LogError(ex, "Failed to restore stock for cancelled order #{OrderId}", order.Id);
-        }
-    }
-
-    private async Task<List<TamaraItem>> BuildTamaraItemsAsync(
-        Domain.Checkout.OrderHeader order,
-        CancellationToken cancellationToken)
-    {
-        var currency = _tamara.Currency ?? "AED";
-        var details = await _db.OrderDetails
-            .AsNoTracking()
-            .Where(d => d.OrderHeaderId == order.Id)
-            .ToListAsync(cancellationToken);
-        var productIds = details.Select(d => d.ProductId).Distinct().ToList();
-        var titles = await _db.Products
-            .AsNoTracking()
-            .Where(p => productIds.Contains(p.Id))
-            .ToDictionaryAsync(p => p.Id, p => p.Title, cancellationToken);
-
-        TamaraAmount Money(double value) => new() { Amount = (decimal)value, Currency = currency };
-
-        return details.Select(d =>
-        {
-            var title = titles.GetValueOrDefault(d.ProductId) ?? $"Product {d.ProductId}";
-            return new TamaraItem
-            {
-                ReferenceId = d.ProductId.ToString(),
-                Type = "Physical",
-                Name = title.Length > 200 ? title[..200] : title,
-                Sku = d.ProductId.ToString(),
-                Quantity = d.Count,
-                UnitPrice = Money(d.Price),
-                TotalAmount = Money(d.Price * d.Count),
-                DiscountAmount = Money(0),
-                TaxAmount = Money(0)
-            };
-        }).ToList();
-    }
-
-    /// <summary>Captures the authorised Tamara payment when an order ships. Throws on failure.</summary>
-    private async Task<string> CaptureTamaraAsync(
-        Domain.Checkout.OrderHeader order,
-        string carrier,
-        DateTime shippedAt,
-        CancellationToken cancellationToken)
-    {
-        var helper = new TamaraHelper(_tamara);
-        var currency = _tamara.Currency ?? "AED";
-
-        var state = await helper.GetOrderDetailsAsync(order.PaymentIntentId!);
-        var status = state.Success ? state.Status ?? string.Empty : string.Empty;
-
-        if (TamaraIsCaptured(status))
-            return "Tamara payment was already captured.";
-
-        if (status.Contains("cancel", StringComparison.OrdinalIgnoreCase)
-            || status.Contains("declin", StringComparison.OrdinalIgnoreCase)
-            || status.Contains("expire", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException(
-                $"Tamara reports this order as \"{status}\", so it cannot be shipped. Check the order in the Tamara dashboard.");
-        }
-
-        var request = new TamaraCaptureRequest
-        {
-            TotalAmount = new TamaraAmount { Amount = (decimal)order.OrderTotal, Currency = currency },
-            ShippingInfo = new TamaraShippingInfo
-            {
-                ShippedAt = shippedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                ShippingCompany = carrier
-            },
-            TaxAmount = new TamaraAmount { Amount = 0, Currency = currency },
-            ShippingAmount = new TamaraAmount { Amount = 0, Currency = currency },
-            Items = await BuildTamaraItemsAsync(order, cancellationToken)
+            RefundAmount = refund.Amount,
+            GatewayRefundId = refund.GatewayRefundId,
+            Message = message
         };
 
-        if (order.DiscountAmount is > 0)
-        {
-            request.Discount = new TamaraDiscount
-            {
-                Name = "Promo discount",
-                Amount = new TamaraAmount { Amount = (decimal)order.DiscountAmount.Value, Currency = currency }
-            };
-        }
-
-        var response = await helper.CaptureOrderAsync(order.PaymentIntentId!, request);
-        if (!response.Success)
-        {
-            _logger.LogWarning("Tamara capture failed for order #{OrderId}: {Message}", order.Id, response.Message);
-            throw new InvalidOperationException(
-                $"Tamara payment capture failed, so the order was not shipped: {response.Message}");
-        }
-
-        return string.IsNullOrEmpty(response.CaptureId)
-            ? "Tamara payment captured."
-            : $"Tamara payment captured ({response.CaptureId}).";
+    /// <summary>Loads the order and refuses when <see cref="OrderRules"/> does not allow the step.</summary>
+    private async Task<Domain.Checkout.OrderHeader> RequireAllowedAsync(
+        int orderId,
+        string action,
+        CancellationToken cancellationToken)
+    {
+        var order = await RequireOrderAsync(orderId, cancellationToken);
+        var refunds = await _refunds.GetSummaryAsync(order, cancellationToken);
+        if (OrderRules.BlockReason(action, refunds.StateOf(order)) is { } reason)
+            throw new InvalidOperationException(reason);
+        return order;
     }
 
     /// <summary>
-    /// Cancels/voids the payment at the gateway. Ok=false with Blocking=true means the
-    /// payment is already captured and must be refunded instead.
+    /// Changes the statuses only if nobody changed them since the order was read, so two people (or a
+    /// payment arriving at the same moment) cannot both act and, for example, give stock back twice.
     /// </summary>
-    private async Task<(bool Ok, bool Blocking, string Message)> TryCancelAtGatewayAsync(
+    private async Task MoveAsync(
         Domain.Checkout.OrderHeader order,
+        string orderStatus,
+        string? paymentStatus,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            switch (order.PaymentMethod)
-            {
-                case PaymentMethods.Tamara:
-                {
-                    if (string.IsNullOrEmpty(order.PaymentIntentId) || !_tamara.Enabled)
-                        return (false, false, "Tamara is not configured or the order has no Tamara reference.");
+        var fromOrder = order.OrderStatus;
+        var fromPayment = order.PaymentStatus;
+        var moved = await _db.OrderHeaders
+            .Where(o => o.Id == order.Id && o.OrderStatus == fromOrder && o.PaymentStatus == fromPayment)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.OrderStatus, orderStatus)
+                .SetProperty(o => o.PaymentStatus, paymentStatus),
+                cancellationToken);
 
-                    var helper = new TamaraHelper(_tamara);
-                    var state = await helper.GetOrderDetailsAsync(order.PaymentIntentId);
-                    if (state.Success && TamaraIsCaptured(state.Status))
-                    {
-                        return (false, true,
-                            "Tamara has already captured this payment (the order shipped). Use a refund instead of cancelling.");
-                    }
-
-                    var currency = _tamara.Currency ?? "AED";
-                    var response = await helper.CancelOrderAsync(order.PaymentIntentId, new TamaraCancelRequest
-                    {
-                        TotalAmount = new TamaraAmount { Amount = (decimal)order.OrderTotal, Currency = currency },
-                        Items = await BuildTamaraItemsAsync(order, cancellationToken)
-                    });
-
-                    return response.Success
-                        ? (true, false, "Cancelled with Tamara.")
-                        : (false, false, $"Tamara cancellation failed: {response.Message}");
-                }
-                case PaymentMethods.Geidea:
-                {
-                    var helper = new GeideaHelper(_geidea);
-                    var response = await helper.CancelPaymentAsync(order.Id.ToString(), order.SessionId);
-                    return response.Success
-                        ? (true, false, "Cancelled with Geidea.")
-                        : (false, false, $"Geidea cancellation failed: {response.Message}");
-                }
-                case PaymentMethods.Tabby:
-                {
-                    var reference = order.PaymentIntentId ?? order.SessionId;
-                    if (string.IsNullOrEmpty(reference) || !_tabby.Enabled)
-                        return (false, false, "Tabby is not configured or the order has no Tabby reference.");
-
-                    var helper = new TappyHelper(_tabby);
-                    var response = await helper.CancelPaymentAsync(reference);
-                    return response.Success
-                        ? (true, false, "Cancelled with Tabby.")
-                        : (false, false, $"Tabby cancellation failed: {response.Message}");
-                }
-                default:
-                    return (true, false, string.Empty);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Gateway cancel threw for order #{OrderId} ({Method})", order.Id, order.PaymentMethod);
-            return (false, false, $"{order.PaymentMethod} cancellation error: {ex.Message}");
-        }
+        await _db.Entry(order).ReloadAsync(cancellationToken);
+        if (moved == 0)
+            throw new InvalidOperationException("This order was changed a moment ago. Reload the page and check it.");
     }
 
     private async Task<Domain.Checkout.OrderHeader> RequireOrderAsync(
@@ -1089,6 +833,7 @@ internal sealed class AdminOrderService : IAdminOrderService
         var subtotal = order.OrderSubtotal ?? items.Sum(i => i.LineTotal);
         var shipping = Math.Max(0, order.OrderTotal - subtotal + (order.DiscountAmount ?? 0));
         var shippingDate = order.ShippingDate == DateTime.MinValue ? (DateTime?)null : order.ShippingDate;
+        var refunds = await _refunds.GetSummaryAsync(order, cancellationToken);
 
         return new AdminOrderDetailDto
         {
@@ -1112,61 +857,25 @@ internal sealed class AdminOrderService : IAdminOrderService
             TrackingNumber = order.TrackingNumber,
             Carrier = order.Carrier,
             IsGuestOrder = order.IsGuestOrder,
-            Items = items
-        };
-    }
-
-    private async Task LogAuditAsync(
-        int orderHeaderId,
-        string action,
-        string? actionDetails = null,
-        string? oldOrderStatus = null,
-        string? newOrderStatus = null,
-        string? oldPaymentStatus = null,
-        string? newPaymentStatus = null,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var http = _httpContext.HttpContext;
-            var user = http?.User;
-            var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
-            var userEmail = user?.FindFirstValue(ClaimTypes.Email);
-            var ip = http?.Connection.RemoteIpAddress?.ToString();
-            var userAgent = http?.Request.Headers.UserAgent.ToString();
-            var now = _clock.Now;
-
-            _db.OrderAuditLogs.Add(new OrderAuditLog
+            Items = items,
+            AllowedActions = OrderRules.Allowed(refunds.StateOf(order)),
+            RefundedAmount = refunds.Refunded,
+            RefundableAmount = refunds.Refundable,
+            CanSendRefund = _gateway.CanRefund(order),
+            AskRestock = !OrderRules.IsBeforeShipping(order.OrderStatus),
+            Refunds = refunds.Items.Select(r => new OrderRefundDto
             {
-                OrderHeaderId = orderHeaderId,
-                Action = action,
-                ActionDetails = Truncate(actionDetails, 500),
-                PerformedByUserId = userId,
-                PerformedByUserEmail = userEmail,
-                OldOrderStatus = oldOrderStatus,
-                NewOrderStatus = newOrderStatus,
-                OldPaymentStatus = oldPaymentStatus,
-                NewPaymentStatus = newPaymentStatus,
-                ActionDate = now,
-                IpAddress = Truncate(ip, 45),
-                UserAgent = Truncate(userAgent, 500),
-                CreatedBy = userId,
-                CreatedDate = now,
-                IsDeleted = false
-            });
-            await _db.SaveChangesAsync(cancellationToken);
-        }
-        catch
-        {
-            // Audit logging must not block order operations.
-        }
-    }
-
-    private static string? Truncate(string? value, int maxLength)
-    {
-        if (string.IsNullOrEmpty(value) || value.Length <= maxLength)
-            return value;
-
-        return value[..maxLength];
+                Id = r.Id,
+                Amount = r.Amount,
+                Status = _refunds.IsStuck(r) ? Domain.Checkout.OrderRefundStatuses.NeedsCheck : r.Status,
+                RecordedOnly = r.RecordedOnly,
+                ReturnRequestId = r.ReturnRequestId,
+                GatewayRefundId = r.GatewayRefundId,
+                Reason = r.Reason,
+                Note = r.Note,
+                CreatedByEmail = r.CreatedByEmail,
+                CreatedAt = r.CreatedAt
+            }).ToList()
+        };
     }
 }

@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
-import { AdminOrderAuditLog, AdminOrderDetail, UpdateOrderDetailsRequest } from '../../../core/models/admin-order.models';
+import { AdminOrderAction, AdminOrderAuditLog, AdminOrderDetail, AdminOrderRefund, UpdateOrderDetailsRequest } from '../../../core/models/admin-order.models';
 import { AdminOrderService } from '../../../core/services/admin-order.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ReturnService } from '../../../core/services/return.service';
@@ -73,6 +73,11 @@ export class AdminOrderDetailComponent implements OnInit {
   trackingNumber = '';
   refundAmount = 0;
   refundReason = '';
+  refundMode: 'send' | 'record' = 'send';
+  refundReference = '';
+  refundRestock = false;
+  checkReference = '';
+  private refundKey = '';
   forceReason = '';
 
   readonly editingDetails = signal(false);
@@ -136,21 +141,8 @@ export class AdminOrderDetailComponent implements OnInit {
     this.load(id);
   }
 
-  canStartProcessing(o: AdminOrderDetail): boolean {
-    return !['Cancelled', 'Delivered', 'Processing', 'Shipped', 'OutForDelivery'].includes(o.orderStatus);
-  }
-
-  canShip(o: AdminOrderDetail): boolean {
-    return !['Cancelled', 'Delivered', 'Shipped', 'OutForDelivery'].includes(o.orderStatus);
-  }
-
-  canDeliver(o: AdminOrderDetail): boolean {
-    return o.orderStatus === 'Shipped' || o.orderStatus === 'OutForDelivery';
-  }
-
-  /** Online-payment orders are cancelled at the gateway by the API, so they are allowed too. */
-  canCancel(o: AdminOrderDetail): boolean {
-    return !['Cancelled', 'Shipped', 'OutForDelivery', 'Delivered'].includes(o.orderStatus);
+  can(o: AdminOrderDetail, action: AdminOrderAction): boolean {
+    return o.allowedActions.includes(action);
   }
 
   canEditDetails(o: AdminOrderDetail): boolean {
@@ -226,46 +218,97 @@ export class AdminOrderDetailComponent implements OnInit {
     return o.paymentMethod === 'Geidea' || o.paymentMethod === 'Tamara' || o.paymentMethod === 'Tabby';
   }
 
-  canForceComplete(o: AdminOrderDetail): boolean {
-    return o.orderStatus !== 'Delivered';
+  /** A refund whose result the payment provider did not confirm. */
+  refundToCheck(o: AdminOrderDetail): AdminOrderRefund | undefined {
+    return o.refunds.find((r) => r.status === 'NeedsCheck');
   }
 
-  canForceCancel(o: AdminOrderDetail): boolean {
-    return o.orderStatus !== 'Cancelled';
+  /** Stock comes back only once the whole order is refunded. */
+  offersRestock(o: AdminOrderDetail): boolean {
+    return o.askRestock && this.refundAmount >= o.refundableAmount;
   }
 
-  canRefund(o: AdminOrderDetail): boolean {
-    return o.paymentStatus === 'Paid' || o.paymentStatus === 'PartiallyRefunded';
+  refundStateLabel(status: AdminOrderRefund['status']): string {
+    return this.t(`refundState${status}`);
+  }
+
+  refundStateVariant(status: AdminOrderRefund['status']): UiBadgeVariant {
+    return ({ Processing: 'info', NeedsCheck: 'warning', Succeeded: 'success', Failed: 'neutral' } as const)[status];
   }
 
   async refundOrder(): Promise<void> {
     const o = this.order();
-    if (!o || this.refundAmount <= 0) return;
+    if (!o || this.busy()) return;
+    if (!(this.refundAmount > 0) || this.refundAmount > o.refundableAmount) {
+      this.toast.error(`${this.t('refundAmountInvalid')} ${o.refundableAmount.toFixed(2)} AED`);
+      return;
+    }
+    const recordOnly = this.refundMode === 'record';
+    if (recordOnly && o.canSendRefund && !this.refundReference.trim()) {
+      this.toast.error(this.t('refundReferenceRequired'));
+      return;
+    }
     const ok = await this.confirmDialog.ask({
       title: this.t('confirmRefund'),
-      message: `#${o.id} · ${this.refundAmount.toFixed(2)} AED`,
-      confirmLabel: this.t('processRefund'),
+      message: `#${o.id} · ${this.refundAmount.toFixed(2)} AED${recordOnly ? '. ' + this.t('refundRecordHint') : ''}`,
+      confirmLabel: this.t(recordOnly ? 'recordRefund' : 'processRefund'),
       danger: true,
       icon: 'currency_exchange',
     });
     if (!ok) return;
     this.busy.set(true);
-    this.returnsApi.refundOrder(o.id, { refundAmount: this.refundAmount, reason: this.refundReason || undefined }).subscribe({
-      next: (res) => {
-        this.toast.success(res.message);
+    this.returnsApi
+      .refundOrder(o.id, {
+        refundAmount: this.refundAmount,
+        reason: this.refundReason.trim() || undefined,
+        recordOnly,
+        reference: this.refundReference.trim() || undefined,
+        restock: this.offersRestock(o) && this.refundRestock,
+        requestKey: this.refundKey,
+      })
+      .subscribe(this.afterRefund(o.id, recordOnly ? 'refundRecorded' : 'refundSent'));
+  }
+
+  async resolveRefund(refund: AdminOrderRefund, wasSent: boolean): Promise<void> {
+    const o = this.order();
+    if (!o || this.busy()) return;
+    const ok = await this.confirmDialog.ask({
+      title: this.t(wasSent ? 'confirmRefundSent' : 'confirmRefundNotSent'),
+      message: `#${o.id} · ${refund.amount.toFixed(2)} AED`,
+      confirmLabel: this.t(wasSent ? 'refundWasSent' : 'refundWasNotSent'),
+      danger: true,
+      icon: 'currency_exchange',
+    });
+    if (!ok) return;
+    this.busy.set(true);
+    this.returnsApi
+      .resolveRefund(o.id, refund.id, { wasSent, reference: this.checkReference.trim() || undefined })
+      .subscribe(this.afterRefund(o.id, 'updated'));
+  }
+
+  /** The order is loaded again after an error too: a refund may now wait for a check. */
+  private afterRefund(orderId: number, doneKey: AdminUiKey) {
+    return {
+      next: () => {
+        this.toast.success(this.t(doneKey));
         this.busy.set(false);
-        this.load(o.id);
+        this.load(orderId);
       },
-      error: (err) => {
+      error: (err: unknown) => {
         this.toast.error(apiErrorMessage(err, this.t('refundFailed')));
         this.busy.set(false);
+        this.load(orderId);
       },
-    });
+    };
   }
 
   async runAction(action: 'processing' | 'ship' | 'deliver' | 'cancel' | 'recheckPayment' | 'forceComplete' | 'forceCancel'): Promise<void> {
     const o = this.order();
     if (!o) return;
+    if (action === 'forceCancel' && !this.forceReason.trim()) {
+      this.toast.error(this.t('forceReasonRequired'));
+      return;
+    }
     if (!(await this.confirmIfNeeded(action, o))) return;
 
     this.busy.set(true);
@@ -359,9 +402,9 @@ export class AdminOrderDetailComponent implements OnInit {
   // ---- Header: next step + overflow menu --------------------------------
   /** The one action the order normally needs next, shown as the header's primary button. */
   nextStep(o: AdminOrderDetail): { action: 'processing' | 'ship' | 'deliver'; label: string; icon: string } | null {
-    if (this.canStartProcessing(o)) return { action: 'processing', label: this.t('startProcessing'), icon: 'inventory' };
-    if (this.canShip(o)) return { action: 'ship', label: this.t('markShipped'), icon: 'local_shipping' };
-    if (this.canDeliver(o)) return { action: 'deliver', label: this.t('markDelivered'), icon: 'task_alt' };
+    if (this.can(o, 'startProcessing')) return { action: 'processing', label: this.t('startProcessing'), icon: 'inventory' };
+    if (this.can(o, 'ship')) return { action: 'ship', label: this.t('markShipped'), icon: 'local_shipping' };
+    if (this.can(o, 'deliver')) return { action: 'deliver', label: this.t('markDelivered'), icon: 'task_alt' };
     return null;
   }
 
@@ -375,10 +418,10 @@ export class AdminOrderDetailComponent implements OnInit {
   headerMenu(o: AdminOrderDetail): UiMenuItem[] {
     const next = this.nextStep(o)?.action;
     return [
-      { id: 'ship', label: this.t('markShipped'), icon: 'local_shipping', hidden: !this.canShip(o) || next === 'ship' },
+      { id: 'ship', label: this.t('markShipped'), icon: 'local_shipping', hidden: !this.can(o, 'ship') || next === 'ship' },
       { id: 'recheck', label: this.t('recheckPayment'), icon: 'refresh', hidden: !this.canRecheckPayment(o) },
       { id: 'edit', label: this.t('orderEditDetails'), icon: 'edit_location_alt', hidden: !this.canEditDetails(o) },
-      { id: 'cancel', label: this.t('cancelOrder'), icon: 'cancel', danger: true, dividerBefore: true, hidden: !this.canCancel(o) },
+      { id: 'cancel', label: this.t('cancelOrder'), icon: 'cancel', danger: true, dividerBefore: true, hidden: !this.can(o, 'cancel') },
     ];
   }
 
@@ -449,7 +492,11 @@ export class AdminOrderDetailComponent implements OnInit {
         this.order.set(order);
         this.carrier = order.carrier ?? '';
         this.trackingNumber = order.trackingNumber ?? '';
-        this.refundAmount = order.orderTotal;
+        this.refundAmount = order.refundableAmount;
+        this.refundMode = order.canSendRefund ? 'send' : 'record';
+        this.refundReason = this.refundReference = this.checkReference = '';
+        this.refundRestock = false;
+        this.refundKey = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
         this.lineEdits.set(
           order.items.reduce<Record<number, { quantity: number; unitPrice: number }>>((acc, item) => {
             if (item.orderDetailId) {

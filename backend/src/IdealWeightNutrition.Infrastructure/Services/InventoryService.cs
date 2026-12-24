@@ -1,6 +1,7 @@
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Cart;
 using IdealWeightNutrition.Domain.Catalogue;
+using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -165,12 +166,45 @@ internal sealed class InventoryService : IInventoryService
 
     public async Task DeductStockForOrderAsync(int orderId, CancellationToken cancellationToken = default)
     {
-        var details = await _db.OrderDetails
+        var lines = await _db.OrderDetails
+            .AsNoTracking()
             .Where(d => d.OrderHeaderId == orderId)
             .ToListAsync(cancellationToken);
 
-        if (details.Count == 0)
+        await DeductLinesAsync(lines.Select(d => (d, d.Count)).ToList(), mustBeAvailable: false, cancellationToken);
+    }
+
+    public async Task AdjustStockForLineAsync(int orderDetailId, int difference, CancellationToken cancellationToken = default)
+    {
+        if (difference == 0)
             return;
+
+        if (difference < 0)
+        {
+            await RestoreLinesAsync([(orderDetailId, -difference)], cancellationToken);
+            return;
+        }
+
+        var line = await _db.OrderDetails.AsNoTracking().FirstAsync(d => d.Id == orderDetailId, cancellationToken);
+        await DeductLinesAsync([(line, difference)], mustBeAvailable: true, cancellationToken);
+    }
+
+    private async Task DeductLinesAsync(
+        IReadOnlyList<(Domain.Checkout.OrderDetail Detail, int Quantity)> lines,
+        bool mustBeAvailable,
+        CancellationToken cancellationToken)
+    {
+        if (lines.Count == 0)
+            return;
+
+        int Take(int stock, int quantity)
+        {
+            if (mustBeAvailable && stock < quantity)
+                throw new InvalidOperationException($"Not enough stock: only {Math.Max(stock, 0)} more available.");
+            return Math.Max(0, stock - quantity);
+        }
+
+        var details = lines.Select(l => l.Detail).ToList();
 
         var productIds = details.Select(d => d.ProductId).Distinct().ToList();
         var products = await _db.Products
@@ -223,14 +257,14 @@ internal sealed class InventoryService : IInventoryService
         var productsToCheck = new HashSet<int>();
         var variantsToCheck = new HashSet<int>();
 
-        foreach (var detail in details)
+        foreach (var (detail, quantity) in lines)
         {
             if (detail.ComboOfferId is > 0
                 && combos.TryGetValue(detail.ComboOfferId.Value, out var combo))
             {
                 foreach (var comboItem in combo.Items.Where(i => !i.IsDeleted))
                 {
-                    var totalNeeded = comboItem.Quantity * detail.Count;
+                    var totalNeeded = comboItem.Quantity * quantity;
                     if (!products.TryGetValue(comboItem.ProductId, out var comboProduct))
                         continue;
 
@@ -239,13 +273,13 @@ internal sealed class InventoryService : IInventoryService
                         var variant = comboProduct.Variants.FirstOrDefault(v => v.Id == comboItem.ProductVariantId);
                         if (variant is not null)
                         {
-                            variant.StockQuantity = Math.Max(0, variant.StockQuantity - totalNeeded);
+                            variant.StockQuantity = Take(variant.StockQuantity, totalNeeded);
                             variantsToCheck.Add(variant.Id);
                         }
                     }
                     else
                     {
-                        comboProduct.StockQuantity = Math.Max(0, comboProduct.StockQuantity - totalNeeded);
+                        comboProduct.StockQuantity = Take(comboProduct.StockQuantity, totalNeeded);
                     }
 
                     productsToCheck.Add(comboProduct.Id);
@@ -257,7 +291,7 @@ internal sealed class InventoryService : IInventoryService
             if (detail.FlashSaleItemId is > 0
                 && flashItems.TryGetValue(detail.FlashSaleItemId.Value, out var flashItem))
             {
-                flashItem.FlashSaleQuantity = Math.Max(0, flashItem.FlashSaleQuantity - detail.Count);
+                flashItem.FlashSaleQuantity = Take(flashItem.FlashSaleQuantity, quantity);
             }
 
             if (!products.TryGetValue(detail.ProductId, out var product))
@@ -268,12 +302,15 @@ internal sealed class InventoryService : IInventoryService
                 var variant = product.Variants.FirstOrDefault(v => v.Id == detail.ProductVariantId);
                 if (variant is not null)
                 {
-                    variant.StockQuantity = Math.Max(0, variant.StockQuantity - detail.Count);
+                    variant.StockQuantity = Take(variant.StockQuantity, quantity);
                     variantsToCheck.Add(variant.Id);
                 }
             }
 
-            product.StockQuantity = Math.Max(0, product.StockQuantity - detail.Count);
+            // For a variant its own count decides; the product's count is only a running total.
+            product.StockQuantity = detail.ProductVariantId is > 0
+                ? Math.Max(0, product.StockQuantity - quantity)
+                : Take(product.StockQuantity, quantity);
             productsToCheck.Add(product.Id);
         }
 
@@ -314,7 +351,17 @@ internal sealed class InventoryService : IInventoryService
         if (lines.Count == 0)
             return;
 
-        await RestoreLinesAsync(lines.Select(l => (l.Id, l.Count)).ToList(), cancellationToken);
+        // Goods that came back through a completed return are already in stock.
+        var returned = await _db.ReturnRequestItems
+            .AsNoTracking()
+            .Where(i => i.ReturnRequest!.OrderHeaderId == orderId && i.ReturnRequest.Status == ReturnStatuses.Completed)
+            .GroupBy(i => i.OrderDetailId)
+            .Select(g => new { g.Key, Quantity = g.Sum(i => i.Quantity) })
+            .ToDictionaryAsync(g => g.Key, g => g.Quantity, cancellationToken);
+
+        await RestoreLinesAsync(
+            lines.Select(l => (l.Id, l.Count - returned.GetValueOrDefault(l.Id))).ToList(),
+            cancellationToken);
     }
 
     private async Task RestoreLinesAsync(

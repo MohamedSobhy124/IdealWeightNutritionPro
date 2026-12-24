@@ -42,6 +42,10 @@ public sealed class ReturnRequestDto
     public decimal? RefundAmount { get; init; }
     public string? RefundStatus { get; init; }
     public required IReadOnlyList<ReturnItemDto> Items { get; init; }
+    /// <summary>Admin only: what can still be refunded on the order.</summary>
+    public decimal? OrderRefundableAmount { get; init; }
+    /// <summary>Admin only: false when the refund can only be recorded, for example cash on delivery.</summary>
+    public bool? CanSendRefund { get; init; }
 }
 
 public sealed class ReturnListItemDto
@@ -69,6 +73,13 @@ public sealed class RejectReturnRequest
 
 public sealed class CompleteReturnRequest
 {
+    /// <summary>
+    /// True sends the money through the payment gateway. False records a refund already made another
+    /// way; <see cref="RefundTransactionId"/> is then required, except for cash on delivery.
+    /// </summary>
+    public bool SendRefund { get; init; }
+    /// <summary>Defaults to the amount of the return, up to what is left to refund.</summary>
+    public decimal? RefundAmount { get; init; }
     public string? RefundTransactionId { get; init; }
 }
 
@@ -82,6 +93,20 @@ public sealed class RefundOrderRequest
 {
     public decimal RefundAmount { get; init; }
     public string? Reason { get; init; }
+    /// <summary>The money was already given back another way: record it, send nothing.</summary>
+    public bool RecordOnly { get; init; }
+    /// <summary>Required with <see cref="RecordOnly"/> on online orders.</summary>
+    public string? Reference { get; init; }
+    /// <summary>Put shipped goods back in stock when this completes the refund.</summary>
+    public bool Restock { get; init; }
+    /// <summary>One value per click: the same request sent twice makes one refund.</summary>
+    public string? RequestKey { get; init; }
+}
+
+public sealed class ResolveRefundRequest
+{
+    public bool WasSent { get; init; }
+    public string? Reference { get; init; }
 }
 
 public sealed class RefundOrderResponse

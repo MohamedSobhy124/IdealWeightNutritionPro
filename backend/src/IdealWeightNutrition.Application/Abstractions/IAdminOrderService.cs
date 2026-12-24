@@ -63,4 +63,11 @@ public interface IAdminOrderService
         int orderId,
         RefundOrderRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Staff checked the gateway portal: records whether an unclear refund was really sent.</summary>
+    Task<RefundOrderResponse> ResolveRefundAsync(
+        int orderId,
+        int refundId,
+        ResolveRefundRequest request,
+        CancellationToken cancellationToken = default);
 }

@@ -113,7 +113,7 @@
       <div class="space-y-6 lg:col-span-2">
         <ui-card [heading]="t('items') + ' (' + o.items.length + ')'" [padded]="false">
           <div card-actions>
-            @if (o.orderStatus !== 'Cancelled') {
+            @if (can(o, 'editItems')) {
               <button type="button" class="ui-btn-ghost ui-btn-sm" (click)="editingLines.set(!editingLines())">
                 <span class="material-icons !text-[18px]" aria-hidden="true">{{ editingLines() ? 'check' : 'edit' }}</span>
                 {{ editingLines() ? t('doneEditing') : t('editItems') }}
@@ -130,7 +130,7 @@
                   </div>
                   <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ item.lineTotal | iwnCurrency }}</span>
                 </div>
-                @if (editingLines()) {
+                @if (editingLines() && can(o, 'editItems')) {
                   @if (lineEditFor(item.orderDetailId); as lineEdit) {
                     <div class="mt-3 grid grid-cols-[1fr_1fr_auto] items-end gap-2">
                       <label class="flex flex-col gap-1">
@@ -318,35 +318,101 @@
               <dt class="text-ink-500">{{ t('promoCode') }}</dt>
               <dd class="m-0 font-mono text-ink-900">{{ o.promoCodeText }}</dd>
             }
+            @if (o.refundedAmount > 0) {
+              <dt class="text-ink-500">{{ t('refundedSoFar') }}</dt>
+              <dd class="m-0 font-semibold tabular-nums text-ink-900">{{ o.refundedAmount | iwnCurrency }}</dd>
+              <dt class="text-ink-500">{{ t('refundableLeft') }}</dt>
+              <dd class="m-0 tabular-nums text-ink-900">{{ o.refundableAmount | iwnCurrency }}</dd>
+            }
           </dl>
 
-          @if (canRefund(o)) {
+          @if (o.refunds.length) {
+            <div class="mt-4 border-t border-ink-100 pt-4">
+              <p class="m-0 mb-2 text-sm font-semibold text-ink-900">{{ t('refundHistory') }}</p>
+              <ul class="m-0 list-none space-y-3 p-0 text-sm">
+                @for (refund of o.refunds; track refund.id) {
+                  <li>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold tabular-nums text-ink-900">{{ refund.amount | iwnCurrency }}</span>
+                      <ui-badge [variant]="refundStateVariant(refund.status)">{{ refundStateLabel(refund.status) }}</ui-badge>
+                    </div>
+                    <p class="m-0 mt-0.5 break-words text-xs text-ink-500">
+                      {{ refund.createdAt | date: 'd/M/y HH:mm' }}
+                      @if (refund.createdByEmail) { · <bdi>{{ refund.createdByEmail }}</bdi> }
+                      @if (refund.gatewayRefundId) { · <bdi>{{ refund.gatewayRefundId }}</bdi> }
+                    </p>
+                    @if (refund.reason) {
+                      <p class="m-0 break-words text-xs text-ink-500"><bdi>{{ refund.reason }}</bdi></p>
+                    }
+                    @if (refund.note) {
+                      <p class="m-0 break-words text-xs text-ink-500"><bdi>{{ refund.note }}</bdi></p>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          @if (refundToCheck(o); as refund) {
+            <div class="mt-4 space-y-3 border-t border-ink-100 pt-4">
+              <ui-alert variant="warning" icon="help_outline" [message]="t('refundCheckHint')" />
+              <ui-form-field class="block" [label]="t('refundReference')">
+                <input class="ui-input" dir="ltr" maxlength="200" [(ngModel)]="checkReference" name="checkReference" />
+              </ui-form-field>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="resolveRefund(refund, true)" [disabled]="busy()">{{ t('refundWasSent') }}</button>
+                <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="resolveRefund(refund, false)" [disabled]="busy()">{{ t('refundWasNotSent') }}</button>
+              </div>
+            </div>
+          }
+
+          @if (can(o, 'refund')) {
             <form class="mt-4 space-y-3 border-t border-ink-100 pt-4" (ngSubmit)="refundOrder()">
               <p class="m-0 text-sm font-semibold text-ink-900">{{ t('refund') }}</p>
               <div class="grid grid-cols-2 gap-3">
                 <ui-form-field [label]="t('amountAed')">
-                  <input type="number" min="0" step="0.01" class="ui-input" [(ngModel)]="refundAmount" name="refundAmount" />
+                  <input type="number" min="0.01" step="0.01" [max]="o.refundableAmount" class="ui-input" [(ngModel)]="refundAmount" name="refundAmount" />
                 </ui-form-field>
                 <ui-form-field [label]="t('reason')">
-                  <input class="ui-input" [(ngModel)]="refundReason" name="refundReason" />
+                  <input class="ui-input" maxlength="500" [(ngModel)]="refundReason" name="refundReason" />
                 </ui-form-field>
               </div>
-              <button type="submit" class="ui-btn-secondary ui-btn-sm w-full" [disabled]="busy() || refundAmount <= 0">
+              @if (o.canSendRefund) {
+                <ui-form-field class="block" [label]="t('refundMethod')">
+                  <select class="ui-select" [(ngModel)]="refundMode" name="refundMode">
+                    <option value="send">{{ t('refundSend') }} {{ o.paymentMethod }}</option>
+                    <option value="record">{{ t('refundRecord') }}</option>
+                  </select>
+                </ui-form-field>
+              }
+              @if (refundMode === 'record') {
+                <p class="m-0 text-xs text-ink-500">{{ t('refundRecordHint') }}</p>
+                <ui-form-field class="block" [label]="t('refundReference')" [required]="o.canSendRefund">
+                  <input class="ui-input" dir="ltr" maxlength="200" [(ngModel)]="refundReference" name="refundReference" />
+                </ui-form-field>
+              }
+              @if (offersRestock(o)) {
+                <label class="flex min-h-11 items-center gap-2 text-sm text-ink-800">
+                  <input type="checkbox" class="h-4 w-4 accent-brand-600" [(ngModel)]="refundRestock" name="refundRestock" />
+                  {{ t('refundRestock') }}
+                </label>
+              }
+              <button type="submit" class="ui-btn-secondary ui-btn-sm w-full" [disabled]="busy()">
                 <span class="material-icons !text-[18px]" aria-hidden="true">currency_exchange</span>
-                {{ t('processRefund') }}
+                {{ t(refundMode === 'record' ? 'recordRefund' : 'processRefund') }}
               </button>
             </form>
           }
         </ui-card>
 
-        @if (canForceComplete(o) || canForceCancel(o)) {
+        @if (can(o, 'forceComplete') || can(o, 'forceCancel')) {
           <section class="ui-card border-danger/30">
             <header class="border-b border-ink-100 px-5 py-4 sm:px-6">
               <h3 class="m-0 text-[15px] font-semibold text-danger">{{ t('dangerZone') }}</h3>
             </header>
             <div class="ui-card-pad space-y-4">
               <input class="ui-input" [(ngModel)]="forceReason" name="forceReason" [placeholder]="t('forceReasonPlaceholder')" [attr.aria-label]="t('reason')" />
-              @if (canForceComplete(o)) {
+              @if (can(o, 'forceComplete')) {
                 <div class="flex items-center gap-3">
                   <div class="min-w-0 flex-1">
                     <p class="m-0 text-sm font-semibold text-ink-900">{{ t('forceComplete') }}</p>
@@ -357,7 +423,7 @@
                   </button>
                 </div>
               }
-              @if (canForceCancel(o)) {
+              @if (can(o, 'forceCancel')) {
                 <div class="flex items-center gap-3 border-t border-ink-100 pt-4">
                   <div class="min-w-0 flex-1">
                     <p class="m-0 text-sm font-semibold text-ink-900">{{ t('forceCancel') }}</p>

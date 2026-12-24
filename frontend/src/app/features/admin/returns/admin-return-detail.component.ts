@@ -60,6 +60,8 @@ export class AdminReturnDetailComponent implements OnInit {
   rejectionReason = '';
   adminNotes = '';
   refundTransactionId = '';
+  refundAmount = 0;
+  refundMode: 'send' | 'record' = 'send';
 
   readonly returnTimeline = computed(() => {
     this.locale.locale();
@@ -90,7 +92,7 @@ export class AdminReturnDetailComponent implements OnInit {
     }
     this.returnsApi.getAdmin(id).subscribe({
       next: (item) => {
-        this.item.set(item);
+        this.show(item);
         this.loading.set(false);
       },
       error: () => {
@@ -122,12 +124,52 @@ export class AdminReturnDetailComponent implements OnInit {
     this.run(() => this.returnsApi.markReceived(this.item()!.id));
   }
 
-  complete(): void {
+  /** False when the order is already fully refunded, or is a company order on account. */
+  hasRefund(r: ReturnRequest): boolean {
+    return (r.orderRefundableAmount ?? 0) > 0;
+  }
+
+  completeLabel(r: ReturnRequest): string {
+    if (!this.hasRefund(r)) return this.t('completeReturn');
+    return this.t(this.refundMode === 'record' ? 'completeRecordRefund' : 'completeRefund');
+  }
+
+  async complete(): Promise<void> {
+    const r = this.item();
+    if (!r || this.busy()) return;
+    const hasRefund = this.hasRefund(r);
+    const recordOnly = this.refundMode === 'record';
+    if (hasRefund && (!(this.refundAmount > 0) || this.refundAmount > r.orderRefundableAmount!)) {
+      this.toast.error(`${this.t('refundAmountInvalid')} ${r.orderRefundableAmount!.toFixed(2)} AED`);
+      return;
+    }
+    if (hasRefund && recordOnly && r.canSendRefund && !this.refundTransactionId.trim()) {
+      this.toast.error(this.t('refundReferenceRequired'));
+      return;
+    }
+    const ok = await this.confirmDialog.ask({
+      title: `${this.completeLabel(r)} #${r.id}?`,
+      message: !hasRefund
+        ? this.t('returnNoRefundDue')
+        : `${this.refundAmount.toFixed(2)} AED${recordOnly ? '. ' + this.t('refundRecordHint') : ''}`,
+      confirmLabel: this.completeLabel(r),
+      danger: true,
+      icon: 'currency_exchange',
+    });
+    if (!ok) return;
     this.run(() =>
-      this.returnsApi.complete(this.item()!.id, {
-        refundTransactionId: this.refundTransactionId || undefined,
+      this.returnsApi.complete(r.id, {
+        sendRefund: hasRefund && !recordOnly,
+        refundAmount: hasRefund ? this.refundAmount : undefined,
+        refundTransactionId: this.refundTransactionId.trim() || undefined,
       })
     );
+  }
+
+  private show(item: ReturnRequest): void {
+    this.item.set(item);
+    this.refundAmount = Math.min(item.refundAmount ?? 0, item.orderRefundableAmount ?? 0);
+    this.refundMode = item.canSendRefund ? 'send' : 'record';
   }
 
   async cancelReturn(): Promise<void> {
@@ -148,7 +190,7 @@ export class AdminReturnDetailComponent implements OnInit {
       next: () => {
         this.returnsApi.getAdmin(current.id).subscribe({
           next: (item) => {
-            this.item.set(item);
+            this.show(item);
             this.busy.set(false);
             this.rejectOpen.set(false);
             this.toast.success(this.t('updated'));

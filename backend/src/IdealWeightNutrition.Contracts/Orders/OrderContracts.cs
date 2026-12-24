@@ -98,6 +98,29 @@ public sealed class AdminOrderDetailDto
     public string? Carrier { get; init; }
     public bool IsGuestOrder { get; init; }
     public required IReadOnlyList<OrderLineDto> Items { get; init; }
+    /// <summary>The steps the API accepts for this order right now.</summary>
+    public IReadOnlyList<string> AllowedActions { get; init; } = [];
+    public decimal RefundedAmount { get; init; }
+    public decimal RefundableAmount { get; init; }
+    /// <summary>False when a refund can only be recorded, for example cash on delivery.</summary>
+    public bool CanSendRefund { get; init; }
+    /// <summary>The goods left the store, so staff choose whether a full refund returns them to stock.</summary>
+    public bool AskRestock { get; init; }
+    public IReadOnlyList<OrderRefundDto> Refunds { get; init; } = [];
+}
+
+public sealed class OrderRefundDto
+{
+    public required int Id { get; init; }
+    public required decimal Amount { get; init; }
+    public required string Status { get; init; }
+    public bool RecordedOnly { get; init; }
+    public int? ReturnRequestId { get; init; }
+    public string? GatewayRefundId { get; init; }
+    public string? Reason { get; init; }
+    public string? Note { get; init; }
+    public string? CreatedByEmail { get; init; }
+    public required DateTime CreatedAt { get; init; }
 }
 
 public sealed class ShipOrderRequest

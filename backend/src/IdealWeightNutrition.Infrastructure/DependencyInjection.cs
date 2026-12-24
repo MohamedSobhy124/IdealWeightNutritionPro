@@ -78,6 +78,10 @@ public static class DependencyInjection
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderAccessTokenService, OrderAccessTokenService>();
         services.AddScoped<IAdminOrderService, AdminOrderService>();
+        services.AddScoped<IOrderGateway, OrderGateway>();
+        services.AddScoped<IOrderRefundService, OrderRefundService>();
+        services.AddScoped<OrderReversal>();
+        services.AddScoped<OrderAuditTrail>();
         services.AddScoped<IAdminDashboardService, AdminDashboardService>();
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<IWishlistService, WishlistService>();
