@@ -47,6 +47,14 @@
   </div>
 } @else if (order()) {
   @if (order(); as o) {
+    @if (o.paymentUnconfirmedSince) {
+      <ui-alert class="mb-6 block" variant="warning" icon="help_outline" [message]="unconfirmedText(o)">
+        <button type="button" class="ui-btn-secondary ui-btn-sm mt-3" (click)="runAction('recheckPayment')" [disabled]="busy()">
+          {{ t('recheckPayment') }}
+        </button>
+      </ui-alert>
+    }
+
     <!-- Progress -->
     @if (o.orderStatus === 'Cancelled') {
       <ui-alert class="mb-6" variant="danger" icon="cancel" [message]="t('orderCancelledNotice')" />

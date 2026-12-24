@@ -546,7 +546,8 @@ public sealed class StockDatabaseTests : IClassFixture<LocalDbFixture>
         db, NoOp<ICartService>.Create(), Inventory(db), new PromoCodeService(db, new Clock()), new Clock(),
         MsOptions.Create(new GeideaSettings()), MsOptions.Create(new TamaraSettings()), MsOptions.Create(new TappySettings()),
         MsOptions.Create(new AppUrlOptions()), MsOptions.Create(new PaymentVerificationOptions()),
-        NoOp<IOrderNotificationService>.Create(), NullLogger<PaymentService>.Instance, NoOp<IOrderAccessTokenService>.Create());
+        NoOp<IOrderNotificationService>.Create(), NullLogger<PaymentService>.Instance, NoOp<IOrderAccessTokenService>.Create(),
+        NoOp<IAdminNotificationService>.Create());
 
     private sealed class Clock : IDateTimeProvider
     {

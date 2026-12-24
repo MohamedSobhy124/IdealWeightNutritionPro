@@ -33,7 +33,10 @@ public interface IAdminOrderService
         ShipOrderRequest request,
         CancellationToken cancellationToken = default);
 
-    Task<AdminOrderActionResponse> MarkDeliveredAsync(int orderId, CancellationToken cancellationToken = default);
+    Task<AdminOrderActionResponse> MarkDeliveredAsync(int orderId, DeliverOrderRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Records that the cash of a cash on delivery order was received.</summary>
+    Task<AdminOrderActionResponse> CollectCashAsync(int orderId, CancellationToken cancellationToken = default);
 
     Task<AdminOrderActionResponse> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default);
 

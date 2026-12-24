@@ -190,7 +190,7 @@ public sealed class PaymentReturnEndpointTests : IAsyncLifetime
             MsOptions.Create(new TappySettings()),
             MsOptions.Create(new AppUrlOptions()),
             MsOptions.Create(new PaymentVerificationOptions()),
-            null!, null!, tokens);
+            null!, null!, tokens, null!);
 
         var guest = payments.BuildOrderReturnUrl("https://api.test", path, new OrderHeader { Id = 7, Email = "guest@example.com" }, status);
         var account = payments.BuildOrderReturnUrl("https://api.test", path, new OrderHeader { Id = 7, Email = "a@example.com", ApplicationUserId = "u1" }, status);

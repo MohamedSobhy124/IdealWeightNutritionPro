@@ -66,6 +66,8 @@ export interface AdminOrderDetail {
   refundableAmount: number;
   /** False when a refund can only be recorded, for example cash on delivery. */
   canSendRefund: boolean;
+  /** Set while the payment provider neither confirms nor refuses the payment. */
+  paymentUnconfirmedSince?: string;
   /** The goods left the store: staff choose whether a full refund returns them to stock. */
   askRestock: boolean;
   refunds: AdminOrderRefund[];
@@ -75,6 +77,7 @@ export type AdminOrderAction =
   | 'startProcessing'
   | 'ship'
   | 'deliver'
+  | 'collectCash'
   | 'cancel'
   | 'forceComplete'
   | 'forceCancel'

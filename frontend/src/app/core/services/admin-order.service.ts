@@ -97,9 +97,18 @@ export class AdminOrderService {
     );
   }
 
-  markDelivered(orderId: number) {
+  /** @param cashCollected For cash on delivery: false when the courier did not collect the money. */
+  markDelivered(orderId: number, cashCollected = true) {
     return this.http.post<AdminOrderActionResponse>(
       `${this.baseUrl}/admin/orders/${orderId}/deliver`,
+      { cashCollected },
+      this.httpOptions
+    );
+  }
+
+  collectCash(orderId: number) {
+    return this.http.post<AdminOrderActionResponse>(
+      `${this.baseUrl}/admin/orders/${orderId}/collect-cash`,
       {},
       this.httpOptions
     );

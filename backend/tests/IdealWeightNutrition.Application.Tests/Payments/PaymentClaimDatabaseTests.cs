@@ -296,7 +296,8 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
             MsOptions.Create(new PaymentVerificationOptions()),
             NoOp<IOrderNotificationService>.Create(),
             NullLogger<PaymentService>.Instance,
-            new OrderAccessTokenService(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()));
+            new OrderAccessTokenService(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()),
+            NoOp<IAdminNotificationService>.Create());
     }
 
     private sealed class FixedClock : IDateTimeProvider

@@ -29,6 +29,8 @@ import {
   type UiTimelineItem,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { formatIwnCurrency } from '../../../core/utils/iwn-currency';
+import { unconfirmedPaymentText } from '../../../core/utils/unconfirmed-payment';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -302,7 +304,18 @@ export class AdminOrderDetailComponent implements OnInit {
     };
   }
 
-  async runAction(action: 'processing' | 'ship' | 'deliver' | 'cancel' | 'recheckPayment' | 'forceComplete' | 'forceCancel'): Promise<void> {
+  async runAction(
+    action:
+      | 'processing'
+      | 'ship'
+      | 'deliver'
+      | 'deliverUnpaid'
+      | 'collectCash'
+      | 'cancel'
+      | 'recheckPayment'
+      | 'forceComplete'
+      | 'forceCancel',
+  ): Promise<void> {
     const o = this.order();
     if (!o) return;
     if (action === 'forceCancel' && !this.forceReason.trim()) {
@@ -343,6 +356,12 @@ export class AdminOrderDetailComponent implements OnInit {
       case 'deliver':
         this.ordersApi.markDelivered(o.id).subscribe(done);
         break;
+      case 'deliverUnpaid':
+        this.ordersApi.markDelivered(o.id, false).subscribe(done);
+        break;
+      case 'collectCash':
+        this.ordersApi.collectCash(o.id).subscribe(done);
+        break;
       case 'cancel':
         this.ordersApi.cancelOrder(o.id).subscribe(done);
         break;
@@ -373,9 +392,23 @@ export class AdminOrderDetailComponent implements OnInit {
       case 'deliver':
         return this.confirmDialog.ask({
           title: this.t('confirmMarkDelivered'),
-          message: `#${o.id} · ${o.name}`,
+          message: `#${o.id} · ${o.name}` + (this.awaitsCash(o) ? `. ${this.cashText(o)}` : ''),
           confirmLabel: this.t('markDelivered'),
           icon: 'task_alt',
+        });
+      case 'deliverUnpaid':
+        return this.confirmDialog.ask({
+          title: this.t('markDeliveredUnpaid'),
+          message: `#${o.id} · ${o.name}. ${this.t('confirmDeliverUnpaid')}`,
+          confirmLabel: this.t('markDelivered'),
+          icon: 'task_alt',
+        });
+      case 'collectCash':
+        return this.confirmDialog.ask({
+          title: this.t('confirmCashCollected'),
+          message: `#${o.id} · ${o.name}. ${this.cashText(o)}`,
+          confirmLabel: this.t('cashCollected'),
+          icon: 'payments',
         });
       case 'forceComplete':
         return this.confirmDialog.ask({
@@ -401,11 +434,26 @@ export class AdminOrderDetailComponent implements OnInit {
 
   // ---- Header: next step + overflow menu --------------------------------
   /** The one action the order normally needs next, shown as the header's primary button. */
-  nextStep(o: AdminOrderDetail): { action: 'processing' | 'ship' | 'deliver'; label: string; icon: string } | null {
+  nextStep(o: AdminOrderDetail): { action: 'processing' | 'ship' | 'deliver' | 'collectCash'; label: string; icon: string } | null {
     if (this.can(o, 'startProcessing')) return { action: 'processing', label: this.t('startProcessing'), icon: 'inventory' };
     if (this.can(o, 'ship')) return { action: 'ship', label: this.t('markShipped'), icon: 'local_shipping' };
     if (this.can(o, 'deliver')) return { action: 'deliver', label: this.t('markDelivered'), icon: 'task_alt' };
+    if (this.can(o, 'collectCash')) return { action: 'collectCash', label: this.t('cashCollected'), icon: 'payments' };
     return null;
+  }
+
+  /** Cash on delivery that is still to be collected. */
+  private awaitsCash(o: AdminOrderDetail): boolean {
+    return this.can(o, 'collectCash');
+  }
+
+  private cashText(o: AdminOrderDetail): string {
+    return this.t('confirmDeliverCash').replace('{amount}', formatIwnCurrency(o.orderTotal, this.locale));
+  }
+
+  /** Shown while nobody knows whether the customer paid. */
+  unconfirmedText(o: AdminOrderDetail): string {
+    return unconfirmedPaymentText(this.t('paymentUnconfirmed'), o.paymentMethod ?? '', o.paymentUnconfirmedSince!, o.id);
   }
 
   runNextStep(o: AdminOrderDetail): void {
@@ -419,6 +467,8 @@ export class AdminOrderDetailComponent implements OnInit {
     const next = this.nextStep(o)?.action;
     return [
       { id: 'ship', label: this.t('markShipped'), icon: 'local_shipping', hidden: !this.can(o, 'ship') || next === 'ship' },
+      { id: 'deliverUnpaid', label: this.t('markDeliveredUnpaid'), icon: 'money_off', hidden: !this.can(o, 'deliver') || !this.awaitsCash(o) },
+      { id: 'collectCash', label: this.t('cashCollected'), icon: 'payments', hidden: !this.awaitsCash(o) || next === 'collectCash' },
       { id: 'recheck', label: this.t('recheckPayment'), icon: 'refresh', hidden: !this.canRecheckPayment(o) },
       { id: 'edit', label: this.t('orderEditDetails'), icon: 'edit_location_alt', hidden: !this.canEditDetails(o) },
       { id: 'cancel', label: this.t('cancelOrder'), icon: 'cancel', danger: true, dividerBefore: true, hidden: !this.can(o, 'cancel') },
@@ -427,6 +477,8 @@ export class AdminOrderDetailComponent implements OnInit {
 
   onHeaderAction(id: string): void {
     if (id === 'ship') this.shipOpen.set(true);
+    if (id === 'deliverUnpaid') void this.runAction('deliverUnpaid');
+    if (id === 'collectCash') void this.runAction('collectCash');
     if (id === 'recheck') void this.runAction('recheckPayment');
     if (id === 'edit') this.startEditDetails();
     if (id === 'cancel') void this.runAction('cancel');

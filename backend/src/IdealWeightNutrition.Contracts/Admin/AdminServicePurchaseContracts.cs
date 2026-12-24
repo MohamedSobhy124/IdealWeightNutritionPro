@@ -22,6 +22,10 @@ public sealed class AdminServicePurchaseDetailDto : AdminServicePurchaseListItem
     public int? ServiceOfferId { get; init; }
     public string? PaymentIntentId { get; init; }
     public string? SessionId { get; init; }
+    /// <summary>The number to look this payment up by in the payment provider's portal.</summary>
+    public string? GatewayReference { get; init; }
+    /// <summary>Set while the payment provider neither confirms nor refuses the payment.</summary>
+    public DateTime? PaymentUnconfirmedSince { get; init; }
     public string? OfferSummary { get; init; }
     public bool IsGuest { get; init; }
 }

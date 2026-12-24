@@ -49,6 +49,8 @@ internal sealed class ServicePurchaseConfiguration : IEntityTypeConfiguration<Se
         builder.Property(p => p.AmountPaid).HasColumnType("decimal(18,2)");
         builder.Property(p => p.TotalAmount).HasColumnType("decimal(18,2)");
         builder.Property(p => p.DiscountAmount).HasColumnType("decimal(18,2)");
+        builder.Property(p => p.GatewayReference).HasMaxLength(50);
+        builder.Property(p => p.GatewayOrderId).HasMaxLength(100);
         builder.HasOne(p => p.ServiceSubscription)
             .WithMany()
             .HasForeignKey(p => p.ServiceSubscriptionId);

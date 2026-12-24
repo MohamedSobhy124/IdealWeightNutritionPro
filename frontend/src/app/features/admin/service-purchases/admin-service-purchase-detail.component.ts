@@ -11,6 +11,7 @@ import { LocaleService } from '../../../core/services/locale.service';
 import { buildServicePurchaseTimeline } from '../../../core/utils/service-timeline';
 import { statusLabel } from '../../../core/utils/status-label';
 import {
+  UiAlertComponent,
   UiBadgeComponent,
   UiBadgeVariant,
   UiCardComponent,
@@ -21,6 +22,7 @@ import {
   UiTimelineComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { unconfirmedPaymentText } from '../../../core/utils/unconfirmed-payment';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
     FormsModule,
     UiPageHeaderComponent,
     UiCardComponent,
+    UiAlertComponent,
     UiBadgeComponent,
     UiEmptyStateComponent,
     UiFormFieldComponent,
@@ -69,6 +72,12 @@ export class AdminServicePurchaseDetailComponent implements OnInit {
       (key: UiKey) => this.locale.pick(UI[key].en, UI[key].ar),
     );
   });
+
+  /** Shown while nobody knows whether the customer paid. */
+  unconfirmedText(p: AdminServicePurchaseDetail): string {
+    return unconfirmedPaymentText(
+      this.t('paymentUnconfirmed'), p.paymentIntentId ?? '', p.paymentUnconfirmedSince!, p.gatewayReference ?? p.id);
+  }
 
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);

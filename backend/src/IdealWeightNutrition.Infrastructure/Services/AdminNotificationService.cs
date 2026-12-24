@@ -241,6 +241,46 @@ internal sealed class AdminNotificationService : IAdminNotificationService
         }
     }
 
+    public async Task NotifyUnconfirmedPaymentsAsync(
+        IReadOnlyList<UnconfirmedPayment> payments,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            const string title = "Payments Need Checking";
+            var adminUrl = $"{_appUrls.FrontendBaseUrl.TrimEnd('/')}/admin";
+            string Name(UnconfirmedPayment p) => $"{(p.IsService ? "Service purchase" : "Order")} #{p.Id} ({p.Method})";
+
+            var rows = string.Concat(payments.Select(p =>
+                $"<li><a href=\"{adminUrl}/{(p.IsService ? "service-purchases" : "orders")}/{p.Id}\">{WebUtility.HtmlEncode(Name(p))}</a>: {WebUtility.HtmlEncode(p.Reason)}</li>"));
+            var body = $"""
+                <p><strong>{title}</strong></p>
+                <p>The payment provider neither confirms nor refuses these payments. The customers may have paid, so nothing was cancelled and the items stay reserved. The shop keeps checking.</p>
+                <ul>{rows}</ul>
+                <p>Look the payment up in the provider's portal. Then recheck the payment on the order page, or cancel the order if nothing was paid.</p>
+                """;
+            var recipients = await ResolveAdminRecipientsAsync(cancellationToken);
+            await SendToRecipientsAsync(
+                recipients,
+                payments.Count == 1 ? $"[Urgent] {Name(payments[0])}: payment needs checking" : $"[Urgent] {payments.Count} payments need checking",
+                body,
+                cancellationToken);
+
+            var single = payments.Count == 1 && !payments[0].IsService ? payments[0] : null;
+            var names = string.Join(", ", payments.Take(10).Select(Name)) + (payments.Count > 10 ? ", ..." : "");
+            await _inAppNotifications.NotifyAdminsAsync(
+                title,
+                $"No clear answer from the payment provider: {names}.",
+                "Order",
+                single?.Id,
+                cancellationToken: cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to notify admins about {Count} unconfirmed payments", payments.Count);
+        }
+    }
+
     public async Task NotifyStockNotificationRequestAsync(
         int productId,
         string customerEmail,

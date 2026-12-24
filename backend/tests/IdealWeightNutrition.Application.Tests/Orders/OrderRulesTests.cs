@@ -20,7 +20,11 @@ public sealed class OrderRulesTests
     [InlineData(OrderStatuses.Returned, PaymentStatuses.PartiallyRefunded, PaymentMethods.Geidea, "refund")]
     // Cash orders and company orders on account are fulfilled before they are paid.
     [InlineData(OrderStatuses.Pending, PaymentStatuses.Pending, PaymentMethods.Cod, "startProcessing,ship,cancel,editItems,forceComplete,forceCancel")]
-    [InlineData(OrderStatuses.Shipped, PaymentStatuses.Pending, PaymentMethods.Cod, "deliver,forceComplete,forceCancel")]
+    [InlineData(OrderStatuses.Shipped, PaymentStatuses.Pending, PaymentMethods.Cod, "deliver,forceComplete,forceCancel,collectCash")]
+    [InlineData(OrderStatuses.Delivered, PaymentStatuses.Pending, PaymentMethods.Cod, "forceCancel,collectCash")]
+    [InlineData(OrderStatuses.Delivered, PaymentStatuses.Paid, PaymentMethods.Cod, "refund")]
+    [InlineData(OrderStatuses.Delivered, PaymentStatuses.DelayedPayment, PaymentMethods.Cod, "forceCancel")]
+    [InlineData(OrderStatuses.Delivered, PaymentStatuses.Pending, PaymentMethods.Tabby, "forceCancel")]
     [InlineData(OrderStatuses.Paid, PaymentStatuses.DelayedPayment, PaymentMethods.Cod, "startProcessing,ship,cancel,editItems,forceComplete,forceCancel")]
     public void Each_order_state_allows_only_its_own_steps(string order, string payment, string method, string expected) =>
         Assert.Equal(

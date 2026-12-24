@@ -108,6 +108,8 @@ public sealed class AdminOrderDetailDto
     public bool CanSendRefund { get; init; }
     /// <summary>The goods left the store, so staff choose whether a full refund returns them to stock.</summary>
     public bool AskRestock { get; init; }
+    /// <summary>Set while the payment provider neither confirms nor refuses the payment, so staff should check it.</summary>
+    public DateTime? PaymentUnconfirmedSince { get; init; }
     public IReadOnlyList<OrderRefundDto> Refunds { get; init; } = [];
 }
 
@@ -123,6 +125,12 @@ public sealed class OrderRefundDto
     public string? Note { get; init; }
     public string? CreatedByEmail { get; init; }
     public required DateTime CreatedAt { get; init; }
+}
+
+public sealed class DeliverOrderRequest
+{
+    /// <summary>For cash on delivery: false when the courier delivered without collecting the money.</summary>
+    public bool CashCollected { get; init; } = true;
 }
 
 public sealed class ShipOrderRequest

@@ -30,6 +30,7 @@ internal static class DatabaseInitializer
                 await EnsureDistributedCacheTableAsync(db, configuration, logger);
                 await EnsureOrderRefundsTableAsync(db, logger);
                 await EnsureStockReservationAsync(db, logger);
+                await EnsurePaymentReferencesAsync(db, logger);
                 await SeedRolesAsync(roleManager);
                 await SeedAdminAsync(scope.ServiceProvider, configuration, logger);
             }
@@ -131,6 +132,10 @@ internal static class DatabaseInitializer
     internal static Task EnsureStockReservationAsync(AppDbContext db, ILogger logger) =>
         RunScriptAsync(db, logger, "stock-reservation.sql", "backend/sql/2026-12-stock-reservation.sql");
 
+    /// <summary>Adds the columns that tie an order to its payment (backend/sql/2026-12-payment-references.sql).</summary>
+    internal static Task EnsurePaymentReferencesAsync(AppDbContext db, ILogger logger) =>
+        RunScriptAsync(db, logger, "payment-references.sql", "backend/sql/2026-12-payment-references.sql");
+
     private static async Task RunScriptAsync(AppDbContext db, ILogger logger, string resource, string file)
     {
         try
@@ -175,6 +180,8 @@ internal static class DatabaseInitializer
             SELECT N'backend/sql/2026-12-order-refunds.sql' AS [Value] WHERE OBJECT_ID(N'dbo.OrderRefunds', N'U') IS NULL
             UNION ALL
             SELECT N'backend/sql/2026-12-stock-reservation.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'StockTaken') IS NULL
+            UNION ALL
+            SELECT N'backend/sql/2026-12-payment-references.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'GatewayOrderId') IS NULL
             """).ToListAsync(cancellationToken);
 
     private static bool IsPlainIdentifier(string value) =>

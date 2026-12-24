@@ -410,6 +410,8 @@ namespace IdealWeightNutrition.Utility
                     return new TamaraOrderDetailsResponse
                     {
                         Success = false,
+                        NotFound = errorMessage.Contains("not_found", StringComparison.OrdinalIgnoreCase)
+                            || errorMessage.Contains("not found", StringComparison.OrdinalIgnoreCase),
                         Message = errorMessage
                     };
                 }
@@ -1296,6 +1298,8 @@ namespace IdealWeightNutrition.Utility
     public class TamaraOrderDetailsResponse
     {
         public bool Success { get; set; }
+        /// <summary>Tamara says it has no such order (not just "no answer").</summary>
+        public bool NotFound { get; set; }
         public string Message { get; set; }
 
         [JsonPropertyName("order_id")]

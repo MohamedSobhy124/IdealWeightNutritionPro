@@ -32,6 +32,7 @@ internal sealed class OrderHeaderConfiguration : IEntityTypeConfiguration<OrderH
         builder.ToTable("orderHeaders");
         builder.HasKey(o => o.Id);
         builder.Property(o => o.ApplicationUserId).HasMaxLength(450);
+        builder.Property(o => o.GatewayOrderId).HasMaxLength(100);
         builder.HasMany(o => o.Details)
             .WithOne()
             .HasForeignKey(d => d.OrderHeaderId);

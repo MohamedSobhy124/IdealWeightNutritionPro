@@ -35,6 +35,7 @@ internal sealed class PaymentService : IPaymentService
     private readonly ILogger<PaymentService> _logger;
 
     private readonly IOrderAccessTokenService _accessTokens;
+    private readonly IAdminNotificationService _adminNotifications;
 
     public PaymentService(
         AppDbContext db,
@@ -49,8 +50,10 @@ internal sealed class PaymentService : IPaymentService
         IOptions<PaymentVerificationOptions> paymentVerification,
         IOrderNotificationService orderNotifications,
         ILogger<PaymentService> logger,
-        IOrderAccessTokenService accessTokens)
+        IOrderAccessTokenService accessTokens,
+        IAdminNotificationService adminNotifications)
     {
+        _adminNotifications = adminNotifications;
         _accessTokens = accessTokens;
         _db = db;
         _cart = cart;
@@ -317,31 +320,26 @@ internal sealed class PaymentService : IPaymentService
         // order is cancelled only when Geidea reports a definite failure. Anything else is left
         // pending for the background reconciliation, so a forged callback can neither mark an
         // order paid nor cancel one while the customer is still paying.
-        var result = await new GeideaHelper(_geidea).VerifyPaymentAsync(order.Id.ToString());
-
-        if (result is { Success: true, IsPaid: true })
+        var check = await VerifyGeideaAsync(order, cancellationToken);
+        if (check.IsPaid)
         {
-            var amountCheck = ValidateGeideaPaidAmount((decimal)order.OrderTotal, result.PaidAmount, order.Id, "order");
-            if (!amountCheck.Ok)
-                return;
-
             await MarkPaidAndFulfillAsync(order, order.ApplicationUserId, null, cancellationToken);
             return;
         }
 
-        if (PaymentVerificationRules.GeideaIndicatesDefiniteFailure(result))
+        if (check.Result == PaymentCheckResult.Failed)
         {
             await CancelUnpaidOrderAsync(
                 order,
                 cancellationToken,
-                $"Geidea callback: payment was not completed. {result.Message}");
+                $"Geidea callback: payment was not completed. {check.Message}");
             return;
         }
 
         _logger.LogInformation(
-            "Geidea callback for order {OrderId}: not paid yet ({Status}); left pending for reconciliation.",
+            "Geidea callback for order {OrderId}: not paid yet ({Message}); left pending for reconciliation.",
             order.Id,
-            result.Status);
+            check.Message);
     }
 
     public async Task<TamaraWebhookAckResponse> HandleTamaraWebhookAsync(
@@ -389,12 +387,16 @@ internal sealed class PaymentService : IPaymentService
 
         if (order is null && purchase is null && int.TryParse(notification.OrderReferenceId, out var referenceId))
         {
-            order = await _db.OrderHeaders.FirstOrDefaultAsync(o => o.Id == referenceId, cancellationToken);
+            var purchaseId = GatewayReference.ServicePurchaseId(referenceId);
+            if (purchaseId is null)
+                order = await _db.OrderHeaders.FirstOrDefaultAsync(o => o.Id == referenceId, cancellationToken);
             if (order is null)
             {
+                // Without the separate range it can only be a purchase from before it was introduced.
                 purchase = await _db.ServicePurchases
                     .FirstOrDefaultAsync(
-                        p => p.Id == referenceId && p.PaymentIntentId == PaymentMethods.Tamara,
+                        p => p.PaymentIntentId == PaymentMethods.Tamara
+                            && (purchaseId != null ? p.Id == purchaseId : p.Id == referenceId && p.GatewayReference == null),
                         cancellationToken);
             }
         }
@@ -567,24 +569,6 @@ internal sealed class PaymentService : IPaymentService
 
     private static bool AmountsMatch(decimal expected, decimal actual) =>
         PaymentVerificationRules.AmountsMatch(expected, actual);
-
-    private (bool Ok, string? Error) ValidateGeideaPaidAmount(decimal expected, decimal? paidAmount, int entityId, string entityType)
-    {
-        if (!paidAmount.HasValue)
-            return (true, null);
-
-        if (AmountsMatch(expected, paidAmount.Value))
-            return (true, null);
-
-        _logger.LogWarning(
-            "Geidea amount mismatch for {EntityType} {EntityId}: expected {Expected}, got {Actual}",
-            entityType,
-            entityId,
-            expected,
-            paidAmount.Value);
-
-        return (false, "Payment amount does not match the order total.");
-    }
 
     private (bool Ok, string? Error) ValidateTamaraPaidAmount(decimal expected, decimal? paidAmount, int entityId, string entityType)
     {
@@ -969,27 +953,32 @@ internal sealed class PaymentService : IPaymentService
         };
     }
 
-    private async Task<(bool IsPaid, string? Message)> VerifyGeideaAsync(
+    private async Task<PaymentCheck> VerifyGeideaAsync(
         OrderHeader order,
         CancellationToken cancellationToken)
     {
-        var helper = new GeideaHelper(_geidea);
-        var result = await helper.VerifyPaymentAsync(order.Id.ToString());
-        if (!result.Success)
-            return (false, result.Message);
+        var answer = await new GeideaHelper(_geidea).VerifyPaymentAsync(order.Id.ToString());
+        var check = PaymentCheck.ForGeidea(answer, (decimal)order.OrderTotal);
+        if (check.IsPaid && await _db.GeideaPaymentIsTakenAsync(order, answer.GeideaOrderId, cancellationToken))
+            check = PaymentUsedElsewhere;
 
-        if (result.IsPaid)
+        LogUnclear(check, "order", order.Id);
+        if (check.IsPaid)
+            order.GatewayOrderId = answer.GeideaOrderId;
+        return check;
+    }
+
+    private static PaymentCheck PaymentUsedElsewhere =>
+        new(PaymentCheckResult.Unclear, "This payment may belong to another order or service purchase.");
+
+    private void LogUnclear(PaymentCheck check, string entityType, int entityId)
+    {
+        if (check.Result == PaymentCheckResult.Unclear)
         {
-            var amountCheck = ValidateGeideaPaidAmount(
-                (decimal)order.OrderTotal,
-                result.PaidAmount,
-                order.Id,
-                "order");
-            if (!amountCheck.Ok)
-                return (false, amountCheck.Error);
+            _logger.LogWarning(
+                "The payment of {EntityType} {EntityId} could not be confirmed or ruled out: {Message}",
+                entityType, entityId, check.Message);
         }
-
-        return (result.IsPaid, result.Message);
     }
 
     /// <param name="requireReference">
@@ -997,7 +986,7 @@ internal sealed class PaymentService : IPaymentService
     /// rather than from us: the Tamara order must then report this order as its reference,
     /// and nothing is authorised unless that is confirmed.
     /// </param>
-    private async Task<(bool IsPaid, string? Message)> VerifyTamaraAsync(
+    private async Task<PaymentCheck> VerifyTamaraAsync(
         OrderHeader order,
         string? tamaraOrderIdOverride,
         CancellationToken cancellationToken,
@@ -1009,7 +998,7 @@ internal sealed class PaymentService : IPaymentService
             ?? order.SessionId;
 
         if (string.IsNullOrEmpty(tamaraOrderId))
-            return (false, "Tamara payment reference not found.");
+            return new(PaymentCheckResult.NotFound, "Tamara payment reference not found.");
 
         var details = await helper.GetOrderDetailsAsync(tamaraOrderId);
 
@@ -1021,7 +1010,7 @@ internal sealed class PaymentService : IPaymentService
                 tamaraOrderId,
                 order.Id,
                 details.OrderReferenceId);
-            return (false, "Tamara order could not be matched to this order.");
+            return new(PaymentCheckResult.Unclear, "Tamara order could not be matched to this order.");
         }
 
         if (details.Success)
@@ -1044,7 +1033,7 @@ internal sealed class PaymentService : IPaymentService
                     order.Id,
                     "order");
                 if (!amountCheck.Ok)
-                    return (false, amountCheck.Error);
+                    return new(PaymentCheckResult.Unclear, amountCheck.Error);
 
                 if (!status.Contains("authorised", StringComparison.Ordinal)
                     && !paymentStatus.Contains("authorised", StringComparison.Ordinal))
@@ -1052,22 +1041,22 @@ internal sealed class PaymentService : IPaymentService
                     await helper.AuthorizeOrderAsync(tamaraOrderId);
                 }
 
-                return (true, "Tamara payment approved.");
+                return new(PaymentCheckResult.Paid, "Tamara payment approved.");
             }
         }
 
         var auth = await helper.AuthorizeOrderAsync(tamaraOrderId);
         return auth.Success
-            ? (true, "Tamara payment authorized.")
-            : (false, details.Message ?? auth.Message ?? "Tamara payment verification failed.");
+            ? new(PaymentCheckResult.Paid, "Tamara payment authorized.")
+            : PaymentCheck.ForUnapprovedTamara(details, details.Message ?? auth.Message ?? "Tamara payment verification failed.");
     }
 
-    private async Task<(bool IsPaid, string? Message)> VerifyTabbyAsync(
+    private async Task<PaymentCheck> VerifyTabbyAsync(
         OrderHeader order,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(order.SessionId))
-            return (false, "Tabby payment reference not found.");
+            return new(PaymentCheckResult.NotFound, "Tabby payment reference not found.");
 
         var helper = new TappyHelper(_tabby);
         var result = await helper.VerifyPaymentAsync(order.SessionId);
@@ -1080,14 +1069,14 @@ internal sealed class PaymentService : IPaymentService
         bool requireReference) =>
         PaymentVerificationRules.TabbyPaymentBelongsTo(result, expectedReference, requireReference);
 
-    private (bool IsPaid, string? Message) EvaluateTabbyVerdict(
+    private PaymentCheck EvaluateTabbyVerdict(
         TappyPaymentStatusResponse result,
         decimal expectedAmount,
         string expectedReference,
         string entityType,
         int entityId)
     {
-        var verdict = PaymentVerificationRules.CheckTabbyVerdict(result, expectedAmount, expectedReference);
+        var verdict = PaymentCheck.ForTabby(result, expectedAmount, expectedReference);
         if (!verdict.IsPaid && result is { Success: true, IsPaid: true })
         {
             _logger.LogWarning(
@@ -1219,6 +1208,7 @@ internal sealed class PaymentService : IPaymentService
         CancellationToken cancellationToken = default)
     {
         var paymentMethod = purchase.PaymentIntentId ?? request.PaymentMethod;
+        purchase.GatewayReference = GatewayReference.ForService(purchase.Id);
         return paymentMethod switch
         {
             PaymentMethods.Geidea => await InitiateServiceGeideaAsync(purchase, service, request, cancellationToken),
@@ -1287,17 +1277,14 @@ internal sealed class PaymentService : IPaymentService
             return;
 
         // Same rule as product orders: unauthenticated callback = "check now" only.
-        var result = await new GeideaHelper(_geidea).VerifyPaymentAsync(purchase.Id.ToString());
-
-        if (result is { Success: true, IsPaid: true })
+        var check = await VerifyServiceGeideaAsync(purchase, cancellationToken);
+        if (check.IsPaid)
         {
-            var amountCheck = ValidateGeideaPaidAmount(purchase.AmountPaid, result.PaidAmount, purchase.Id, "service purchase");
-            if (amountCheck.Ok)
-                await MarkServicePurchasePaidAsync(purchase, cancellationToken);
+            await MarkServicePurchasePaidAsync(purchase, cancellationToken);
             return;
         }
 
-        if (PaymentVerificationRules.GeideaIndicatesDefiniteFailure(result))
+        if (check.Result == PaymentCheckResult.Failed)
         {
             purchase.PaymentStatus = PaymentStatuses.Rejected;
             purchase.Status = "Cancelled";
@@ -1383,7 +1370,7 @@ internal sealed class PaymentService : IPaymentService
         {
             Amount = purchase.AmountPaid,
             Currency = "AED",
-            OrderId = purchase.Id.ToString(),
+            OrderId = ServiceReference(purchase),
             CustomerName = request.Name,
             CustomerEmail = request.Email,
             CustomerPhone = request.PhoneNumber,
@@ -1426,7 +1413,7 @@ internal sealed class PaymentService : IPaymentService
         var helper = new TamaraHelper(_tamara);
         var tamaraRequest = new TamaraPaymentRequest
         {
-            OrderReferenceId = purchase.Id.ToString(),
+            OrderReferenceId = ServiceReference(purchase),
             OrderNumber = $"SRV-{purchase.Id}",
             TotalAmount = new TamaraAmount { Amount = purchase.AmountPaid, Currency = currency },
             Description = title,
@@ -1510,7 +1497,7 @@ internal sealed class PaymentService : IPaymentService
             MerchantId = _tabby.MerchantId,
             Amount = purchase.AmountPaid,
             Currency = "AED",
-            OrderId = purchase.Id.ToString(),
+            OrderId = ServiceReference(purchase),
             CustomerName = request.Name,
             CustomerEmail = request.Email,
             CustomerPhone = request.PhoneNumber,
@@ -1612,8 +1599,10 @@ internal sealed class PaymentService : IPaymentService
         {
             var helper = new TappyHelper(_tabby);
             var verification = await helper.VerifyPaymentAsync(candidatePaymentId);
-            isPaid = TabbyPaymentBelongsTo(verification, purchase.Id.ToString(), requireReference: fromQuery)
-                && EvaluateTabbyVerdict(verification, purchase.AmountPaid, purchase.Id.ToString(), "service purchase", purchase.Id).IsPaid;
+            // An older purchase shares its number with an order, so a payment id from the URL proves nothing.
+            isPaid = (!fromQuery || purchase.GatewayReference is not null)
+                && TabbyPaymentBelongsTo(verification, ServiceReference(purchase), requireReference: fromQuery)
+                && EvaluateTabbyVerdict(verification, purchase.AmountPaid, ServiceReference(purchase), "service purchase", purchase.Id).IsPaid;
 
             if (isPaid && fromQuery)
                 purchase.SessionId = candidatePaymentId;
@@ -1646,30 +1635,29 @@ internal sealed class PaymentService : IPaymentService
         };
     }
 
-    private async Task<(bool IsPaid, string? Message)> VerifyServiceGeideaAsync(
+    /// <summary>
+    /// The number the gateways know this purchase by. Set before the payment starts, so it is stored
+    /// together with the payment session.
+    /// </summary>
+    private static string ServiceReference(ServicePurchase purchase) =>
+        purchase.GatewayReference ?? purchase.Id.ToString();
+
+    private async Task<PaymentCheck> VerifyServiceGeideaAsync(
         ServicePurchase purchase,
         CancellationToken cancellationToken)
     {
-        var helper = new GeideaHelper(_geidea);
-        var result = await helper.VerifyPaymentAsync(purchase.Id.ToString());
-        if (!result.Success)
-            return (false, result.Message);
+        var answer = await new GeideaHelper(_geidea).VerifyPaymentAsync(ServiceReference(purchase));
+        var check = PaymentCheck.ForGeidea(answer, purchase.AmountPaid);
+        if (check.IsPaid && await _db.GeideaPaymentIsTakenAsync(purchase, answer.GeideaOrderId, cancellationToken))
+            check = PaymentUsedElsewhere;
 
-        if (result.IsPaid)
-        {
-            var amountCheck = ValidateGeideaPaidAmount(
-                purchase.AmountPaid,
-                result.PaidAmount,
-                purchase.Id,
-                "service purchase");
-            if (!amountCheck.Ok)
-                return (false, amountCheck.Error);
-        }
-
-        return (result.IsPaid, result.Message);
+        LogUnclear(check, "service purchase", purchase.Id);
+        if (check.IsPaid)
+            purchase.GatewayOrderId = answer.GeideaOrderId;
+        return check;
     }
 
-    private async Task<(bool IsPaid, string? Message)> VerifyServiceTamaraAsync(
+    private async Task<PaymentCheck> VerifyServiceTamaraAsync(
         ServicePurchase purchase,
         string? tamaraOrderIdOverride,
         CancellationToken cancellationToken,
@@ -1679,19 +1667,19 @@ internal sealed class PaymentService : IPaymentService
         var tamaraOrderId = tamaraOrderIdOverride ?? purchase.SessionId;
 
         if (string.IsNullOrEmpty(tamaraOrderId))
-            return (false, "Tamara payment reference not found.");
+            return new(PaymentCheckResult.NotFound, "Tamara payment reference not found.");
 
         var details = await helper.GetOrderDetailsAsync(tamaraOrderId);
 
         if (requireReference
-            && !PaymentVerificationRules.TamaraOrderBelongsTo(details.Success, details.OrderReferenceId, purchase.Id.ToString()))
+            && !PaymentVerificationRules.TamaraOrderBelongsTo(details.Success, details.OrderReferenceId, purchase.GatewayReference ?? string.Empty))
         {
             _logger.LogWarning(
                 "Tamara order {TamaraOrderId} from the return URL was not accepted for service purchase {PurchaseId}: reference {Reference}.",
                 tamaraOrderId,
                 purchase.Id,
                 details.OrderReferenceId);
-            return (false, "Tamara order could not be matched to this purchase.");
+            return new(PaymentCheckResult.Unclear, "Tamara order could not be matched to this purchase.");
         }
 
         if (details.Success)
@@ -1711,7 +1699,7 @@ internal sealed class PaymentService : IPaymentService
                     purchase.Id,
                     "service purchase");
                 if (!amountCheck.Ok)
-                    return (false, amountCheck.Error);
+                    return new(PaymentCheckResult.Unclear, amountCheck.Error);
 
                 if (!status.Contains("authorised", StringComparison.Ordinal)
                     && !paymentStatus.Contains("authorised", StringComparison.Ordinal))
@@ -1719,26 +1707,26 @@ internal sealed class PaymentService : IPaymentService
                     await helper.AuthorizeOrderAsync(tamaraOrderId);
                 }
 
-                return (true, "Tamara payment approved.");
+                return new(PaymentCheckResult.Paid, "Tamara payment approved.");
             }
         }
 
         var auth = await helper.AuthorizeOrderAsync(tamaraOrderId);
         return auth.Success
-            ? (true, "Tamara payment authorized.")
-            : (false, details.Message ?? auth.Message ?? "Tamara payment verification failed.");
+            ? new(PaymentCheckResult.Paid, "Tamara payment authorized.")
+            : PaymentCheck.ForUnapprovedTamara(details, details.Message ?? auth.Message ?? "Tamara payment verification failed.");
     }
 
-    private async Task<(bool IsPaid, string? Message)> VerifyServiceTabbyAsync(
+    private async Task<PaymentCheck> VerifyServiceTabbyAsync(
         ServicePurchase purchase,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(purchase.SessionId))
-            return (false, "Tabby payment reference not found.");
+            return new(PaymentCheckResult.NotFound, "Tabby payment reference not found.");
 
         var helper = new TappyHelper(_tabby);
         var result = await helper.VerifyPaymentAsync(purchase.SessionId);
-        return EvaluateTabbyVerdict(result, purchase.AmountPaid, purchase.Id.ToString(), "service purchase", purchase.Id);
+        return EvaluateTabbyVerdict(result, purchase.AmountPaid, ServiceReference(purchase), "service purchase", purchase.Id);
     }
 
     internal async Task MarkServicePurchasePaidAsync(
@@ -1843,8 +1831,12 @@ internal sealed class PaymentService : IPaymentService
                 && o.PaymentMethod != PaymentMethods.Cod)
             .ToListAsync(cancellationToken);
 
+        var unconfirmed = new List<UnconfirmedPayment>();
         foreach (var order in pendingOrders)
-            await VerifyPendingOrderAsync(order, now, cancellationToken);
+        {
+            if (await VerifyPendingOrderAsync(order, now, cancellationToken) is { } message)
+                unconfirmed.Add(new(order.Id, IsService: false, order.PaymentMethod!, message));
+        }
 
         await ReleaseForgottenStockAsync(cancellationToken);
 
@@ -1857,8 +1849,23 @@ internal sealed class PaymentService : IPaymentService
             .ToListAsync(cancellationToken);
 
         foreach (var purchase in pendingPurchases)
-            await VerifyPendingServicePurchaseAsync(purchase, now, cancellationToken);
+        {
+            if (await VerifyPendingServicePurchaseAsync(purchase, now, cancellationToken) is { } message)
+                unconfirmed.Add(new(purchase.Id, IsService: true, purchase.PaymentIntentId!, message));
+        }
+
+        // One message for all of them: during an outage there can be many.
+        if (unconfirmed.Count > 0)
+            await _adminNotifications.NotifyUnconfirmedPaymentsAsync(unconfirmed, cancellationToken);
     }
+
+    /// <summary>
+    /// Staff are told once an unclear payment is past its time limit and two more checks did not help,
+    /// so a short outage stays quiet; and again every day while it lasts.
+    /// </summary>
+    private bool ShouldAlert(DateTime createdAt, DateTime? lastAlert, DateTime now) =>
+        (now - createdAt).TotalMinutes >= _paymentVerification.CancelAfterMinutes + 2 * _paymentVerification.CheckIntervalMinutes
+        && (lastAlert is null || now - lastAlert.Value >= TimeSpan.FromDays(1));
 
     /// <summary>Frees stock that a cancelled order still holds because the app stopped halfway.</summary>
     private async Task ReleaseForgottenStockAsync(CancellationToken cancellationToken)
@@ -1874,14 +1881,21 @@ internal sealed class PaymentService : IPaymentService
             await _inventory.ReleaseReservedStockAsync(orderId, cancellationToken);
     }
 
-    private async Task VerifyPendingOrderAsync(
+    /// <returns>Why the payment is unclear, when staff should be told about it now.</returns>
+    private async Task<string?> VerifyPendingOrderAsync(
         OrderHeader order,
         DateTime now,
         CancellationToken cancellationToken)
     {
         try
         {
-            var verification = await VerifyPendingOrderPaymentAsync(order, cancellationToken);
+            var verification = order.PaymentMethod switch
+            {
+                PaymentMethods.Geidea => await VerifyGeideaAsync(order, cancellationToken),
+                PaymentMethods.Tamara => await VerifyTamaraAsync(order, null, cancellationToken),
+                PaymentMethods.Tabby => await VerifyTabbyAsync(order, cancellationToken),
+                _ => new PaymentCheck(PaymentCheckResult.NotPaid, "Unsupported payment method")
+            };
 
             if (verification.IsPaid)
             {
@@ -1892,10 +1906,10 @@ internal sealed class PaymentService : IPaymentService
                     verification.Message);
 
                 await MarkPaidAndFulfillAsync(order, order.ApplicationUserId, null, cancellationToken);
-                return;
+                return null;
             }
 
-            if (verification.NotFound)
+            if (verification.Result == PaymentCheckResult.NotFound)
             {
                 _logger.LogWarning(
                     "Payment verification: order #{OrderId} not found in {Method}. Cancelling. {Message}",
@@ -1904,7 +1918,24 @@ internal sealed class PaymentService : IPaymentService
                     verification.Message);
 
                 await CancelUnpaidOrderAsync(order, cancellationToken);
-                return;
+                return null;
+            }
+
+            // The customer may have paid: keep the order and its stock, and keep asking.
+            if (verification.Result == PaymentCheckResult.Unclear)
+            {
+                if (!ShouldAlert(order.OrderDate, order.PaymentCheckAlertAt, now))
+                    return null;
+
+                order.PaymentCheckAlertAt = now;
+                await _db.SaveChangesAsync(cancellationToken);
+                await AuditSystemAsync(
+                    order.Id,
+                    "Payment Not Confirmed",
+                    $"{order.PaymentMethod} neither confirms nor refuses this payment: {verification.Message}",
+                    order.OrderStatus, order.OrderStatus, order.PaymentStatus, order.PaymentStatus,
+                    cancellationToken);
+                return verification.Message ?? "No answer.";
             }
 
             var ageMinutes = (now - order.OrderDate).TotalMinutes;
@@ -1922,9 +1953,12 @@ internal sealed class PaymentService : IPaymentService
         {
             _logger.LogError(ex, "Payment verification failed for order #{OrderId}", order.Id);
         }
+
+        return null;
     }
 
-    private async Task VerifyPendingServicePurchaseAsync(
+    /// <inheritdoc cref="VerifyPendingOrderAsync"/>
+    private async Task<string?> VerifyPendingServicePurchaseAsync(
         ServicePurchase purchase,
         DateTime now,
         CancellationToken cancellationToken)
@@ -1933,14 +1967,13 @@ internal sealed class PaymentService : IPaymentService
         {
             var method = purchase.PaymentIntentId;
             if (method is not (PaymentMethods.Geidea or PaymentMethods.Tamara or PaymentMethods.Tabby))
-                return;
+                return null;
 
             var verification = method switch
             {
-                PaymentMethods.Geidea => await VerifyServiceGeideaWithNotFoundAsync(purchase, cancellationToken),
-                PaymentMethods.Tamara => await VerifyServiceTamaraWithNotFoundAsync(purchase, cancellationToken),
-                PaymentMethods.Tabby => await VerifyServiceTabbyWithNotFoundAsync(purchase, cancellationToken),
-                _ => new PendingPaymentVerification(false, false, null)
+                PaymentMethods.Geidea => await VerifyServiceGeideaAsync(purchase, cancellationToken),
+                PaymentMethods.Tamara => await VerifyServiceTamaraAsync(purchase, null, cancellationToken),
+                _ => await VerifyServiceTabbyAsync(purchase, cancellationToken)
             };
 
             if (verification.IsPaid)
@@ -1951,10 +1984,10 @@ internal sealed class PaymentService : IPaymentService
                     method);
 
                 await MarkServicePurchasePaidAsync(purchase, cancellationToken);
-                return;
+                return null;
             }
 
-            if (verification.NotFound)
+            if (verification.Result == PaymentCheckResult.NotFound)
             {
                 _logger.LogWarning(
                     "Payment verification: service purchase #{PurchaseId} not found in {Method}. Cancelling.",
@@ -1962,7 +1995,17 @@ internal sealed class PaymentService : IPaymentService
                     method);
 
                 await CancelUnpaidServicePurchaseAsync(purchase, cancellationToken);
-                return;
+                return null;
+            }
+
+            if (verification.Result == PaymentCheckResult.Unclear)
+            {
+                if (!ShouldAlert(purchase.PurchaseDate, purchase.PaymentCheckAlertAt, now))
+                    return null;
+
+                purchase.PaymentCheckAlertAt = now;
+                await _db.SaveChangesAsync(cancellationToken);
+                return verification.Message ?? "No answer.";
             }
 
             var ageMinutes = (now - purchase.PurchaseDate).TotalMinutes;
@@ -1980,163 +2023,8 @@ internal sealed class PaymentService : IPaymentService
         {
             _logger.LogError(ex, "Payment verification failed for service purchase #{PurchaseId}", purchase.Id);
         }
-    }
 
-    private async Task<PendingPaymentVerification> VerifyPendingOrderPaymentAsync(
-        OrderHeader order,
-        CancellationToken cancellationToken)
-    {
-        return order.PaymentMethod switch
-        {
-            PaymentMethods.Geidea => await VerifyGeideaWithNotFoundAsync(order, cancellationToken),
-            PaymentMethods.Tamara => await VerifyTamaraWithNotFoundAsync(order, cancellationToken),
-            PaymentMethods.Tabby => await VerifyTabbyWithNotFoundAsync(order, cancellationToken),
-            _ => new PendingPaymentVerification(false, false, "Unsupported payment method")
-        };
-    }
-
-    private async Task<PendingPaymentVerification> VerifyGeideaWithNotFoundAsync(
-        OrderHeader order,
-        CancellationToken cancellationToken)
-    {
-        var helper = new GeideaHelper(_geidea);
-        var result = await helper.VerifyPaymentAsync(order.Id.ToString());
-        if (!result.Success)
-        {
-            return new PendingPaymentVerification(
-                false,
-                PaymentMessageIndicatesNotFound(result.Message),
-                result.Message);
-        }
-
-        if (result.IsPaid)
-        {
-            var amountCheck = ValidateGeideaPaidAmount(
-                (decimal)order.OrderTotal,
-                result.PaidAmount,
-                order.Id,
-                "order");
-            if (!amountCheck.Ok)
-                return new PendingPaymentVerification(false, false, amountCheck.Error);
-        }
-
-        return new PendingPaymentVerification(result.IsPaid, false, result.Message);
-    }
-
-    private async Task<PendingPaymentVerification> VerifyTamaraWithNotFoundAsync(
-        OrderHeader order,
-        CancellationToken cancellationToken)
-    {
-        var tamaraOrderId = order.PaymentIntentId ?? order.SessionId;
-        if (string.IsNullOrEmpty(tamaraOrderId))
-            return new PendingPaymentVerification(false, true, "Tamara order ID not found.");
-
-        var verified = await VerifyTamaraAsync(order, tamaraOrderId, cancellationToken);
-        if (verified.IsPaid)
-            return new PendingPaymentVerification(true, false, verified.Message);
-
-        var helper = new TamaraHelper(_tamara);
-        var details = await helper.GetOrderDetailsAsync(tamaraOrderId);
-        if (!details.Success)
-        {
-            return new PendingPaymentVerification(
-                false,
-                PaymentMessageIndicatesNotFound(details.Message),
-                details.Message);
-        }
-
-        return new PendingPaymentVerification(false, false, verified.Message ?? details.Message);
-    }
-
-    private async Task<PendingPaymentVerification> VerifyTabbyWithNotFoundAsync(
-        OrderHeader order,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(order.SessionId) && string.IsNullOrEmpty(order.PaymentIntentId))
-            return new PendingPaymentVerification(false, true, "Tabby payment ID not found.");
-
-        var verified = await VerifyTabbyAsync(order, cancellationToken);
-        if (verified.IsPaid)
-            return new PendingPaymentVerification(true, false, verified.Message);
-
-        var helper = new TappyHelper(_tabby);
-        var paymentId = order.SessionId ?? order.PaymentIntentId!;
-        var result = await helper.VerifyPaymentAsync(paymentId);
-        return new PendingPaymentVerification(
-            false,
-            !result.Success && PaymentMessageIndicatesNotFound(result.Message),
-            result.Message ?? verified.Message);
-    }
-
-    private async Task<PendingPaymentVerification> VerifyServiceGeideaWithNotFoundAsync(
-        ServicePurchase purchase,
-        CancellationToken cancellationToken)
-    {
-        var helper = new GeideaHelper(_geidea);
-        var result = await helper.VerifyPaymentAsync(purchase.Id.ToString());
-        if (!result.Success)
-        {
-            return new PendingPaymentVerification(
-                false,
-                PaymentMessageIndicatesNotFound(result.Message),
-                result.Message);
-        }
-
-        if (result.IsPaid)
-        {
-            var amountCheck = ValidateGeideaPaidAmount(
-                purchase.AmountPaid,
-                result.PaidAmount,
-                purchase.Id,
-                "service purchase");
-            if (!amountCheck.Ok)
-                return new PendingPaymentVerification(false, false, amountCheck.Error);
-        }
-
-        return new PendingPaymentVerification(result.IsPaid, false, result.Message);
-    }
-
-    private async Task<PendingPaymentVerification> VerifyServiceTamaraWithNotFoundAsync(
-        ServicePurchase purchase,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(purchase.SessionId))
-            return new PendingPaymentVerification(false, true, "Tamara order ID not found.");
-
-        var verified = await VerifyServiceTamaraAsync(purchase, purchase.SessionId, cancellationToken);
-        if (verified.IsPaid)
-            return new PendingPaymentVerification(true, false, verified.Message);
-
-        var helper = new TamaraHelper(_tamara);
-        var details = await helper.GetOrderDetailsAsync(purchase.SessionId);
-        if (!details.Success)
-        {
-            return new PendingPaymentVerification(
-                false,
-                PaymentMessageIndicatesNotFound(details.Message),
-                details.Message);
-        }
-
-        return new PendingPaymentVerification(false, false, verified.Message ?? details.Message);
-    }
-
-    private async Task<PendingPaymentVerification> VerifyServiceTabbyWithNotFoundAsync(
-        ServicePurchase purchase,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(purchase.SessionId))
-            return new PendingPaymentVerification(false, true, "Tabby payment ID not found.");
-
-        var verified = await VerifyServiceTabbyAsync(purchase, cancellationToken);
-        if (verified.IsPaid)
-            return new PendingPaymentVerification(true, false, verified.Message);
-
-        var helper = new TappyHelper(_tabby);
-        var result = await helper.VerifyPaymentAsync(purchase.SessionId);
-        return new PendingPaymentVerification(
-            false,
-            !result.Success && PaymentMessageIndicatesNotFound(result.Message),
-            result.Message ?? verified.Message);
+        return null;
     }
 
     /// <summary>Payment states from which an order may be claimed as Paid.</summary>
@@ -2280,18 +2168,4 @@ internal sealed class PaymentService : IPaymentService
         purchase.Status = "Cancelled";
         await _db.SaveChangesAsync(cancellationToken);
     }
-
-    private static bool PaymentMessageIndicatesNotFound(string? message)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-            return false;
-
-        return message.Contains("no orders found", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("not found", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("does not exist", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("404", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("payment not found", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private readonly record struct PendingPaymentVerification(bool IsPaid, bool NotFound, string? Message);
 }

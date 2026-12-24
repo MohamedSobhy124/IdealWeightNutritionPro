@@ -386,6 +386,49 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         }
     }
 
+    [Fact]
+    public async Task Delivered_cash_orders_become_paid_and_can_be_refunded()
+    {
+        var order = await SeedAsync(OrderStatuses.Shipped, PaymentStatuses.Pending, PaymentMethods.Cod);
+        await using (var db = _fixture.CreateContext())
+            await Orders(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
+        Assert.Equal((OrderStatuses.Delivered, PaymentStatuses.Paid), await StateAsync(order));
+
+        await RefundAsync(order, 40);
+        Assert.Equal((OrderStatuses.Delivered, PaymentStatuses.PartiallyRefunded), await StateAsync(order));
+        Assert.Empty(_gateway.Sent);
+    }
+
+    [Fact]
+    public async Task Cash_that_was_not_collected_is_recorded_later_and_only_once()
+    {
+        var order = await SeedAsync(OrderStatuses.Shipped, PaymentStatuses.Pending, PaymentMethods.Cod);
+        await using (var db = _fixture.CreateContext())
+            await Orders(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest { CashCollected = false });
+        Assert.Equal((OrderStatuses.Delivered, PaymentStatuses.Pending), await StateAsync(order));
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
+        {
+            await using var db = _fixture.CreateContext();
+            try { await Orders(db).CollectCashAsync(order.Id); return 1; }
+            catch (InvalidOperationException) { return 0; }
+        }));
+
+        Assert.Equal(1, results.Sum());
+        Assert.Equal((OrderStatuses.Delivered, PaymentStatuses.Paid), await StateAsync(order));
+    }
+
+    [Theory]
+    [InlineData(PaymentMethods.Cod, PaymentStatuses.DelayedPayment)] // a company order on account
+    [InlineData(PaymentMethods.Geidea, PaymentStatuses.Paid)]
+    public async Task Delivering_leaves_other_payments_alone(string method, string payment)
+    {
+        var order = await SeedAsync(OrderStatuses.Shipped, payment, method);
+        await using (var db = _fixture.CreateContext())
+            await Orders(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
+        Assert.Equal((OrderStatuses.Delivered, payment), await StateAsync(order));
+    }
+
     // ---- helpers
 
     private sealed record Seeded(int Id, int ProductId, int LineId);

@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 5 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 6 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -196,6 +196,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** API, Rule.
 
 #### PAY-05. Paid orders are cancelled when the gateway is down
+
+**Fixed in batch 6.**
 - **Where:** background payment check. **Proof:** Ran. A paid order was cancelled during a simulated outage.
 - **Evidence:** `SVC/PaymentService.cs:1780-1850`. A failed check is treated like "not paid" once the 20-minute limit passes.
 - **Impact:** the customer has paid but the order is cancelled.
@@ -203,6 +205,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** Rule.
 
 #### PAY-06. A product order and a service purchase can share one card payment reference
+
+**Fixed in batch 6.**
 - **Where:** Geidea payments. **Proof:** Ran with the stand-in gateway. A service purchase was marked paid because an order had the same number and amount.
 - **Evidence:** `SVC/PaymentService.cs:571-587, 654, 1262, 1335`.
 - **Impact:** a service can be given away, or a genuine payment refused.
@@ -454,7 +458,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-14 | Returns | The 14-day window counts from shipping, not delivery; two parallel requests can open two returns | Code. `SVC/ReturnEligibility.cs:16`; `SVC/ReturnService.cs:370-382` | Store the delivery date; allow one open return | M | DB, Rule |
 | PAY-15 | Returns | If stock cannot be restored, nothing is logged | Code. `SVC/ReturnService.cs:297-304` | Do both together; log failures | S | none |
 | PAY-16 | Refund | **Fixed in batch 4.** A full refund does not return stock or the promo use | Code. `SVC/AdminOrderService.cs:794-800` | Restore before shipping, otherwise ask | S | Rule |
-| PAY-17 | COD orders | Payment never becomes "Paid" after delivery, so they cannot be refunded in the admin | Ran. `SVC/AdminOrderService.cs:417-428, 712` | Add "Cash collected" | S | API, Rule |
+| PAY-17 | COD orders | **Fixed in batch 6.** Payment never becomes "Paid" after delivery, so they cannot be refunded in the admin | Ran. `SVC/AdminOrderService.cs:417-428, 712` | Add "Cash collected" | S | API, Rule |
 | PAY-18 | Order items | **Fixed in batch 4.** Items can be edited on paid, shipped or refunded orders; total and stock no longer match | Code. `SVC/AdminOrderService.cs:656-700` | Allow only before payment and shipping | S | Rule |
 | PAY-19 | Promo limits | Several unpaid orders can hold the same one-use code, then all be paid | Code. `SVC/PromoCodeService.cs:47-113` | Reserve the use when the order is placed | M | DB, Rule |
 | PAY-20 | Flash price in cart | After a sale ends the cart still shows the sale price, then checkout refuses the order. A corrected flash price is ignored for existing carts | Ran (ended sale); Code (corrected price). `SVC/CartService.cs:694-698`; `SVC/InventoryService.cs:111-125` | Re-read the price on every cart load and tell the customer | S | Rule |
@@ -563,7 +567,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 |---|---|---|---|---|
 | SUS-01 | High | Safari and iPhone guests lose their cart | The committed settings put the store on `idealweightnutrition.ae` and the API on `ftempurl.com`; the cart needs a cookie Safari blocks. `frontend/src/environments/environment.prod.ts:3`; `API/Features/Cart/CartEndpoints.cs:32-33` | Add to cart on an iPhone on the live site |
 | SUS-02 | Critical | The live sign-in key may be a placeholder from the repo | `API/appsettings.json` holds a placeholder-looking key; the docs say to replace it | Question 2 |
-| SUS-03 | High | Card refunds and voids fail on the real gateway | Our order number is sent where Geidea probably expects its own. `SVC/AdminOrderService.cs:766-769, 1010` | One sandbox refund |
+| SUS-03 | High | **Confirmed by Geidea's documentation and changed in batch 6; still needs one real refund.** Card refunds and voids fail on the real gateway | Our order number is sent where Geidea probably expects its own. `SVC/AdminOrderService.cs:766-769, 1010` | One sandbox refund |
 | SUS-04 | High | The key in git could open guest orders | See SEC-11 | Check whether it is in the live database |
 | SUS-05 | Medium | Live email is sent without encryption | `Smtp:EnableSsl` is false in `API/appsettings.Production.json` | Check the live settings |
 | SUS-06 | Medium | Customers with orders cannot delete their account | `SVC/AuthService.cs:372-377` | Try on a copy of the live database |
@@ -726,7 +730,7 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 
 **Not verified:** nothing was sent to the real Geidea, Tabby or Tamara. The import ran on test data only.
 
-**For you to do:** publish the API and the storefront together. Run the script above on the live database first; admin order pages do not open without it. Cash on delivery orders still do not become "Paid" on delivery (PAY-17, batch 6), so until then their refunds are only possible through a return.
+**For you to do:** publish the API and the storefront together. Run the script above on the live database first; admin order pages do not open without it. Cash on delivery orders become "Paid" on delivery since batch 6 (PAY-17).
 
 ### Batch 5: stock (24 December 2026)
 
@@ -748,3 +752,24 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **For you to do, in this order:** run `backend/sql/2026-12-order-refunds.sql` and `backend/sql/2026-12-stock-reservation.sql` on the live database, then publish the API and the storefront together. Orders fail if the API is published first. Keep `PaymentVerification:Enabled` on; without it, unpaid orders hold their stock.
 
 **Left as it is:** a product can show "out of stock" for up to about 25 minutes while someone is paying. A combo that contains a variant product without a chosen variant uses the product's total and does not lower a variant's count (3 such rows in the test data); choose a variant in those combos.
+
+### Batch 6: payment checks (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| PAY-05 | An unpaid order is cancelled only when the payment provider clearly says "not paid" or does not know the payment. With no answer, an unreadable answer, a wrong amount or a missing amount, the order and its stock are kept and the shop asks again every 5 minutes. After about 30 minutes staff get one email and one notification listing all such payments, then a reminder once a day. The order and service purchase pages explain what to do. |
+| PAY-06 | Service payments use their own number range (900000000 plus the purchase number) at Geidea, Tabby and Tamara. Order numbers are unchanged. Geidea's own payment id is saved, and one payment cannot be used twice. A Geidea payment without an amount is no longer accepted. |
+| PAY-17 | Marking a cash on delivery order as delivered records the cash as collected, so the order becomes "Paid" and can be refunded. The confirmation says so and shows the amount. "Delivered, cash not collected" keeps it pending, and "Cash collected" records it later. |
+| SUS-03 | Card refunds use the address, payment id and signature in Geidea's documentation. For older orders the id is looked up first, and nothing is sent if Geidea does not confirm the payment. Cancelling asks Geidea first and stops if the customer has already paid. |
+
+**API:** `POST admin/orders/{id}/deliver` accepts an optional `cashCollected` (default true). New: `POST admin/orders/{id}/collect-cash`, for the same staff as delivery. Order details have a new `paymentUnconfirmedSince`; service purchase details have that and `gatewayReference`.
+
+**Database:** `backend/sql/2026-12-payment-references.sql` adds `GatewayOrderId` and `PaymentCheckAlertAt` to `orderHeaders`, and those two plus `GatewayReference` to `ServicePurchases`. It can be run twice safely and changes no existing data.
+
+**Verified:** 276 backend and 64 frontend tests, and the production build. Before and after, on the test copy with a stand-in for Geidea and the live timer: an order whose payment could not be checked for 45 minutes (cancelled before; now kept, staff emailed, and paid by itself when Geidea came back), a card refund (refused before, accepted now), delivering and refunding a cash order, and an order and a service purchase with the same number (one payment paid for both before). In the browser: the delivery, cash and payment messages in English, Arabic at 375 px and dark mode.
+
+**Not verified:** nothing was sent to the real Geidea, Tabby or Tamara. The refund signature follows Geidea's written recipe, but that recipe does not reproduce the sample signature on the same documentation, so only a real or sandbox refund can prove it. The outage was tried with Geidea only; Tabby and Tamara are covered by rule tests. The script ran on test data only.
+
+**For you to do, in this order:** run `2026-12-order-refunds.sql`, `2026-12-stock-reservation.sql` and `2026-12-payment-references.sql` (all in `backend/sql`) on the live database, then publish the API and the storefront together. Then make one small card refund and one service card payment, and check both in the Geidea portal.
+
+**Left as it is:** cash orders delivered before this batch stay "Pending" until staff press "Cash collected". Company orders on account are not marked paid on delivery. Collected cash now counts in the dashboard revenue, which counts paid orders (question 6). If an old service purchase and an order share both number and amount, staff are asked instead of the system guessing. Tamara payments without an amount are still accepted, because they are tied to an id the shop saved itself.

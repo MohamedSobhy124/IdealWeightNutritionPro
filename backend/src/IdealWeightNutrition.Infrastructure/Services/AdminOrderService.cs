@@ -391,13 +391,33 @@ internal sealed class AdminOrderService : IAdminOrderService
 
     public async Task<AdminOrderActionResponse> MarkDeliveredAsync(
         int orderId,
+        DeliverOrderRequest request,
         CancellationToken cancellationToken = default)
     {
         var order = await RequireAllowedAsync(orderId, OrderActions.Deliver, cancellationToken);
         var oldStatus = order.OrderStatus;
 
-        await MoveAsync(order, OrderStatuses.Delivered, order.PaymentStatus, cancellationToken);
-        await _audit.LogAsync(order.Id, "Mark Delivered", oldOrderStatus: oldStatus, newOrderStatus: order.OrderStatus, cancellationToken: cancellationToken);
+        var oldPaymentStatus = order.PaymentStatus;
+        // The courier hands the parcel over against the cash, so delivered means paid unless staff say otherwise.
+        var collectsCash = request.CashCollected && OrderRules.AwaitsCash(order.PaymentMethod, oldPaymentStatus);
+
+        await MoveAsync(
+            order, OrderStatuses.Delivered, collectsCash ? PaymentStatuses.Paid : oldPaymentStatus, cancellationToken);
+        if (collectsCash)
+        {
+            order.PaymentDate = _clock.Now;
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        await _audit.LogAsync(
+            order.Id,
+            "Mark Delivered",
+            actionDetails: collectsCash ? $"Cash collected: AED {order.OrderTotal:F2}" : null,
+            oldOrderStatus: oldStatus,
+            newOrderStatus: order.OrderStatus,
+            oldPaymentStatus: oldPaymentStatus,
+            newPaymentStatus: order.PaymentStatus,
+            cancellationToken: cancellationToken);
 
         try
         {
@@ -409,6 +429,28 @@ internal sealed class AdminOrderService : IAdminOrderService
         }
 
         return ActionResponse(order, "Order marked as delivered.");
+    }
+
+    public async Task<AdminOrderActionResponse> CollectCashAsync(
+        int orderId,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await RequireAllowedAsync(orderId, OrderActions.CollectCash, cancellationToken);
+        var oldPaymentStatus = order.PaymentStatus;
+
+        await MoveAsync(order, order.OrderStatus!, PaymentStatuses.Paid, cancellationToken);
+        order.PaymentDate = _clock.Now;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.LogAsync(
+            order.Id,
+            "Cash Collected",
+            actionDetails: $"Amount: AED {order.OrderTotal:F2}",
+            oldPaymentStatus: oldPaymentStatus,
+            newPaymentStatus: order.PaymentStatus,
+            cancellationToken: cancellationToken);
+
+        return ActionResponse(order, "Cash recorded as collected.");
     }
 
     public async Task<AdminOrderActionResponse> CancelOrderAsync(
@@ -866,6 +908,7 @@ internal sealed class AdminOrderService : IAdminOrderService
             RefundedAmount = refunds.Refunded,
             RefundableAmount = refunds.Refundable,
             CanSendRefund = _gateway.CanRefund(order),
+            PaymentUnconfirmedSince = order.PaymentStatus == PaymentStatuses.Pending ? order.PaymentCheckAlertAt : null,
             AskRestock = !OrderRules.IsBeforeShipping(order.OrderStatus),
             Refunds = refunds.Items.Select(r => new OrderRefundDto
             {

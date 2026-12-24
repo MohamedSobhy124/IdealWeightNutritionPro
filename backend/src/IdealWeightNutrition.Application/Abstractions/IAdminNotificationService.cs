@@ -1,5 +1,8 @@
 namespace IdealWeightNutrition.Application.Abstractions;
 
+/// <summary>A payment past its time limit that the gateway neither confirms nor refuses.</summary>
+public sealed record UnconfirmedPayment(int Id, bool IsService, string Method, string Reason);
+
 public interface IAdminNotificationService
 {
     Task NotifyNewReturnRequestAsync(int returnRequestId, CancellationToken cancellationToken = default);
@@ -10,6 +13,9 @@ public interface IAdminNotificationService
 
     /// <summary>An order was paid, but some of its goods had already been sold to someone else.</summary>
     Task NotifyStockShortageAsync(int orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>These orders and service purchases stay open until the gateway answers or staff decide.</summary>
+    Task NotifyUnconfirmedPaymentsAsync(IReadOnlyList<UnconfirmedPayment> payments, CancellationToken cancellationToken = default);
 
     Task NotifyStockNotificationRequestAsync(
         int productId,

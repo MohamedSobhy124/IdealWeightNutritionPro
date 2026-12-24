@@ -130,6 +130,14 @@ const EXACT_AR: Record<string, string> = {
   'Payment verified successfully': 'تم التحقق من الدفع بنجاح.',
   'Order does not require online payment completion.': 'لا يتطلب هذا الطلب إكمال دفع إلكتروني.',
   'Service purchase does not require online payment completion.': 'لا يتطلب هذا الاشتراك إكمال دفع إلكتروني.',
+  'Payment amount does not match the order total.': 'المبلغ المدفوع لا يطابق إجمالي الطلب.',
+  'This payment may belong to another order or service purchase.': 'قد يخص هذا الدفع طلبًا أو اشتراكًا آخر.',
+  'Geidea has already taken this payment. Refund the order instead of cancelling it.':
+    'تم سحب هذا المبلغ عبر Geidea. أعد المبلغ للعميل بدلًا من إلغاء الطلب.',
+  'Geidea reports this order as paid. Recheck the payment, then refund it if needed.':
+    'تفيد Geidea بأن هذا الطلب مدفوع. أعد فحص الدفع، ثم أعد المبلغ عند الحاجة.',
+  'This order has no cash left to collect.': 'لا يوجد مبلغ نقدي متبقٍ للتحصيل في هذا الطلب.',
+  'Cash recorded as collected.': 'تم تسجيل تحصيل النقد.',
   'Payment recheck is only available for online payment orders.': 'إعادة التحقق من الدفع متاحة لطلبات الدفع الإلكتروني فقط.',
 
   // ── Orders, returns, reviews

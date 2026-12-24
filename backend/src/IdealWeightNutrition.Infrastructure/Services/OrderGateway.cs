@@ -1,6 +1,7 @@
 using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Infrastructure.Options;
+using IdealWeightNutrition.Infrastructure.Payments;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,7 @@ internal sealed class OrderGateway : IOrderGateway
     private readonly GeideaSettings _geidea;
     private readonly TamaraSettings _tamara;
     private readonly TappySettings _tabby;
+    private readonly AppUrlOptions _urls;
     private readonly ILogger<OrderGateway> _logger;
 
     public OrderGateway(
@@ -50,12 +52,14 @@ internal sealed class OrderGateway : IOrderGateway
         IOptions<GeideaSettings> geidea,
         IOptions<TamaraSettings> tamara,
         IOptions<TappySettings> tabby,
+        IOptions<AppUrlOptions> urls,
         ILogger<OrderGateway> logger)
     {
         _db = db;
         _geidea = geidea.Value;
         _tamara = tamara.Value;
         _tabby = tabby.Value;
+        _urls = urls.Value;
         _logger = logger;
     }
 
@@ -160,8 +164,19 @@ internal sealed class OrderGateway : IOrderGateway
                 }
                 case PaymentMethods.Geidea:
                 {
-                    var helper = new GeideaHelper(_geidea);
-                    var response = await helper.CancelPaymentAsync(order.Id.ToString(), order.SessionId);
+                    var (payment, geideaOrderId) = await FindGeideaPaymentAsync(order, cancellationToken);
+                    if (payment.IsPaid)
+                    {
+                        return (false, true, OrderRules.IsPaymentSettled(order.PaymentStatus)
+                            ? "Geidea has already taken this payment. Refund the order instead of cancelling it."
+                            : "Geidea reports this order as paid. Recheck the payment, then refund it if needed.");
+                    }
+                    if (payment.Result == PaymentCheckResult.NotFound)
+                        return (true, false, "No card payment was started at Geidea.");
+                    if (payment.Result == PaymentCheckResult.Unclear || geideaOrderId is null)
+                        return (false, false, $"Check this payment in the Geidea portal: {payment.Message}");
+
+                    var response = await new GeideaHelper(_geidea).CancelPaymentAsync(geideaOrderId);
                     return response.Success
                         ? (true, false, "Cancelled with Geidea.")
                         : (false, false, $"Geidea cancellation failed: {response.Message}");
@@ -207,7 +222,23 @@ internal sealed class OrderGateway : IOrderGateway
                     return await RefundTamaraAsync(order, amount, wholeOrder, reason);
                 case PaymentMethods.Geidea:
                 {
-                    var refund = await new GeideaHelper(_geidea).RefundPaymentAsync(order.Id.ToString(), amount, reason: reason);
+                    // Orders paid before the id was saved: ask Geidea for it. Nothing was sent if that fails.
+                    if (order.GatewayOrderId is null)
+                    {
+                        var (payment, geideaOrderId) = await FindGeideaPaymentAsync(order, CancellationToken.None);
+                        if (!payment.IsPaid || geideaOrderId is null)
+                        {
+                            return new(GatewayRefundOutcome.Refused, Message:
+                                $"Geidea did not confirm the payment of this order, so no refund was sent: {payment.Message}");
+                        }
+
+                        order.GatewayOrderId = geideaOrderId;
+                        await _db.OrderHeaders.Where(o => o.Id == order.Id).ExecuteUpdateAsync(
+                            s => s.SetProperty(o => o.GatewayOrderId, geideaOrderId));
+                    }
+
+                    var refund = await new GeideaHelper(_geidea).RefundPaymentAsync(
+                        order.GatewayOrderId, amount, GeideaCallbackUrl(order.Id));
                     return Result(refund.Success, refund.OutcomeUnknown, refund.RefundId, refund.Message);
                 }
                 case PaymentMethods.Tabby:
@@ -224,6 +255,26 @@ internal sealed class OrderGateway : IOrderGateway
             _logger.LogError(ex, "Gateway refund threw for order #{OrderId} ({Method})", order.Id, order.PaymentMethod);
             return new(GatewayRefundOutcome.Unknown, Message: ex.Message);
         }
+    }
+
+    private async Task<(PaymentCheck Payment, string? GeideaOrderId)> FindGeideaPaymentAsync(
+        OrderHeader order,
+        CancellationToken cancellationToken)
+    {
+        var answer = await new GeideaHelper(_geidea).VerifyPaymentAsync(order.Id.ToString());
+        var check = PaymentCheck.ForGeidea(answer, (decimal)order.OrderTotal);
+        if (check.IsPaid && await _db.GeideaPaymentIsTakenAsync(order, answer.GeideaOrderId, cancellationToken))
+            check = new(PaymentCheckResult.Unclear, "This payment may belong to another order or service purchase.");
+        return (check, answer.GeideaOrderId);
+    }
+
+    /// <summary>Geidea reports the refund here too. It is only a "check again" signal and changes nothing.</summary>
+    private string? GeideaCallbackUrl(int orderId)
+    {
+        var root = string.IsNullOrWhiteSpace(_geidea.CallbackUrlOverride) ? _urls.PublicApiBaseUrl : _geidea.CallbackUrlOverride;
+        return root?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true
+            ? $"{root.TrimEnd('/')}{GatewayPaths.GeideaCallback}?orderId={orderId}"
+            : null;
     }
 
     /// <summary>

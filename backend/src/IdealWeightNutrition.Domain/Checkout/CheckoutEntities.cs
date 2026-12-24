@@ -55,6 +55,10 @@ public sealed class OrderHeader
     public string? PromoCodeText { get; set; }
     /// <summary>True while this order's goods are out of the stock count. Null on orders from before this was recorded.</summary>
     public bool? StockTaken { get; set; }
+    /// <summary>Geidea's own id for the payment. Its refunds and cancels need it.</summary>
+    public string? GatewayOrderId { get; set; }
+    /// <summary>When staff were told that the gateway neither confirms nor refuses this payment.</summary>
+    public DateTime? PaymentCheckAlertAt { get; set; }
     public ICollection<OrderDetail> Details { get; set; } = new List<OrderDetail>();
 }
 

@@ -1,3 +1,4 @@
+using IdealWeightNutrition.Domain.Constants;
 using System.Globalization;
 using System.Text;
 using IdealWeightNutrition.Application.Abstractions;
@@ -88,6 +89,8 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             ServiceOfferId = purchase.ServiceOfferId,
             PaymentIntentId = purchase.PaymentIntentId,
             SessionId = purchase.SessionId,
+            GatewayReference = purchase.GatewayReference,
+            PaymentUnconfirmedSince = purchase.PaymentStatus == PaymentStatuses.Pending ? purchase.PaymentCheckAlertAt : null,
             OfferSummary = offerSummary,
             IsGuest = string.IsNullOrEmpty(purchase.ApplicationUserId)
         };

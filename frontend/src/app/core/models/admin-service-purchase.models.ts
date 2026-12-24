@@ -17,6 +17,10 @@ export interface AdminServicePurchaseListItem {
 export interface AdminServicePurchaseDetail extends AdminServicePurchaseListItem {
   serviceOfferId?: number | null;
   paymentIntentId?: string | null;
+  /** The number to look this payment up by in the payment provider's portal. */
+  gatewayReference?: string | null;
+  /** Set while the payment provider neither confirms nor refuses the payment. */
+  paymentUnconfirmedSince?: string | null;
   sessionId?: string | null;
   offerSummary?: string | null;
   isGuest: boolean;

@@ -682,6 +682,8 @@ namespace IdealWeightNutrition.Utility
                     return new TappyPaymentStatusResponse 
                     { 
                         Success = false,
+                        // Tabby answers in JSON; an error page from something in between proves nothing.
+                        NotFound = responseContent.TrimStart().StartsWith('{'),
                         Message = $"Payment not found (404). Payment ID: {paymentId}"
                     };
                 }
@@ -981,6 +983,8 @@ namespace IdealWeightNutrition.Utility
     public class TappyPaymentStatusResponse
     {
         public bool Success { get; set; }
+        /// <summary>Tabby says it has no such payment (not just "no answer").</summary>
+        public bool NotFound { get; set; }
         public string Message { get; set; }
         public string Status { get; set; }
         public string TransactionId { get; set; }

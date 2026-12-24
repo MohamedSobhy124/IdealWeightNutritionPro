@@ -251,7 +251,7 @@ public sealed class ShipOrderEndpoint : Endpoint<ShipOrderRequest, AdminOrderAct
     }
 }
 
-public sealed class MarkOrderDeliveredEndpoint : EndpointWithoutRequest<AdminOrderActionResponse>
+public sealed class MarkOrderDeliveredEndpoint : Endpoint<DeliverOrderRequest, AdminOrderActionResponse>
 {
     private readonly IAdminOrderService _orders;
 
@@ -260,6 +260,38 @@ public sealed class MarkOrderDeliveredEndpoint : EndpointWithoutRequest<AdminOrd
     public override void Configure()
     {
         Post("admin/orders/{orderId}/deliver");
+        Policies(AuthPolicies.Employee);
+    }
+
+    public override async Task HandleAsync(DeliverOrderRequest req, CancellationToken ct)
+    {
+        if (!int.TryParse(Route<string>("orderId"), out var orderId) || orderId <= 0)
+        {
+            ThrowError("Invalid order id.", StatusCodes.Status400BadRequest);
+            return;
+        }
+
+        try
+        {
+            var result = await _orders.MarkDeliveredAsync(orderId, req, ct);
+            await Send.OkAsync(result, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            ThrowError(ex.Message, StatusCodes.Status400BadRequest);
+        }
+    }
+}
+
+public sealed class CollectOrderCashEndpoint : EndpointWithoutRequest<AdminOrderActionResponse>
+{
+    private readonly IAdminOrderService _orders;
+
+    public CollectOrderCashEndpoint(IAdminOrderService orders) => _orders = orders;
+
+    public override void Configure()
+    {
+        Post("admin/orders/{orderId}/collect-cash");
         Policies(AuthPolicies.Employee);
     }
 
@@ -273,7 +305,7 @@ public sealed class MarkOrderDeliveredEndpoint : EndpointWithoutRequest<AdminOrd
 
         try
         {
-            var result = await _orders.MarkDeliveredAsync(orderId, ct);
+            var result = await _orders.CollectCashAsync(orderId, ct);
             await Send.OkAsync(result, ct);
         }
         catch (InvalidOperationException ex)

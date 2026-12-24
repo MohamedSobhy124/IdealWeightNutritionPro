@@ -13,6 +13,7 @@ internal static class OrderActions
     public const string ForceCancel = "forceCancel";
     public const string EditItems = "editItems";
     public const string Refund = "refund";
+    public const string CollectCash = "collectCash";
 }
 
 /// <param name="HasOpenRefund">A refund is being sent, or waits for staff to check it.</param>
@@ -55,6 +56,10 @@ internal static class OrderRules
         [
             .. BeforeShipping, .. OnTheWay, OrderStatuses.Delivered,
             OrderStatuses.ReturnRequested, OrderStatuses.ReturnApproved, OrderStatuses.Returned
+        ],
+        [OrderActions.CollectCash] =
+        [
+            .. OnTheWay, OrderStatuses.Delivered, OrderStatuses.ReturnRequested, OrderStatuses.ReturnApproved
         ]
     };
 
@@ -85,6 +90,8 @@ internal static class OrderRules
                 "Items can only be changed on orders that are not paid online or already paid.",
             OrderActions.Refund when state.PaymentStatus is not (PaymentStatuses.Paid or PaymentStatuses.PartiallyRefunded) =>
                 "Only paid orders can be refunded.",
+            OrderActions.CollectCash when !AwaitsCash(state.PaymentMethod, state.PaymentStatus) =>
+                "This order has no cash left to collect.",
             OrderActions.Refund when state.Refundable <= 0 =>
                 "This order is already fully refunded.",
             _ => null
@@ -96,6 +103,10 @@ internal static class OrderRules
 
     public static bool IsOnlineMethod(string? method) =>
         method is PaymentMethods.Geidea or PaymentMethods.Tamara or PaymentMethods.Tabby;
+
+    /// <summary>Cash on delivery that is not collected yet. Company orders on account are paid another way.</summary>
+    public static bool AwaitsCash(string? method, string? paymentStatus) =>
+        method == PaymentMethods.Cod && paymentStatus is null or "" or PaymentStatuses.Pending;
 
     /// <summary>True when the customer's payment is arranged (paid, authorised, or on account).</summary>
     public static bool IsPaymentSettled(string? paymentStatus) =>

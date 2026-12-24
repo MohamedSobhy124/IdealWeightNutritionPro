@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -415,458 +416,290 @@ namespace IdealWeightNutrition.Utility
  
 
 		/// <summary>
-		/// Verify Geidea payment status using merchant reference ID (order ID)
-		/// Uses the correct Geidea API endpoint: /pgw/api/v1/direct/order?MerchantReferenceId={id}
+		/// Asks Geidea for the payment made under our reference:
+		/// GET /pgw/api/v1/direct/order?MerchantReferenceId={reference}
 		/// </summary>
 		public async Task<GeideaPaymentStatusResponse> VerifyPaymentAsync(string merchantReferenceId)
 		{
+			if (string.IsNullOrEmpty(merchantReferenceId))
+			{
+				return new GeideaPaymentStatusResponse { Message = "Merchant reference ID (Order ID) is required for verification" };
+			}
+
 			try
 			{
-				if (string.IsNullOrEmpty(merchantReferenceId))
-				{
-					return new GeideaPaymentStatusResponse
-					{
-						Success = false,
-						Message = "Merchant reference ID (Order ID) is required for verification"
-					};
-				}
-
-				var credentials = $"{_settings.MerchantPublicKey}:{_settings.MerchantApiPassword}";
-				var authHeader = Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials));
-				
-				string baseUrl = GetBaseUrl();
-				
-				string fullUrl = $"{baseUrl}/pgw/api/v1/direct/order?MerchantReferenceId={Uri.EscapeDataString(merchantReferenceId)}";
-				
-				var requestMessage = new HttpRequestMessage(HttpMethod.Get, fullUrl);
-				requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Basic", authHeader);
-				requestMessage.Headers.Accept.Clear();
-				requestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-				var response = await _httpClient.SendAsync(requestMessage);
-				var responseContent = await response.Content.ReadAsStringAsync();
-
-				if (response.IsSuccessStatusCode)
-				{
-					using var doc = JsonDocument.Parse(responseContent);
-					var root = doc.RootElement;
-
-					var responseCode = root.TryGetProperty("responseCode", out var rcProp) ? rcProp.GetString() : null;
-					var detailedResponseCode = root.TryGetProperty("detailedResponseCode", out var drcProp) ? drcProp.GetString() : null;
-					
-					if (responseCode != "000" || detailedResponseCode != "000")
-					{
-						// Extract detailed error message
-						var errorMessage = root.TryGetProperty("detailedResponseMessage", out var drmProp) 
-							? drmProp.GetString() 
-							: root.TryGetProperty("responseMessage", out var rmProp) 
-							? rmProp.GetString() 
-							: $"API returned error code: {responseCode}/{detailedResponseCode}";
-						
-						return new GeideaPaymentStatusResponse
-						{
-							Success = false,
-							Message = errorMessage,
-							Status = responseCode
-						};
-					}
-
-					if (!root.TryGetProperty("orders", out var ordersProp) || ordersProp.ValueKind != JsonValueKind.Array)
-					{
-						return new GeideaPaymentStatusResponse
-						{
-							Success = false,
-							Message = "No orders found in response",
-							Status = "NoOrders"
-						};
-					}
-
-				bool isPaid = false;
-				string orderStatus = null;
-				string orderId = null;
-				string detailedStatus = null;
-				string failureReason = null;
-				decimal? paidAmount = null;
-				
-				foreach (var order in ordersProp.EnumerateArray())
-				{
-					var status = order.TryGetProperty("status", out var statusProp) ? statusProp.GetString() : null;
-					detailedStatus = order.TryGetProperty("detailedStatus", out var detailedStatusProp) ? detailedStatusProp.GetString() : null;
-					var currentOrderId = order.TryGetProperty("orderId", out var oidProp) ? oidProp.GetString() : null;
-					var currentAmount = TryGetOrderAmount(order);
-					
-					// Extract failure reason if available
-					if (!string.IsNullOrEmpty(status) && !status.Equals("Success", StringComparison.OrdinalIgnoreCase))
-					{
-						failureReason = order.TryGetProperty("responseMessage", out var respMsgProp) 
-							? respMsgProp.GetString() 
-							: order.TryGetProperty("detailedResponseMessage", out var detRespMsgProp) 
-							? detRespMsgProp.GetString() 
-							: null;
-					}
-					
-					if (status?.Equals("Success", StringComparison.OrdinalIgnoreCase) == true ||
-						detailedStatus?.Equals("Paid", StringComparison.OrdinalIgnoreCase) == true)
-					{
-						isPaid = true;
-						orderStatus = status ?? detailedStatus;
-						orderId = currentOrderId;
-						paidAmount = currentAmount;
-						break; // Use the first (most recent) successful order
-					}
-					
-					if (string.IsNullOrEmpty(orderStatus))
-					{
-						orderStatus = status ?? detailedStatus;
-						orderId = currentOrderId;
-						paidAmount = currentAmount;
-					}
-				}
-
-					// Build detailed message for non-paid status
-					string message;
-					if (isPaid)
-					{
-						message = "Payment verified successfully";
-					}
-					else
-					{
-						var statusParts = new List<string>();
-						if (!string.IsNullOrEmpty(orderStatus))
-							statusParts.Add($"Status: {orderStatus}");
-						if (!string.IsNullOrEmpty(detailedStatus) && detailedStatus != orderStatus)
-							statusParts.Add($"Detailed Status: {detailedStatus}");
-						if (!string.IsNullOrEmpty(failureReason))
-							statusParts.Add($"Reason: {failureReason}");
-						
-						message = statusParts.Count > 0 
-							? string.Join(". ", statusParts) 
-							: $"Payment status: {orderStatus ?? "Unknown"}";
-					}
-
-					return new GeideaPaymentStatusResponse
-					{
-						Success = true,
-						Status = orderStatus ?? detailedStatus,
-						TransactionId = orderId ?? merchantReferenceId,
-						IsPaid = isPaid,
-						PaidAmount = isPaid ? paidAmount : null,
-						Message = message
-					};
-				}
-				else
-				{
-					// Try to extract error message from response body
-					string errorMessage = $"Verification failed: {response.StatusCode}";
-					try
-					{
-						if (!string.IsNullOrEmpty(responseContent))
-						{
-							using var doc = JsonDocument.Parse(responseContent);
-							var root = doc.RootElement;
-							
-							var detailedMsg = root.TryGetProperty("detailedResponseMessage", out var drmProp) 
-								? drmProp.GetString() 
-								: null;
-							var responseMsg = root.TryGetProperty("responseMessage", out var rmProp) 
-								? rmProp.GetString() 
-								: null;
-							
-							if (!string.IsNullOrEmpty(detailedMsg))
-								errorMessage = detailedMsg;
-							else if (!string.IsNullOrEmpty(responseMsg))
-								errorMessage = responseMsg;
-							else
-								errorMessage = $"{errorMessage}. Response: {responseContent.Substring(0, Math.Min(500, responseContent.Length))}";
-						}
-					}
-					catch
-					{
-						// If parsing fails, include raw response (truncated)
-						errorMessage = $"{errorMessage}. Response: {responseContent.Substring(0, Math.Min(500, responseContent.Length))}";
-					}
-					
-					return new GeideaPaymentStatusResponse
-					{
-						Success = false,
-						Message = errorMessage,
-						Status = response.StatusCode.ToString()
-					};
-				}
+				var (status, body) = await SendAsync(
+					HttpMethod.Get,
+					$"/pgw/api/v1/direct/order?MerchantReferenceId={Uri.EscapeDataString(merchantReferenceId)}");
+				return ReadPaymentStatus(status, body);
 			}
 			catch (Exception ex)
+			{
+				return new GeideaPaymentStatusResponse { Message = $"Error verifying payment: {ex.Message}" };
+			}
+		}
+
+		/// <summary>
+		/// Reads Geidea's answer about a payment. Tells "there is no payment" and "not paid" apart from
+		/// "no usable answer" (an outage, an error page, refused credentials), which proves nothing.
+		/// </summary>
+		public static GeideaPaymentStatusResponse ReadPaymentStatus(HttpStatusCode httpStatus, string body)
+		{
+			JsonDocument doc;
+			try
+			{
+				doc = JsonDocument.Parse(body ?? string.Empty);
+			}
+			catch (JsonException)
 			{
 				return new GeideaPaymentStatusResponse
 				{
-					Success = false,
-					Message = $"Error verifying payment: {ex.Message}"
+					Status = httpStatus.ToString(),
+					Message = $"Verification failed: {httpStatus}, without a readable answer."
+				};
+			}
+
+			using (doc)
+			{
+				var root = doc.RootElement;
+				var code = Text(root, "responseCode");
+				var detailedCode = Text(root, "detailedResponseCode");
+				var message = Text(root, "detailedResponseMessage") ?? Text(root, "responseMessage");
+				var isHttpOk = (int)httpStatus is >= 200 and < 300;
+
+				if (!isHttpOk || code != "000" || detailedCode != "000")
+				{
+					// Only Geidea's own fields count: a proxy's error page can say "not found" as well.
+					var saysNotFound = MeansNotFound(message);
+					return new GeideaPaymentStatusResponse
+					{
+						NotFound = saysNotFound,
+						Answered = saysNotFound || (isHttpOk && code != null && !MeansGatewayProblem(message)),
+						Status = code ?? httpStatus.ToString(),
+						Message = message ?? $"Verification failed: {httpStatus}, code {code}/{detailedCode}."
+					};
+				}
+
+				// The documentation shows a single "order"; a list called "orders" is also accepted.
+				var attempts = new List<JsonElement>();
+				if (root.TryGetProperty("orders", out var list) && list.ValueKind == JsonValueKind.Array)
+					attempts.AddRange(list.EnumerateArray().Where(o => o.ValueKind == JsonValueKind.Object));
+				else if (root.TryGetProperty("order", out var single) && single.ValueKind == JsonValueKind.Object)
+					attempts.Add(single);
+
+				if (attempts.Count == 0)
+				{
+					return new GeideaPaymentStatusResponse
+					{
+						NotFound = true,
+						Answered = true,
+						Status = "NoOrders",
+						Message = "No orders found in response"
+					};
+				}
+
+				var paid = attempts.FirstOrDefault(IsPaidOrder);
+				var isPaid = paid.ValueKind == JsonValueKind.Object;
+				var order = isPaid ? paid : attempts[0];
+				var orderStatus = Text(order, "status") ?? Text(order, "detailedStatus");
+				var detailedStatus = Text(order, "detailedStatus");
+				var geideaOrderId = Text(order, "orderId");
+
+				return new GeideaPaymentStatusResponse
+				{
+					Success = true,
+					Answered = true,
+					Status = orderStatus,
+					GeideaOrderId = geideaOrderId,
+					TransactionId = geideaOrderId,
+					IsPaid = isPaid,
+					PaidAmount = isPaid ? TryGetOrderAmount(order) : null,
+					Message = isPaid
+						? "Payment verified successfully"
+						: $"Status: {orderStatus ?? "Unknown"}" + (detailedStatus is null || detailedStatus == orderStatus ? "" : $". Detailed status: {detailedStatus}")
 				};
 			}
 		}
 
+		private static bool IsPaidOrder(JsonElement order) =>
+			string.Equals(Text(order, "status"), "Success", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(Text(order, "detailedStatus"), "Paid", StringComparison.OrdinalIgnoreCase);
+
+		private static bool MeansNotFound(string message) =>
+			message != null
+			&& new[] { "no orders found", "no order found", "not found", "does not exist" }
+				.Any(text => message.Contains(text, StringComparison.OrdinalIgnoreCase));
+
+		/// <summary>An error of the gateway or of our credentials, which says nothing about the payment.</summary>
+		private static bool MeansGatewayProblem(string message) =>
+			message is null
+			|| new[] { "error", "unavailable", "timeout", "timed out", "try again", "internal", "authenticat", "authoriz", "authoris", "credential", "signature" }
+				.Any(text => message.Contains(text, StringComparison.OrdinalIgnoreCase));
+
 		/// <summary>
-		/// Cancel a Geidea payment (before capture)
-		/// Note: This only works for authorized but not yet captured payments
+		/// Closes a payment page the customer has not paid on: POST /pgw/api/v1/direct/cancel.
+		/// Geidea refuses it once the payment was made; that needs a refund.
 		/// </summary>
-		public async Task<GeideaCancelResponse> CancelPaymentAsync(string orderId, string transactionId = null, string reason = "CancelledByUser")
+		/// <param name="geideaOrderId">Geidea's own order id, not our order number.</param>
+		public async Task<GeideaCancelResponse> CancelPaymentAsync(string geideaOrderId)
 		{
+			if (string.IsNullOrEmpty(geideaOrderId))
+				return new GeideaCancelResponse { Message = "Geidea's order ID is required for cancellation" };
+
 			try
 			{
-				if (string.IsNullOrEmpty(orderId) && string.IsNullOrEmpty(transactionId))
-				{
-					return new GeideaCancelResponse
-					{
-						Success = false,
-						Message = "Order ID or Transaction ID is required for cancellation"
-					};
-				}
-
-				// Geidea cancel endpoint: POST /pgw/api/v1/direct/cancel
-				// Use transaction ID if available, otherwise use order ID
-				var identifier = !string.IsNullOrEmpty(transactionId) ? transactionId : orderId;
-				
-				var credentials = $"{_settings.MerchantPublicKey}:{_settings.MerchantApiPassword}";
-				var authHeader = Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials));
-				
-				string baseUrl = GetBaseUrl();
-				// Use the correct cancel endpoint format
-				string fullUrl = $"{baseUrl}/pgw/api/v1/direct/cancel";
-				
-				// Create request body with orderId and reason
-				var requestBody = new
-				{
-					orderId = identifier,
-					reason = reason ?? "CancelledByUser"
-				};
-				
-				var jsonBody = JsonSerializer.Serialize(requestBody);
-				var content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
-				
-				var requestMessage = new HttpRequestMessage(HttpMethod.Post, fullUrl)
-				{
-					Content = content
-				};
-				
-				requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Basic", authHeader);
-				requestMessage.Headers.Accept.Clear();
-				requestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-				var response = await _httpClient.SendAsync(requestMessage);
-				var responseContent = await response.Content.ReadAsStringAsync();
-
-				if (response.IsSuccessStatusCode)
-				{
-					using var doc = JsonDocument.Parse(responseContent);
-					var root = doc.RootElement;
-
-					var responseCode = root.TryGetProperty("responseCode", out var rcProp) ? rcProp.GetString() : null;
-					var detailedResponseCode = root.TryGetProperty("detailedResponseCode", out var drcProp) ? drcProp.GetString() : null;
-					
-					if (responseCode == "000" && detailedResponseCode == "000")
-					{
-						return new GeideaCancelResponse
-						{
-							Success = true,
-							Message = "Payment cancelled successfully",
-							TransactionId = identifier
-						};
-					}
-					else
-					{
-						var errorMessage = root.TryGetProperty("detailedResponseMessage", out var msgProp)
-							? msgProp.GetString()
-							: root.TryGetProperty("responseMessage", out var respMsgProp)
-							? respMsgProp.GetString()
-							: "Unknown error";
-						
-						return new GeideaCancelResponse
-						{
-							Success = false,
-							Message = $"Cancellation failed: {errorMessage} (Code: {responseCode}, Detail: {detailedResponseCode})"
-						};
-					}
-				}
-				else
-				{
-					// Check for NotFound (404) or other specific status codes
-					if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-					{
-						// Try to extract error message from response
-						string errorMessage = "NotFound";
-						try
-						{
-							if (!string.IsNullOrEmpty(responseContent))
-							{
-								using var doc = JsonDocument.Parse(responseContent);
-								var root = doc.RootElement;
-								
-								if (root.TryGetProperty("detailedResponseMessage", out var msgProp))
-								{
-									errorMessage = msgProp.GetString() ?? "NotFound";
-								}
-								else if (root.TryGetProperty("responseMessage", out var respMsgProp))
-								{
-									errorMessage = respMsgProp.GetString() ?? "NotFound";
-								}
-								else if (root.TryGetProperty("message", out var messageProp))
-								{
-									errorMessage = messageProp.GetString() ?? "NotFound";
-								}
-							}
-						}
-						catch
-						{
-							// If parsing fails, use default message
-						}
-						
-						return new GeideaCancelResponse
-						{
-							Success = false,
-							Message = $"Cancellation failed: {errorMessage}. Response: {responseContent}"
-						};
-					}
-					
-					return new GeideaCancelResponse
-					{
-						Success = false,
-						Message = $"Cancellation failed: {response.StatusCode}. Response: {responseContent}"
-					};
-				}
+				var (status, body) = await SendAsync(
+					HttpMethod.Post,
+					"/pgw/api/v1/direct/cancel",
+					new Dictionary<string, object> { ["orderId"] = geideaOrderId, ["reason"] = "CancelledByUser" });
+				return ReadCancel(status, body, geideaOrderId);
 			}
 			catch (Exception ex)
 			{
-				return new GeideaCancelResponse
-				{
-					Success = false,
-					Message = $"Error cancelling payment: {ex.Message}"
-				};
+				return new GeideaCancelResponse { Message = $"Error cancelling payment: {ex.Message}" };
 			}
 		}
 
-		/// <summary>
-		/// Refund a Geidea payment (after capture)
-		/// Note: This only works for captured/paid payments
-		/// </summary>
-		public async Task<GeideaRefundResponse> RefundPaymentAsync(string orderId, decimal refundAmount, string currency = "AED", string transactionId = null, string reason = null)
+		public static GeideaCancelResponse ReadCancel(HttpStatusCode httpStatus, string body, string geideaOrderId)
 		{
+			using var doc = JsonDocument.Parse(body);
+			var code = Text(doc.RootElement, "responseCode");
+			// 010 is Geidea's "Cancelled"; the documented answer has no code at all.
+			var isCancelled = (int)httpStatus is >= 200 and < 300 && code is null or "000" or "010";
+			return new GeideaCancelResponse
+			{
+				Success = isCancelled,
+				TransactionId = isCancelled ? geideaOrderId : null,
+				Message = isCancelled
+					? "Payment cancelled successfully"
+					: $"Cancellation failed: {Text(doc.RootElement, "detailedResponseMessage") ?? httpStatus.ToString()} (Code: {code})"
+			};
+		}
+
+		/// <summary>
+		/// Refunds all or part of a paid order: POST /pgw/api/v2/direct/refund. Several partial refunds
+		/// are allowed; Geidea refuses more than was paid.
+		/// </summary>
+		/// <param name="geideaOrderId">Geidea's own order id, not our order number.</param>
+		/// <param name="callbackUrl">A public HTTPS address, or null.</param>
+		public async Task<GeideaRefundResponse> RefundPaymentAsync(string geideaOrderId, decimal refundAmount, string callbackUrl = null)
+		{
+			if (string.IsNullOrEmpty(geideaOrderId))
+				return new GeideaRefundResponse { Message = "Geidea's order ID is required for refund" };
+			if (refundAmount <= 0)
+				return new GeideaRefundResponse { Message = "Refund amount must be greater than 0" };
+
 			try
 			{
-				if (string.IsNullOrEmpty(orderId) && string.IsNullOrEmpty(transactionId))
+				var timestamp = DateTimeHelper.Now.ToString("M/d/yyyy h:mm:ss tt", CultureInfo.InvariantCulture);
+				var amount = decimal.Parse(refundAmount.ToString("F2", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+				var request = new Dictionary<string, object>
 				{
-					return new GeideaRefundResponse
-					{
-						Success = false,
-						Message = "Order ID or Transaction ID is required for refund"
-					};
-				}
-
-				if (refundAmount <= 0)
-				{
-					return new GeideaRefundResponse
-					{
-						Success = false,
-						Message = "Refund amount must be greater than 0"
-					};
-				}
-
-				var identifier = !string.IsNullOrEmpty(transactionId) ? transactionId : orderId;
-				
-				var credentials = $"{_settings.MerchantPublicKey}:{_settings.MerchantApiPassword}";
-				var authHeader = Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials));
-				
-				string baseUrl = GetBaseUrl();
-				string fullUrl = $"{baseUrl}/pgw/api/v1/direct/order/{Uri.EscapeDataString(identifier)}/refund";
-				
-				var refundRequest = new Dictionary<string, object>
-				{
-					["amount"] = refundAmount.ToString("F2", CultureInfo.InvariantCulture),
-					["currency"] = currency
+					["orderId"] = geideaOrderId,
+					["refundAmount"] = amount,
+					["timestamp"] = timestamp,
+					["signature"] = GenerateRefundSignature(
+						timestamp, _settings.MerchantPublicKey, amount, geideaOrderId, _settings.MerchantApiPassword)
 				};
+				if (!string.IsNullOrEmpty(callbackUrl))
+					request["callbackUrl"] = callbackUrl;
 
-				if (!string.IsNullOrEmpty(reason))
-				{
-					refundRequest["reason"] = reason;
-				}
-
-				var options = new JsonSerializerOptions
-				{
-					DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-					WriteIndented = false
-				};
-
-				var json = JsonSerializer.Serialize(refundRequest, options);
-				var content = new StringContent(json, Encoding.UTF8, "application/json");
-				
-				var requestMessage = new HttpRequestMessage(HttpMethod.Post, fullUrl)
-				{
-					Content = content
-				};
-				requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Basic", authHeader);
-				requestMessage.Headers.Accept.Clear();
-				requestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-
-				var response = await _httpClient.SendAsync(requestMessage);
-				var responseContent = await response.Content.ReadAsStringAsync();
-
-				if (response.IsSuccessStatusCode)
-				{
-					using var doc = JsonDocument.Parse(responseContent);
-					var root = doc.RootElement;
-
-					var responseCode = root.TryGetProperty("responseCode", out var rcProp) ? rcProp.GetString() : null;
-					var detailedResponseCode = root.TryGetProperty("detailedResponseCode", out var drcProp) ? drcProp.GetString() : null;
-					
-					if (responseCode == "000" && detailedResponseCode == "000")
-					{
-						var refundId = root.TryGetProperty("refundId", out var refundIdProp) 
-							? refundIdProp.GetString() 
-							: null;
-						
-						return new GeideaRefundResponse
-						{
-							Success = true,
-							Message = "Refund processed successfully",
-							RefundId = refundId,
-							TransactionId = identifier,
-							RefundAmount = refundAmount
-						};
-					}
-					else
-					{
-						var errorMessage = root.TryGetProperty("detailedResponseMessage", out var msgProp)
-							? msgProp.GetString()
-							: root.TryGetProperty("responseMessage", out var respMsgProp)
-							? respMsgProp.GetString()
-							: "Unknown error";
-						
-						return new GeideaRefundResponse
-						{
-							Success = false,
-							Message = $"Refund failed: {errorMessage} (Code: {responseCode}, Detail: {detailedResponseCode})"
-						};
-					}
-				}
-				else
-				{
-					return new GeideaRefundResponse
-					{
-						Success = false,
-						OutcomeUnknown = GatewayFailure.IsOutcomeUnknown(response.StatusCode),
-						Message = $"Refund failed: {response.StatusCode}. Response: {responseContent}"
-					};
-				}
+				var (status, body) = await SendAsync(HttpMethod.Post, "/pgw/api/v2/direct/refund", request);
+				return ReadRefund(status, body, refundAmount);
 			}
 			catch (Exception ex)
 			{
 				return new GeideaRefundResponse
 				{
-					Success = false,
 					OutcomeUnknown = GatewayFailure.IsOutcomeUnknown(ex),
 					Message = $"Error processing refund: {ex.Message}"
 				};
 			}
 		}
-	
+
+		/// <summary>Timestamp + public key + amount (2 decimals) + Geidea order id, HMAC-SHA256 with the API password.</summary>
+		public static string GenerateRefundSignature(
+			string timestamp, string merchantPublicKey, decimal refundAmount, string geideaOrderId, string apiPassword)
+		{
+			var data = $"{timestamp}{merchantPublicKey}{refundAmount.ToString("F2", CultureInfo.InvariantCulture)}{geideaOrderId}";
+			using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(apiPassword));
+			return Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(data)));
+		}
+
+		public static GeideaRefundResponse ReadRefund(HttpStatusCode httpStatus, string body, decimal refundAmount)
+		{
+			if ((int)httpStatus is < 200 or >= 300)
+			{
+				return new GeideaRefundResponse
+				{
+					OutcomeUnknown = GatewayFailure.IsOutcomeUnknown(httpStatus),
+					Message = $"Refund failed: {httpStatus}. Response: {(body is { Length: > 300 } ? body[..300] : body)}"
+				};
+			}
+
+			using var doc = JsonDocument.Parse(body);
+			var root = doc.RootElement;
+			var code = Text(root, "responseCode");
+			var detailedCode = Text(root, "detailedResponseCode");
+			var hasOrder = root.TryGetProperty("order", out var order) && order.ValueKind == JsonValueKind.Object;
+			var isDone = code is null
+				? hasOrder && Text(order, "detailedStatus")?.Contains("Refunded", StringComparison.OrdinalIgnoreCase) == true
+				: code == "000" && detailedCode is null or "000";
+
+			if (!isDone)
+			{
+				return new GeideaRefundResponse
+				{
+					// Accepted, but the answer does not say what happened.
+					OutcomeUnknown = code is null || MeansNoResult(Text(root, "detailedResponseMessage") ?? Text(root, "responseMessage")),
+					Message = $"Refund failed: {Text(root, "detailedResponseMessage") ?? Text(root, "responseMessage") ?? "Unknown error"} (Code: {code}, Detail: {detailedCode})"
+				};
+			}
+
+			return new GeideaRefundResponse
+			{
+				Success = true,
+				Message = "Refund processed successfully",
+				RefundId = Text(root, "refundId") ?? (hasOrder ? LastRefundTransaction(order) : null),
+				RefundAmount = refundAmount
+			};
+		}
+
+		private static bool MeansNoResult(string message) =>
+			message != null
+			&& new[] { "timeout", "timed out", "unavailable", "internal" }
+				.Any(text => message.Contains(text, StringComparison.OrdinalIgnoreCase));
+
+		private static string LastRefundTransaction(JsonElement order)
+		{
+			if (!order.TryGetProperty("transactions", out var transactions) || transactions.ValueKind != JsonValueKind.Array)
+				return null;
+
+			return transactions.EnumerateArray()
+				.Where(t => string.Equals(Text(t, "type"), "Refund", StringComparison.OrdinalIgnoreCase))
+				.Select(t => Text(t, "transactionId"))
+				.LastOrDefault();
+		}
+
+		private static string Text(JsonElement element, string name) =>
+			element.ValueKind == JsonValueKind.Object
+			&& element.TryGetProperty(name, out var value)
+			&& value.ValueKind == JsonValueKind.String
+				? value.GetString()
+				: null;
+
+		private async Task<(HttpStatusCode Status, string Body)> SendAsync(HttpMethod method, string path, object request = null)
+		{
+			using var message = new HttpRequestMessage(method, GetBaseUrl() + path);
+			var credentials = $"{_settings.MerchantPublicKey}:{_settings.MerchantApiPassword}";
+			message.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
+			message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+			if (request != null)
+				message.Content = new StringContent(JsonSerializer.Serialize(request), Encoding.UTF8, "application/json");
+
+			using var response = await _httpClient.SendAsync(message);
+			return (response.StatusCode, await response.Content.ReadAsStringAsync());
+		}
 	}
 
 	// Request/Response Models
@@ -914,6 +747,12 @@ namespace IdealWeightNutrition.Utility
 		public string Message { get; set; }
 		public string Status { get; set; }
 		public string TransactionId { get; set; }
+		/// <summary>Geidea's own id for this order. Refunds and cancels need it.</summary>
+		public string GeideaOrderId { get; set; }
+		/// <summary>Geidea says it has no payment under this reference.</summary>
+		public bool NotFound { get; set; }
+		/// <summary>Geidea gave a usable answer. When false, nothing is known about the payment.</summary>
+		public bool Answered { get; set; }
 		public bool IsPaid { get; set; }
 		/// <summary>
 		/// Paid amount as reported by Geidea for the matched order (in the same

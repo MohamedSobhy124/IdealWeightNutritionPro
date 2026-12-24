@@ -72,5 +72,11 @@ public sealed class ServicePurchase
     public decimal DiscountAmount { get; set; }
     public DateTime PurchaseDate { get; set; }
     public string Status { get; set; } = "Active";
+    /// <summary>The number the gateway knows this payment by. Null on older purchases, which used their id.</summary>
+    public string? GatewayReference { get; set; }
+    /// <summary>Geidea's own id for the payment.</summary>
+    public string? GatewayOrderId { get; set; }
+    /// <summary>When staff were told that the gateway neither confirms nor refuses this payment.</summary>
+    public DateTime? PaymentCheckAlertAt { get; set; }
     public ServiceSubscription? ServiceSubscription { get; set; }
 }
