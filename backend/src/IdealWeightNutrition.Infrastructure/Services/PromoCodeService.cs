@@ -47,7 +47,9 @@ internal sealed class PromoCodeService : IPromoCodeService
         var discount = CalculateDiscount(promo, (decimal)eligibleSubtotal);
         return discount <= 0
             ? Invalid("This promo code does not apply to your cart.")
-            : Valid(promo, discount);
+            : Valid(promo, discount, PromoShares.Split(
+                discount,
+                lines.Select(l => IsEligible(l, promo) ? (decimal)(l.UnitPrice * l.Quantity) : 0).ToList()));
     }
 
     public async Task<PromoValidationResult> ValidateForServiceAsync(
@@ -296,12 +298,16 @@ internal sealed class PromoCodeService : IPromoCodeService
     private static PromoValidationResult Invalid(string message) =>
         new() { IsValid = false, Message = message };
 
-    private static PromoValidationResult Valid(PromoCode promo, decimal discount) =>
+    private static PromoValidationResult Valid(
+        PromoCode promo,
+        decimal discount,
+        IReadOnlyList<decimal>? lineDiscounts = null) =>
         new()
         {
             IsValid = true,
             Message = "Promo code applied.",
             DiscountAmount = (double)discount,
+            LineDiscounts = lineDiscounts ?? [],
             Promo = new CartPromoDto
             {
                 Id = promo.Id,

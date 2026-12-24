@@ -6,12 +6,12 @@ using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Returns;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class ReturnService : IReturnService
 {
-
     private readonly AppDbContext _db;
     private readonly IDateTimeProvider _clock;
     private readonly IInventoryService _inventory;
@@ -19,6 +19,8 @@ internal sealed class ReturnService : IReturnService
     private readonly IAdminNotificationService _adminNotifications;
     private readonly IOrderAccessTokenService _accessTokens;
     private readonly IOrderRefundService _refunds;
+    private readonly OrderAuditTrail _audit;
+    private readonly ILogger<ReturnService> _logger;
 
     public ReturnService(
         AppDbContext db,
@@ -27,9 +29,13 @@ internal sealed class ReturnService : IReturnService
         IEmailService email,
         IAdminNotificationService adminNotifications,
         IOrderAccessTokenService accessTokens,
-        IOrderRefundService refunds)
+        IOrderRefundService refunds,
+        OrderAuditTrail audit,
+        ILogger<ReturnService> logger)
     {
         _refunds = refunds;
+        _audit = audit;
+        _logger = logger;
         _accessTokens = accessTokens;
         _db = db;
         _clock = clock;
@@ -50,37 +56,28 @@ internal sealed class ReturnService : IReturnService
 
         var order = await ResolveOrderForReturnAsync(request.OrderId, userId, request.AccessToken, cancellationToken);
 
+        // One request at a time per order, so two sent together cannot both open a return.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.LockOrderAsync(order.Id, cancellationToken);
+        await _db.Entry(order).ReloadAsync(cancellationToken);
         await EnsureReturnEligibleAsync(order, cancellationToken);
+
+        var items = request.Items.Where(i => i.Quantity > 0).ToList();
+        if (items.Count == 0)
+            throw new InvalidOperationException("At least one item must be selected for return.");
+        await EnsureQuantitiesAsync(order.Id, items, cancellationToken);
 
         var orderDetails = await _db.OrderDetails
             .Where(d => d.OrderHeaderId == order.Id)
             .ToListAsync(cancellationToken);
-
-        decimal refundTotal = 0;
-        var returnItems = new List<ReturnRequestItem>();
-
-        foreach (var item in request.Items.Where(i => i.Quantity > 0))
+        var returnItems = items.Select(item => new ReturnRequestItem
         {
-            var detail = orderDetails.FirstOrDefault(d => d.Id == item.OrderDetailId)
-                ?? throw new InvalidOperationException($"Order line {item.OrderDetailId} not found.");
-
-            if (item.Quantity > detail.Count)
-                throw new InvalidOperationException("Return quantity cannot exceed ordered quantity.");
-
-            var returnItem = new ReturnRequestItem
-            {
-                OrderDetailId = detail.Id,
-                Quantity = item.Quantity,
-                ReturnPrice = (decimal)detail.Price,
-                ItemReason = item.ItemReason,
-                ItemCondition = item.ItemCondition ?? "New"
-            };
-            returnItems.Add(returnItem);
-            refundTotal += (decimal)detail.Price * item.Quantity;
-        }
-
-        if (returnItems.Count == 0)
-            throw new InvalidOperationException("At least one item must be selected for return.");
+            OrderDetailId = item.OrderDetailId,
+            Quantity = item.Quantity,
+            ReturnPrice = (decimal)orderDetails.First(d => d.Id == item.OrderDetailId).Price,
+            ItemReason = item.ItemReason,
+            ItemCondition = item.ItemCondition ?? "New"
+        }).ToList();
 
         var isGuest = order.IsGuestOrder;
         var returnRequest = new ReturnRequest
@@ -93,14 +90,14 @@ internal sealed class ReturnService : IReturnService
             AdditionalNotes = request.AdditionalNotes?.Trim(),
             Status = ReturnStatuses.Pending,
             RequestDate = _clock.Now,
-            RefundAmount = refundTotal,
+            RefundAmount = AmountPaid(order, orderDetails, returnItems),
             RefundStatus = RefundStatuses.Pending,
             Items = returnItems
         };
 
         _db.ReturnRequests.Add(returnRequest);
-        order.OrderStatus = OrderStatuses.ReturnRequested;
-        await _db.SaveChangesAsync(cancellationToken);
+        await SetOrderStatusAsync(order, OrderStatuses.ReturnRequested, "Return Requested", cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         await TryNotifyCustomerAsync(returnRequest.Id, cancellationToken);
         await _adminNotifications.NotifyNewReturnRequestAsync(returnRequest.Id, cancellationToken);
@@ -195,33 +192,26 @@ internal sealed class ReturnService : IReturnService
         ApproveReturnRequest request,
         CancellationToken cancellationToken = default)
     {
-        var returnRequest = await RequireReturnAsync(returnId, cancellationToken);
-        if (returnRequest.Status != ReturnStatuses.Pending)
-            throw new InvalidOperationException("Only pending return requests can be approved.");
-
-        returnRequest.Status = ReturnStatuses.Approved;
-        returnRequest.ApprovedDate = _clock.Now;
-        returnRequest.AdminNotes = request.AdminNotes?.Trim();
-
-        if (!string.IsNullOrWhiteSpace(request.ReturnTrackingNumber))
+        var returnRequest = await ChangeAsync(returnId, async (returnRequest, order) =>
         {
-            returnRequest.ReturnTrackingNumber = request.ReturnTrackingNumber.Trim();
-            returnRequest.ReturnCarrier = request.ReturnCarrier?.Trim();
-            returnRequest.ReturnShippedDate = _clock.Now;
-        }
+            if (returnRequest.Status != ReturnStatuses.Pending)
+                throw new InvalidOperationException("Only pending return requests can be approved.");
 
-        var order = await _db.OrderHeaders.FirstAsync(o => o.Id == returnRequest.OrderHeaderId, cancellationToken);
-        order.OrderStatus = OrderStatuses.ReturnApproved;
-        await _db.SaveChangesAsync(cancellationToken);
+            returnRequest.Status = ReturnStatuses.Approved;
+            returnRequest.ApprovedDate = _clock.Now;
+            returnRequest.AdminNotes = request.AdminNotes?.Trim();
 
-        await TryNotifyCustomerAsync(returnRequest.Id, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(request.ReturnTrackingNumber))
+            {
+                returnRequest.ReturnTrackingNumber = request.ReturnTrackingNumber.Trim();
+                returnRequest.ReturnCarrier = request.ReturnCarrier?.Trim();
+                returnRequest.ReturnShippedDate = _clock.Now;
+            }
 
-        return new ReturnActionResponse
-        {
-            ReturnId = returnRequest.Id,
-            Status = returnRequest.Status,
-            Message = "Return request approved."
-        };
+            await SetOrderStatusAsync(order, OrderStatuses.ReturnApproved, "Return Approved", cancellationToken);
+        }, cancellationToken);
+
+        return Response(returnRequest, "Return request approved.");
     }
 
     public async Task<ReturnActionResponse> RejectReturnAsync(
@@ -232,46 +222,36 @@ internal sealed class ReturnService : IReturnService
         if (string.IsNullOrWhiteSpace(request.RejectionReason))
             throw new InvalidOperationException("Rejection reason is required.");
 
-        var returnRequest = await RequireReturnAsync(returnId, cancellationToken);
-        if (returnRequest.Status != ReturnStatuses.Pending)
-            throw new InvalidOperationException("Only pending return requests can be rejected.");
-
-        returnRequest.Status = ReturnStatuses.Rejected;
-        returnRequest.RejectedDate = _clock.Now;
-        returnRequest.RejectionReason = request.RejectionReason.Trim();
-        returnRequest.AdminNotes = request.AdminNotes?.Trim();
-        await _db.SaveChangesAsync(cancellationToken);
-
-        await TryNotifyCustomerAsync(returnRequest.Id, cancellationToken);
-
-        return new ReturnActionResponse
+        var returnRequest = await ChangeAsync(returnId, async (returnRequest, order) =>
         {
-            ReturnId = returnRequest.Id,
-            Status = returnRequest.Status,
-            Message = "Return request rejected."
-        };
+            if (returnRequest.Status != ReturnStatuses.Pending)
+                throw new InvalidOperationException("Only pending return requests can be rejected.");
+
+            returnRequest.Status = ReturnStatuses.Rejected;
+            returnRequest.RejectedDate = _clock.Now;
+            returnRequest.RejectionReason = request.RejectionReason.Trim();
+            returnRequest.AdminNotes = request.AdminNotes?.Trim();
+            await RestoreOrderStatusAsync(order, "Return Rejected", cancellationToken);
+        }, cancellationToken);
+
+        return Response(returnRequest, "Return request rejected.");
     }
 
     public async Task<ReturnActionResponse> MarkReturnReceivedAsync(
         int returnId,
         CancellationToken cancellationToken = default)
     {
-        var returnRequest = await RequireReturnAsync(returnId, cancellationToken);
-        if (returnRequest.Status is not ReturnStatuses.Approved and not ReturnStatuses.Processing)
-            throw new InvalidOperationException("Only approved return requests can be marked as received.");
-
-        returnRequest.Status = ReturnStatuses.Processing;
-        returnRequest.ReturnReceivedDate = _clock.Now;
-        await _db.SaveChangesAsync(cancellationToken);
-
-        await TryNotifyCustomerAsync(returnRequest.Id, cancellationToken);
-
-        return new ReturnActionResponse
+        var returnRequest = await ChangeAsync(returnId, (returnRequest, _) =>
         {
-            ReturnId = returnRequest.Id,
-            Status = returnRequest.Status,
-            Message = "Return marked as received."
-        };
+            if (returnRequest.Status is not ReturnStatuses.Approved and not ReturnStatuses.Processing)
+                throw new InvalidOperationException("Only approved return requests can be marked as received.");
+
+            returnRequest.Status = ReturnStatuses.Processing;
+            returnRequest.ReturnReceivedDate = _clock.Now;
+            return Task.CompletedTask;
+        }, cancellationToken);
+
+        return Response(returnRequest, "Return marked as received.");
     }
 
     public async Task<ReturnActionResponse> CompleteReturnAsync(
@@ -287,52 +267,53 @@ internal sealed class ReturnService : IReturnService
         var order = await _db.OrderHeaders.FirstAsync(o => o.Id == returnRequest.OrderHeaderId, cancellationToken);
         var refund = await RefundReturnAsync(returnRequest, order, request, cancellationToken);
 
-        // Only one caller completes the return, so stock comes back once.
-        DateTime? now = _clock.Now;
+        // From here on the money is settled, so nothing stops when the browser is closed. The return
+        // and its stock change together: either both are done or the return stays open.
+        cancellationToken = CancellationToken.None;
         var onAccount = order.PaymentStatus == PaymentStatuses.DelayedPayment;
-        var amount = refund?.Amount ?? returnRequest.RefundAmount;
-        var reference = refund?.GatewayRefundId ?? request.RefundTransactionId?.Trim();
-        var completed = await _db.ReturnRequests
-            .Where(r => r.Id == returnId && r.Status == ReturnStatuses.Processing)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(r => r.Status, ReturnStatuses.Completed)
-                .SetProperty(r => r.CompletedDate, now)
-                .SetProperty(r => r.RefundStatus, onAccount ? returnRequest.RefundStatus : RefundStatuses.Processed)
-                .SetProperty(r => r.RefundProcessedDate, onAccount ? null : now)
-                .SetProperty(r => r.RefundAmount, amount)
-                .SetProperty(r => r.RefundTransactionId, reference),
-                cancellationToken);
-        await _db.Entry(returnRequest).ReloadAsync(cancellationToken);
-        if (completed == 0)
-            throw new InvalidOperationException("This return was already completed.");
-
-        order.OrderStatus = OrderStatuses.Returned;
-        await _db.SaveChangesAsync(cancellationToken);
-
         try
         {
-            await _inventory.RestoreStockForReturnAsync(returnId, cancellationToken);
-        }
-        catch
-        {
-            // Stock restoration must not block return completion (legacy parity).
-        }
-
-        await TryNotifyCustomerAsync(returnRequest.Id, cancellationToken);
-
-        return new ReturnActionResponse
-        {
-            ReturnId = returnRequest.Id,
-            Status = returnRequest.Status,
-            Message = refund switch
+            returnRequest = await ChangeAsync(returnId, async (current, currentOrder) =>
             {
-                null when onAccount => "Return completed. This order is on account, so no refund was made.",
-                null => "Return completed. The order was already fully refunded.",
-                { RecordedOnly: true } => "Return completed and refund recorded.",
-                _ => "Return completed and refund sent."
-            }
-        };
+                if (current.Status != ReturnStatuses.Processing)
+                    throw new ReturnAlreadyClosedException();
+
+                current.Status = ReturnStatuses.Completed;
+                current.CompletedDate = _clock.Now;
+                current.RefundAmount = refund?.Amount ?? current.RefundAmount;
+                current.RefundTransactionId = refund?.GatewayRefundId ?? request.RefundTransactionId?.Trim();
+                if (!onAccount)
+                {
+                    current.RefundStatus = RefundStatuses.Processed;
+                    current.RefundProcessedDate = _clock.Now;
+                }
+
+                await SetOrderStatusAsync(currentOrder, OrderStatuses.Returned, "Return Completed", cancellationToken);
+                await _inventory.RestoreStockForReturnAsync(returnId, cancellationToken);
+            }, cancellationToken);
+        }
+        catch (ReturnAlreadyClosedException)
+        {
+            throw new InvalidOperationException("This return was already completed.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Return #{ReturnId} for order #{OrderId} could not be completed; its stock was not restored.", returnId, order.Id);
+            throw new InvalidOperationException(refund is null
+                ? "The items could not be put back in stock, so the return is still open. Try again."
+                : "The refund is done, but the items could not be put back in stock, so the return is still open. Try again: the money will not be sent twice.");
+        }
+
+        return Response(returnRequest, refund switch
+        {
+            null when onAccount => "Return completed. This order is on account, so no refund was made.",
+            null => "Return completed. The order was already fully refunded.",
+            { RecordedOnly: true } => "Return completed and refund recorded.",
+            _ => "Return completed and refund sent."
+        });
     }
+
+    private static string RefundKey(int returnId) => $"return-{returnId}";
 
     /// <summary>Null when there is no money to give back: already refunded, or a company order on account.</summary>
     private async Task<OrderRefund?> RefundReturnAsync(
@@ -341,7 +322,7 @@ internal sealed class ReturnService : IReturnService
         CompleteReturnRequest request,
         CancellationToken cancellationToken)
     {
-        var key = $"return-{returnRequest.Id}";
+        var key = RefundKey(returnRequest.Id);
         var summary = await _refunds.GetSummaryAsync(order, cancellationToken);
 
         // The money was sent on an earlier try that stopped before the return was closed.
@@ -353,7 +334,8 @@ internal sealed class ReturnService : IReturnService
 
         return await _refunds.RefundAsync(
             order.Id,
-            new RefundCommand(request.RefundAmount ?? Math.Min(returnRequest.RefundAmount ?? 0, summary.Refundable))
+            new RefundCommand(request.RefundAmount
+                ?? Math.Min(await AmountPaidAsync(returnRequest, order, cancellationToken), summary.Refundable))
             {
                 Reason = $"Return #{returnRequest.Id}",
                 RecordOnly = !request.SendRefund,
@@ -369,32 +351,124 @@ internal sealed class ReturnService : IReturnService
         CancelReturnRequest request,
         CancellationToken cancellationToken = default)
     {
-        var returnRequest = await RequireReturnAsync(returnId, cancellationToken);
-        if (returnRequest.Status is ReturnStatuses.Completed or ReturnStatuses.Rejected or ReturnStatuses.Cancelled)
-            throw new InvalidOperationException("This return request cannot be cancelled.");
-
-        returnRequest.Status = ReturnStatuses.Cancelled;
-        returnRequest.AdminNotes = request.AdminNotes?.Trim() ?? returnRequest.AdminNotes;
-        if (!string.IsNullOrWhiteSpace(request.Reason))
-            returnRequest.RejectionReason = request.Reason.Trim();
-
-        var order = await _db.OrderHeaders.FirstAsync(o => o.Id == returnRequest.OrderHeaderId, cancellationToken);
-        if (order.OrderStatus == OrderStatuses.ReturnRequested
-            || order.OrderStatus == OrderStatuses.ReturnApproved
-            || order.OrderStatus == OrderStatuses.Returned)
+        var returnRequest = await ChangeAsync(returnId, async (returnRequest, order) =>
         {
-            order.OrderStatus = OrderStatuses.Delivered;
+            if (returnRequest.Status is ReturnStatuses.Completed or ReturnStatuses.Rejected or ReturnStatuses.Cancelled)
+                throw new InvalidOperationException("This return request cannot be cancelled.");
+            if (await _db.OrderRefunds.AnyAsync(
+                    r => r.ReturnRequestId == returnId && r.Status != OrderRefundStatuses.Failed, cancellationToken))
+            {
+                throw new InvalidOperationException(
+                    "The refund for this return was already made or needs checking, so the return can only be completed.");
+            }
+
+            returnRequest.Status = ReturnStatuses.Cancelled;
+            returnRequest.AdminNotes = request.AdminNotes?.Trim() ?? returnRequest.AdminNotes;
+            if (!string.IsNullOrWhiteSpace(request.Reason))
+                returnRequest.RejectionReason = request.Reason.Trim();
+            await RestoreOrderStatusAsync(order, "Return Cancelled", cancellationToken);
+        }, cancellationToken);
+
+        return Response(returnRequest, "Return request cancelled.");
+    }
+
+    private static ReturnActionResponse Response(ReturnRequest returnRequest, string message) =>
+        new() { ReturnId = returnRequest.Id, Status = returnRequest.Status, Message = message };
+
+    /// <summary>
+    /// One staff step on a return. The order is locked first, so two people cannot take different steps
+    /// at the same moment, and the return and its order change together. The customer is told afterwards.
+    /// </summary>
+    private async Task<ReturnRequest> ChangeAsync(
+        int returnId,
+        Func<ReturnRequest, OrderHeader, Task> change,
+        CancellationToken cancellationToken)
+    {
+        ReturnRequest returnRequest;
+        await using (var transaction = await _db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            returnRequest = await RequireReturnAsync(returnId, cancellationToken);
+            await _db.LockOrderAsync(returnRequest.OrderHeaderId, cancellationToken);
+            await _db.Entry(returnRequest).ReloadAsync(cancellationToken);
+            var order = await _db.OrderHeaders.FirstAsync(o => o.Id == returnRequest.OrderHeaderId, cancellationToken);
+            await _db.Entry(order).ReloadAsync(cancellationToken);
+
+            await change(returnRequest, order);
+            await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
-        await TryNotifyCustomerAsync(returnRequest.Id, cancellationToken);
+        await _inventory.SendStockAlertsAsync(cancellationToken);
+        await TryNotifyCustomerAsync(returnId, cancellationToken);
+        return returnRequest;
+    }
 
-        return new ReturnActionResponse
+    private async Task SetOrderStatusAsync(OrderHeader order, string status, string action, CancellationToken cancellationToken)
+    {
+        var oldStatus = order.OrderStatus;
+        order.OrderStatus = status;
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.LogAsync(order.Id, action, oldOrderStatus: oldStatus, newOrderStatus: status, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>The return is off, so the order goes back to where it was when the customer asked.</summary>
+    private async Task RestoreOrderStatusAsync(OrderHeader order, string action, CancellationToken cancellationToken)
+    {
+        if (order.OrderStatus is not (OrderStatuses.ReturnRequested or OrderStatuses.ReturnApproved))
+            return;
+
+        var before = await _db.OrderAuditLogs.AsNoTracking()
+            .Where(l => l.OrderHeaderId == order.Id && l.NewOrderStatus == OrderStatuses.ReturnRequested)
+            .OrderByDescending(l => l.Id)
+            .Select(l => l.OldOrderStatus)
+            .FirstOrDefaultAsync(cancellationToken);
+        // Returns from before this was recorded: nearly all were for delivered orders.
+        await SetOrderStatusAsync(order, before ?? OrderStatuses.Delivered, action, cancellationToken);
+    }
+
+    /// <summary>Adds up every row for the same order line, and what already came back earlier.</summary>
+    private async Task EnsureQuantitiesAsync(
+        int orderId,
+        IReadOnlyList<CreateReturnItemRequest> items,
+        CancellationToken cancellationToken)
+    {
+        var ordered = await _db.OrderDetails.AsNoTracking()
+            .Where(d => d.OrderHeaderId == orderId)
+            .ToDictionaryAsync(d => d.Id, d => d.Count, cancellationToken);
+        var returned = await _db.ReturnRequestItems.AsNoTracking()
+            .Where(i => i.ReturnRequest!.OrderHeaderId == orderId && i.ReturnRequest.Status == ReturnStatuses.Completed)
+            .GroupBy(i => i.OrderDetailId)
+            .Select(g => new { g.Key, Quantity = g.Sum(i => i.Quantity) })
+            .ToDictionaryAsync(g => g.Key, g => g.Quantity, cancellationToken);
+
+        foreach (var line in items.GroupBy(i => i.OrderDetailId))
         {
-            ReturnId = returnRequest.Id,
-            Status = returnRequest.Status,
-            Message = "Return request cancelled."
-        };
+            if (!ordered.TryGetValue(line.Key, out var count))
+                throw new InvalidOperationException($"Order line {line.Key} not found.");
+            if (line.Sum(i => (long)i.Quantity) > count - returned.GetValueOrDefault(line.Key))
+                throw new InvalidOperationException("Return quantity cannot exceed ordered quantity.");
+        }
+    }
+
+    /// <summary>What the customer paid for the returned goods: their price less their part of the promo discount.</summary>
+    private static decimal AmountPaid(
+        OrderHeader order,
+        IReadOnlyCollection<OrderDetail> orderDetails,
+        IEnumerable<ReturnRequestItem> items)
+    {
+        var discounts = PromoShares.OfLines(order, orderDetails);
+        return items
+            .GroupBy(i => i.OrderDetailId)
+            .Sum(g => PromoShares.PaidFor(orderDetails.First(d => d.Id == g.Key), discounts[g.Key], g.Sum(i => i.Quantity)));
+    }
+
+    private async Task<decimal> AmountPaidAsync(ReturnRequest returnRequest, OrderHeader order, CancellationToken cancellationToken)
+    {
+        var details = await _db.OrderDetails.AsNoTracking().Where(d => d.OrderHeaderId == order.Id).ToListAsync(cancellationToken);
+        var items = await _db.ReturnRequestItems.AsNoTracking()
+            .Where(i => i.ReturnRequestId == returnRequest.Id)
+            .ToListAsync(cancellationToken);
+        return AmountPaid(order, details, items);
     }
 
     private async Task<OrderHeader> ResolveOrderForReturnAsync(
@@ -427,7 +501,8 @@ internal sealed class ReturnService : IReturnService
                      || r.Status == ReturnStatuses.Processing),
             cancellationToken);
 
-        var blockReason = ReturnEligibility.BlockReason(order.OrderStatus, order.ShippingDate, _clock.Now, hasActive);
+        var blockReason = ReturnEligibility.BlockReason(
+            order.OrderStatus, order.ShippingDate, order.DeliveredDate, _clock.Now, hasActive);
         if (blockReason is not null)
             throw new InvalidOperationException(blockReason);
     }
@@ -444,13 +519,18 @@ internal sealed class ReturnService : IReturnService
         var returnRequest = await _db.ReturnRequests
             .AsNoTracking()
             .Include(r => r.Items)
+            .Include(r => r.OrderHeader!.Details)
             .FirstAsync(r => r.Id == returnId, cancellationToken);
 
-        var detailIds = returnRequest.Items.Select(i => i.OrderDetailId).ToList();
-        var details = await _db.OrderDetails.AsNoTracking()
-            .Where(d => detailIds.Contains(d.Id))
-            .ToDictionaryAsync(d => d.Id, cancellationToken);
+        var details = returnRequest.OrderHeader!.Details.ToDictionary(d => d.Id);
         var names = await _db.NameLinesAsync(details.Values, cancellationToken);
+
+        // Returns opened before the promo discount was counted get the right amount while they are open.
+        var paid = AmountPaid(returnRequest.OrderHeader, details.Values, returnRequest.Items);
+        var refundAmount = returnRequest.Status is ReturnStatuses.Pending or ReturnStatuses.Approved or ReturnStatuses.Processing
+            ? paid
+            : returnRequest.RefundAmount;
+        var promoDiscount = returnRequest.Items.Sum(i => i.ReturnPrice * i.Quantity) - paid;
 
         var items = returnRequest.Items.Select(i =>
         {
@@ -485,11 +565,14 @@ internal sealed class ReturnService : IReturnService
             Reason = returnRequest.Reason,
             AdditionalNotes = returnRequest.AdditionalNotes,
             RejectionReason = returnRequest.RejectionReason,
-            RefundAmount = returnRequest.RefundAmount,
+            RefundAmount = refundAmount,
+            PromoDiscount = promoDiscount > 0 && refundAmount == paid ? promoDiscount : null,
             RefundStatus = returnRequest.RefundStatus,
             Items = items,
             OrderRefundableAmount = orderRefunds?.Refundable,
-            CanSendRefund = orderRefunds?.CanSend
+            CanSendRefund = orderRefunds?.CanSend,
+            RefundedAmount = orderRefunds?.Items
+                .FirstOrDefault(r => r.RequestKey == RefundKey(returnId) && r.Status == OrderRefundStatuses.Succeeded)?.Amount
         };
     }
 
@@ -543,4 +626,7 @@ internal sealed class ReturnService : IReturnService
             // Email failures must not block return workflow.
         }
     }
+
+    /// <summary>Someone else completed the return first.</summary>
+    private sealed class ReturnAlreadyClosedException : Exception;
 }

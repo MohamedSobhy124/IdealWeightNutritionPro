@@ -30,6 +30,8 @@ interface ReturnLineRow {
   /** Variant, or combo name and contents. */
   info: OrderLineInfo;
   unitPrice: number;
+  /** Promo discount on the whole line. */
+  promoDiscount: number;
   maxQuantity: number;
   quantity: number;
   itemReason: string;
@@ -62,7 +64,7 @@ export class RequestReturnComponent implements OnInit {
 
   readonly form = this.fb.nonNullable.group({
     reason: ['', [Validators.required, Validators.maxLength(500)]],
-    additionalNotes: ['', Validators.maxLength(2000)],
+    additionalNotes: ['', Validators.maxLength(1000)],
   });
 
   readonly conditions = ['Unopened', 'Opened', 'Damaged', 'Defective'] as const;
@@ -98,7 +100,13 @@ export class RequestReturnComponent implements OnInit {
   readonly reasonText = signal('');
 
   readonly selected = computed(() => this.lines().filter((l) => l.quantity > 0));
-  readonly estimatedRefund = computed(() => this.selected().reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
+  /** Same rounding as the API: whole fils for each line. */
+  readonly promoDiscount = computed(() =>
+    this.selected().reduce((sum, l) => sum + Math.round((l.promoDiscount * l.quantity * 100) / l.maxQuantity) / 100, 0)
+  );
+  readonly estimatedRefund = computed(
+    () => this.selected().reduce((sum, l) => sum + l.unitPrice * l.quantity, 0) - this.promoDiscount()
+  );
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -150,6 +158,7 @@ export class RequestReturnComponent implements OnInit {
         title: item.title,
         info: item,
         unitPrice: item.unitPrice,
+        promoDiscount: item.promoDiscount ?? 0,
         maxQuantity: item.quantity,
         quantity: 0,
         itemReason: '',

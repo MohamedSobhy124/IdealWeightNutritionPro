@@ -37,6 +37,8 @@ export interface OrderLine extends OrderLineInfo {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  /** The part of the promo discount on this line. A return gives back the line without it. */
+  promoDiscount?: number;
 }
 
 export interface Order {

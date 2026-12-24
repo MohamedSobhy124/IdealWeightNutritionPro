@@ -28,6 +28,8 @@ public sealed class OrderLineDto
     public required int Quantity { get; init; }
     public required double UnitPrice { get; init; }
     public required double LineTotal { get; init; }
+    /// <summary>The part of the order's promo discount on this line. A return gives back the line without it.</summary>
+    public double PromoDiscount { get; init; }
     /// <summary>Staff only: units that were already sold when the payment arrived.</summary>
     public int StockShort { get; init; }
 }

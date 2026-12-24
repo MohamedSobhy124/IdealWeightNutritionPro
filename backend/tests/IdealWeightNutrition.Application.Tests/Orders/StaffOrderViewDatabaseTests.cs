@@ -341,7 +341,7 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
 
     private static ReturnService Returns(AppDbContext db) =>
         new(db, Clock, Inventory(db), NoOp<IEmailService>.Create(), NoOp<IAdminNotificationService>.Create(),
-            NoOp<IOrderAccessTokenService>.Create(), Refunds(db));
+            NoOp<IOrderAccessTokenService>.Create(), Refunds(db), Audit(db), NullLogger<ReturnService>.Instance);
 
     private static OrderNotificationService Notifications(AppDbContext db, IEmailService email) =>
         new(db, email, NoOp<IInAppNotificationService>.Create(), null!, new ConfigurationBuilder().Build(),

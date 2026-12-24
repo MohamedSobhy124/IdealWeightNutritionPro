@@ -788,6 +788,11 @@ export const ADMIN_UI = {
   completeReturn: { en: 'Complete return', ar: 'إكمال الإرجاع' },
   completeRecordRefund: { en: 'Complete & record refund', ar: 'إكمال وتسجيل الاسترداد' },
   returnNoRefundDue: { en: 'There is no money left to refund on this order.', ar: 'لا يوجد مبلغ متبقٍ للاسترداد في هذا الطلب.' },
+  returnPromoDiscount: { en: 'Promo discount on these items', ar: 'خصم الكوبون على هذه المنتجات' },
+  returnAlreadyRefunded: {
+    en: 'The refund is already done. Complete the return to put the items back in stock; no money is sent again.',
+    ar: 'تم الاسترداد بالفعل. أكمل الإرجاع لإعادة المنتجات إلى المخزون، ولن يُرسل أي مبلغ مرة أخرى.',
+  },
   confirmRefund: { en: 'Refund this order?', ar: 'استرداد مبلغ هذا الطلب؟' },
   confirmMarkDelivered: { en: 'Mark this order as delivered?', ar: 'تعيين هذا الطلب كمُسلَّم؟' },
   keepOrder: { en: 'Keep order', ar: 'الإبقاء على الطلب' },

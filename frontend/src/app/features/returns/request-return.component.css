@@ -622,6 +622,20 @@
   font-size: 18px;
 }
 
+.rr-summary__discount {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+  padding: 0 0.9rem;
+  font-size: 0.8rem;
+  color: rgb(var(--rgb-ink-600));
+}
+
+.rr-summary__discount bdi {
+  white-space: nowrap;
+}
+
 .rr-summary__total {
   display: flex;
   align-items: baseline;

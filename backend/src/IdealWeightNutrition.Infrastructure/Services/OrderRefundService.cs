@@ -163,6 +163,13 @@ internal sealed class OrderRefundService : IOrderRefundService
             return (order, done, false, true);
         }
 
+        // Checked under the order's lock: a return cancelled a moment ago must not be refunded.
+        if (command.ReturnRequestId is { } returnId
+            && !await _db.ReturnRequests.AnyAsync(r => r.Id == returnId && r.Status == ReturnStatuses.Processing, cancellationToken))
+        {
+            throw new InvalidOperationException("Only processing return requests can be completed.");
+        }
+
         if (OrderRules.BlockReason(OrderActions.Refund, StateForRefund(order, summary, command)) is { } reason)
             throw new InvalidOperationException(reason);
         if (amount <= 0)

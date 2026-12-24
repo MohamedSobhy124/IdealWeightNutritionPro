@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 9 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 10 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -491,11 +491,11 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | SEC-09 | CSV exports | A customer name starting with "=" runs as a formula in Excel | Code. `SVC/AdminOrderService.cs:333`; `SVC/NewsletterService.cs:123-141`; `FE/shared/ui/ui-data-table.component.ts:863-866` | One safe CSV writer | S | none |
 | SEC-10 | Store and API | No content security policy, while session keys sit in browser storage. No script-injection route was found | Ran (API headers); Code. `frontend/deploy/smarterasp/web.config:271-274` | Add a policy; later move the renewal key to a protected cookie | M | API later |
 | SEC-11 | Git | **Fixed in batch 1, except the live database check.** A data-protection key and two log files are tracked | `API/DataProtection-Keys/key-e820cc9c-….xml`, `API/logs/log-20261124.txt`, `log-20261201.txt` | Remove, ignore, replace the key (see SUS-04) | S | none |
-| PAY-11 | Return request | The same line can be sent twice: bought 2, returned 4, refund AED 716 | Ran. `SVC/ReturnService.cs:65-83` | Add up quantities per line | S | none |
-| PAY-12 | Returns | The refund amount ignores the promo discount | Code. `SVC/ReturnService.cs:77-99` | Spread the discount across lines | S | Rule |
-| PAY-13 | Returns | A rejected return leaves the order stuck; the customer cannot ask again | Ran. `SVC/ReturnService.cs:226-252` | Restore the earlier status | S | Rule |
-| PAY-14 | Returns | The 14-day window counts from shipping, not delivery; two parallel requests can open two returns | Code. `SVC/ReturnEligibility.cs:16`; `SVC/ReturnService.cs:370-382` | Store the delivery date; allow one open return | M | DB, Rule |
-| PAY-15 | Returns | If stock cannot be restored, nothing is logged | Code. `SVC/ReturnService.cs:297-304` | Do both together; log failures | S | none |
+| PAY-11 | Return request | **Fixed in batch 10.** The same line can be sent twice: bought 2, returned 4, refund AED 716 | Ran. `SVC/ReturnService.cs:65-83` | Add up quantities per line | S | none |
+| PAY-12 | Returns | **Fixed in batch 10.** The refund amount ignores the promo discount | Code. `SVC/ReturnService.cs:77-99` | Spread the discount across lines | S | Rule |
+| PAY-13 | Returns | **Fixed in batch 10.** A rejected return leaves the order stuck; the customer cannot ask again | Ran. `SVC/ReturnService.cs:226-252` | Restore the earlier status | S | Rule |
+| PAY-14 | Returns | **Fixed in batch 10.** The 14-day window counts from shipping, not delivery; two parallel requests can open two returns | Code. `SVC/ReturnEligibility.cs:16`; `SVC/ReturnService.cs:370-382` | Store the delivery date; allow one open return | M | DB, Rule |
+| PAY-15 | Returns | **Fixed in batch 10.** If stock cannot be restored, nothing is logged | Code. `SVC/ReturnService.cs:297-304` | Do both together; log failures | S | none |
 | PAY-16 | Refund | **Fixed in batch 4.** A full refund does not return stock or the promo use | Code. `SVC/AdminOrderService.cs:794-800` | Restore before shipping, otherwise ask | S | Rule |
 | PAY-17 | COD orders | **Fixed in batch 6.** Payment never becomes "Paid" after delivery, so they cannot be refunded in the admin | Ran. `SVC/AdminOrderService.cs:417-428, 712` | Add "Cash collected" | S | API, Rule |
 | PAY-18 | Order items | **Fixed in batch 4.** Items can be edited on paid, shipped or refunded orders; total and stock no longer match | Code. `SVC/AdminOrderService.cs:656-700` | Allow only before payment and shipping | S | Rule |
@@ -691,8 +691,10 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically? (Built as "yes" in batch 7.)
 9. **Combos.** Are any items marked "required" in the live combos? In the copied data none are.
 10. **Company orders.** Should companies see "Cash on delivery" or "Pay on invoice"? (Built in batch 9 as "Pay on invoice", because the code already treats these orders as paid later. It is two texts, easy to change.)
-11. **Returns.** Should "Complete" send the refund automatically, or only record one made elsewhere? Should the 14 days start at delivery?
+11. **Returns.** Should "Complete" send the refund automatically, or only record one made elsewhere? Should the 14 days start at delivery? (Built in batches 4 and 10: staff choose for each return whether to send the refund or record one, and the 14 days start at delivery.)
 12. **Tabby and Tamara (Q3).** Should payment be captured at order time or at shipping?
+13. **Return policy.** The policy page and the help page promise 48 hours after delivery (14 days only for food consulting), but the shop accepts returns for 14 days after delivery, and for 30 days after shipping while an order is not marked delivered. Which is right?
+14. **Damaged goods.** Completing a return puts every item back on sale, also items the customer marked "Opened", "Damaged" or "Defective", and staff do not see that choice on the return page. Should staff choose which items go back in stock?
 
 Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 
@@ -901,3 +903,25 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Not verified:** real Geidea, Tabby and Tamara pages. The payment window and the gateways were stand-ins.
 
 **Left as it is:** the white cards on the confirmation page in dark mode (batch 12). Paying for an existing unpaid order is not possible; the customer orders again (feature proposal 1). When a linked guest order is paid, the cart saved in that account is emptied too, as before.
+
+### Batch 10: returns (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| PAY-11 | The quantities of one order line are added up, so nobody can return more than was bought. One line can still be split, for example one unit opened and one not. |
+| PAY-12 | A return gives back what was paid: the price less the promo discount on those items. Each order line now records its part of the discount at checkout, so products the code left out are returned at full price. Older orders share the discount over all lines. The customer's request page, the return pages and the staff refund form show the discount. Returns that are still open get the right amount too. |
+| PAY-13 | When a return is rejected or cancelled, the order goes back to the status it had, and the customer can ask again within the window. Every return step is now in the order history. |
+| PAY-14 | The 14 days start when staff mark the order delivered. Orders not yet marked delivered keep 30 days from shipping. Two requests sent together open one return, and two staff members cannot take different steps on it at the same moment. |
+| PAY-15 | A completed return and its stock change happen together. If the stock cannot be changed, the error is logged, the return stays open and staff can complete it again; the money is not sent twice. A return whose refund was made can no longer be cancelled. |
+
+**Refund on "Complete":** unchanged from batch 4. Staff choose to send the refund or to record one made elsewhere; nothing is sent automatically.
+
+**API:** new response fields only: `promoDiscount` on order lines and returns, and `refundedAmount` on the staff return page.
+
+**Database:** one new column, `orderHeaders.DeliveredDate`. Run `backend/sql/2026-12-return-window.sql` on the live database before publishing, after the five earlier scripts. It fills in the delivery date from the order history; without one, the shipping date counts as before. Once, it also gives orders left at "ReturnRequested" by a rejected return their last status back ("Delivered" if the history does not say). The discount per line uses `orderDetails.PromoCodeDiscountAmount`, which was already there and unused.
+
+**Also fixed:** the notes field on a return request allowed 2,000 characters, more than the 1,000 the database keeps, so long notes could not be sent. It now stops at 1,000 (found by reading the code).
+
+**Verified:** 333 backend and 103 frontend tests, and the production build. Before and after on the test copy: "bought 2, return 2 + 2" was accepted for AED 716, now refused; one unit of 179 with 10% off gave back 179, now 161.10; a rejected return left the order stuck, now "Delivered" and open for a new request; six requests together opened three returns, now one. The script was run on the test copy and freed its three stuck orders. A failed stock change, late delivery and six staff steps at once were checked in database tests. The request page (English, Arabic at 375 px), the customer's return page (Arabic, dark, 375 px) and the staff return page (English, and Arabic in dark mode) were opened.
+
+**Not verified:** a refund through the real gateways, and the script on live data. The staff message for "refund done, stock failed" was tested by code, not seen on screen.

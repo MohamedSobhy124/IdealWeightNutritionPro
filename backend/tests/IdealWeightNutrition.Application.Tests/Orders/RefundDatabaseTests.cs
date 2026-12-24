@@ -504,7 +504,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         await using var db = _fixture.CreateContext();
         await new ReturnService(
             db, _clock, Inventory(db), NoOp<IEmailService>.Create(), NoOp<IAdminNotificationService>.Create(),
-            NoOp<IOrderAccessTokenService>.Create(), Refunds(db)).CompleteReturnAsync(returnId, request);
+            NoOp<IOrderAccessTokenService>.Create(), Refunds(db), Audit(db), NullLogger<ReturnService>.Instance).CompleteReturnAsync(returnId, request);
     }
 
     private async Task<(string Order, string Payment)> StateAsync(Seeded order)

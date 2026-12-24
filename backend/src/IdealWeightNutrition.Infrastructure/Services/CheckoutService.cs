@@ -428,8 +428,9 @@ internal sealed class CheckoutService : ICheckoutService
                 .ToDictionaryAsync(p => p.Id, cancellationToken);
 
         var lines = new List<OrderDetail>();
-        foreach (var item in cart.Items)
+        for (var i = 0; i < cart.Items.Count; i++)
         {
+            var item = cart.Items[i];
             var variantId = item.ProductVariantId;
             if (variantId is not > 0
                 && orderProducts.TryGetValue(item.ProductId, out var product)
@@ -449,7 +450,8 @@ internal sealed class CheckoutService : ICheckoutService
                 Price = item.UnitPrice,
                 ProductVariantId = variantId,
                 FlashSaleItemId = item.FlashSaleItemId,
-                ComboOfferId = item.ComboOfferId
+                ComboOfferId = item.ComboOfferId,
+                PromoCodeDiscountAmount = discount > 0 ? cart.LineDiscounts[i] : null
             });
         }
 

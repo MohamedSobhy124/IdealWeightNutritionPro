@@ -126,9 +126,13 @@ export class AdminReturnDetailComponent implements OnInit {
     this.run(() => this.returnsApi.markReceived(this.item()!.id));
   }
 
-  /** False when the order is already fully refunded, or is a company order on account. */
+  /** False when the order or this return is already refunded, or it is a company order on account. */
   hasRefund(r: ReturnRequest): boolean {
-    return (r.orderRefundableAmount ?? 0) > 0;
+    return !r.refundedAmount && (r.orderRefundableAmount ?? 0) > 0;
+  }
+
+  noRefundText(r: ReturnRequest): AdminUiKey {
+    return r.refundedAmount ? 'returnAlreadyRefunded' : 'returnNoRefundDue';
   }
 
   completeLabel(r: ReturnRequest): string {
@@ -152,7 +156,7 @@ export class AdminReturnDetailComponent implements OnInit {
     const ok = await this.confirmDialog.ask({
       title: `${this.completeLabel(r)} #${r.id}?`,
       message: !hasRefund
-        ? this.t('returnNoRefundDue')
+        ? this.t(this.noRefundText(r))
         : `${this.refundAmount.toFixed(2)} AED${recordOnly ? '. ' + this.t('refundRecordHint') : ''}`,
       confirmLabel: this.completeLabel(r),
       danger: true,
@@ -201,7 +205,15 @@ export class AdminReturnDetailComponent implements OnInit {
       },
       error: (err) => {
         this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
-        this.busy.set(false);
+        // The return may have changed even so: a colleague was first, or only its stock failed.
+        this.returnsApi.getAdmin(current.id).subscribe({
+          next: (item) => {
+            // Otherwise what staff typed stays.
+            if (item.status !== current.status || item.refundedAmount) this.show(item);
+            this.busy.set(false);
+          },
+          error: () => this.busy.set(false),
+        });
       },
     });
   }

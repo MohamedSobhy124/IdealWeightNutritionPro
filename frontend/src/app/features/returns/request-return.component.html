@@ -77,7 +77,7 @@
               <p class="rr-counter" [class.rr-counter--warn]="reasonText().length > 450">{{ reasonText().length }} / 500</p>
 
               <ui-form-field [label]="t('returnAdditionalNotes')">
-                <textarea class="ui-textarea min-h-[4rem]" formControlName="additionalNotes" rows="2" maxlength="2000"></textarea>
+                <textarea class="ui-textarea min-h-[4rem]" formControlName="additionalNotes" rows="2" maxlength="1000"></textarea>
               </ui-form-field>
             </div>
           }
@@ -265,6 +265,12 @@
             </p>
           }
 
+          @if (promoDiscount() > 0) {
+            <div class="rr-summary__discount">
+              <span>{{ t('returnPromoDiscount') }}</span>
+              <span class="tabular-nums"><bdi dir="ltr">−{{ promoDiscount() | iwnCurrency }}</bdi></span>
+            </div>
+          }
           <div class="rr-summary__total">
             <span>{{ t('returnEstimatedRefund') }}</span>
             <strong class="tabular-nums">{{ estimatedRefund() | iwnCurrency }}</strong>

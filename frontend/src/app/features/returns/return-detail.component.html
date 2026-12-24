@@ -64,6 +64,12 @@
               }
             </li>
           }
+          @if (r.promoDiscount) {
+            <li class="flex items-center justify-between gap-2 py-2.5 text-ink-700">
+              <span>{{ t('returnPromoDiscount') }}</span>
+              <span class="font-medium tabular-nums"><bdi dir="ltr">−{{ r.promoDiscount | iwnCurrency }}</bdi></span>
+            </li>
+          }
         </ul>
       </ui-card>
 

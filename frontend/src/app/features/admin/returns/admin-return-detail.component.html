@@ -78,6 +78,12 @@
               <span class="shrink-0 font-semibold tabular-nums text-ink-900">{{ line.returnPrice | iwnCurrency }}</span>
             </li>
           }
+          @if (r.promoDiscount) {
+            <li class="flex items-center justify-between gap-3 px-5 py-3.5 text-sm text-ink-700 sm:px-6">
+              <span>{{ t('returnPromoDiscount') }}</span>
+              <span class="shrink-0 font-semibold tabular-nums"><bdi dir="ltr">−{{ r.promoDiscount | iwnCurrency }}</bdi></span>
+            </li>
+          }
         </ul>
       </ui-card>
 
@@ -130,7 +136,7 @@
                 </ui-form-field>
               }
             } @else {
-              <p class="m-0 text-sm text-ink-600">{{ t('returnNoRefundDue') }}</p>
+              <p class="m-0 text-sm text-ink-600">{{ t(noRefundText(r)) }}</p>
             }
             <button type="submit" class="ui-btn-primary ui-btn-sm w-full" [disabled]="busy()">
               <span class="material-icons !text-[18px]" aria-hidden="true">currency_exchange</span>

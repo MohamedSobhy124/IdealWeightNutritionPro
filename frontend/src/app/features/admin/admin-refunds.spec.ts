@@ -104,6 +104,24 @@ describe('Admin refunds', () => {
     expect(sent).toEqual(jasmine.objectContaining({ sendRefund: true, refundAmount: 30 }));
   });
 
+  it('only completes a return whose refund is already done, and shows the promo discount', async () => {
+    const { component, page } = openReturn({ promoDiscount: 5, refundedAmount: 45, orderRefundableAmount: 55 });
+    expect(page.textContent).toContain(component.t('returnPromoDiscount'));
+    expect(page.textContent).toContain(component.t('returnAlreadyRefunded'));
+    expect(page.querySelector('[name="refundAmount"]')).toBeNull();
+    await component.complete();
+    expect(http.expectOne(`${api}/admin/returns/7/complete`).request.body.sendRefund).toBeFalse();
+  });
+
+  it('shows the real state after a step fails', async () => {
+    const { component } = openReturn();
+    await component.complete();
+    http.expectOne(`${api}/admin/returns/7/complete`).flush({ message: 'x' }, { status: 400, statusText: 'Bad Request' });
+    http.expectOne(`${api}/admin/returns/7`).flush(returned({ refundedAmount: 50 }));
+    expect(component.busy()).toBeFalse();
+    expect(component.hasRefund(component.item()!)).toBeFalse();
+  });
+
   it('completes a return without a refund when no money is left', async () => {
     const { component, page } = openReturn({ orderRefundableAmount: 0 });
     expect(page.textContent).toContain(component.t('returnNoRefundDue'));

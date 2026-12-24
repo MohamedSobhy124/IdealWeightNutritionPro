@@ -713,6 +713,7 @@ export const UI = {
   returnReasonChangedMind: { en: 'Changed my mind', ar: 'غيرت رأيي' },
   returnSummaryTitle: { en: 'Return summary', ar: 'ملخص الإرجاع' },
   returnEstimatedRefund: { en: 'Estimated refund', ar: 'الاسترداد المتوقع' },
+  returnPromoDiscount: { en: 'Promo discount on these items', ar: 'خصم الرمز على هذه المنتجات' },
   returnRefundNote: {
     en: 'The final amount is confirmed after we inspect the returned items.',
     ar: 'يُؤكَّد المبلغ النهائي بعد فحص المنتجات المُرجعة.',

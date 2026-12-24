@@ -19,4 +19,6 @@ public sealed class PromoValidationResult
     public string? Message { get; init; }
     public CartPromoDto? Promo { get; init; }
     public double DiscountAmount { get; init; }
+    /// <summary>The part of the discount on each line, in the order the lines were given. Empty for services.</summary>
+    public IReadOnlyList<decimal> LineDiscounts { get; init; } = [];
 }

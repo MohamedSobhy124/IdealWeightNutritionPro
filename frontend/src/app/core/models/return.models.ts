@@ -36,12 +36,16 @@ export interface ReturnRequest {
   additionalNotes?: string;
   rejectionReason?: string;
   refundAmount?: number;
+  /** The promo discount already taken off the refund amount. */
+  promoDiscount?: number | null;
   refundStatus?: string;
   items: ReturnItem[];
   /** Admin only: what can still be refunded on the order. */
   orderRefundableAmount?: number;
   /** Admin only: false when the refund can only be recorded, for example cash on delivery. */
   canSendRefund?: boolean;
+  /** Admin only: the money is already back with the customer, but the return is not completed. */
+  refundedAmount?: number | null;
 }
 
 export interface ReturnListItem {

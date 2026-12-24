@@ -49,7 +49,7 @@ internal sealed class OrderService : IOrderService
             .Where(o => o.ApplicationUserId == userId)
             .OrderByDescending(o => o.OrderDate)
             .Take(50)
-            .Select(o => new { o.Id, o.OrderDate, o.OrderStatus, o.PaymentStatus, o.OrderTotal, o.ShippingDate })
+            .Select(o => new { o.Id, o.OrderDate, o.OrderStatus, o.PaymentStatus, o.OrderTotal, o.ShippingDate, o.DeliveredDate })
             .ToListAsync(cancellationToken);
 
         var orderIds = orders.Select(o => o.Id).ToList();
@@ -64,8 +64,8 @@ internal sealed class OrderService : IOrderService
             PaymentStatus = o.PaymentStatus ?? "Pending",
             OrderTotal = o.OrderTotal,
             CanRequestReturn = ReturnEligibility.BlockReason(
-                o.OrderStatus, o.ShippingDate, now, withActiveReturn.Contains(o.Id)) is null,
-            ReturnDeadline = ReturnEligibility.Deadline(o.OrderStatus, o.ShippingDate)
+                o.OrderStatus, o.ShippingDate, o.DeliveredDate, now, withActiveReturn.Contains(o.Id)) is null,
+            ReturnDeadline = ReturnEligibility.Deadline(o.OrderStatus, o.ShippingDate, o.DeliveredDate)
         }).ToList();
     }
 
@@ -165,6 +165,7 @@ internal sealed class OrderService : IOrderService
         CancellationToken cancellationToken)
     {
         var names = await _db.NameLinesAsync(order.Details.ToList(), cancellationToken);
+        var promoShares = PromoShares.OfLines(order, order.Details);
 
         var items = order.Details.Select(d =>
         {
@@ -183,7 +184,8 @@ internal sealed class OrderService : IOrderService
                 Slug = name.Slug,
                 Quantity = d.Count,
                 UnitPrice = d.Price,
-                LineTotal = d.Price * d.Count
+                LineTotal = d.Price * d.Count,
+                PromoDiscount = (double)promoShares[d.Id]
             };
         }).ToList();
 
@@ -209,8 +211,8 @@ internal sealed class OrderService : IOrderService
             Area = order.Area,
             Items = items,
             CanRequestReturn = ReturnEligibility.BlockReason(
-                order.OrderStatus, order.ShippingDate, _clock.Now, hasActiveReturn) is null,
-            ReturnDeadline = ReturnEligibility.Deadline(order.OrderStatus, order.ShippingDate)
+                order.OrderStatus, order.ShippingDate, order.DeliveredDate, _clock.Now, hasActiveReturn) is null,
+            ReturnDeadline = ReturnEligibility.Deadline(order.OrderStatus, order.ShippingDate, order.DeliveredDate)
         };
     }
 }

@@ -188,6 +188,14 @@ const EXACT_AR: Record<string, string> = {
   'Return request cancelled.': 'تم إلغاء طلب الإرجاع.',
   'Return marked as received.': 'تم تسجيل استلام المرتجع.',
   'Return completed and refund recorded.': 'اكتمل الإرجاع وتم تسجيل الاسترداد.',
+  'Return completed and refund sent.': 'اكتمل الإرجاع وتم إرسال مبلغ الاسترداد.',
+  'This return was already completed.': 'تم إكمال هذا الإرجاع من قبل.',
+  'The refund for this return was already made or needs checking, so the return can only be completed.':
+    'تم استرداد مبلغ هذا الإرجاع أو يحتاج إلى مراجعة، لذلك يمكن إكماله فقط.',
+  'The items could not be put back in stock, so the return is still open. Try again.':
+    'تعذرت إعادة المنتجات إلى المخزون، لذلك ما زال الإرجاع مفتوحًا. حاول مرة أخرى.',
+  'The refund is done, but the items could not be put back in stock, so the return is still open. Try again: the money will not be sent twice.':
+    'تم الاسترداد، لكن تعذرت إعادة المنتجات إلى المخزون، لذلك ما زال الإرجاع مفتوحًا. حاول مرة أخرى، ولن يُرسل المبلغ مرتين.',
   'This return request cannot be cancelled.': 'لا يمكن إلغاء طلب الإرجاع هذا.',
   'Only pending return requests can be approved.': 'يمكن الموافقة على طلبات الإرجاع المعلّقة فقط.',
   'Only pending return requests can be rejected.': 'يمكن رفض طلبات الإرجاع المعلّقة فقط.',

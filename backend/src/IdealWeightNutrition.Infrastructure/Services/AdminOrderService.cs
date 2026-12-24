@@ -413,11 +413,10 @@ internal sealed class AdminOrderService : IAdminOrderService
 
         await MoveAsync(
             order, OrderStatuses.Delivered, collectsCash ? PaymentStatuses.Paid : oldPaymentStatus, cancellationToken);
+        order.DeliveredDate = _clock.Now;
         if (collectsCash)
-        {
             order.PaymentDate = _clock.Now;
-            await _db.SaveChangesAsync(cancellationToken);
-        }
+        await _db.SaveChangesAsync(cancellationToken);
 
         await _audit.LogAsync(
             order.Id,
@@ -568,6 +567,7 @@ internal sealed class AdminOrderService : IAdminOrderService
 
             if (order.ShippingDate == DateTime.MinValue)
                 order.ShippingDate = _clock.Now;
+            order.DeliveredDate = _clock.Now;
             // Marked paid just now, so it counts in today's revenue.
             if (!OrderRules.IsPaymentSettled(oldPaymentStatus))
                 order.PaymentDate = _clock.Now;

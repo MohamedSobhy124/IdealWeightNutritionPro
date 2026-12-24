@@ -8,6 +8,7 @@ using IdealWeightNutrition.Domain.Catalogue;
 using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Identity;
+using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
 using Microsoft.AspNetCore.DataProtection;
@@ -164,6 +165,32 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
         Assert.Equal(2, await OrdersAsync(email));
     }
 
+    /// <summary>PAY-12: a return later gives back exactly this line's share.</summary>
+    [Fact]
+    public async Task Each_line_records_its_part_of_the_promo_discount()
+    {
+        var (product, city) = await ShopAsync();
+        var (leftOut, _) = await ShopAsync();
+        var (email, guest) = await GuestAsync(product);
+        await using var db = _fixture.CreateContext();
+        db.PromoCodes.Add(new PromoCode
+        {
+            Code = "SHARE10", Description = "", DiscountType = DiscountType.Percentage, DiscountValue = 10, IsActive = true,
+            StartDate = _clock.Now.AddDays(-1), EndDate = _clock.Now.AddDays(1), CreatedDate = _clock.Now,
+            ExcludedProducts = [new PromoCodeExcludedProduct { ProductId = leftOut }]
+        });
+        await db.SaveChangesAsync();
+        await Cart(db).AddItemAsync(null, guest, new AddCartItemRequest { ProductId = leftOut });
+        await Cart(db).ApplyPromoAsync(null, guest, new ApplyPromoRequest { Code = "SHARE10" });
+
+        var order = await Checkout(db).CreateOrderAsync(null, guest, Request(email, city, PaymentMethods.Geidea, Key(), total: 210));
+
+        var shares = await db.OrderDetails.AsNoTracking()
+            .Where(d => d.OrderHeaderId == order.OrderId)
+            .ToDictionaryAsync(d => d.ProductId, d => d.PromoCodeDiscountAmount);
+        Assert.Equal((10m, 0m), (shares[product], shares[leftOut]));
+    }
+
     [Fact]
     public async Task The_script_adds_the_key_and_can_run_twice()
     {
@@ -195,10 +222,10 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
 
     private static string Key() => Guid.NewGuid().ToString();
 
-    private static CreateOrderRequest Request(string email, int city, string method, string? key, string street = "1 Test Street") => new()
+    private static CreateOrderRequest Request(string email, int city, string method, string? key, string street = "1 Test Street", double total = 120) => new()
     {
         Name = "Test", Email = email, PhoneNumber = "0500000000", StreetAddress = street,
-        CityId = city, PaymentMethod = method, ExpectedTotal = 120, CheckoutKey = key
+        CityId = city, PaymentMethod = method, ExpectedTotal = total, CheckoutKey = key
     };
 
     private CartService Cart(AppDbContext db)

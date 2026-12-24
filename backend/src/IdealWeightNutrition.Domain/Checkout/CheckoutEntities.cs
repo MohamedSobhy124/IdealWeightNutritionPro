@@ -32,6 +32,8 @@ public sealed class OrderHeader
     public bool IsGuestOrder { get; set; }
     public DateTime OrderDate { get; set; }
     public DateTime ShippingDate { get; set; }
+    /// <summary>When staff marked the order delivered. Null on older orders without it in their history.</summary>
+    public DateTime? DeliveredDate { get; set; }
     public double OrderTotal { get; set; }
     public string? OrderStatus { get; set; }
     public string? PaymentStatus { get; set; }
@@ -74,6 +76,7 @@ public sealed class OrderDetail
     public int? ProductVariantId { get; set; }
     public int? FlashSaleItemId { get; set; }
     public int? ComboOfferId { get; set; }
+    /// <summary>The part of the promo discount that belongs to this whole line. Not recorded on older orders.</summary>
     public decimal? PromoCodeDiscountAmount { get; set; }
     /// <summary>Units that were no longer in stock when this order's payment arrived.</summary>
     public int StockShort { get; set; }

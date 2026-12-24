@@ -33,6 +33,7 @@ internal static class DatabaseInitializer
                 await EnsurePaymentReferencesAsync(db, logger);
                 await EnsurePromoUsageAsync(db, logger);
                 await EnsureCheckoutKeyAsync(db, logger);
+                await EnsureReturnWindowAsync(db, logger);
                 await SeedRolesAsync(roleManager);
                 await SeedAdminAsync(scope.ServiceProvider, configuration, logger);
             }
@@ -146,6 +147,10 @@ internal static class DatabaseInitializer
     internal static Task EnsureCheckoutKeyAsync(AppDbContext db, ILogger logger) =>
         RunScriptAsync(db, logger, "checkout-key.sql", "backend/sql/2026-12-checkout-key.sql");
 
+    /// <summary>Adds the delivery date that starts the return window (backend/sql/2026-12-return-window.sql).</summary>
+    internal static Task EnsureReturnWindowAsync(AppDbContext db, ILogger logger) =>
+        RunScriptAsync(db, logger, "return-window.sql", "backend/sql/2026-12-return-window.sql");
+
     private static async Task RunScriptAsync(AppDbContext db, ILogger logger, string resource, string file)
     {
         try
@@ -196,6 +201,8 @@ internal static class DatabaseInitializer
             SELECT N'backend/sql/2026-12-promo-usage.sql' WHERE COL_LENGTH(N'dbo.PromoCodeUsages', N'Email') IS NULL
             UNION ALL
             SELECT N'backend/sql/2026-12-checkout-key.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'CheckoutKey') IS NULL
+            UNION ALL
+            SELECT N'backend/sql/2026-12-return-window.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'DeliveredDate') IS NULL
             """).ToListAsync(cancellationToken);
 
     private static bool IsPlainIdentifier(string value) =>

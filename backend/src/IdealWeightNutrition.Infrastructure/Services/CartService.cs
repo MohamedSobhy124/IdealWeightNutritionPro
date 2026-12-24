@@ -829,6 +829,7 @@ internal sealed class CartService : ICartService
             ItemCount = cart.ItemCount,
             Subtotal = cart.Subtotal,
             Discount = validation.DiscountAmount,
+            LineDiscounts = validation.LineDiscounts,
             Total = Math.Max(0, cart.Subtotal - validation.DiscountAmount),
             AppliedPromo = validation.Promo,
             FreeDelivery = cart.FreeDelivery

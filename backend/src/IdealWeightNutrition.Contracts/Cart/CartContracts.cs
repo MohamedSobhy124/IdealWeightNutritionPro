@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace IdealWeightNutrition.Contracts.Cart;
 
 public sealed class CartItemDto
@@ -29,6 +31,9 @@ public sealed class CartResponse
     public required int ItemCount { get; init; }
     public required double Subtotal { get; init; }
     public double Discount { get; init; }
+    /// <summary>For checkout only: the part of the discount on each of <see cref="Items"/>. Empty without a promo code.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<decimal> LineDiscounts { get; init; } = [];
     public double Total { get; init; }
     public CartPromoDto? AppliedPromo { get; init; }
     /// <summary>Free-delivery progress for the cart, independent of the delivery city.</summary>

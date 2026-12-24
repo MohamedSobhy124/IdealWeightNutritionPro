@@ -49,12 +49,16 @@ public sealed class ReturnRequestDto
     public string? AdditionalNotes { get; init; }
     public string? RejectionReason { get; init; }
     public decimal? RefundAmount { get; init; }
+    /// <summary>The promo discount already taken off <see cref="RefundAmount"/>. Null when there is none.</summary>
+    public decimal? PromoDiscount { get; init; }
     public string? RefundStatus { get; init; }
     public required IReadOnlyList<ReturnItemDto> Items { get; init; }
     /// <summary>Admin only: what can still be refunded on the order.</summary>
     public decimal? OrderRefundableAmount { get; init; }
     /// <summary>Admin only: false when the refund can only be recorded, for example cash on delivery.</summary>
     public bool? CanSendRefund { get; init; }
+    /// <summary>Admin only: the money for this return is already back with the customer, but the return is not completed.</summary>
+    public decimal? RefundedAmount { get; init; }
 }
 
 public sealed class ReturnListItemDto
