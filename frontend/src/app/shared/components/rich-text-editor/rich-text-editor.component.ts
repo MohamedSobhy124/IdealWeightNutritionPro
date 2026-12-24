@@ -30,7 +30,6 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
 
   private quill?: Quill;
   private pendingValue = '';
-  private loading = false;
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
@@ -53,10 +52,7 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
     if (this.pendingValue) this.show(this.pendingValue);
 
     this.quill.on('text-change', () => {
-      if (this.loading) return;
-      const html = this.quill?.root.innerHTML ?? '';
-      const value = html === '<p><br></p>' ? '' : html;
-      this.onChange(value);
+      this.onChange(this.html());
     });
 
     this.quill.on('selection-change', (range) => {
@@ -71,20 +67,35 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
   writeValue(value: string | null): void {
     const html = value ?? '';
     if (this.quill) {
-      if (this.quill.root.innerHTML !== html) this.show(html);
+      if (this.html() !== html) this.show(html);
     } else {
       this.pendingValue = html;
     }
   }
 
-  /** Quill tidies the HTML it is given and reports that as a change, which is not an edit by staff. */
+  /**
+   * Goes through Quill's converter: HTML put straight into the editor loses its bullet lists.
+   * Silent, because loading a text is not an edit by staff.
+   */
   private show(html: string): void {
     if (!this.quill) return;
-    this.loading = true;
-    this.quill.root.innerHTML = html;
-    // Quill would notice by itself a moment later; asking now keeps its report inside the flag.
-    this.quill.update();
-    this.loading = false;
+    this.quill.setContents(this.quill.clipboard.convert({ html }), 'silent');
+  }
+
+  /** The text as normal HTML. The editor's own markup writes bullets as a numbered list. */
+  private html(): string {
+    if (!this.quill || this.quill.getLength() <= 1) return '';
+    // Quill writes every space as &nbsp;, which stops lines from wrapping.
+    const html = this.quill.getSemanticHTML().replaceAll('&nbsp;', ' ');
+    const body = new DOMParser().parseFromString(html, 'text/html').body;
+    // Quill opens every link in a new tab. Links inside the shop stay in the same one.
+    body.querySelectorAll('a[href^="/"]').forEach((link) => {
+      link.removeAttribute('target');
+      link.removeAttribute('rel');
+    });
+    // An empty paragraph has no height on the page, so a blank line needs its line break back.
+    body.querySelectorAll('p:empty').forEach((line) => line.append(document.createElement('br')));
+    return body.innerHTML;
   }
 
   registerOnChange(fn: (value: string) => void): void {

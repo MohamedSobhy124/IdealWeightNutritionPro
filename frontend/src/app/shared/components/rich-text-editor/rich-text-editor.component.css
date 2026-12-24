@@ -14,3 +14,20 @@
   border-bottom-right-radius: 6px;
   font-size: 0.95rem;
 }
+
+/* Quill places list markers for left-to-right text only. */
+:host ::ng-deep .ql-editor[dir='rtl'] :is(ol, li) {
+  padding-left: 0;
+  padding-right: 1.5em;
+}
+
+:host ::ng-deep .ql-editor[dir='rtl'] li.ql-indent-1 {
+  padding-left: 0;
+  padding-right: 4.5em;
+}
+
+:host ::ng-deep .ql-editor[dir='rtl'] li > .ql-ui::before {
+  margin-left: 0.3em;
+  margin-right: -1.5em;
+  text-align: left;
+}

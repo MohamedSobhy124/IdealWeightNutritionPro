@@ -456,7 +456,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 #### ADM-34. Editing a blog post deletes its bullet lists
 
-**Found while checking batch 8. Not fixed.**
+**Found while checking batch 8. Fixed on its own after it.**
 - **Severity:** High. **Where:** blog form, both languages. **Proof:** Ran for opening a post; Code for saving it. All 16 posts in the test copy have lists. Of the list items in the Arabic or English text shown first, the editor kept 0 of 4 in post 1, 5 of 29 in post 2 and 2 of 17 in post 3.
 - **Evidence:** `FE/shared/components/rich-text-editor/rich-text-editor.component.ts` puts the saved HTML straight into the editor, and Quill drops normal `<ul>` lists that way.
 - **Impact:** up to about 30% of a post's text disappears when the text is edited and saved. Until batch 8 it also happened when only the title was changed.
@@ -664,7 +664,7 @@ Each batch is one commit with tests and before/after checks. **Decision** shows 
 | 11. Security hardening | SEC-02, SEC-06 to SEC-10, SEC-12 to SEC-22 | Permissions | M |
 | 12. Dark mode and contrast | CUS-07, CUS-30, CUS-39, ADM-27 | none | M |
 | 13. Customer mobile and states | CUS-08, CUS-12, CUS-16 to CUS-23, CUS-25 to CUS-29, CUS-31 to CUS-45 | API for Arabic names | L |
-| 14. Admin forms and lists | ADM-08 to ADM-10, ADM-14 to ADM-26, ADM-28 to ADM-34 | API, permissions | L |
+| 14. Admin forms and lists | ADM-08 to ADM-10, ADM-14 to ADM-26, ADM-28 to ADM-33 | API, permissions | L |
 | 15. Speed and search | PRF-02 to PRF-08, SEO-01 to SEO-03 | none | L |
 | 16. Reports and clean-up | PAY-21 to PAY-26, QLT-01 to QLT-06 | DB, API | L |
 
@@ -855,3 +855,17 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Left as it is:** the contents of a combo are read from the combo as it is set up now, and the staff page says so. Saving a copy with each order needs a database change. The product profit export still counts a combo under its first product. Tamara still receives the product title only.
 
 **Good to know:** some variants have Arabic text in their English fields, so it also shows in English orders and invoices. Correct it in the product's options.
+
+### Blog editor: lists no longer lost (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| ADM-34 | Opening a post keeps its bullet and numbered lists, and so does saving it. Bullets are saved as bullets: the editor used to store them as a numbered list, so the shop showed numbers. Lists saved that way before are read correctly and put right on the next save. Links inside the shop still open in the same tab. Markers in the Arabic editor no longer sit on top of the text. |
+
+**API and database:** no change.
+
+**Verified:** 82 frontend and 308 backend tests, and the production build. All 16 posts in the test copy were edited and saved in both languages: all 32 texts kept everything else, apart from invisible line breaks between tags and `&` now written as `&amp;`. The editor was opened in English, dark mode and Arabic at 375 px, and one saved post was read in the shop in Arabic.
+
+**Not verified:** the posts on the live site. Text that was already lost there cannot be brought back by this fix; it has to come from a database backup or be written again.
+
+**Left as it is:** the editor's toolbar icons are hard to see in dark mode (batch 12).
