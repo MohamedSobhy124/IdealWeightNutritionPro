@@ -7,22 +7,19 @@
       <ui-skeleton height="3rem" width="40%" class="mx-auto" />
     </div>
   } @else if (accessDenied()) {
-    @if (placedOrderId(); as placedId) {
-      <div class="text-center">
-        <div class="ui-success-icon mb-4 flex justify-center">
-          <span class="order-success-mark flex h-16 w-16 items-center justify-center rounded-full">
-            <span class="material-icons text-[32px]">check_circle</span>
-          </span>
+    @if (inOtherAccount()) {
+      <ng-container [ngTemplateOutlet]="orderHeading" />
+      <ui-card class="ui-card-pad block text-center">
+        <p class="text-sm text-ink-500">{{ t('orderId') }}</p>
+        <p class="text-2xl font-bold tabular-nums text-ink-900">#{{ placed()!.orderId }}</p>
+        <p class="mt-4 font-semibold text-ink-900">{{ t('orderInAccountTitle') }}</p>
+        <p class="mt-1 text-sm text-ink-600">{{ t(placed()!.accountCreated ? 'orderInNewAccount' : 'orderInLinkedAccount') }}</p>
+        <div class="mt-5 flex flex-wrap justify-center gap-3">
+          <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/order/confirmation/' + placed()!.orderId }" class="ui-btn-primary">{{ t('signIn') }}</a>
+          <a routerLink="/shop" class="ui-btn-secondary">{{ t('continueShopping') }}</a>
         </div>
-        <ui-page-header [title]="t('orderConfirmed')" [subtitle]="t('orderPlaced')" />
-        <p class="mt-2 text-ink-700"><strong class="text-ink-900">#{{ placedId }}</strong></p>
-      </div>
-      @if (accountCreated()) {
-        <p class="rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg">{{ t('accountCreatedAtCheckout') }}</p>
-      } @else if (accountLinked()) {
-        <p class="rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg">{{ t('accountLinkedAtCheckout') }}</p>
-      }
-    }
+      </ui-card>
+    } @else {
     <ui-empty-state icon="lock" [title]="t('orderAccessTitle')" [message]="t('orderAccessGuest')">
       @if (!auth.isAuthenticated()) {
         <p class="text-sm text-ink-600">{{ t('orderAccessSignIn') }}</p>
@@ -34,30 +31,28 @@
         }
       </div>
     </ui-empty-state>
+    }
   } @else if (error()) {
     <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
       <a routerLink="/track" class="ui-btn-secondary">{{ t('trackOrder') }}</a>
     </ui-empty-state>
   } @else if (order()) {
     @if (order(); as o) {
-      <div class="text-center">
-        <div class="ui-success-icon mb-4 flex justify-center">
-          <span class="order-success-mark flex h-16 w-16 items-center justify-center rounded-full">
-            <span class="material-icons text-[32px]">check_circle</span>
-          </span>
-        </div>
-        <ui-page-header [title]="t('orderConfirmed')" [subtitle]="t('orderPlaced')" />
-      </div>
+      <ng-container [ngTemplateOutlet]="orderHeading" />
 
-      @if (accountCreated()) {
+      @if (placed()?.accountCreated) {
         <p class="rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg">{{ t('accountCreatedAtCheckout') }}</p>
-      } @else if (accountLinked()) {
+      } @else if (placed()?.accountLinked) {
         <p class="rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg">{{ t('accountLinkedAtCheckout') }}</p>
       }
 
       <ui-card class="ui-card-pad block">
         <p class="text-ink-700">
-          {{ t('thankYou') }}, {{ o.name }}!
+          @if (outcome() === 'confirmed') {
+            {{ t('thankYou') }}, {{ o.name }}!
+          } @else {
+            {{ t('orderId') }}
+          }
           <strong class="text-ink-900">#{{ o.id }}</strong>
         </p>
         <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -114,4 +109,31 @@
       </div>
     }
   }
+
+  <ng-template #orderHeading>
+    <div class="text-center">
+      <div class="ui-success-icon mb-4 flex justify-center">
+        <span class="flex h-16 w-16 items-center justify-center rounded-full" [class]="heading().tone">
+          <span class="material-icons text-[32px]" aria-hidden="true">{{ heading().icon }}</span>
+        </span>
+      </div>
+      <div class="text-start" role="status">
+        <ui-page-header [title]="t(heading().title)" [subtitle]="heading().lead ? t(heading().lead!) : ''" />
+      </div>
+
+      @if (outcome() === 'awaitingPayment' || outcome() === 'paymentFailed') {
+        @if (paymentNote(); as note) {
+          <p class="mb-3 text-sm text-ink-700" role="status">{{ t(note) }}</p>
+        }
+        <div class="flex flex-wrap justify-center gap-3">
+          @if (outcome() === 'awaitingPayment') {
+            <button type="button" class="ui-btn-primary" (click)="checkPayment()" [disabled]="checkingPayment()" [attr.aria-busy]="checkingPayment()">
+              {{ t('checkPaymentAgain') }}
+            </button>
+          }
+          <a routerLink="/cart" [class]="outcome() === 'paymentFailed' ? 'ui-btn-primary' : 'ui-btn-secondary'">{{ t('viewCart') }}</a>
+        </div>
+      }
+    </div>
+  </ng-template>
 </section>

@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 8 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 9 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -328,6 +328,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="cus-04"></a>
 #### CUS-04. Company accounts cannot check out
+
+**Fixed in batch 9.**
+
 - **Where:** checkout. **Proof:** Ran ([screenshot](evidence/company-checkout-refused.jpg)): "This payment method is not available."
 - **Evidence:** the server allows only COD for companies (`SVC/CheckoutService.cs:180-197`); the page removes COD and offers card (`FE/features/checkout/checkout-page.component.ts:331-339`).
 - **Impact:** no company can place an order online.
@@ -336,6 +339,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="cus-05"></a>
 #### CUS-05. Enter in the address field places the order; quick repeats create several
+
+**Fixed in batch 9.**
+
 - **Where:** checkout. **Proof:** Ran. Enter in "Street address" created the order and skipped the payment and review steps. Three submits in the same moment sent three order requests.
 - **Evidence:** `FE/features/checkout/checkout-page.component.html:115, 265, 406`; `.ts:528-536`. The server has no duplicate-order check.
 - **Impact:** accidental and duplicate orders.
@@ -343,6 +349,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S (page), M (server key). **Changes:** API and DB for the key.
 
 #### CUS-06. Unpaid and cancelled orders say "Order confirmed"
+
+**Fixed in batch 9.**
+
 - **Where:** order confirmation. **Proof:** Ran for a pending and a cancelled order.
 - **Evidence:** `FE/features/orders/order-confirmation.component.html:14-17`.
 - **Impact:** a customer whose payment failed sees a green tick and leaves. There is no way to pay again.
@@ -496,9 +505,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-22 | Reports | VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
 | CUS-11 | Floating call button | **Fixed in batch 3.** It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
 | CUS-12 | Phones, most pages | Call and WhatsApp buttons cover totals, fields and payment choices | Ran ([screenshot](evidence/floating-buttons-cover-checkout.jpg)) | Hide in checkout and account; one smaller button elsewhere | S | none |
-| CUS-13 | Checkout | If delivery cannot be calculated it shows AED 0; fast city changes can apply the wrong areas | Code; AED 0.00 seen during a simulated outage. `FE/features/checkout/checkout-page.component.ts:223-225, 293-323` | Say "not calculated", block the order, cancel old requests | S | none |
-| CUS-14 | Checkout | Refresh clears everything typed. Browser Back leaves checkout instead of going to the previous step | Ran. `FE/features/checkout/checkout-page.component.ts:149-153, 273-290` | Keep a draft; put the step in the address | M | none |
-| CUS-15 | Guest order | A guest whose email is linked to an account gets "no access" right after paying | Code. `SVC/OrderAccessTokenService.cs`; `checkout-page.component.ts:615` | Show the order number and a sign-in link | M | API |
+| CUS-13 | Checkout | **Fixed in batch 9.** If delivery cannot be calculated it shows AED 0; fast city changes can apply the wrong areas | Code; AED 0.00 seen during a simulated outage. `FE/features/checkout/checkout-page.component.ts:223-225, 293-323` | Say "not calculated", block the order, cancel old requests | S | none |
+| CUS-14 | Checkout | **Fixed in batch 9.** Refresh clears everything typed. Browser Back leaves checkout instead of going to the previous step | Ran. `FE/features/checkout/checkout-page.component.ts:149-153, 273-290` | Keep a draft; put the step in the address | M | none |
+| CUS-15 | Guest order | **Fixed in batch 9.** A guest whose email is linked to an account gets "no access" right after paying | Code. `SVC/OrderAccessTokenService.cs`; `checkout-page.component.ts:615` | Show the order number and a sign-in link | M | API |
 | CUS-16 | Account lists, offers | When loading fails they say "none yet", so orders appear lost | Ran for orders, subscriptions, returns. `FE/features/account/my-orders.component.ts:123`, `my-subscriptions.component.ts:65`, `FE/features/returns/my-returns.component.ts:55` | Error message with Retry | S | none |
 | CUS-17 | Product, combo, flash, service, blog detail | Any failure says "not found", with no Retry | Code. `FE/features/catalogue/product-detail.component.ts:359-363` | Separate "missing" from "failed" | M | none |
 | CUS-18 | Product page, shop | A slow answer can replace the newer product or filter result | Code. `product-detail.component.ts:305-315`; `shop-page.component.ts:509-517` | Cancel the older request | S | none |
@@ -681,7 +690,7 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 7. **Guest promos (Q5).** Should limits apply to guests by email? I recommend yes. (Built as "yes" in batch 7.)
 8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically? (Built as "yes" in batch 7.)
 9. **Combos.** Are any items marked "required" in the live combos? In the copied data none are.
-10. **Company orders.** Should companies see "Cash on delivery" or "Pay on invoice"?
+10. **Company orders.** Should companies see "Cash on delivery" or "Pay on invoice"? (Built in batch 9 as "Pay on invoice", because the code already treats these orders as paid later. It is two texts, easy to change.)
 11. **Returns.** Should "Complete" send the refund automatically, or only record one made elsewhere? Should the 14 days start at delivery?
 12. **Tabby and Tamara (Q3).** Should payment be captured at order time or at shipping?
 
@@ -869,3 +878,26 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Not verified:** the posts on the live site. Text that was already lost there cannot be brought back by this fix; it has to come from a database backup or be written again.
 
 **Left as it is:** the editor's toolbar icons are hard to see in dark mode (batch 12).
+
+### Batch 9: checkout (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| CUS-04 | Company accounts can order. They see one payment method, "Pay on invoice". The page now offers only what the server allows; if the methods cannot be loaded it says so, with "Try again", and no longer falls back to card. |
+| CUS-05 | Enter goes to the next step and never places an order from an earlier one. Repeated clicks send one order. Each order carries a one-time key, so the same order sent twice is placed once. If no answer arrives, the page says it is safe to press "Place order" again. |
+| CUS-06 | The confirmation page tells confirmed, waiting for payment, payment failed, cancelled and returned orders apart. A waiting order is checked again after 4 seconds and has a "Check payment again" button. |
+| CUS-13 | Without a delivery charge the page says "Choose a city", "Calculating" or "Not calculated", and shows "Total before delivery". The order is blocked until there is a charge, and there is a "Try again" button. Only the city and area chosen last count. |
+| CUS-14 | What was typed stays after a refresh, in that browser tab only, until the order is confirmed or the customer signs out. The step is in the address, so Back goes to the step before. |
+| CUS-15 | A guest whose order went to an account sees its number, whether it is paid, and a sign-in link that opens the order. The secure link rule is unchanged: orders of an account still open only after signing in. |
+
+**API:** `POST /api/checkout` accepts an optional `checkoutKey` (16 to 64 letters, digits or dashes). Without it, everything works as before. The same key with other details is refused. A cancelled order, or one whose payment could not start, gives its key back.
+
+**Database:** one new column, `orderHeaders.CheckoutKey`, with a unique index. Run `backend/sql/2026-12-checkout-key.sql` on the live database before publishing. With the earlier batches, the scripts to run are, in order: `2026-12-order-refunds.sql`, `2026-12-stock-reservation.sql`, `2026-12-payment-references.sql`, `2026-12-promo-usage.sql`, `2026-12-checkout-key.sql`.
+
+**Found while checking, and fixed:** a paid guest order could leave its items in the cart, when the payment company's message arrived before the customer came back, or when the order went to an account. The confirmation page now empties the cart if it still holds exactly what was ordered.
+
+**Verified:** 315 backend and 100 frontend tests, and the production build. Before and after on the test copy: four Enter presses in the street field made four orders, now none; an order whose answer was lost was placed twice when sent again, now once; a company order was refused, now placed; failed delivery showed AED 0.00, now "Not calculated"; a refresh on the review step kept everything, and Back was tried from every step. In a database test, six identical orders sent at the same moment make one. Unpaid, failed and cancelled orders were opened, and the changed screens were seen in Arabic at 375 px and in dark mode.
+
+**Not verified:** real Geidea, Tabby and Tamara pages. The payment window and the gateways were stand-ins.
+
+**Left as it is:** the white cards on the confirmation page in dark mode (batch 12). Paying for an existing unpaid order is not possible; the customer orders again (feature proposal 1). When a linked guest order is paid, the cart saved in that account is emptied too, as before.

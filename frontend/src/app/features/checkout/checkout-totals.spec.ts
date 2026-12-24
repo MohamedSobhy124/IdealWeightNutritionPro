@@ -18,6 +18,9 @@ const refused = { errors: { generalErrors: ['The total has changed.'] } };
 describe('Checkout totals', () => {
   let http: HttpTestingController;
 
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => sessionStorage.clear());
+
   function open<T>(component: Type<T>) {
     TestBed.configureTestingModule({
       imports: [component],
@@ -48,7 +51,10 @@ describe('Checkout totals', () => {
     answer('/cities', [{ id: 1, name: 'Dubai', emirate: 'Dubai', deliveryCharge: 20 }]);
     Object.assign(page, { name: 'A', email: 'a@example.test', phone: '0500000000', street: 'x', cityId: 1, otp: '1234' });
     page['codeVerifiedFor'].set('a@example.test');
-    page.quote.set({ subtotal: 60, discount: 0, deliveryCharge: 20, total: 80 } as never);
+    page.onCityChange(1);
+    answer('remote-areas', []);
+    answer('shipping-quote', { subtotal: 60, discount: 0, shipping: 20, total: 80 });
+    answer('payment-methods', { methods: [{ id: 'Geidea', label: 'Card', available: true }] });
 
     page.submit();
     // The sale ends just now: the cart read before ordering already has the new price.

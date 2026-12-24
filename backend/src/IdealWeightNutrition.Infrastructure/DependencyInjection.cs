@@ -122,6 +122,7 @@ public static class DependencyInjection
         services.AddScoped<IServicePurchaseService, ServicePurchaseService>();
         services.AddSingleton<GuestCartStore>();
         services.AddScoped<OwnStockHolds>();
+        services.AddScoped<PlacedOrders>();
         services.AddSingleton<AppliedPromoStore>();
 
         services.AddHostedService<ExpiringProductsBackgroundService>();

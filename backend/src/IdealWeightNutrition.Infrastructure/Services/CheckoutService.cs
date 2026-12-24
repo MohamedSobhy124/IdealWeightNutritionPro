@@ -28,8 +28,8 @@ internal sealed class CheckoutService : ICheckoutService
     private readonly IOrderNotificationService _orderNotifications;
     private readonly ILogger<CheckoutService> _logger;
 
-    private readonly IOrderAccessTokenService _accessTokens;
     private readonly OwnStockHolds _ownHolds;
+    private readonly PlacedOrders _placedOrders;
 
     public CheckoutService(
         AppDbContext db,
@@ -44,12 +44,12 @@ internal sealed class CheckoutService : ICheckoutService
         IGuestAccountService guestAccounts,
         IInAppNotificationService inAppNotifications,
         IOrderNotificationService orderNotifications,
-        IOrderAccessTokenService accessTokens,
         OwnStockHolds ownHolds,
+        PlacedOrders placedOrders,
         ILogger<CheckoutService> logger)
     {
-        _accessTokens = accessTokens;
         _ownHolds = ownHolds;
+        _placedOrders = placedOrders;
         _db = db;
         _cart = cart;
         _promoCodes = promoCodes;
@@ -256,6 +256,34 @@ internal sealed class CheckoutService : ICheckoutService
     {
         ValidateOrderRequest(request);
 
+        if (request.CheckoutKey is not { } key)
+            return await PlaceOrderAsync(userId, guestCartId, request, cancellationToken);
+
+        var paymentMethod = NormalizePaymentMethod(request.PaymentMethod);
+        if (await _placedOrders.FindAsync(key, request, paymentMethod, userId, cancellationToken) is { } placed)
+            return placed;
+
+        try
+        {
+            return await PlaceOrderAsync(userId, guestCartId, request, cancellationToken);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or DbUpdateException)
+        {
+            // The same order may have been placed by a request that arrived together with this one: it
+            // took the key, the last unit in stock or the last use of a promo code.
+            _db.ChangeTracker.Clear();
+            if (await _placedOrders.FindAsync(key, request, paymentMethod, userId, cancellationToken) is { } other)
+                return other;
+            throw;
+        }
+    }
+
+    private async Task<CreateOrderResponse> PlaceOrderAsync(
+        string? userId,
+        string? guestCartId,
+        CreateOrderRequest request,
+        CancellationToken cancellationToken)
+    {
         var cart = await RequireNonEmptyCartAsync(userId, guestCartId, cancellationToken);
         var ownOrderIds = await _ownHolds.FindOrdersAsync(userId, guestCartId, cancellationToken);
         await _inventory.EnsureStockAvailableAsync(cart.Items, ownOrderIds, cancellationToken);
@@ -346,7 +374,7 @@ internal sealed class CheckoutService : ICheckoutService
         var isOnlinePayment = IsOnlinePayment(paymentMethod);
 
         if (isOnlinePayment && await IsCompanyUserAsync(orderUserId, cancellationToken))
-            throw new InvalidOperationException("Online payment is not available for company accounts.");
+            throw new InvalidOperationException("This email belongs to a company account. Please sign in to place the order.");
 
         if (isOnlinePayment)
         {
@@ -358,6 +386,7 @@ internal sealed class CheckoutService : ICheckoutService
 
         var order = new OrderHeader
         {
+            CheckoutKey = request.CheckoutKey,
             ApplicationUserId = orderUserId,
             Email = email,
             IsGuestOrder = isGuestOrder,
@@ -449,6 +478,10 @@ internal sealed class CheckoutService : ICheckoutService
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        // The order exists now. Finish it even when the customer's connection drops, so that sending it
+        // again finds a complete order.
+        cancellationToken = CancellationToken.None;
         await _inventory.SendStockAlertsAsync(cancellationToken);
 
         if (isOnlinePayment && userId is null)
@@ -486,6 +519,7 @@ internal sealed class CheckoutService : ICheckoutService
                 _logger.LogError(ex, "Payment initiation failed for order {OrderId}", order.Id);
                 await _inventory.ReleaseReservedStockAsync(order.Id, CancellationToken.None);
                 await _promoCodes.ReleaseUsageAsync(PromoUse.ForOrder(order.Id), CancellationToken.None);
+                await _placedOrders.ForgetAsync(order.Id, CancellationToken.None);
                 throw new InvalidOperationException(ex.Message);
             }
         }
@@ -502,20 +536,7 @@ internal sealed class CheckoutService : ICheckoutService
             }
         }
 
-        return new CreateOrderResponse
-        {
-            OrderId = order.Id,
-            OrderStatus = order.OrderStatus ?? OrderStatuses.Pending,
-            PaymentStatus = order.PaymentStatus ?? PaymentStatuses.Pending,
-            OrderTotal = order.OrderTotal,
-            PaymentMethod = paymentMethod,
-            RequiresPaymentAction = isOnlinePayment,
-            PaymentSessionId = paymentInit?.SessionId,
-            PaymentRedirectUrl = paymentInit?.RedirectUrl,
-            AccountCreated = accountCreated,
-            AccountLinked = accountLinked,
-            AccessToken = _accessTokens.Create(order.Id, order.ApplicationUserId, order.Email)
-        };
+        return await _placedOrders.RememberAsync(order, paymentInit, accountCreated, accountLinked, cancellationToken);
     }
 
     private static bool IsOnlinePayment(string paymentMethod) =>
@@ -571,6 +592,8 @@ internal sealed class CheckoutService : ICheckoutService
             throw new InvalidOperationException("City is required.");
         if (string.IsNullOrWhiteSpace(request.PaymentMethod))
             throw new InvalidOperationException("Payment method is required.");
+        if (request.CheckoutKey is { } key && !(key.Length is >= 16 and <= 64 && key.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
+            throw new InvalidOperationException("Invalid checkout key.");
     }
 
     private async Task<Contracts.Cart.CartResponse> RequireNonEmptyCartAsync(

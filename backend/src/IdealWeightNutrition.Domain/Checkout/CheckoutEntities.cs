@@ -59,6 +59,8 @@ public sealed class OrderHeader
     public string? GatewayOrderId { get; set; }
     /// <summary>When staff were told that the gateway neither confirms nor refuses this payment.</summary>
     public DateTime? PaymentCheckAlertAt { get; set; }
+    /// <summary>One-time key from the checkout page: the same order sent twice is placed once.</summary>
+    public string? CheckoutKey { get; set; }
     public ICollection<OrderDetail> Details { get; set; } = new List<OrderDetail>();
 }
 

@@ -51,6 +51,8 @@ export interface CreateOrderRequest {
   linkToExistingAccount?: boolean;
   /** The total on the screen; the order is refused when the real one is different. */
   expectedTotal?: number;
+  /** One-time key: the same order sent twice is placed once. */
+  checkoutKey?: string;
 }
 
 export interface CreateOrderResponse {

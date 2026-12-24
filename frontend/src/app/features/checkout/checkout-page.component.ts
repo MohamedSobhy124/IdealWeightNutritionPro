@@ -1,10 +1,14 @@
-import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Location, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
+import { CheckoutDraftService, cartContents } from '../../core/services/checkout-draft.service';
 import { CheckoutService } from '../../core/services/checkout.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
@@ -28,6 +32,16 @@ import { UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiPag
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/** The step in the address, so the browser's Back button goes to the step before. */
+const STEP_NAMES = ['contact', 'delivery', 'payment', 'review'];
+const REVIEW_STEP = STEP_NAMES.length - 1;
+
+/** A confirmed email stays confirmed for 30 minutes on the server. */
+const VERIFIED_FOR_MS = 25 * 60_000;
+
+/** The second click of a double click on "Continue" must not land on "Place order". */
+const DOUBLE_CLICK_MS = 600;
+
 /** Checkout-only copy that has no shared key in ui-text.ts. */
 const COPY = {
   secureCheckout: { en: 'Secure checkout', ar: 'دفع آمن ومشفّر' },
@@ -36,7 +50,6 @@ const COPY = {
   showSummary: { en: 'Show order summary', ar: 'عرض ملخص الطلب' },
   hideSummary: { en: 'Hide order summary', ar: 'إخفاء ملخص الطلب' },
   weAccept: { en: 'We accept', ar: 'طرق الدفع المتاحة' },
-  payDescCOD: { en: 'Pay in cash when your order arrives', ar: 'ادفع نقداً عند استلام طلبك' },
   payDescCard: { en: 'Visa or Mastercard, processed securely', ar: 'فيزا أو ماستركارد بمعالجة آمنة' },
   payDescLater: { en: 'Split your total into interest-free payments', ar: 'قسّم المبلغ على دفعات بدون فوائد' },
   payDescOther: { en: 'Secure online payment', ar: 'دفع إلكتروني آمن' },
@@ -56,6 +69,10 @@ export class CheckoutPageComponent implements OnInit {
   readonly catalogue = inject(CatalogueService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly draft = inject(CheckoutDraftService);
   readonly locale = inject(LocaleService);
   private readonly platformId = inject(PLATFORM_ID);
 
@@ -73,10 +90,22 @@ export class CheckoutPageComponent implements OnInit {
   private readonly accountFor = signal<string | null>(null);
   readonly emailChecking = signal(false);
   private emailCheckTimer: ReturnType<typeof setTimeout> | null = null;
+  private verifiedAt = 0;
   readonly cities = signal<City[]>([]);
   readonly remoteAreas = signal<RemoteArea[]>([]);
   readonly quote = signal<ShippingQuoteResponse | null>(null);
+  readonly quoteLoading = signal(false);
+  /** Why there is no delivery charge. The order cannot be placed without one. */
+  readonly quoteError = signal<string | null>(null);
+  /** Continue was pressed while the delivery charge was still being calculated. */
+  readonly continueWhenQuoted = signal(false);
+  private areasLoaded = false;
+  /** Only the answer for the city and area chosen last counts. */
+  private deliveryCall: Subscription | null = null;
+  private paymentCall: Subscription | null = null;
+
   readonly paymentMethods = signal<PaymentMethodOption[]>([]);
+  readonly paymentMethodsError = signal(false);
   readonly cartSubtotal = signal(0);
   readonly cartDiscount = signal(0);
   readonly cartTotal = signal(0);
@@ -94,6 +123,7 @@ export class CheckoutPageComponent implements OnInit {
   /** Guest chose to attach this order to the existing account for their email. */
   linkToAccount = false;
   readonly checkoutStep = signal(0);
+  private stepOpenedAt = 0;
   /** Set when Continue is pressed on a step that is still incomplete. */
   private readonly attemptedStep = signal<number | null>(null);
 
@@ -136,7 +166,7 @@ export class CheckoutPageComponent implements OnInit {
   paymentDescription(methodId: string): string {
     switch (methodId) {
       case 'COD':
-        return this.c('payDescCOD');
+        return this.t('payOnInvoiceHint');
       case 'Geidea':
         return this.c('payDescCard');
       case 'Tamara':
@@ -150,8 +180,7 @@ export class CheckoutPageComponent implements OnInit {
   /** Jump back to an earlier step (stepper dots / review "Edit" links). Same effect as repeated Back. */
   goToStep(step: number): void {
     if (step >= this.checkoutStep() || step < 0) return;
-    this.attemptedStep.set(null);
-    this.checkoutStep.set(step);
+    this.openStep(step);
   }
 
   readonly isAuthenticated = computed(() => this.auth.isAuthenticated());
@@ -202,6 +231,8 @@ export class CheckoutPageComponent implements OnInit {
   }
 
   paymentLabel(method: PaymentMethodOption): string {
+    // The API offers COD to company accounts only, and they are invoiced.
+    if (method.id === 'COD') return this.t('payOnInvoice');
     const key = paymentMethodLabelKey(method.id);
     return key ? this.t(key) : method.label;
   }
@@ -223,6 +254,16 @@ export class CheckoutPageComponent implements OnInit {
 
   orderTotal(): number {
     return this.quote()?.total ?? this.cartTotal();
+  }
+
+  totalLabel(): string {
+    return this.t(this.quote() ? 'total' : 'totalBeforeDelivery');
+  }
+
+  /** In place of the delivery charge while there is none. */
+  shippingPending(): string {
+    if (this.quoteLoading()) return this.t('shippingCalculating');
+    return this.t(this.quoteError() ? 'shippingNotCalculated' : 'shippingChooseCity');
   }
 
   paymentMethodIcon(methodId: string): string {
@@ -261,11 +302,21 @@ export class CheckoutPageComponent implements OnInit {
 
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) return;
+
+    const restored = this.restoreDraft();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.followAddress(params.get('step')));
+
     if (this.auth.isAuthenticated()) {
       this.auth.loadProfile().subscribe({
         next: (profile) => {
-          this.name = profile.fullName ?? '';
-          this.email = profile.email ?? '';
+          if (restored?.account !== profile.email) {
+            // Typed by a guest, or by someone else who used this tab.
+            if (restored?.account) Object.assign(this, { phone: '', street: '' });
+            this.name = profile.fullName ?? '';
+            this.email = profile.email ?? '';
+          }
           this.codeVerifiedFor.set(this.normalizedEmail());
         },
       });
@@ -283,9 +334,100 @@ export class CheckoutPageComponent implements OnInit {
       },
     });
 
+    this.loadCities();
+  }
+
+  private loadCities(): void {
+    this.quoteError.set(null);
     this.checkout.listCities().subscribe({
-      next: (cities) => this.cities.set(cities),
-      error: () => this.error.set(this.t('couldNotLoadCities')),
+      next: (cities) => {
+        this.cities.set(cities);
+        if (this.cityId && !cities.some((city) => city.id === this.cityId)) this.cityId = null;
+        this.loadAreas();
+      },
+      error: () => this.quoteError.set(this.t('couldNotLoadCities')),
+    });
+  }
+
+  /** Remembers what was typed. Returns what this tab knew before. */
+  private restoreDraft() {
+    const draft = this.draft.load();
+    // Typed while signed in, and nobody is signed in now.
+    if (!draft || (draft.account && !this.auth.isAuthenticated())) return null;
+
+    this.name = draft.name;
+    this.email = draft.email;
+    this.phone = draft.phone;
+    this.street = draft.street;
+    this.cityId = draft.cityId;
+    this.remoteAreaId = draft.remoteAreaId;
+    this.paymentMethod = draft.paymentMethod;
+    this.createAccountForGuest = draft.createAccountForGuest;
+    this.linkToAccount = draft.linkToAccount;
+    this.knownFor.set(draft.knownEmail);
+    this.accountFor.set(draft.accountEmail);
+    if (this.auth.isAuthenticated() || Date.now() - draft.verifiedAt < VERIFIED_FOR_MS) {
+      this.codeVerifiedFor.set(draft.verifiedEmail);
+      this.verifiedAt = draft.verifiedAt;
+    }
+    return draft;
+  }
+
+  saveDraft(): void {
+    this.draft.save({
+      account: this.auth.isAuthenticated() ? (this.auth.profile()?.email ?? null) : null,
+      name: this.name,
+      email: this.email,
+      phone: this.phone,
+      street: this.street,
+      cityId: this.cityId,
+      remoteAreaId: this.remoteAreaId,
+      paymentMethod: this.paymentMethod,
+      createAccountForGuest: this.createAccountForGuest,
+      linkToAccount: this.linkToAccount,
+      verifiedEmail: this.codeVerifiedFor(),
+      verifiedAt: this.verifiedAt,
+      knownEmail: this.knownFor(),
+      accountEmail: this.accountFor(),
+    });
+  }
+
+  /** Shows the step in the address, or the first one that still needs something. */
+  private followAddress(name: string | null): void {
+    const wanted = Math.max(0, STEP_NAMES.indexOf(name ?? ''));
+    if (wanted === this.checkoutStep()) return;
+    const firstOpen = STEP_NAMES.findIndex((_, step) => step < REVIEW_STEP && !this.stepFilled(step));
+    const step = firstOpen < 0 ? wanted : Math.min(wanted, firstOpen);
+    this.attemptedStep.set(null);
+    this.stepOpenedAt = Date.now();
+    this.checkoutStep.set(step);
+    if (step !== wanted) this.writeStep(step, { replaceUrl: true });
+  }
+
+  private openStep(step: number): void {
+    const from = this.checkoutStep();
+    this.attemptedStep.set(null);
+    this.continueWhenQuoted.set(false);
+    if (step === from) return;
+    this.stepOpenedAt = Date.now();
+    this.checkoutStep.set(step);
+    this.saveDraft();
+
+    // Steps opened with "Continue" are in the browser history: go back to the one that is there.
+    const behind = Number((this.location.getState() as { checkoutSteps?: number } | null)?.checkoutSteps ?? 0);
+    if (step < from && behind >= from - step) {
+      this.location.historyGo(step - from);
+      return;
+    }
+    this.writeStep(step, { state: { checkoutSteps: step > from ? behind + step - from : 0 } });
+  }
+
+  private writeStep(step: number, extras: { replaceUrl?: boolean; state?: object }): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { step: step ? STEP_NAMES[step] : null },
+      queryParamsHandling: 'merge',
+      ...extras,
     });
   }
 
@@ -306,52 +448,96 @@ export class CheckoutPageComponent implements OnInit {
   }
 
   onCityChange(cityId: number | null): void {
+    this.cityId = cityId;
     this.remoteAreaId = null;
     this.remoteAreas.set([]);
+    this.loadAreas();
+    this.saveDraft();
+  }
+
+  onAreaChange(areaId: number | null): void {
+    this.remoteAreaId = areaId;
     this.quote.set(null);
+    this.refreshQuote();
+    this.saveDraft();
+  }
 
-    if (!cityId) return;
+  private loadAreas(): void {
+    this.deliveryCall?.unsubscribe();
+    this.areasLoaded = false;
+    this.quote.set(null);
+    this.quoteError.set(null);
+    this.quoteLoading.set(!!this.cityId);
+    if (!this.cityId) return;
 
-    this.checkout.listRemoteAreas(cityId).subscribe({
+    this.deliveryCall = this.checkout.listRemoteAreas(this.cityId).subscribe({
       next: (areas) => {
+        this.areasLoaded = true;
+        this.quoteLoading.set(false);
         this.remoteAreas.set(areas);
-        if (areas.length === 0) this.refreshQuote();
+        if (!areas.some((area) => area.id === this.remoteAreaId)) this.remoteAreaId = null;
+        this.refreshQuote();
       },
+      error: () => this.deliveryFailed(this.t('shippingFailed')),
     });
   }
 
   refreshQuote(): void {
+    this.deliveryCall?.unsubscribe();
+    this.quoteError.set(null);
+    this.quoteLoading.set(false);
     if (!this.cityId) return;
-    if (this.remoteAreas().length > 0 && !this.remoteAreaId) return;
+    if (this.remoteAreas().length > 0 && !this.remoteAreaId) {
+      this.continueWhenQuoted.set(false);
+      return;
+    }
 
-    this.checkout
+    this.quoteLoading.set(true);
+    this.deliveryCall = this.checkout
       .getShippingQuote({
         cityId: this.cityId,
         remoteAreaId: this.remoteAreaId ?? undefined,
       })
       .subscribe({
         next: (quote) => {
+          this.quoteLoading.set(false);
           this.quote.set(quote);
           this.loadPaymentMethods(quote.total);
+          if (this.continueWhenQuoted()) this.nextStep();
         },
-        error: () => this.quote.set(null),
+        error: (err) =>
+            this.deliveryFailed(err?.status === 400 ? apiErrorMessage(err, this.t('shippingFailed')) : this.t('shippingFailed')),
       });
+  }
+
+  private deliveryFailed(message: string): void {
+    this.quoteLoading.set(false);
+    this.continueWhenQuoted.set(false);
+    this.quote.set(null);
+    this.quoteError.set(message);
+  }
+
+  retryDelivery(): void {
+    if (!this.cities().length) this.loadCities();
+    else if (!this.areasLoaded) this.loadAreas();
+    else this.refreshQuote();
+  }
+
+  retryPaymentMethods(): void {
+    const quote = this.quote();
+    if (quote) this.loadPaymentMethods(quote.total);
   }
 
   /** The method is one the API offered and is available for the current total. */
   isPaymentMethodSelectable(methodId: string): boolean {
-    if (!methodId) return false;
-    const methods = this.paymentMethods();
-    // Methods not loaded yet: only the card fallback shown in the form is selectable.
-    if (methods.length === 0) return methodId === 'Geidea';
-    return methods.some((m) => m.id === methodId && m.available);
+    return this.paymentMethods().some((m) => m.id === methodId && m.available);
   }
 
   private loadPaymentMethods(total: number): void {
-    this.checkout.getPaymentMethods(total).subscribe({
-      next: (res) => {
-        // Cash on delivery is never shown to customers.
-        const methods = res.methods.filter((m) => m.id !== 'COD');
+    this.paymentCall?.unsubscribe();
+    this.paymentMethodsError.set(false);
+    this.paymentCall = this.checkout.getPaymentMethods(total).subscribe({
+      next: ({ methods }) => {
         this.paymentMethods.set(methods);
         if (!this.isPaymentMethodSelectable(this.paymentMethod)) {
           // Prefer card; otherwise the first usable method, or nothing if none is usable.
@@ -359,7 +545,10 @@ export class CheckoutPageComponent implements OnInit {
           this.paymentMethod = next?.id ?? '';
         }
       },
-      error: () => this.paymentMethods.set([]),
+      error: () => {
+        this.paymentMethods.set([]);
+        this.paymentMethodsError.set(true);
+      },
     });
   }
 
@@ -392,6 +581,7 @@ export class CheckoutPageComponent implements OnInit {
         this.knownFor.set(res.verificationRequired ? null : normalized);
         this.accountFor.set(res.accountExists ? normalized : null);
         if (res.accountExists) this.createAccountForGuest = false;
+        this.saveDraft();
       },
       error: () => {
         if (normalized === this.normalizedEmail()) this.emailChecking.set(false);
@@ -427,6 +617,8 @@ export class CheckoutPageComponent implements OnInit {
     this.checkout.verifyOtp(this.email, this.otp).subscribe({
       next: (res) => {
         this.codeVerifiedFor.set(normalized);
+        this.verifiedAt = Date.now();
+        this.saveDraft();
         this.otpMessage.set(this.t('emailVerifiedSuccess'));
         this.otpBusy.set(false);
       },
@@ -442,17 +634,22 @@ export class CheckoutPageComponent implements OnInit {
   }
 
   canProceedFromStep(step: number): boolean {
+    if (!this.stepFilled(step)) return false;
+    if (step === 1) return !!this.quote();
+    return step !== 2 || this.isPaymentMethodSelectable(this.paymentMethod);
+  }
+
+  /** Everything on the step is filled in; the delivery charge and payment methods may still be loading. */
+  private stepFilled(step: number): boolean {
     switch (step) {
       case 0:
         if (!this.name.trim() || !this.emailValid() || !this.phone.trim()) return false;
-        if (!this.isAuthenticated() && !this.emailCleared()) return false;
-        return true;
+        return this.isAuthenticated() || this.emailCleared();
       case 1:
         if (!this.street.trim() || !this.cityId) return false;
-        if (this.remoteAreas().length > 0 && !this.remoteAreaId) return false;
-        return true;
+        return this.remoteAreas().length === 0 || !!this.remoteAreaId;
       case 2:
-        return this.isPaymentMethodSelectable(this.paymentMethod);
+        return !!this.paymentMethod;
       default:
         return true;
     }
@@ -519,21 +716,40 @@ export class CheckoutPageComponent implements OnInit {
     return this.t('fieldRequired');
   }
 
+  paymentError(): string | null {
+    if (this.attemptedStep() !== 2 || this.canProceedFromStep(2)) return null;
+    return this.t(this.paymentMethodsError() ? 'couldNotLoadPayments' : 'selectPayment');
+  }
+
   nextStep(): void {
-    if (!this.canProceedFromStep(this.checkoutStep())) {
-      this.attemptedStep.set(this.checkoutStep());
+    const step = this.checkoutStep();
+    if (!this.canProceedFromStep(step)) {
+      this.attemptedStep.set(step);
+      if (step === 1 && this.stepFilled(1)) {
+        if (this.quoteError()) this.retryDelivery();
+        this.continueWhenQuoted.set(this.quoteLoading());
+      }
       return;
     }
-    this.attemptedStep.set(null);
-    if (this.checkoutStep() === 1) {
-      this.refreshQuote();
-    }
-    this.checkoutStep.update((s) => Math.min(s + 1, 3));
+    this.openStep(Math.min(step + 1, REVIEW_STEP));
   }
 
   prevStep(): void {
-    this.attemptedStep.set(null);
-    this.checkoutStep.update((s) => Math.max(s - 1, 0));
+    this.openStep(Math.max(this.checkoutStep() - 1, 0));
+  }
+
+  /** "Continue", "Place order", or Enter in a field: Enter never skips a step. */
+  onSubmit(): void {
+    if (this.checkoutStep() < REVIEW_STEP) {
+      const codeTyped = this.otp.trim().length === 6 && !this.isAuthenticated() && !this.emailCleared();
+      if (this.checkoutStep() === 0 && codeTyped) {
+        if (!this.otpBusy()) this.verifyOtpCode();
+        return;
+      }
+      this.nextStep();
+      return;
+    }
+    if (Date.now() - this.stepOpenedAt >= DOUBLE_CLICK_MS) this.submit();
   }
 
   private emailValid(): boolean {
@@ -541,48 +757,56 @@ export class CheckoutPageComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.submitting()) return;
     if (!this.canPlaceOrder() || !this.cityId) {
       const step = !this.canProceedFromStep(0) ? 0 : !this.canProceedFromStep(1) ? 1 : 2;
-      this.checkoutStep.set(step);
+      this.openStep(step);
       this.attemptedStep.set(step);
       return;
     }
 
-    // The total the customer is agreeing to, before the cart is read again.
-    const expectedTotal = this.orderTotal();
+    const order = {
+      name: this.name.trim(),
+      email: this.email.trim(),
+      phoneNumber: this.phone.trim(),
+      streetAddress: this.street.trim(),
+      cityId: this.cityId,
+      remoteAreaId: this.remoteAreaId ?? undefined,
+      paymentMethod: this.paymentMethod,
+      otp: this.isAuthenticated() ? undefined : this.otp.trim() || undefined,
+      createAccountForGuest: !this.isAuthenticated() && !this.accountExists() && this.createAccountForGuest,
+      linkToExistingAccount: !this.isAuthenticated() && this.accountExists() && this.linkToAccount,
+      // The total the customer is agreeing to, before the cart is read again.
+      expectedTotal: this.orderTotal(),
+    };
+    const lines = cartContents(this.cartItems());
+    const { key, retry } = this.draft.attempt([order, lines]);
+
     this.submitting.set(true);
     this.error.set(null);
-
     this.cartService.load().subscribe({
       next: (cart) => {
-        if (cart.items.length === 0) {
+        // An empty cart after a lost answer means the order was placed: ask the server for it.
+        if (cart.items.length === 0 && !retry) {
+          this.draft.endAttempt();
           this.error.set(this.t('cartEmpty'));
           this.submitting.set(false);
           return;
         }
 
-        this.checkout
-          .placeOrder({
-            name: this.name.trim(),
-            email: this.email.trim(),
-            phoneNumber: this.phone.trim(),
-            streetAddress: this.street.trim(),
-            cityId: this.cityId!,
-            remoteAreaId: this.remoteAreaId ?? undefined,
-            paymentMethod: this.paymentMethod,
-            otp: this.isAuthenticated() ? undefined : this.otp.trim() || undefined,
-            createAccountForGuest: !this.isAuthenticated() && !this.accountExists() && this.createAccountForGuest,
-            linkToExistingAccount: !this.isAuthenticated() && this.accountExists() && this.linkToAccount,
-            expectedTotal,
-          })
-          .subscribe({
-            next: (order) => this.handleOrderPlaced(order),
-            error: (err) => {
+        this.checkout.placeOrder({ ...order, checkoutKey: key }).subscribe({
+          next: (placed) => this.handleOrderPlaced(placed, lines),
+          error: (err) => {
+            this.submitting.set(false);
+            if (err instanceof HttpErrorResponse && err.status >= 400 && err.status < 500) {
               this.error.set(apiErrorMessage(err, this.t('couldNotPlaceOrder')));
               this.reloadTotals();
-              this.submitting.set(false);
-            },
-          });
+              return;
+            }
+            // No answer: the order may exist. Everything stays as it is, so the same order is sent again.
+            this.error.set(this.t('orderAnswerLost'));
+          },
+        });
       },
       error: () => {
         this.error.set(this.t('cartLoadError'));
@@ -591,7 +815,15 @@ export class CheckoutPageComponent implements OnInit {
     });
   }
 
-  private handleOrderPlaced(order: CreateOrderResponse): void {
+  private handleOrderPlaced(order: CreateOrderResponse, cart: string): void {
+    this.draft.endAttempt();
+    this.draft.rememberPlaced({
+      orderId: order.orderId,
+      accountCreated: !!order.accountCreated,
+      accountLinked: !!order.accountLinked,
+      cart,
+    });
+
     if (order.requiresPaymentAction && order.paymentMethod === 'Geidea' && order.paymentSessionId) {
       startGeideaPayment(order.paymentSessionId)
         .then(() => this.finalizeOnlineOrder(order))
@@ -614,30 +846,21 @@ export class CheckoutPageComponent implements OnInit {
       return;
     }
 
-    this.cartService.load().subscribe();
-    this.router.navigate(['/order/confirmation', order.orderId], {
-      queryParams: order.accessToken ? { token: order.accessToken } : undefined,
-      state: {
-        order,
-        accountCreated: order.accountCreated,
-        accountLinked: order.accountLinked,
-      },
-    });
+    this.openConfirmation(order);
   }
 
   private finalizeOnlineOrder(order: CreateOrderResponse): void {
+    // The confirmation page says whether the payment arrived, and can check again.
     this.checkout.completePayment(order.orderId).subscribe({
-      next: () => {
-        this.cartService.load().subscribe();
-        this.router.navigate(['/order/confirmation', order.orderId], {
-          queryParams: order.accessToken ? { token: order.accessToken } : undefined,
-          state: { order },
-        });
-      },
-      error: (err) => {
-        this.error.set(apiErrorMessage(err, this.t('paymentVerifyFailed')));
-        this.submitting.set(false);
-      },
+      next: () => this.openConfirmation(order),
+      error: () => this.openConfirmation(order),
+    });
+  }
+
+  private openConfirmation(order: CreateOrderResponse): void {
+    this.cartService.load().subscribe({ error: () => undefined });
+    this.router.navigate(['/order/confirmation', order.orderId], {
+      queryParams: order.accessToken ? { token: order.accessToken } : undefined,
     });
   }
 }

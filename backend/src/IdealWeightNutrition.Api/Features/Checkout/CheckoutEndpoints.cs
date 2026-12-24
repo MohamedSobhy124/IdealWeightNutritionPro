@@ -197,6 +197,10 @@ public sealed class CreateOrderEndpoint : Endpoint<CreateOrderRequest, CreateOrd
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The customer's connection is gone. Sending the order again finds the one placed here.
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Checkout failed");

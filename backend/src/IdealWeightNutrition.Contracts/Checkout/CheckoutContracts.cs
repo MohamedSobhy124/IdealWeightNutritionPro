@@ -84,6 +84,12 @@ public sealed class CreateOrderRequest
 
     /// <summary>The total the customer was shown. The order is refused when the real one is different.</summary>
     public double? ExpectedTotal { get; init; }
+
+    /// <summary>
+    /// A random value for this order (16 to 64 letters, digits or dashes). Sending the same order again
+    /// with the same key returns the order that was already placed.
+    /// </summary>
+    public string? CheckoutKey { get; init; }
 }
 
 public sealed class CreateOrderResponse

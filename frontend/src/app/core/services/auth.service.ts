@@ -7,6 +7,7 @@ import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { UI } from '../i18n/ui-text';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
+import { CheckoutDraftService } from './checkout-draft.service';
 import { LocaleService } from './locale.service';
 import {
   AuthTokenResponse,
@@ -42,6 +43,7 @@ export class AuthService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly toast = inject(UiToastService);
   private readonly locale = inject(LocaleService);
+  private readonly checkoutDraft = inject(CheckoutDraftService);
   private readonly baseUrl = environment.apiBaseUrl;
   private readonly authHttpOptions = { withCredentials: true };
 
@@ -215,6 +217,7 @@ export class AuthService {
       this.http.post(`${this.baseUrl}/auth/logout`, { refreshToken }).subscribe({ error: () => undefined });
     }
     this.clear();
+    this.checkoutDraft.clear();
     this.toast.info(this.locale.pick(UI.signedOutToast.en, UI.signedOutToast.ar), { duration: 3000 });
     this.router.navigate(['/auth/login']);
   }
