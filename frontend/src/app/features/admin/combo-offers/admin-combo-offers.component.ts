@@ -69,7 +69,7 @@ export class AdminComboOffersComponent implements OnInit {
       { key: 'title', header: this.t('title'), sortable: true, mobile: 'primary', hideable: false, value: (row) => this.displayName(row as unknown as AdminComboOfferListItem) },
       { key: 'comboPrice', header: this.t('comboPrice'), align: 'end' },
       { key: 'dates', header: this.t('promoDates'), hideOnMobile: true },
-      { key: 'productCount', header: this.t('items'), align: 'end' },
+      { key: 'itemCount', header: this.t('items'), align: 'end' },
       { key: 'status', header: this.t('productStatus') },
       { key: 'actions', header: '', noExport: true, hideable: false, width: '3.5rem', align: 'end', mobile: 'actions' },
     ];

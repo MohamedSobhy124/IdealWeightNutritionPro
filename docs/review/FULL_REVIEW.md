@@ -152,6 +152,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="prf-01"></a>
 #### PRF-01. A live flash sale hangs every server-rendered page
+
+**Fixed in batch 3.**
+
 - **Where:** all storefront pages. **Proof:** Ran. With a sale on, the page had not answered after 12 seconds; with sales off it took about 0.5 seconds.
 - **Evidence:** `FE/features/promotions/flash-sale-countdown.component.ts:89-94` starts a repeating timer on the server; the banner is on every page (`FE/app.component.html:4`). Active combos do the same on combo and offer pages.
 - **Impact:** Critical if the live site uses Node (Render): the store stops answering during a campaign. With static publishing, the build is likely to fail during a campaign (suspected). See question 1.
@@ -340,6 +343,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="adm-02"></a>
 #### ADM-02. Search on orders and products always fails
+
+**Fixed in batch 3.**
+
 - **Where:** both lists, quick search, and the product pickers in flash sale, combo and promo forms. **Proof:** Ran (400 with a database error message).
 - **Evidence:** `SVC/AdminOrderService.cs:319`; `SVC/AdminProductService.cs:828`.
 - **Impact:** staff cannot search, and cannot find products to add to offers.
@@ -354,6 +360,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** none.
 
 #### ADM-04. Adding a product to a flash sale breaks the edit page
+
+**Fixed in batch 3.**
+
 - **Where:** flash sale edit. **Proof:** Code. ADM-02 blocked the live test.
 - **Evidence:** `ADM/flash-sales/admin-flash-sale-form.component.ts:288-290`; `API/Features/Admin/AdminFlashSaleEndpoints.cs:179-203`. Names and quantities also use the wrong field names.
 - **Impact:** the product is saved but the list stops displaying.
@@ -427,7 +436,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-20 | Flash price in cart | After a sale ends the cart still shows the sale price, then checkout refuses the order. A corrected flash price is ignored for existing carts | Ran (ended sale); Code (corrected price). `SVC/CartService.cs:694-698`; `SVC/InventoryService.cs:111-125` | Re-read the price on every cart load and tell the customer | S | Rule |
 | PAY-21 | Service purchases | The discount is subtracted twice in VAT and totals; the full amount shows as "paid" while still pending | Code. `SVC/AdminServicePurchaseService.cs:113-115, 267-271`; `SVC/ServiceCheckoutService.cs:209-214` | Use the net total; set the paid amount on payment | S | API |
 | PAY-22 | Reports | VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
-| CUS-11 | Floating call button | It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
+| CUS-11 | Floating call button | **Fixed in batch 3.** It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
 | CUS-12 | Phones, most pages | Call and WhatsApp buttons cover totals, fields and payment choices | Ran ([screenshot](evidence/floating-buttons-cover-checkout.jpg)) | Hide in checkout and account; one smaller button elsewhere | S | none |
 | CUS-13 | Checkout | If delivery cannot be calculated it shows AED 0; fast city changes can apply the wrong areas | Code; AED 0.00 seen during a simulated outage. `FE/features/checkout/checkout-page.component.ts:223-225, 293-323` | Say "not calculated", block the order, cancel old requests | S | none |
 | CUS-14 | Checkout | Refresh clears everything typed. Browser Back leaves checkout instead of going to the previous step | Ran. `FE/features/checkout/checkout-page.component.ts:149-153, 273-290` | Keep a draft; put the step in the address | M | none |
@@ -451,8 +460,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-32 | Bought together | If one item fails, the others stay in the cart and a retry duplicates them | Code. `FE/features/catalogue/product-bought-together.component.ts:183-195` | Report what was added | S | none |
 | ADM-10 | Reviews | Employees see it in the menu but always get "no permission" | Ran. `ADM/admin.routes.ts:72-76`; `API/Features/Admin/AdminReviewEndpoints.cs:22` | Give access or hide it | S | Rule |
 | ADM-11 | Orders list | The "Approved" payment filter finds nothing; Paid and others are missing; the tab count and rows differ | Code. `ADM/orders/admin-orders.component.ts:34, 90` | Use the real statuses | S | API |
-| ADM-12 | Combo and flash lists | Every combo says "Out of stock" and the item count is "—" | Ran. `ADM/combo-offers/admin-combo-offers.component.html:49-51` | Match the field names | S | API |
-| ADM-13 | Flash sale, combo edit | Removed products come back after reload and cannot be added again | Code. `SVC/AdminFlashSaleService.cs:254-257`; `SVC/AdminComboOfferService.cs:365-368` | Leave out deleted items | S | API |
+| ADM-12 | Combo and flash lists | **Fixed in batch 3.** Every combo says "Out of stock" and the item count is "—" | Ran. `ADM/combo-offers/admin-combo-offers.component.html:49-51` | Match the field names | S | API |
+| ADM-13 | Flash sale, combo edit | **Fixed in batch 3.** Removed products come back after reload and cannot be added again | Code. `SVC/AdminFlashSaleService.cs:254-257`; `SVC/AdminComboOfferService.cs:365-368` | Leave out deleted items | S | API |
 | ADM-14 | Flash sale, combo edit | No way to choose a variant | Code. `admin-flash-sale-form.component.ts:274-284` | Add a variant picker | M | none |
 | ADM-15 | Tables | Bulk actions affect only the current page; sorting covers one page; older answers can replace newer ones | Code. `FE/shared/ui/ui-data-table.component.ts:716-732, 791-834` | Clear selection on page change; sort on the server; cancel old requests | M | API |
 | ADM-16 | Reviews, newsletter | Only the first 200 and 500 records are shown, without saying so | Code. `SVC/ReviewService.cs:254`; `SVC/NewsletterService.cs` | Server paging | M | API |
@@ -658,3 +667,18 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Verified:** 139 backend and 44 frontend tests, including parallel renewals on a real database. In the browser, before and after: expired session on a public and a private page, lost connection, three tabs at once, and sign-out.
 
 **Known limit:** ending a session stops renewal, but an access key already handed out works until it expires, at most 60 minutes.
+
+### Batch 3: small urgent fixes (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| ADM-02 | Search works on orders and products again, and so do the product pickers in the offer forms. A typed amount is compared as a number: "204" finds 204.00 to 204.99, and "204.50" finds exactly that. |
+| PRF-01 | The countdown timer only runs in the browser, so server-rendered pages finish during a sale. |
+| CUS-11 | The floating call button opens the store's phone number. |
+| ADM-04 | An added product appears in the flash sale at once, with its name and quantity. |
+| ADM-12 | Combo and flash sale lists show the real item count. Combos also show the normal price and the saving, and "Out of stock" only when that is true, using the shop's own rules. The combo list in the API has three new fields: `originalPrice`, `savingsPercent` and `inStock`. |
+| ADM-13 | A product removed from a flash sale or combo stays removed and can be added again. |
+
+**Verified:** 152 backend and 50 frontend tests, and the production build. In the browser, before and after: order and product search, both offer lists, the flash sale form and the call button; after only: the combo list in Arabic, dark, at 375 px. With a sale on, four server-rendered pages gave no answer in 10 seconds before the fix, and answered in 0.8 seconds or less after it.
+
+**Not verified:** the product pickers in the promo code and combo forms were not opened again; they use the same product search. Removing a combo product was checked by a database test only.

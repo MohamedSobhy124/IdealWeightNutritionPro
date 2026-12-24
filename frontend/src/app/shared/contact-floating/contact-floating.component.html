@@ -1,4 +1,4 @@
-@if (callEnabled() && callUrl() && !isShopRoute(); as tel) {
+@if (callEnabled() && !isShopRoute() && callUrl(); as tel) {
   <a
     class="floating-call-btn"
     [href]="tel"

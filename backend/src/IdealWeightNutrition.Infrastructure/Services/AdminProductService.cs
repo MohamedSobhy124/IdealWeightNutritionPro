@@ -820,12 +820,13 @@ internal sealed class AdminProductService : IAdminProductService
             return query;
 
         var term = search.Trim().ToLowerInvariant();
+        var isAmount = AmountSearch.TryParse(term, out var from, out var to);
         return query.Where(p =>
             p.Id.ToString().Contains(term) ||
             (p.Title != null && p.Title.ToLower().Contains(term)) ||
             (p.TitleAr != null && p.TitleAr.ToLower().Contains(term)) ||
             (p.Category != null && p.Category.Name != null && p.Category.Name.ToLower().Contains(term)) ||
-            p.Price.ToString(CultureInfo.InvariantCulture).Contains(term));
+            (isAmount && p.Price >= from && p.Price < to));
     }
 
     private static double CalculateExportProfit(double price, double? storeCost)

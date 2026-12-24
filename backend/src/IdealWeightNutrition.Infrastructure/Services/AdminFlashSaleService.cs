@@ -231,7 +231,8 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
 
     private async Task<AdminFlashSaleDetailDto> MapDetailAsync(FlashSale sale, CancellationToken cancellationToken)
     {
-        var productIds = sale.Items.Select(i => i.ProductId).Distinct().ToList();
+        var items = sale.Items.Where(i => !i.IsDeleted).ToList();
+        var productIds = items.Select(i => i.ProductId).Distinct().ToList();
         var products = productIds.Count == 0
             ? new Dictionary<int, string>()
             : await _db.Products.AsNoTracking()
@@ -251,7 +252,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
             IsActive = sale.IsActive,
             IsDeleted = sale.IsDeleted,
             CreatedDate = sale.CreatedDate,
-            Items = sale.Items
+            Items = items
                 .OrderBy(i => i.AddedDate)
                 .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}")))
                 .ToList()

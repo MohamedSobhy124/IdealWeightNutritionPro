@@ -123,9 +123,9 @@
             @for (item of items(); track item.id) {
               <li class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm">
                 <div class="min-w-0 flex-1">
-                  <p class="font-medium text-ink-900">{{ item.title }}</p>
+                  <p class="font-medium text-ink-900">{{ item.productTitle }}</p>
                   <p class="mt-0.5 text-xs text-ink-500">
-                    {{ item.flashSalePrice | iwnCurrency }} · {{ t('stock') }}: {{ item.availableQuantity }}
+                    {{ item.flashSalePrice | iwnCurrency }} · {{ t('stock') }}: {{ item.flashSaleQuantity }}
                   </p>
                 </div>
                 <button

@@ -285,9 +285,9 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
       .subscribe({
 
-        next: (sale) => {
+        next: (item) => {
 
-          this.items.set(sale.items);
+          this.items.update((list) => [...list, item]);
 
           this.itemMessage.set(this.t('flashSaleItemAdded'));
 

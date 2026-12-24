@@ -33,7 +33,7 @@ internal sealed class ComboOfferService : IComboOfferService
         if (combos.Count == 0)
             return [];
 
-        var products = await LoadProductsForCombosAsync(combos, cancellationToken);
+        var products = await LoadProductsAsync(_db, combos, cancellationToken);
         return combos.Select(c => MapSummary(c, products)).ToList();
     }
 
@@ -53,11 +53,12 @@ internal sealed class ComboOfferService : IComboOfferService
         if (combo is null)
             return null;
 
-        var products = await LoadProductsForCombosAsync([combo], cancellationToken);
+        var products = await LoadProductsAsync(_db, [combo], cancellationToken);
         return MapDetail(combo, products);
     }
 
-    private async Task<Dictionary<int, Product>> LoadProductsForCombosAsync(
+    internal static async Task<Dictionary<int, Product>> LoadProductsAsync(
+        AppDbContext db,
         IEnumerable<ComboOffer> combos,
         CancellationToken cancellationToken)
     {
@@ -70,7 +71,7 @@ internal sealed class ComboOfferService : IComboOfferService
         if (productIds.Count == 0)
             return new Dictionary<int, Product>();
 
-        return await _db.Products
+        return await db.Products
             .AsNoTracking()
             .Include(p => p.Images.Where(i => i.ImageInfo == null))
             .Include(p => p.Variants.Where(v => !v.IsDeleted))
@@ -93,7 +94,7 @@ internal sealed class ComboOfferService : IComboOfferService
             ImageUrl = combo.ImageUrl,
             ComboPrice = comboPrice,
             OriginalPrice = original,
-            SavingsPercent = original > 0 ? Math.Round((original - comboPrice) / original * 100, 1) : 0,
+            SavingsPercent = CalculateSavingsPercent(original, comboPrice),
             StartDate = combo.StartDate,
             EndDate = combo.EndDate,
             ProductCount = combo.Items.Count(i => !i.IsDeleted),
@@ -140,7 +141,7 @@ internal sealed class ComboOfferService : IComboOfferService
             ImageUrl = combo.ImageUrl,
             ComboPrice = comboPrice,
             OriginalPrice = original,
-            SavingsPercent = original > 0 ? Math.Round((original - comboPrice) / original * 100, 1) : 0,
+            SavingsPercent = CalculateSavingsPercent(original, comboPrice),
             StartDate = combo.StartDate,
             EndDate = combo.EndDate,
             MaxQuantity = maxQty,
@@ -175,6 +176,9 @@ internal sealed class ComboOfferService : IComboOfferService
 
         return total;
     }
+
+    internal static double CalculateSavingsPercent(double original, double comboPrice) =>
+        original > 0 ? Math.Round((original - comboPrice) / original * 100, 1) : 0;
 
     internal static bool IsInStock(ComboOffer combo, Dictionary<int, Product> products) =>
         combo.Items

@@ -6,7 +6,7 @@ export interface AdminFlashSaleListItem {
   imageUrl: string;
   startDate: string;
   endDate: string;
-  productCount: number;
+  itemCount: number;
   isActive: boolean;
 }
 
@@ -14,13 +14,9 @@ export interface AdminFlashSaleItem {
   id: number;
   productId: number;
   productVariantId?: number;
-  title: string;
-  slug: string;
-  imageUrl: string;
-  normalPrice: number;
+  productTitle: string;
   flashSalePrice: number;
-  availableQuantity: number;
-  discountPercent: number;
+  flashSaleQuantity: number;
 }
 
 export interface AdminFlashSaleDetail {

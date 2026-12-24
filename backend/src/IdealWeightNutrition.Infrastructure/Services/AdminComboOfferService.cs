@@ -29,24 +29,35 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         if (!includeDeleted)
             query = query.Where(c => !c.IsDeleted);
 
-        return await query
+        var combos = await query
+            .Include(c => c.Items.Where(i => !i.IsDeleted))
             .OrderBy(c => c.DisplayOrder)
             .ThenByDescending(c => c.StartDate)
-            .Select(c => new AdminComboOfferListItemDto
+            .ToListAsync(cancellationToken);
+
+        // The same stock and price rules as the shop, so both always agree.
+        var products = await ComboOfferService.LoadProductsAsync(_db, combos, cancellationToken);
+        return combos.Select(c =>
+        {
+            var original = ComboOfferService.CalculateOriginalPrice(c, products);
+            return new AdminComboOfferListItemDto
             {
                 Id = c.Id,
                 Name = c.Name,
                 NameAr = c.NameAr,
                 ImageUrl = c.ImageUrl,
                 ComboPrice = c.ComboPrice,
+                OriginalPrice = original,
+                SavingsPercent = ComboOfferService.CalculateSavingsPercent(original, (double)c.ComboPrice),
+                InStock = ComboOfferService.IsInStock(c, products),
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
                 IsActive = c.IsActive,
                 IsDeleted = c.IsDeleted,
-                ItemCount = c.Items.Count(i => !i.IsDeleted),
+                ItemCount = c.Items.Count,
                 DisplayOrder = c.DisplayOrder
-            })
-            .ToListAsync(cancellationToken);
+            };
+        }).ToList();
     }
 
     public async Task<AdminComboOfferDetailDto?> GetAsync(int id, CancellationToken cancellationToken = default)
@@ -337,7 +348,8 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
 
     private async Task<AdminComboOfferDetailDto> MapDetailAsync(ComboOffer combo, CancellationToken cancellationToken)
     {
-        var productIds = combo.Items.Select(i => i.ProductId).Distinct().ToList();
+        var items = combo.Items.Where(i => !i.IsDeleted).ToList();
+        var productIds = items.Select(i => i.ProductId).Distinct().ToList();
         var products = productIds.Count == 0
             ? new Dictionary<int, string>()
             : await _db.Products.AsNoTracking()
@@ -362,7 +374,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             DisplayOrder = combo.DisplayOrder,
             AllowFreeDelivery = combo.AllowFreeDelivery,
             FreeDeliveryMinimumAmount = combo.FreeDeliveryMinimumAmount,
-            Items = combo.Items
+            Items = items
                 .OrderBy(i => i.DisplayOrder)
                 .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}")))
                 .ToList(),

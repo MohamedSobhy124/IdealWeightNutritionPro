@@ -9,7 +9,7 @@ export interface AdminComboOfferListItem {
   savingsPercent: number;
   startDate: string;
   endDate: string;
-  productCount: number;
+  itemCount: number;
   inStock: boolean;
   isActive: boolean;
 }
@@ -45,8 +45,6 @@ export interface AdminComboOfferDetail {
   descriptionAr?: string;
   imageUrl: string;
   comboPrice: number;
-  originalPrice: number;
-  savingsPercent: number;
   startDate: string;
   endDate: string;
   minimumQuantity: number;
@@ -54,7 +52,6 @@ export interface AdminComboOfferDetail {
   displayOrder: number;
   allowFreeDelivery?: boolean;
   freeDeliveryMinimumAmount?: number;
-  inStock: boolean;
   isActive: boolean;
   items: AdminComboOfferItem[];
   images: AdminComboOfferImage[];

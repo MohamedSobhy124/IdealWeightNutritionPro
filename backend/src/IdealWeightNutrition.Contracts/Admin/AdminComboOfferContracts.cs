@@ -7,6 +7,9 @@ public sealed class AdminComboOfferListItemDto
     public required string NameAr { get; init; }
     public required string ImageUrl { get; init; }
     public required decimal ComboPrice { get; init; }
+    public required double OriginalPrice { get; init; }
+    public required double SavingsPercent { get; init; }
+    public required bool InStock { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
     public required bool IsActive { get; init; }

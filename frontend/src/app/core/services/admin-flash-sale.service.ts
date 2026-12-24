@@ -4,6 +4,7 @@ import { environment } from '../../../environments/environment';
 import {
   AddAdminFlashSaleItemRequest,
   AdminFlashSaleDetail,
+  AdminFlashSaleItem,
   AdminFlashSaleListItem,
   UpsertAdminFlashSaleRequest,
 } from '../models/admin-flash-sale.models';
@@ -48,7 +49,7 @@ export class AdminFlashSaleService {
   }
 
   addItem(flashSaleId: number, request: AddAdminFlashSaleItemRequest) {
-    return this.http.post<AdminFlashSaleDetail>(
+    return this.http.post<AdminFlashSaleItem>(
       `${this.baseUrl}/admin/flash-sales/${flashSaleId}/items`,
       request,
       { withCredentials: true }

@@ -308,6 +308,7 @@ internal sealed class AdminOrderService : IAdminOrderService
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim().ToLowerInvariant();
+            var isAmount = AmountSearch.TryParse(term, out var from, out var to);
             q = q.Where(o =>
                 o.Id.ToString().Contains(term)
                 || (o.Name != null && o.Name.ToLower().Contains(term))
@@ -316,7 +317,7 @@ internal sealed class AdminOrderService : IAdminOrderService
                 || (o.OrderStatus != null && o.OrderStatus.ToLower().Contains(term))
                 || (o.PaymentStatus != null && o.PaymentStatus.ToLower().Contains(term))
                 || (o.PaymentMethod != null && o.PaymentMethod.ToLower().Contains(term))
-                || o.OrderTotal.ToString(CultureInfo.InvariantCulture).Contains(term));
+                || (isAmount && o.OrderTotal >= from && o.OrderTotal < to));
         }
 
         return q;

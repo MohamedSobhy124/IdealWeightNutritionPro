@@ -88,7 +88,8 @@ export class FlashSaleCountdownComponent implements OnInit, OnDestroy {
 
   private arm(): void {
     this.clearTimer();
-    if (this.ended()) return;
+    // On the server a running timer keeps the page from ever finishing.
+    if (this.ended() || !isPlatformBrowser(this.platformId)) return;
     const every = this.reduceMotion ? 60_000 : 1000;
     this.timer = setInterval(() => this.tick(), every);
   }
