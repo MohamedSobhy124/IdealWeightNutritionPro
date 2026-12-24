@@ -259,6 +259,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="cus-01"></a>
 #### CUS-01. Everyone is signed out after an hour
+
+**Fixed in batch 2.**
 - **Where:** all signed-in screens, customer and admin. **Proof:** Ran in the browser and in a small test. The renewal request is never sent, although the server accepts it.
 - **Evidence:** `FE/core/services/auth.service.ts:63-66, 256` renews the session while the service is still being created; `FE/core/interceptors/auth.interceptor.ts:9` then asks for the same service and fails (`NG0200`, circular dependency). The failure is treated as "session expired".
 - **Impact:** a customer or staff member who opens or reloads the site more than 60 minutes after sign-in is signed out. The intended limit is 7 days.
@@ -319,6 +321,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** none.
 
 #### CUS-09. A short connection problem signs the customer out
+
+**Fixed in batch 2.**
 - **Where:** all signed-in screens. **Proof:** Code.
 - **Evidence:** `FE/core/services/auth.service.ts:256`; `FE/core/interceptors/auth.interceptor.ts:31-35`.
 - **Impact:** any failed renewal, including no signal or a server restart, deletes the session.
@@ -402,9 +406,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 | ID | Where | Finding and impact | Proof and evidence | Fix | Effort | Changes |
 |---|---|---|---|---|---|---|
-| SEC-03 | Logout | Logout does not end the session on the server; a copied session keeps working for up to 7 days | Ran: logout answered 401, renewal still worked. `FE/core/interceptors/auth.interceptor.ts:6`; `API/Features/Auth/ProfileEndpoints.cs:14-18` | Accept logout with the renewal key only | S | API |
-| SEC-04 | Password change and reset | Other devices stay signed in after a password change | Ran for change; Code for reset. `SVC/AuthService.cs:300-329` | End other sessions | S | none |
-| SEC-05 | Session renewal | A reused, already replaced session key raises no alarm | Code. `SVC/AuthService.cs:196-216` | Cancel the whole session chain on reuse | M | none |
+| SEC-03 | Logout | **Fixed in batch 2.** Logout does not end the session on the server; a copied session keeps working for up to 7 days | Ran: logout answered 401, renewal still worked. `FE/core/interceptors/auth.interceptor.ts:6`; `API/Features/Auth/ProfileEndpoints.cs:14-18` | Accept logout with the renewal key only | S | API |
+| SEC-04 | Password change and reset | **Fixed in batch 2.** Other devices stay signed in after a password change | Ran for change; Code for reset. `SVC/AuthService.cs:300-329` | End other sessions | S | none |
+| SEC-05 | Session renewal | **Fixed in batch 2.** A reused, already replaced session key raises no alarm | Code. `SVC/AuthService.cs:196-216` | Cancel the whole session chain on reuse | M | none |
 | SEC-06 | All limits | Request limits can be bypassed with a made-up address header; behind the Node proxy all shoppers may share one limit | Ran locally. `API/Program.cs:205-210`; `frontend/src/server-proxy.ts:28` | Trust only known proxies | S | none |
 | SEC-07 | API errors | Database and gateway text reaches the public, including the start of the merchant key when payment is misconfigured | Ran. `API/Program.cs:234-242`; `API/Features/Checkout/CheckoutEndpoints.cs:200-203`; `backend/src/IdealWeightNutrition.Utility/GeideaHelper.cs:580-586` | Safe messages plus a reference number | M | API |
 | SEC-08 | Admin image upload | An edited image path can delete files outside the image folder (Admin only) | Code. `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:67-76` | Check the path stays inside the folder | S | none |
@@ -436,7 +440,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-21 | Cart drawer | Combo links open a missing product; a failed load says "empty"; "Subtotal" shows the total | Code. `FE/features/cart/cart-drawer.component.ts:50-56, 83-90, 127` | Correct links and states | S | none |
 | CUS-22 | Guest cart | A combo shows the wrong price until the page reloads | Code. `SVC/CartService.cs:580-587` | Pass the combo reference | S | none |
 | CUS-23 | Order again | Combo lines are added as a single product | Code. `FE/features/account/my-orders.component.ts:60-65` | Support combos or say they were skipped | S | API |
-| CUS-24 | Logout | The previous customer's cart stays visible | Code. `FE/core/services/auth.service.ts:175-226` | Clear the cart | S | none |
+| CUS-24 | Logout | **Fixed in batch 2.** The previous customer's cart stays visible | Code. `FE/core/services/auth.service.ts:175-226` | Clear the cart | S | none |
 | CUS-25 | Track order | A failed request says "sent"; the number starts as 0 | Code; 0 seen on screen. `FE/features/orders/order-tracking.component.ts:33, 88-91` | Show the error; start empty | S | none |
 | CUS-26 | Sign-up, Google sign-in | The page the shopper came from is lost, so checkout is abandoned | Code. `FE/features/auth/register.component.ts:119`; `auth.service.ts:208-213` | Carry the return page | S | none |
 | CUS-27 | Sign-in and sign-up forms | The button is disabled without a reason; password rules are not fully stated; a changed email stays "verified" | Code. `FE/features/auth/login.component.ts:81`, `register.component.ts:32, 84-90` | Field messages and visible rules | S | none |
@@ -639,3 +643,18 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 
 - Check that `Tamara:NotificationToken` on the live API is the real token from the Tamara portal. The old shop accepted any token; the new API refuses a wrong one.
 - The old data-protection key is still in git history. Check whether `key-e820cc9c-6dfc-4f63-bf0c-fcf23aa260dc` is in the live `dbo.DataProtectionKeys` table, and remove it if so. That also ends other data protected with it, such as open password reset links.
+
+### Batch 2: sessions (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| CUS-01 | An expired session renews on page load. Other requests wait for it, so the cart and orders load as the signed-in customer. |
+| CUS-09 | Only a refusal from the server signs the customer out. After a lost connection or a busy server, the site keeps the session and tries again. |
+| CUS-24 | Signing out, or a session ending, clears the cart on screen and loads the guest cart. |
+| SEC-03 | Logout ends the session on the server, using the renewal key alone. |
+| SEC-04 | A password reset ends every session. A password change ends all the others and keeps the current one (new optional field `refreshToken` on `auth/change-password`). |
+| SEC-05 | If a replaced renewal key is used again after 30 seconds, that session is ended and logged. The 30 seconds cover a lost reply. Browser tabs now renew one at a time, so they cannot trigger this. |
+
+**Verified:** 139 backend and 44 frontend tests, including parallel renewals on a real database. In the browser, before and after: expired session on a public and a private page, lost connection, three tabs at once, and sign-out.
+
+**Known limit:** ending a session stops renewal, but an access key already handed out works until it expires, at most 60 minutes.

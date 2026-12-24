@@ -46,6 +46,9 @@ public sealed class ChangePasswordRequest
 {
     public required string CurrentPassword { get; init; }
     public required string NewPassword { get; init; }
+
+    /// <summary>The caller's own session, which stays signed in. Every other session is ended.</summary>
+    public string? RefreshToken { get; init; }
 }
 
 public sealed class PersonalDataExportResponse

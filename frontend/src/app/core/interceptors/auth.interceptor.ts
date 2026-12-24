@@ -1,16 +1,34 @@
-import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 const AUTH_ROUTES = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout', '/auth/external/exchange'];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const token = auth.accessToken();
-
   const isAuthRoute = AUTH_ROUTES.some((route) => req.url.includes(route));
 
+  // Public endpoints treat an out-of-date token as "guest" (an empty cart), so renew it first.
+  if (!isAuthRoute && auth.needsRenewal()) {
+    return auth.refresh().pipe(
+      catchError((error) => {
+        auth.handleRefreshError(error);
+        return of(undefined);
+      }),
+      switchMap(() => send(req, next, auth, isAuthRoute)),
+    );
+  }
+  return send(req, next, auth, isAuthRoute);
+};
+
+function send(
+  req: HttpRequest<unknown>,
+  next: HttpHandlerFn,
+  auth: AuthService,
+  isAuthRoute: boolean,
+): Observable<HttpEvent<unknown>> {
+  const token = auth.accessToken();
   const authedReq =
     token && !isAuthRoute
       ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
@@ -30,7 +48,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       return auth.refresh().pipe(
         catchError((refreshError) => {
-          auth.expireSession();
+          auth.handleRefreshError(refreshError);
           return throwError(() => refreshError);
         }),
         switchMap(() => {
@@ -47,4 +65,4 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       );
     })
   );
-};
+}

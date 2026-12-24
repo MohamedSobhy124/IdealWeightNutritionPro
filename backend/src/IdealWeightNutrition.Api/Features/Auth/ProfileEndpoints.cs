@@ -14,6 +14,7 @@ public sealed class LogoutEndpoint : Endpoint<RefreshTokenRequest>
     public override void Configure()
     {
         Post("auth/logout");
+        AllowAnonymous(); // The refresh token is the proof; the access token may already have expired.
         Summary(s => s.Summary = "Revoke the current refresh token.");
     }
 

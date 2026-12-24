@@ -1,8 +1,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, defer, firstValueFrom, from, of, throwError } from 'rxjs';
 import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { UI } from '../i18n/ui-text';
@@ -26,6 +26,10 @@ const EXPIRES_AT_KEY = 'iwn_expires_at';
 
 /** Refresh this long before the access token expires so requests never race the deadline. */
 const REFRESH_LEAD_MS = 60_000;
+/** Wait before trying again after a renewal the server never answered (offline, restarting, busy). */
+const REFRESH_RETRY_MS = 30_000;
+/** One tab renews at a time: they share the refresh token, and the server accepts each one once. */
+const REFRESH_LOCK = 'iwn-refresh';
 /** setTimeout overflows past ~24.8 days; re-check at least this often. */
 const MAX_TIMER_MS = 2_147_000_000;
 /** Routes that cannot be shown signed out; an expired session on them goes back to login. */
@@ -115,6 +119,12 @@ export class AuthService {
       .pipe(tap((tokens) => this.persistTokens(tokens)));
   }
 
+  /** The access token is out of date but can be renewed: requests should wait for the new one. */
+  needsRenewal(): boolean {
+    const expiresAt = this.expiresAtSignal();
+    return !!this.refreshTokenSignal() && expiresAt !== null && expiresAt <= Date.now();
+  }
+
   /**
    * Rotate the refresh token. Concurrent callers share one request: the server revokes the old
    * refresh token on use, so a second parallel refresh would fail and sign the user out.
@@ -125,25 +135,50 @@ export class AuthService {
       return throwError(() => new Error('No refresh token'));
     }
     if (!this.refreshInFlight$) {
-      this.refreshInFlight$ = this.http
-        .post<AuthTokenResponse>(`${this.baseUrl}/auth/refresh`, { refreshToken })
-        .pipe(
-          tap((tokens) => this.persistTokens(tokens, false)),
-          map(() => undefined),
-          catchError((error) => {
-            // Another tab may have rotated the token first; adopt its tokens instead of logging out.
-            const stored = this.read(REFRESH_TOKEN_KEY);
-            if (stored && stored !== refreshToken) {
-              this.syncFromStorage();
-              return of(undefined);
-            }
-            return throwError(() => error);
-          }),
-          finalize(() => (this.refreshInFlight$ = null)),
-          shareReplay({ bufferSize: 1, refCount: false }),
-        );
+      this.refreshInFlight$ = this.oneTabAtATime(() => this.rotate(refreshToken)).pipe(
+        finalize(() => (this.refreshInFlight$ = null)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
     }
     return this.refreshInFlight$;
+  }
+
+  private rotate(refreshToken: string): Observable<void> {
+    if (this.adoptOtherTabsTokens(refreshToken)) return of(undefined);
+    return this.http.post<AuthTokenResponse>(`${this.baseUrl}/auth/refresh`, { refreshToken }).pipe(
+      map((tokens) => {
+        // Signed out while the request was on its way: don't bring the session back.
+        if (this.refreshTokenSignal() === refreshToken) this.persistTokens(tokens, false);
+      }),
+      catchError((error) =>
+        this.adoptOtherTabsTokens(refreshToken) ? of(undefined) : throwError(() => error),
+      ),
+    );
+  }
+
+  /** Another tab may have renewed first: use its tokens instead of asking again or signing out. */
+  private adoptOtherTabsTokens(refreshToken: string): boolean {
+    const stored = this.read(REFRESH_TOKEN_KEY);
+    if (!stored || stored === refreshToken) return false;
+    this.syncFromStorage();
+    return true;
+  }
+
+  private oneTabAtATime(work: () => Observable<void>): Observable<void> {
+    const locks = isPlatformBrowser(this.platformId) ? navigator.locks : undefined;
+    return defer(() =>
+      locks ? from(locks.request(REFRESH_LOCK, () => firstValueFrom(work())) as Promise<void>) : work(),
+    );
+  }
+
+  /** Only the server's own "no" ends the session. Anything else is a connection problem: try again soon. */
+  handleRefreshError(error: unknown): void {
+    const status = error instanceof HttpErrorResponse ? error.status : null;
+    if (status === null || status === 400 || status === 401) {
+      this.expireSession();
+      return;
+    }
+    this.scheduleCheckIn(REFRESH_RETRY_MS);
   }
 
   loadProfile() {
@@ -161,7 +196,9 @@ export class AuthService {
   }
 
   changePassword(request: ChangePasswordRequest) {
-    return this.http.post<MessageResponse>(`${this.baseUrl}/auth/change-password`, request, this.authHttpOptions);
+    // The refresh token tells the server which session is this one; it ends all the others.
+    const body = { ...request, refreshToken: this.refreshTokenSignal() };
+    return this.http.post<MessageResponse>(`${this.baseUrl}/auth/change-password`, body, this.authHttpOptions);
   }
 
   exportPersonalData() {
@@ -231,7 +268,8 @@ export class AuthService {
       if (this.refreshTokenSignal()) this.clear();
       return;
     }
-    this.checkExpiry();
+    // After the constructor: the HTTP interceptor needs this service, which does not exist until then.
+    queueMicrotask(() => this.checkExpiry());
   }
 
   /** Refresh if the access token is (nearly) expired; otherwise wait until it will be. */
@@ -253,16 +291,20 @@ export class AuthService {
       this.scheduleExpiryCheck();
       return;
     }
-    this.refresh().subscribe({ error: () => this.expireSession() });
+    this.refresh().subscribe({ error: (error) => this.handleRefreshError(error) });
   }
 
   private scheduleExpiryCheck(): void {
     this.clearTimer();
-    if (!isPlatformBrowser(this.platformId)) return;
     const expiresAt = this.expiresAtSignal();
     if (expiresAt === null) return;
     const lead = this.refreshTokenSignal() ? REFRESH_LEAD_MS : 0;
-    const delay = Math.min(Math.max(expiresAt - lead - Date.now(), 0), MAX_TIMER_MS);
+    this.scheduleCheckIn(Math.min(Math.max(expiresAt - lead - Date.now(), 0), MAX_TIMER_MS));
+  }
+
+  private scheduleCheckIn(delay: number): void {
+    this.clearTimer();
+    if (!isPlatformBrowser(this.platformId)) return;
     this.expiryTimer = setTimeout(() => {
       this.expiryTimer = null;
       this.checkExpiry();

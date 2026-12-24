@@ -64,6 +64,8 @@ export class AppComponent implements OnInit {
     return this.locale.pick(UI[key].en, UI[key].ar);
   }
 
+  private wasSignedIn = false;
+
   constructor() {
     void this.shell;
 
@@ -75,8 +77,14 @@ export class AppComponent implements OnInit {
             this.auth.loadProfile().subscribe({ error: () => undefined });
           }
         });
+        this.wasSignedIn = true;
       } else {
         this.wishlist.clearLocal();
+        if (this.wasSignedIn) {
+          this.wasSignedIn = false;
+          this.cart.clearLocal();
+          this.cart.load().subscribe({ error: () => undefined });
+        }
       }
     });
 

@@ -41,6 +41,12 @@ export class CartService {
     this.drawerOpen.set(false);
   }
 
+  /** Forget the cart on screen: it belongs to the shopper who just signed out. */
+  clearLocal(): void {
+    this.cartSignal.set(null);
+    this.closeDrawer();
+  }
+
   load() {
     return this.http
       .get<CartResponse>(`${this.baseUrl}/cart`, this.httpOptions)

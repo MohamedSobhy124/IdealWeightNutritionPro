@@ -19,6 +19,12 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class AuthService : IAuthService
 {
+    /// <summary>
+    /// How long a refresh token that was just replaced may be presented again. It covers a reply that
+    /// got lost on a bad connection; after this, a second use means the token was copied.
+    /// </summary>
+    internal static readonly TimeSpan ReuseGrace = TimeSpan.FromSeconds(30);
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
     private readonly JwtSettings _jwt;
@@ -197,7 +203,7 @@ internal sealed class AuthService : IAuthService
         var stored = await _db.RefreshTokens
             .FirstOrDefaultAsync(x => x.TokenHash == hash, cancellationToken);
 
-        if (stored is null || !stored.IsActive)
+        if (stored is null || stored.ExpiresAt <= _clock.Now)
             return AuthResult<AuthTokenResponse>.Fail("Invalid refresh token.", 401);
 
         var user = await _userManager.FindByIdAsync(stored.UserId);
@@ -207,13 +213,94 @@ internal sealed class AuthService : IAuthService
         if (AdminUserService.IsDeactivated(user))
             return AuthResult<AuthTokenResponse>.Fail("Account is deactivated.", 401);
 
-        stored.RevokedAt = _clock.Now;
-        var newTokens = await IssueTokensAsync(user, cancellationToken);
-        if (newTokens.Succeeded && newTokens.Value is not null)
-            stored.ReplacedByTokenHash = HashToken(newTokens.Value.RefreshToken);
+        var rotated = await TryRotateAsync(stored.Id, user, cancellationToken);
+        if (rotated is not null)
+            return rotated;
 
-        await _db.SaveChangesAsync(cancellationToken);
-        return newTokens;
+        // Already used or ended. Only a token that was replaced can say anything about its successors.
+        await _db.Entry(stored).ReloadAsync(cancellationToken);
+        if (stored.ReplacedByTokenHash is not null)
+        {
+            var latest = await FindLatestInChainAsync(stored, cancellationToken);
+            if (_clock.Now - stored.RevokedAt <= ReuseGrace)
+            {
+                rotated = await TryRotateAsync(latest, user, cancellationToken);
+                if (rotated is not null)
+                    return rotated;
+            }
+            else if (await RevokeAsync(latest, cancellationToken))
+            {
+                _logger.LogWarning("A replaced refresh token of user {UserId} was used again. That session was ended.", user.Id);
+            }
+        }
+
+        return AuthResult<AuthTokenResponse>.Fail("Invalid refresh token.", 401);
+    }
+
+    /// <summary>
+    /// Swaps an active token for a new one, or returns null when it is no longer active. The database
+    /// update decides who wins, so two requests with the same token cannot both get a session from it.
+    /// Rows are always locked by primary key: any other route lets parallel renewals deadlock.
+    /// </summary>
+    private async Task<AuthResult<AuthTokenResponse>?> TryRotateAsync(
+        Guid tokenId,
+        ApplicationUser user,
+        CancellationToken cancellationToken)
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await RevokeAsync(tokenId, cancellationToken))
+            return null;
+
+        var issued = await IssueTokensAsync(user, cancellationToken);
+        if (!issued.Succeeded)
+            return issued;
+
+        var newHash = HashToken(issued.Value!.RefreshToken);
+        await _db.RefreshTokens
+            .Where(t => t.Id == tokenId)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.ReplacedByTokenHash, newHash), cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return issued;
+    }
+
+    private async Task<bool> RevokeAsync(Guid tokenId, CancellationToken cancellationToken)
+    {
+        var now = _clock.Now;
+        return await _db.RefreshTokens
+            .Where(t => t.Id == tokenId && t.RevokedAt == null && t.ExpiresAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken) == 1;
+    }
+
+    /// <summary>The newest token that came out of <paramref name="token"/>, which may be the token itself.</summary>
+    private async Task<Guid> FindLatestInChainAsync(RefreshToken token, CancellationToken cancellationToken)
+    {
+        if (token.ReplacedByTokenHash is null)
+            return token.Id;
+
+        var successors = await _db.RefreshTokens.AsNoTracking()
+            .Where(t => t.UserId == token.UserId && t.CreatedAt >= token.CreatedAt)
+            .Select(t => new { t.Id, t.TokenHash, t.ReplacedByTokenHash })
+            .ToDictionaryAsync(t => t.TokenHash, cancellationToken);
+
+        var latest = token.Id;
+        var nextHash = token.ReplacedByTokenHash;
+        while (nextHash is not null && successors.Remove(nextHash, out var next))
+        {
+            latest = next.Id;
+            nextHash = next.ReplacedByTokenHash;
+        }
+
+        return latest;
+    }
+
+    /// <summary>Signs the user out everywhere, except in the session that holds <paramref name="keepRefreshToken"/>.</summary>
+    private Task RevokeSessionsAsync(string userId, string? keepRefreshToken, CancellationToken cancellationToken)
+    {
+        var now = _clock.Now;
+        var keepHash = string.IsNullOrEmpty(keepRefreshToken) ? null : HashToken(keepRefreshToken);
+        return _db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.TokenHash != keepHash)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
     }
 
     public async Task<AuthResult<UserProfileResponse>> GetProfileAsync(
@@ -237,14 +324,12 @@ internal sealed class AuthService : IAuthService
     public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
         var hash = HashToken(refreshToken);
-        var stored = await _db.RefreshTokens
+        var stored = await _db.RefreshTokens.AsNoTracking()
             .FirstOrDefaultAsync(x => x.TokenHash == hash, cancellationToken);
 
-        if (stored is not null && stored.RevokedAt is null)
-        {
-            stored.RevokedAt = _clock.Now;
-            await _db.SaveChangesAsync(cancellationToken);
-        }
+        // A renewal may have been under way during logout: end whatever this token turned into.
+        if (stored is not null)
+            await RevokeAsync(await FindLatestInChainAsync(stored, cancellationToken), cancellationToken);
     }
 
     public async Task<AuthResult<MessageResponse>> RequestPasswordResetAsync(
@@ -304,6 +389,8 @@ internal sealed class AuthService : IAuthService
             return AuthResult<MessageResponse>.Fail(message);
         }
 
+        await RevokeSessionsAsync(user.Id, null, cancellationToken);
+
         return AuthResult<MessageResponse>.Ok(new MessageResponse
         {
             Message = "Password updated. You can sign in now."
@@ -325,6 +412,8 @@ internal sealed class AuthService : IAuthService
             var message = string.Join("; ", result.Errors.Select(e => e.Description));
             return AuthResult<MessageResponse>.Fail(message);
         }
+
+        await RevokeSessionsAsync(user.Id, request.RefreshToken, cancellationToken);
 
         return AuthResult<MessageResponse>.Ok(new MessageResponse { Message = "Password changed successfully." });
     }
