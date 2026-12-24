@@ -32,3 +32,8 @@ data/
 
 # Runtime storefront settings (seasonal theme)
 backend/src/IdealWeightNutrition.Api/App_Data/
+
+# Runtime secrets and logs written by the API
+backend/src/IdealWeightNutrition.Api/DataProtection-Keys/
+backend/src/IdealWeightNutrition.Api/logs/*.txt
+!backend/src/IdealWeightNutrition.Api/logs/readme.txt

@@ -271,10 +271,24 @@ Update `App__FrontendBaseUrl` and `App__PublicApiBaseUrl` to match your live URL
 
 ## 7. Payment gateways
 
-Set callback / return URLs in Geidea, Tamara, and Tabby dashboards to your **production** URLs:
+Nothing changes in the Geidea, Tabby and Tamara dashboards: the API answers on the old shop's exact addresses.
 
-- Storefront: `https://idealweightnutrition.ae`
-- API callbacks: `https://admin.idealweightnutrition.ae/...`
+| Gateway | Address |
+|---------|---------|
+| Geidea callback | `https://idealweightnutrition.ae/Customer/Cart/GeideaCallback?orderId=` |
+| Tabby return | `/customer/cart/TappyCallback?orderId=` |
+| Tamara return | `/customer/cart/TamaraCallback?orderId=&status=` |
+| Tamara webhook | `https://idealweightnutrition.ae/customer/cart/TamaraWebhook` |
+| Service purchases (all three) | `/customer/servicesubscription/paymentsuccess?purchaseId=` |
+
+The storefront domain hands them to the API: `web.config` answers with a 307 to
+`https://admin.idealweightnutrition.ae`, and the Node server proxies them. If the API host changes, change it in that rule too.
+A 307 only works for callers that follow redirects, so after the first deploy check in the API log that
+`TamaraWebhook` and `GeideaCallback` arrive. If they don't, either ask SmarterASP to enable ARR proxying and set the
+rule to `type="Rewrite"`, or (Geidea only) set `Geidea__CallbackUrlOverride` to the API host.
+
+`Tamara__NotificationToken` must be the real notification token from the Tamara dashboard. The old shop only checked that
+a token was present; the API verifies it and answers 401 otherwise.
 
 ---
 

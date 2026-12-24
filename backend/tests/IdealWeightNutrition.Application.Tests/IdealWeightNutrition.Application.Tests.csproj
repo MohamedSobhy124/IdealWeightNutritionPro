@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\IdealWeightNutrition.Application\IdealWeightNutrition.Application.csproj" />
     <ProjectReference Include="..\..\src\IdealWeightNutrition.Infrastructure\IdealWeightNutrition.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\IdealWeightNutrition.Api\IdealWeightNutrition.Api.csproj" />
   </ItemGroup>
 
 </Project>

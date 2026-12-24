@@ -253,7 +253,7 @@ if (!app.Environment.IsDevelopment())
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path;
-    if (path.StartsWithSegments("/api") || path.StartsWithSegments("/swagger") || path.StartsWithSegments("/hubs"))
+    if (path.StartsWithSegments("/api") || path.StartsWithSegments("/swagger") || path.StartsWithSegments("/customer") || path.StartsWithSegments("/hubs"))
     {
         context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
     }

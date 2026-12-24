@@ -1,0 +1,641 @@
+# Full review: Ideal Weight Nutrition
+
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 3 were approved on 24 December 2026; section 9 records what has been fixed since.
+
+## 1. Summary
+
+The storefront and admin are well structured, and the basics are sound: prices are calculated on the server, one customer cannot open another customer's order, payment callbacks are checked with the gateway, and every screen opens in both languages. The existing tests pass (97 backend, 23 frontend) and the production build succeeds.
+
+It is not ready for heavy traffic or a big campaign. The serious problems are in five areas:
+
+- **Privacy.** Anyone can open any guest order by changing a number in a link.
+- **Payment return.** Customers coming back from Tabby or Tamara are left on an empty page.
+- **Money and stock.** Refunds can exceed the order total, the last unit can be sold twice, and a cancelled order can return its stock several times.
+- **Offers.** The shop shows flash and service offer prices, then charges the normal price.
+- **Fulfilment.** The admin order page hides the flavour, size and combo contents, so staff can pack the wrong item.
+
+### Top 10 priorities
+
+| # | Finding | Why first | Effort |
+|---|---|---|---|
+| 1 | [SEC-01](#sec-01) Guest orders open to anyone | Names, phones, addresses and invoices exposed | M |
+| 2 | [PAY-01](#pay-01) Tabby and Tamara return to an empty page | Customer pays and sees nothing | S |
+| 3 | [ADM-01](#adm-01) Order page hides variant and combo contents | Wrong goods shipped | M |
+| 4 | [PAY-02](#pay-02), [PAY-03](#pay-03) Refunds not capped; forced cancel keeps the money | Direct loss, customer disputes | M |
+| 5 | [STK-01](#stk-01), [STK-02](#stk-02) Overselling and wrong stock counts | Orders you cannot fulfil | M |
+| 6 | [CUS-01](#cus-01) Everyone is signed out after an hour | Affects customers and staff daily; small fix | S |
+| 7 | [CUS-02](#cus-02), [CUS-03](#cus-03) Offer price shown, normal price charged | Trust and consumer-protection risk | M |
+| 8 | [PRF-01](#prf-01) A live flash sale hangs server-rendered pages | Site down during a campaign, if Node hosting is used | S |
+| 9 | [CUS-04](#cus-04), [CUS-05](#cus-05) Company checkout fails; Enter places the order | Lost and accidental orders | S |
+| 10 | [ADM-02](#adm-02) Admin search always fails | Staff cannot find orders or products | S |
+
+## 2. How this was tested
+
+- **Isolation.** A copy of the app ran against its own local database (`IwnReview20261223`), with a stand-in payment gateway and mail catcher. The API's only database connection was to that copy. The hosted API, hosted database and real gateways were not used.
+- **Screens.** 88 screens and screen states were opened in Chrome: customer screens in 9 combinations of width, language and theme, admin screens in 6.
+- **Flows.** Checkout, payment, stock, refund, return, promo, session and role checks were run against the local API, including parallel requests.
+- **Code.** All 251 API routes were checked for access rules.
+
+Two notes on your brief:
+
+- There is no "project-conventions" skill in the repo, so I followed the patterns in the code and docs.
+- `appsettings.Development.local.json` no longer points at the hosted database; that entry is under a disabled key. It still holds payment, email and Google keys next to non-sandbox gateway addresses, so do not run the API with it. `environment.ts` does still point at the hosted API.
+
+**Limits.** No real gateway, email or WhatsApp message was used. No real phone or Safari was used. Speed was measured on one computer without a slow network. The live database, live settings and package vulnerabilities were not checked.
+
+## 3. Coverage
+
+**Tested** means the screen was opened and measured in that variant. It does not mean "no problems", and not every button was pressed; section 3.3 lists the flows that were run.
+
+### 3.1 Customer, sign-in and account
+
+Every screen below was opened at 320, 375, 430, 768 and 1920 px (Arabic, light), 375 px (English, dark), 1024 and 1366 px (English, light), and 1366 px (Arabic, dark).
+
+| Screen | Mobile | Desktop | Arabic | English | Dark |
+|---|---|---|---|---|---|
+| Home | Tested | Tested | Tested | Tested | Tested |
+| Shop | Tested | Tested | Tested | Tested | Tested |
+| Search results, no results (375, 1366; 320 Arabic) | Tested | Tested | Tested | Tested | Tested |
+| Product: simple, variable, out of stock, missing | Tested | Tested | Tested | Tested | Tested |
+| Quick view | Not offered on phones | Tested | Code-only | Tested | Not checked |
+| Cart page (empty, filled) and drawer | Tested | Tested | Tested | Tested | Tested |
+| Checkout, first step and empty | Tested | Tested | Tested | Tested | Tested |
+| Checkout, delivery to review steps | Tested | Tested | Code-only | Tested | Not checked |
+| Order confirmation (allowed, denied) | Tested | Tested | Tested | Tested | Tested |
+| Track order | Tested | Tested | Tested | Tested | Tested |
+| Offers | Tested | Tested | Tested | Tested | Tested |
+| Flash sales: list, detail | Tested | Tested | Tested | Tested | Tested |
+| Combos: list, detail | Tested | Tested | Tested | Tested | Tested |
+| Finder (first step; later steps code-only) | Tested | Tested | Tested | Tested | Tested |
+| Wishlist | Tested | Tested | Tested | Tested | Tested |
+| Services: list, detail, checkout, confirmation | Tested | Tested | Tested | Tested | Tested |
+| Blog: list, detail | Tested | Tested | Tested | Tested | Tested |
+| Content pages: about, privacy, terms, shipping, returns, help | Tested | Tested | Tested | Tested | Tested |
+| Newsletter unsubscribe | Tested | Tested | Tested | Tested | Tested |
+| 404 | Tested | Tested | Tested | Tested | Tested |
+| Login, register, forgot password, reset password | Tested | Tested | Tested | Tested | Tested |
+| Google callback (error state; real sign-in code-only) | Tested | Tested | Tested | Tested | Tested |
+| Account, orders, subscriptions, returns | Tested | Tested | Tested | Tested | Tested |
+| Return request (not-eligible state in all; form at 375 English) | Tested | Tested | Tested | Tested | Tested |
+| Return detail | Tested | Tested | Tested | Tested | Tested |
+
+### 3.2 Admin
+
+Every screen below was opened at 375, 768, 1024, 1366 and 1920 px (Arabic, light) and 1366 px (English, dark). Dark mode in Arabic and dark mode on phones were **not checked**. English light was seen only on the order, flash sale and brand screens during flow tests.
+
+| Screen | Mobile | Desktop | Arabic | English | Dark |
+|---|---|---|---|---|---|
+| Shell and dashboard | Tested | Tested | Tested | Tested | Tested |
+| Orders: list, detail | Tested | Tested | Tested | Tested | Tested |
+| Products: list, new, simple edit, variants edit | Tested | Tested | Tested | Tested | Tested |
+| Categories, brands (lists) | Tested | Tested | Tested | Tested | Tested |
+| Create/edit panels: brand | Code-only | Tested | Code-only | Tested | Not checked |
+| Create/edit panels: categories, cities, areas, companies, users | Code-only | Code-only | Code-only | Code-only | Not checked |
+| Stock notifications | Tested | Tested | Tested | Tested | Tested |
+| Returns: list, detail | Tested | Tested | Tested | Tested | Tested |
+| Reviews | Tested | Tested | Tested | Tested | Tested |
+| Promo codes: list, new, edit | Tested | Tested | Tested | Tested | Tested |
+| Flash sales: list, new, edit | Tested | Tested | Tested | Tested | Tested |
+| Combos: list, new, edit | Tested | Tested | Tested | Tested | Tested |
+| Newsletter | Tested | Tested | Tested | Tested | Tested |
+| Blog: list, new, edit | Tested | Tested | Tested | Tested | Tested |
+| Services: list, new, edit | Tested | Tested | Tested | Tested | Tested |
+| Service offers: list, new, edit | Tested | Tested | Tested | Tested | Tested |
+| Service purchases: list, detail | Tested | Tested | Tested | Tested | Tested |
+| Cities, city areas (lists) | Tested | Tested | Tested | Tested | Tested |
+| Companies, users (lists) | Tested | Tested | Tested | Tested | Tested |
+| Video banner, storefront theme | Tested | Tested | Tested | Tested | Tested |
+
+### 3.3 Flows run
+
+- **Customer:** add to cart, guest checkout with email code up to payment, signed-in and company checkout, return from each gateway, failed payment, promo codes, flash and combo pricing, sign-up up to receiving the code, wrong password, expired session, logout, password change, return request by API, invoice access.
+- **Admin:** all 47 list and detail reads as each role; process, ship, deliver, cancel, forced cancel, refund, return completion and rejection; search; moving between records; load failures.
+- **Not run:** saving most admin forms, image and video upload, drag and drop, newsletter sending, real-time notifications, real Google sign-in.
+
+## 4. Confirmed findings
+
+**Proof:** *Ran* = reproduced on the local copy. *Code* = the full path was traced in code but not run.
+**Changes:** what the fix would alter: API, DB (database) or Rule (business rule). These need your approval first.
+**Effort:** S = under half a day, M = 1 to 2 days, L = more.
+
+Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/admin`, `API` = `backend/src/IdealWeightNutrition.Api`, `SVC` = `backend/src/IdealWeightNutrition.Infrastructure/Services`.
+
+### 4.1 Critical
+
+<a id="sec-01"></a>
+#### SEC-01. Anyone can open any guest order
+
+**Fixed in batch 1.**
+- **Where:** `GET /api/payments/tabby/return` and `/tamara/return`; order confirmation. **Proof:** Ran.
+- **Evidence:** `API/Features/Payments/PaymentEndpoints.cs:155-181, 237-263`; `SVC/OrderAccessTokenService.cs`. Calling either address with only an order number returns a link with a valid access key. It works for guest orders with any payment method. Orders that belong to an account are not exposed.
+- **Impact:** order numbers are sequential, so all guest names, emails, phones, addresses and invoices can be collected. The same key can open a return request.
+- **Fix:** put an unguessable signed value in the return address when payment starts, and issue the key only when it matches. Then invalidate old keys.
+- **Effort:** M. **Changes:** API.
+
+<a id="pay-01"></a>
+#### PAY-01. Customers returning from Tabby or Tamara see an empty page
+
+**Fixed in batch 1.**
+- **Where:** the same return addresses. **Proof:** Ran, including in a real browser with the stand-in gateway.
+- **Evidence:** `API/Features/Payments/PaymentEndpoints.cs:177-181, 259-263`. The redirect is set but the reply goes out as `204 No Content`, so the browser ignores it. The Tabby service return also fails with 400 when `status` is missing.
+- **Impact:** the customer pays and never reaches the confirmation. They may pay again or call support.
+- **Fix:** send a real 302 redirect, with a test for each return address.
+- **Effort:** S. **Changes:** none.
+
+<a id="adm-01"></a>
+#### ADM-01. Orders hide the variant and the combo contents
+- **Where:** admin order detail, return detail, invoice and order emails. **Proof:** Ran for the order page ([screenshot](evidence/admin-order-without-variant.jpg)); Code for the rest.
+- **Evidence:** `SVC/AdminOrderService.cs:1069-1086`; `ADM/orders/admin-order-detail.component.html:124-131`; `SVC/OrderNotificationService.cs:248-259`; `SVC/CartService.cs:183-194`.
+- **Impact:** a flavour or size order shows only the product name. A three-product combo shows as one unit of its first product. Staff can ship the wrong goods.
+- **Fix:** return and show variant, combo name and combo contents everywhere. Ideally save the contents with the order, so later combo edits do not change old orders.
+- **Effort:** M (L with the saved copy). **Changes:** API; DB for the saved copy.
+
+<a id="prf-01"></a>
+#### PRF-01. A live flash sale hangs every server-rendered page
+- **Where:** all storefront pages. **Proof:** Ran. With a sale on, the page had not answered after 12 seconds; with sales off it took about 0.5 seconds.
+- **Evidence:** `FE/features/promotions/flash-sale-countdown.component.ts:89-94` starts a repeating timer on the server; the banner is on every page (`FE/app.component.html:4`). Active combos do the same on combo and offer pages.
+- **Impact:** Critical if the live site uses Node (Render): the store stops answering during a campaign. With static publishing, the build is likely to fail during a campaign (suspected). See question 1.
+- **Fix:** run the countdown only in the browser.
+- **Effort:** S. **Changes:** none.
+
+### 4.2 High: money, orders and stock
+
+<a id="pay-02"></a>
+#### PAY-02. Refunds are not added up or protected from double submit
+- **Where:** `POST /api/admin/orders/{id}/refund`. **Proof:** Ran. Three refunds of AED 300 were accepted on an AED 383 order. Four parallel full refunds produced two gateway refunds.
+- **Evidence:** `SVC/AdminOrderService.cs:712-722, 749-800`; the form suggests the full total again (`ADM/orders/admin-order-detail.component.ts:452`).
+- **Impact:** customers can be refunded more than they paid. The real gateway may refuse, but nothing on our side stops it.
+- **Fix:** store each refund, cap at the remaining amount, allow one at a time, show the history.
+- **Effort:** M. **Changes:** API, DB.
+
+<a id="pay-03"></a>
+#### PAY-03. Forced cancel of a paid order keeps the money and blocks the refund
+- **Where:** order detail, danger zone. **Proof:** Ran. Nothing was sent to the gateway and the refund was then refused.
+- **Evidence:** `SVC/AdminOrderService.cs:555-596, 716-717`.
+- **Impact:** the customer has paid, the order is cancelled, and staff cannot refund from the admin.
+- **Fix:** refuse forced cancel on paid orders, or refund first. Require a reason.
+- **Effort:** S. **Changes:** API, Rule.
+
+#### PAY-04. "Complete & refund" on a return sends no money
+- **Where:** admin return detail. **Proof:** Code.
+- **Evidence:** `SVC/ReturnService.cs:285-295`; `ADM/returns/admin-return-detail.component.html:112-122`.
+- **Impact:** staff believe the customer was refunded. The whole order is marked refunded even for one item, and the real refund is then blocked.
+- **Fix:** send the refund for the return amount, or rename it "Record refund" and require a transaction number.
+- **Effort:** M. **Changes:** API, Rule.
+
+#### PAY-05. Paid orders are cancelled when the gateway is down
+- **Where:** background payment check. **Proof:** Ran. A paid order was cancelled during a simulated outage.
+- **Evidence:** `SVC/PaymentService.cs:1780-1850`. A failed check is treated like "not paid" once the 20-minute limit passes.
+- **Impact:** the customer has paid but the order is cancelled.
+- **Fix:** cancel only on a clear "not paid" answer; otherwise keep trying and alert staff.
+- **Effort:** S. **Changes:** Rule.
+
+#### PAY-06. A product order and a service purchase can share one card payment reference
+- **Where:** Geidea payments. **Proof:** Ran with the stand-in gateway. A service purchase was marked paid because an order had the same number and amount.
+- **Evidence:** `SVC/PaymentService.cs:571-587, 654, 1262, 1335`.
+- **Impact:** a service can be given away, or a genuine payment refused.
+- **Fix:** use prefixes such as `ORD-` and `SVC-`, save Geidea's own number, and reject a missing amount.
+- **Effort:** M. **Changes:** DB.
+
+#### PAY-07. A promo discount still counts a combo that has ended
+- **Where:** cart and checkout. **Proof:** Ran. AED 179 of goods with a 30% code came to AED 0; the customer paid only AED 25 delivery.
+- **Evidence:** `SVC/CartService.cs:648, 818-833`; `SVC/CheckoutService.cs:272-275`.
+- **Impact:** products can be bought for almost nothing.
+- **Fix:** calculate the discount from the same items that are priced, and cap it.
+- **Effort:** S. **Changes:** none.
+
+#### PAY-08. Promo limits do not apply to guests
+- **Where:** cart and checkout. **Proof:** Ran. This is already open question Q5 in the payments plan.
+- **Evidence:** `SVC/PromoCodeService.cs:50`; `SVC/CheckoutService.cs:397`; `SVC/PaymentService.cs:1144`.
+- **Impact:** a one-use code works without limit for guests, and those uses are not counted.
+- **Fix:** count every order, by email for guests.
+- **Effort:** M. **Changes:** DB, Rule.
+
+#### PAY-09. Product promo codes also work on services, without limits
+- **Where:** service checkout. **Proof:** Ran. A used-up code set to exclude services took AED 30 off.
+- **Evidence:** `SVC/ServiceCheckoutService.cs:405-447`. "Exclude all services" is saved but never read.
+- **Impact:** unlimited discounts on services; a 100% code makes them free.
+- **Fix:** use one promo check for products and services, and record the use.
+- **Effort:** M. **Changes:** DB, Rule.
+
+#### PAY-10. Refunded and unpaid orders can be moved to processing
+- **Where:** order detail. **Proof:** Ran for a refunded order.
+- **Evidence:** `SVC/AdminOrderService.cs:352-359, 378-400, 449-485, 528-554`.
+- **Impact:** goods can be shipped for refunded or unpaid orders. Forced completion marks an order paid without taking stock.
+- **Fix:** one table of allowed status changes, used by the server and the screen.
+- **Effort:** M. **Changes:** API, Rule.
+
+<a id="stk-01"></a>
+#### STK-01. The last unit can be sold more than once
+- **Where:** checkout and payment confirmation. **Proof:** Ran. Two orders for one remaining unit were both paid. This is open question Q2 in the payments plan.
+- **Evidence:** `SVC/InventoryService.cs:158-162, 242-276`; stock is reduced after payment and stops at 0.
+- **Impact:** you take money for goods you do not have, with no warning.
+- **Fix:** reserve stock when the order is placed and release it on cancel or expiry. At minimum, flag the shortage to staff.
+- **Effort:** M. **Changes:** DB, Rule.
+
+<a id="stk-02"></a>
+#### STK-02. Stock goes wrong when actions happen together
+- **Where:** payment confirmation and cancel. **Proof:** Ran. Eight parallel paid orders reduced stock by 4 instead of 8. Four parallel cancels of a 5-unit order left 60 in stock instead of 50.
+- **Evidence:** `SVC/InventoryService.cs:242-276, 406-440`; `SVC/AdminOrderService.cs:447-485`.
+- **Impact:** stock counts drift, which leads to overselling.
+- **Fix:** change stock with a single database update, and let only one cancel succeed.
+- **Effort:** M. **Changes:** none.
+
+#### STK-03. Products with variants cannot be bought when the parent count is 0
+- **Where:** checkout. **Proof:** Ran. A variant with 20 in stock was refused: "Only 0 item(s) available".
+- **Evidence:** `SVC/InventoryService.cs:158-162, 276`; `SVC/AdminProductService.cs:229-252`. The parent count goes down with sales and staff cannot edit it.
+- **Impact:** in-stock products stop selling, and staff cannot see why.
+- **Fix:** ignore the parent count for variant products and correct existing rows once.
+- **Effort:** S. **Changes:** DB (data correction).
+
+#### STK-04. Saving a product puts sold units back in stock
+- **Where:** product and variant edit. **Proof:** Code.
+- **Evidence:** `ADM/products/admin-product-detail.component.ts:595`; `SVC/AdminProductService.cs:229-233`; `SVC/AdminProductVariantService.cs:354`.
+- **Impact:** units sold while the page is open return to stock when staff save any change.
+- **Fix:** send stock only when edited, and reject the save if it changed meanwhile.
+- **Effort:** M. **Changes:** API; DB if a version column is used.
+
+### 4.3 High: customer screens
+
+<a id="cus-01"></a>
+#### CUS-01. Everyone is signed out after an hour
+- **Where:** all signed-in screens, customer and admin. **Proof:** Ran in the browser and in a small test. The renewal request is never sent, although the server accepts it.
+- **Evidence:** `FE/core/services/auth.service.ts:63-66, 256` renews the session while the service is still being created; `FE/core/interceptors/auth.interceptor.ts:9` then asks for the same service and fails (`NG0200`, circular dependency). The failure is treated as "session expired".
+- **Impact:** a customer or staff member who opens or reloads the site more than 60 minutes after sign-in is signed out. The intended limit is 7 days.
+- **Fix:** start the renewal after the service is ready.
+- **Effort:** S. **Changes:** none.
+
+<a id="cus-02"></a>
+#### CUS-02. Flash price is shown, the normal price is charged
+- **Where:** shop, home, offers, wishlist, product page. **Proof:** Ran. The card showed AED 30, the cart charged AED 47, and the product page showed only AED 47.
+- **Evidence:** `FE/core/utils/product-card-pricing.ts:12-37`; `FE/features/catalogue/shop-page.component.ts:222`; `SVC/CartService.cs:84-91, 1085-1106`. Only the flash sale page sends the sale reference.
+- **Impact:** customers pay more than advertised.
+- **Fix:** let the cart find the active flash price itself, and show it on the product page.
+- **Effort:** M. **Changes:** API, Rule.
+
+<a id="cus-03"></a>
+#### CUS-03. Service offers are shown but never applied
+- **Where:** service detail and checkout. **Proof:** Ran. The page showed AED 0.00 (100% offer); checkout asked for AED 99, with AED 49.50 due now.
+- **Evidence:** `FE/features/services/service-detail.component.html:93, 111` link to checkout without the offer; `SVC/ServiceCheckoutService.cs:314-329` applies it only when given.
+- **Impact:** every service offer is advertised at a price the customer does not get.
+- **Fix:** apply the best active offer on the server.
+- **Effort:** S. **Changes:** Rule.
+
+<a id="cus-04"></a>
+#### CUS-04. Company accounts cannot check out
+- **Where:** checkout. **Proof:** Ran ([screenshot](evidence/company-checkout-refused.jpg)): "This payment method is not available."
+- **Evidence:** the server allows only COD for companies (`SVC/CheckoutService.cs:180-197`); the page removes COD and offers card (`FE/features/checkout/checkout-page.component.ts:331-339`).
+- **Impact:** no company can place an order online.
+- **Fix:** show COD (or "pay on invoice") when it is the only method.
+- **Effort:** S. **Changes:** Rule (wording).
+
+<a id="cus-05"></a>
+#### CUS-05. Enter in the address field places the order; quick repeats create several
+- **Where:** checkout. **Proof:** Ran. Enter in "Street address" created the order and skipped the payment and review steps. Three submits in the same moment sent three order requests.
+- **Evidence:** `FE/features/checkout/checkout-page.component.html:115, 265, 406`; `.ts:528-536`. The server has no duplicate-order check.
+- **Impact:** accidental and duplicate orders.
+- **Fix:** make Enter go to the next step, block repeats, and add a one-time order key on the server.
+- **Effort:** S (page), M (server key). **Changes:** API and DB for the key.
+
+#### CUS-06. Unpaid and cancelled orders say "Order confirmed"
+- **Where:** order confirmation. **Proof:** Ran for a pending and a cancelled order.
+- **Evidence:** `FE/features/orders/order-confirmation.component.html:14-17`.
+- **Impact:** a customer whose payment failed sees a green tick and leaves. There is no way to pay again.
+- **Fix:** show paid, pending, failed and cancelled separately. "Pay again" is feature 1.
+- **Effort:** S. **Changes:** none.
+
+#### CUS-07. Dark mode is unreadable on many customer screens
+- **Where:** confirmation, track order, account, orders, returns, subscriptions, forgot and reset password, blog, flash sales, combos, service detail, bottom bar. **Proof:** Ran ([screenshot](evidence/dark-mode-unreadable.jpg)). Contrast is as low as 1.08:1; the target is 4.5:1.
+- **Evidence:** fixed `background: #fff` in component styles, for example `account-shell`, `my-orders`, `order-confirmation`, `order-tracking`, `blog-list`, `combo-offer-detail` and `customer-bottom-nav`.
+- **Impact:** order numbers, totals and form labels cannot be read.
+- **Fix:** use the surface tokens. Keep white only behind product photos.
+- **Effort:** M. **Changes:** none.
+
+#### CUS-08. Some in-stock variants cannot be selected
+- **Where:** product page with two or more options. **Proof:** Code.
+- **Evidence:** `FE/features/catalogue/product-detail.component.ts:444-448, 495-507`.
+- **Impact:** if only Chocolate/1 kg and Vanilla/2 kg are in stock, a customer on the first cannot reach the second.
+- **Fix:** keep options clickable and switch to a valid match.
+- **Effort:** M. **Changes:** none.
+
+#### CUS-09. A short connection problem signs the customer out
+- **Where:** all signed-in screens. **Proof:** Code.
+- **Evidence:** `FE/core/services/auth.service.ts:256`; `FE/core/interceptors/auth.interceptor.ts:31-35`.
+- **Impact:** any failed renewal, including no signal or a server restart, deletes the session.
+- **Fix:** sign out only when the server rejects the session. Do this together with CUS-01.
+- **Effort:** S. **Changes:** none.
+
+#### CUS-10. Combos can show "in stock" but refuse to be added
+- **Where:** combos. **Proof:** Ran. None of the combos in the copied data had a "required" item, and adding one answered "This combo is sold out".
+- **Evidence:** `SVC/ComboOfferService.cs:179-194`.
+- **Impact:** if live data is the same, no combo can be bought.
+- **Fix:** use one rule for display and adding, and treat a combo with nothing marked as "all required".
+- **Effort:** S. **Changes:** Rule, and perhaps a data correction.
+
+### 4.4 High: admin
+
+<a id="adm-02"></a>
+#### ADM-02. Search on orders and products always fails
+- **Where:** both lists, quick search, and the product pickers in flash sale, combo and promo forms. **Proof:** Ran (400 with a database error message).
+- **Evidence:** `SVC/AdminOrderService.cs:319`; `SVC/AdminProductService.cs:828`.
+- **Impact:** staff cannot search, and cannot find products to add to offers.
+- **Fix:** compare numbers as numbers.
+- **Effort:** S. **Changes:** none.
+
+#### ADM-03. Moving between two records keeps the first one on screen
+- **Where:** order, return, product, service purchase and other edit pages. **Proof:** Ran for orders: the address said 444, the page still showed order 453.
+- **Evidence:** `ADM/orders/admin-order-detail.component.ts:128-137`, with the same pattern in the other detail pages.
+- **Impact:** staff can ship, cancel or refund the wrong order.
+- **Fix:** reload when the number in the address changes.
+- **Effort:** M. **Changes:** none.
+
+#### ADM-04. Adding a product to a flash sale breaks the edit page
+- **Where:** flash sale edit. **Proof:** Code. ADM-02 blocked the live test.
+- **Evidence:** `ADM/flash-sales/admin-flash-sale-form.component.ts:288-290`; `API/Features/Admin/AdminFlashSaleEndpoints.cs:179-203`. Names and quantities also use the wrong field names.
+- **Impact:** the product is saved but the list stops displaying.
+- **Fix:** add the returned item to the list and correct the field names.
+- **Effort:** S. **Changes:** none.
+
+#### ADM-05. Offers and codes stop at the start of their last day
+- **Where:** promo, flash sale, combo and service offer forms. **Proof:** Ran for a promo code: "expired" on its last day.
+- **Evidence:** `ADM/promo-codes/admin-promo-form.component.ts:335-336`, `ADM/flash-sales/admin-flash-sale-form.component.ts:374-376`, `SVC/PromoCodeService.cs:44`, and the same in the other two.
+- **Impact:** every campaign loses a day, and one-day campaigns cannot be created.
+- **Fix:** treat the end date as the end of that UAE day.
+- **Effort:** S. **Changes:** API, Rule.
+
+#### ADM-06. "Revenue today" counts unpaid and cancelled orders
+- **Where:** dashboard. **Proof:** Ran. It showed AED 4,045; paid orders came to AED 1,697.
+- **Evidence:** `SVC/AdminDashboardService.cs:36-39`.
+- **Impact:** decisions are based on wrong sales figures.
+- **Fix:** agree the definition (question 6) and label it.
+- **Effort:** S. **Changes:** API, Rule.
+
+#### ADM-07. Paid orders waiting for work are not counted
+- **Where:** menu badge and dashboard. **Proof:** Code.
+- **Evidence:** `SVC/PaymentService.cs:1124-1140`; `ADM/admin-shell.component.ts:251`; `ADM/dashboard/admin-dashboard.component.ts:91, 157`.
+- **Impact:** abandoned orders raise the badge; paid orders do not.
+- **Fix:** add a "ready to process" count.
+- **Effort:** S. **Changes:** API, Rule.
+
+#### ADM-08. Saving a product discards unsaved variant edits
+- **Where:** product edit. **Proof:** Code.
+- **Evidence:** `ADM/products/admin-product-detail.component.ts:149-160, 575-606`.
+- **Impact:** staff change prices and stock in the grid, press Save, see "Saved", and the changes are gone.
+- **Fix:** save the grid with the product, and warn about unsaved rows.
+- **Effort:** M. **Changes:** API (extra variant fields).
+
+#### ADM-09. The users screen shows only 200 people
+- **Where:** users. **Proof:** Code.
+- **Evidence:** `SVC/AdminUserService.cs:25-28`, sorted from Z to A.
+- **Impact:** past 200 accounts, some users (including staff) cannot be found or deactivated.
+- **Fix:** add paging and search on the server.
+- **Effort:** M. **Changes:** API.
+
+#### SEC-02. Employees can refund, change prices and export all customers
+- **Where:** orders and returns. **Proof:** Ran for forced cancel and the full order export; Code for the rest.
+- **Evidence:** `API/Features/Admin/AdminReturnEndpoints.cs:230`; `API/Features/Admin/AdminOrderEndpoints.cs:61, 358, 390, 481`.
+- **Impact:** any staff account can move money and take the customer list.
+- **Fix:** limit these to Admin if you agree (question 5).
+- **Effort:** S. **Changes:** Rule (permissions).
+
+### 4.5 Medium
+
+| ID | Where | Finding and impact | Proof and evidence | Fix | Effort | Changes |
+|---|---|---|---|---|---|---|
+| SEC-03 | Logout | Logout does not end the session on the server; a copied session keeps working for up to 7 days | Ran: logout answered 401, renewal still worked. `FE/core/interceptors/auth.interceptor.ts:6`; `API/Features/Auth/ProfileEndpoints.cs:14-18` | Accept logout with the renewal key only | S | API |
+| SEC-04 | Password change and reset | Other devices stay signed in after a password change | Ran for change; Code for reset. `SVC/AuthService.cs:300-329` | End other sessions | S | none |
+| SEC-05 | Session renewal | A reused, already replaced session key raises no alarm | Code. `SVC/AuthService.cs:196-216` | Cancel the whole session chain on reuse | M | none |
+| SEC-06 | All limits | Request limits can be bypassed with a made-up address header; behind the Node proxy all shoppers may share one limit | Ran locally. `API/Program.cs:205-210`; `frontend/src/server-proxy.ts:28` | Trust only known proxies | S | none |
+| SEC-07 | API errors | Database and gateway text reaches the public, including the start of the merchant key when payment is misconfigured | Ran. `API/Program.cs:234-242`; `API/Features/Checkout/CheckoutEndpoints.cs:200-203`; `backend/src/IdealWeightNutrition.Utility/GeideaHelper.cs:580-586` | Safe messages plus a reference number | M | API |
+| SEC-08 | Admin image upload | An edited image path can delete files outside the image folder (Admin only) | Code. `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:67-76` | Check the path stays inside the folder | S | none |
+| SEC-09 | CSV exports | A customer name starting with "=" runs as a formula in Excel | Code. `SVC/AdminOrderService.cs:333`; `SVC/NewsletterService.cs:123-141`; `FE/shared/ui/ui-data-table.component.ts:863-866` | One safe CSV writer | S | none |
+| SEC-10 | Store and API | No content security policy, while session keys sit in browser storage. No script-injection route was found | Ran (API headers); Code. `frontend/deploy/smarterasp/web.config:271-274` | Add a policy; later move the renewal key to a protected cookie | M | API later |
+| SEC-11 | Git | **Fixed in batch 1, except the live database check.** A data-protection key and two log files are tracked | `API/DataProtection-Keys/key-e820cc9c-….xml`, `API/logs/log-20261124.txt`, `log-20261201.txt` | Remove, ignore, replace the key (see SUS-04) | S | none |
+| PAY-11 | Return request | The same line can be sent twice: bought 2, returned 4, refund AED 716 | Ran. `SVC/ReturnService.cs:65-83` | Add up quantities per line | S | none |
+| PAY-12 | Returns | The refund amount ignores the promo discount | Code. `SVC/ReturnService.cs:77-99` | Spread the discount across lines | S | Rule |
+| PAY-13 | Returns | A rejected return leaves the order stuck; the customer cannot ask again | Ran. `SVC/ReturnService.cs:226-252` | Restore the earlier status | S | Rule |
+| PAY-14 | Returns | The 14-day window counts from shipping, not delivery; two parallel requests can open two returns | Code. `SVC/ReturnEligibility.cs:16`; `SVC/ReturnService.cs:370-382` | Store the delivery date; allow one open return | M | DB, Rule |
+| PAY-15 | Returns | If stock cannot be restored, nothing is logged | Code. `SVC/ReturnService.cs:297-304` | Do both together; log failures | S | none |
+| PAY-16 | Refund | A full refund does not return stock or the promo use | Code. `SVC/AdminOrderService.cs:794-800` | Restore before shipping, otherwise ask | S | Rule |
+| PAY-17 | COD orders | Payment never becomes "Paid" after delivery, so they cannot be refunded in the admin | Ran. `SVC/AdminOrderService.cs:417-428, 712` | Add "Cash collected" | S | API, Rule |
+| PAY-18 | Order items | Items can be edited on paid, shipped or refunded orders; total and stock no longer match | Code. `SVC/AdminOrderService.cs:656-700` | Allow only before payment and shipping | S | Rule |
+| PAY-19 | Promo limits | Several unpaid orders can hold the same one-use code, then all be paid | Code. `SVC/PromoCodeService.cs:47-113` | Reserve the use when the order is placed | M | DB, Rule |
+| PAY-20 | Flash price in cart | After a sale ends the cart still shows the sale price, then checkout refuses the order. A corrected flash price is ignored for existing carts | Ran (ended sale); Code (corrected price). `SVC/CartService.cs:694-698`; `SVC/InventoryService.cs:111-125` | Re-read the price on every cart load and tell the customer | S | Rule |
+| PAY-21 | Service purchases | The discount is subtracted twice in VAT and totals; the full amount shows as "paid" while still pending | Code. `SVC/AdminServicePurchaseService.cs:113-115, 267-271`; `SVC/ServiceCheckoutService.cs:209-214` | Use the net total; set the paid amount on payment | S | API |
+| PAY-22 | Reports | VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
+| CUS-11 | Floating call button | It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
+| CUS-12 | Phones, most pages | Call and WhatsApp buttons cover totals, fields and payment choices | Ran ([screenshot](evidence/floating-buttons-cover-checkout.jpg)) | Hide in checkout and account; one smaller button elsewhere | S | none |
+| CUS-13 | Checkout | If delivery cannot be calculated it shows AED 0; fast city changes can apply the wrong areas | Code; AED 0.00 seen during a simulated outage. `FE/features/checkout/checkout-page.component.ts:223-225, 293-323` | Say "not calculated", block the order, cancel old requests | S | none |
+| CUS-14 | Checkout | Refresh clears everything typed. Browser Back leaves checkout instead of going to the previous step | Ran. `FE/features/checkout/checkout-page.component.ts:149-153, 273-290` | Keep a draft; put the step in the address | M | none |
+| CUS-15 | Guest order | A guest whose email is linked to an account gets "no access" right after paying | Code. `SVC/OrderAccessTokenService.cs`; `checkout-page.component.ts:615` | Show the order number and a sign-in link | M | API |
+| CUS-16 | Account lists, offers | When loading fails they say "none yet", so orders appear lost | Ran for orders, subscriptions, returns. `FE/features/account/my-orders.component.ts:123`, `my-subscriptions.component.ts:65`, `FE/features/returns/my-returns.component.ts:55` | Error message with Retry | S | none |
+| CUS-17 | Product, combo, flash, service, blog detail | Any failure says "not found", with no Retry | Code. `FE/features/catalogue/product-detail.component.ts:359-363` | Separate "missing" from "failed" | M | none |
+| CUS-18 | Product page, shop | A slow answer can replace the newer product or filter result | Code. `product-detail.component.ts:305-315`; `shop-page.component.ts:509-517` | Cancel the older request | S | none |
+| CUS-19 | Add to cart, wishlist | Failures are silent or shown with a success tick; wishlist does nothing when signed out | Code. `shop-page.component.ts:202, 222-225`; `product-detail.component.html:221-224` | Show the reason; send guests to sign in | S | none |
+| CUS-20 | Cart page | Update errors are hidden, out-of-stock lines say "limited stock", and Clear has no confirmation | Code. `FE/features/cart/cart-page.component.ts:187-246`, `.html:101-104` | Show reasons, block checkout, add Undo | S | none |
+| CUS-21 | Cart drawer | Combo links open a missing product; a failed load says "empty"; "Subtotal" shows the total | Code. `FE/features/cart/cart-drawer.component.ts:50-56, 83-90, 127` | Correct links and states | S | none |
+| CUS-22 | Guest cart | A combo shows the wrong price until the page reloads | Code. `SVC/CartService.cs:580-587` | Pass the combo reference | S | none |
+| CUS-23 | Order again | Combo lines are added as a single product | Code. `FE/features/account/my-orders.component.ts:60-65` | Support combos or say they were skipped | S | API |
+| CUS-24 | Logout | The previous customer's cart stays visible | Code. `FE/core/services/auth.service.ts:175-226` | Clear the cart | S | none |
+| CUS-25 | Track order | A failed request says "sent"; the number starts as 0 | Code; 0 seen on screen. `FE/features/orders/order-tracking.component.ts:33, 88-91` | Show the error; start empty | S | none |
+| CUS-26 | Sign-up, Google sign-in | The page the shopper came from is lost, so checkout is abandoned | Code. `FE/features/auth/register.component.ts:119`; `auth.service.ts:208-213` | Carry the return page | S | none |
+| CUS-27 | Sign-in and sign-up forms | The button is disabled without a reason; password rules are not fully stated; a changed email stays "verified" | Code. `FE/features/auth/login.component.ts:81`, `register.component.ts:32, 84-90` | Field messages and visible rules | S | none |
+| CUS-28 | Arabic pages | Dates are in English. Product names stay English in wishlist, orders, returns, flash sales and combos | Ran. No Arabic title in `backend/src/IdealWeightNutrition.Contracts/Orders/OrderContracts.cs:9` and similar | One date format helper; add Arabic names | M | API |
+| CUS-29 | Quick view | Keyboard focus stays behind the window, so keyboard and screen-reader users are lost. Other dialogs tested work | Ran. `FE/shared/ui/ui-modal.component.ts`: the window moves itself in the page after taking focus | Move it first, then set focus | S | none |
+| CUS-30 | Contrast, both themes | Light grey text 2.54:1, "Only 2 left" 4.15:1, step labels 2.33:1, brand tag 4.29:1. Target is 4.5:1 | Ran. `ink-400` token and badge colours | Darken the tokens | S | none |
+| CUS-31 | Shop, 320 px, Arabic | The page scrolls sideways by 5 to 32 px | Ran. The exact element was not isolated | Let the toolbar wrap | S | none |
+| CUS-32 | Bought together | If one item fails, the others stay in the cart and a retry duplicates them | Code. `FE/features/catalogue/product-bought-together.component.ts:183-195` | Report what was added | S | none |
+| ADM-10 | Reviews | Employees see it in the menu but always get "no permission" | Ran. `ADM/admin.routes.ts:72-76`; `API/Features/Admin/AdminReviewEndpoints.cs:22` | Give access or hide it | S | Rule |
+| ADM-11 | Orders list | The "Approved" payment filter finds nothing; Paid and others are missing; the tab count and rows differ | Code. `ADM/orders/admin-orders.component.ts:34, 90` | Use the real statuses | S | API |
+| ADM-12 | Combo and flash lists | Every combo says "Out of stock" and the item count is "—" | Ran. `ADM/combo-offers/admin-combo-offers.component.html:49-51` | Match the field names | S | API |
+| ADM-13 | Flash sale, combo edit | Removed products come back after reload and cannot be added again | Code. `SVC/AdminFlashSaleService.cs:254-257`; `SVC/AdminComboOfferService.cs:365-368` | Leave out deleted items | S | API |
+| ADM-14 | Flash sale, combo edit | No way to choose a variant | Code. `admin-flash-sale-form.component.ts:274-284` | Add a variant picker | M | none |
+| ADM-15 | Tables | Bulk actions affect only the current page; sorting covers one page; older answers can replace newer ones | Code. `FE/shared/ui/ui-data-table.component.ts:716-732, 791-834` | Clear selection on page change; sort on the server; cancel old requests | M | API |
+| ADM-16 | Reviews, newsletter | Only the first 200 and 500 records are shown, without saying so | Code. `SVC/ReviewService.cs:254`; `SVC/NewsletterService.cs` | Server paging | M | API |
+| ADM-17 | Variants | "Generate" and "Convert" drop unsaved edits; converting sets stock to 0 without warning; the badge shows the parent's stock | Code. `ADM/products/admin-product-detail.component.ts:309-330, 450-458` | Confirm and explain; show the variant total | S | API |
+| ADM-18 | "Notify subscribers" | Sends at once, before products are added and even if the sale is off; there is no unsubscribe link, and failed emails are not recorded | Code. `SVC/AdminFlashSaleService.cs:84-112, 274-284` | A separate "Send announcement" that runs in the background | M | API, DB, Rule |
+| ADM-19 | Load failures | List pages show the error and "none found" together. Dashboard, detail and edit pages have no Retry | Ran | Hide the empty message on error; add Retry | S | none |
+| ADM-20 | Save and delete messages | The server's reason is replaced by "Action failed"; some deletes only hide the record and cannot be undone | Code. `ADM/promo-codes/admin-promo-codes.component.ts:188-191`; `SVC/AdminCatalogueService.cs:122-201` | Show the reason; add Restore | M | API |
+| ADM-21 | Side panels | Closing a half-filled panel gives no warning | Code. `ADM/catalogue/admin-categories.component.html:14-21` | Ask before closing | S | none |
+| ADM-22 | Blog | A hidden post disappears after reload and cannot be restored | Code. `FE/core/services/admin-blog.service.ts` | Add a Hidden tab | S | none |
+| ADM-23 | Services, service offers | On/off gives no message; ended offers still say "Active" | Code. `ADM/services/admin-services.component.ts:72-93` | Messages and correct status | S | none |
+| ADM-24 | Service purchase | Payment status is free text; a typo makes a paid customer unpaid | Code. `SVC/AdminServicePurchaseService.cs:162-167` | Drop-down, server check, confirmation | S | API |
+| ADM-25 | New user | The role starts as Admin and role changes are not confirmed | Code. `ADM/users/admin-users.component.ts:206-223` | Start as Employee; confirm | S | none |
+| ADM-26 | Video banner, theme | Delete has no confirmation; the load error mentions orders; a failed theme load says "none" | Code. `ADM/video-banner/admin-video-banner.component.ts:47-129` | Confirm; correct texts | S | none |
+| ADM-27 | Contrast | Menu headings and hints 2.54:1 in light mode; danger-zone text 2.43:1 and step labels 1.31:1 in dark | Ran | Adjust the tokens | S | none |
+| ADM-28 | Stock notifications | Product links send Employees back to Orders | Code. `ADM/stock-notifications/admin-stock-notifications.component.html:34-35` | Plain text for Employees | S | none |
+| PRF-02 | Home, shop, wishlist | Home downloads about 7 to 9 MB, shop 3 to 4 MB, wishlist 5 MB | Ran | Resize images, use WebP/AVIF, load lower sections later | M | none |
+| PRF-03 | Cart, checkout, account, sign-in | The page jumps while loading (layout shift often 0.4 to 1.0; target 0.1). Server-rendered product pages are fine; home and shop reach 0.12 to 0.15 | Ran | Reserve space while loading | M | none |
+| PRF-04 | First load | The initial bundle is 1.00 MB against a 500 kB target; four page styles exceed 12 kB | Build output | Split admin and heavy parts; trim CSS | M | none |
+| PRF-05 | Catalogue | Price, stock, brand and category edits appear minutes late | Code. `SVC/CatalogueService.cs:205-269` | Clear the cache on save | M | none |
+| PRF-06 | Service purchases | The list and statistics load the whole table | Code. `SVC/AdminServicePurchaseService.cs:27-35, 139-179` | Page in the database | M | none |
+| PRF-07 | Back-in-stock emails | If the oldest 200 requests are still out of stock, newer ones are never reached | Code. `SVC/StockNotificationFulfillmentService.cs:58-123` | Filter by stock first; save after each email | S | none |
+| SEO-01 | Missing pages | Missing products, posts and pages answer 200 instead of 404 (they are marked noindex) | Ran. `frontend/src/server.ts:68-80` | Send 404 on Node; static hosting is limited | M | none |
+| SEO-02 | English visitors | Returning English visitors first see Arabic text in the wrong direction | Code. `frontend/src/index.html` | Send them to the English address | M | none |
+| QLT-01 | Validation | Only four request validators exist, all for sign-in | Code. `backend/src/IdealWeightNutrition.Application/Features/Auth/Validators/AuthValidators.cs` | Add validators, starting with checkout | M | API |
+| QLT-02 | Tests | Most money and stock flows have no tests (section 5) | Ran | Add with each fix | M | none |
+
+### 4.6 Low
+
+| ID | Where | Finding | Evidence | Fix | Effort | Changes |
+|---|---|---|---|---|---|---|
+| SEC-12 | Checkout email check | Shows whether an email has an account; login also reveals locked accounts | Ran. `API/Features/Checkout/CheckoutEndpoints.cs:122`; `SVC/AuthService.cs:54-68` | Neutral answers | S | API |
+| SEC-13 | API docs | Swagger is open to the public | Ran. `API/Program.cs:298` | Turn off in production | S | none |
+| SEC-14 | Staff roles | A removed role keeps working for up to 60 minutes | `API/appsettings.Production.json:14` | Shorter sessions for staff | S | none |
+| SEC-15 | Limits | Promo, renewal, order and return calls have only the general limit | `API/Http/RateLimitingExtensions.cs:23` | Set specific limits | S | none |
+| SEC-16 | Newsletter | Anyone can check or unsubscribe any address; status checks use up the sign-up limit | `API/Features/Newsletter/NewsletterEndpoints.cs:135, 201` | Signed link; separate limit | S | API |
+| SEC-17 | Google sign-in | The one-time code is not tied to the browser | `API/Authorization/ExternalAuthEndpointExtensions.cs:73` | Tie it to a cookie | S | none |
+| SEC-18 | Service payment status | Readable by number (status only) | `API/Features/Services/ServiceCheckoutEndpoints.cs:182` | Check the owner | S | API |
+| SEC-19 | Notifications | Any signed-in user can join the admin group; nothing is sent to it today | `API/Hubs/NotificationHub.cs:20` | Check the role | S | none |
+| SEC-20 | Uploads | Only the file extension is checked; the old file is deleted before the new one is accepted | `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:42-61` | Check the content; swap after success | S | none |
+| SEC-21 | Logs | Customer emails are logged; Development logs whole emails | `SVC/SmtpEmailService.cs:32-118` | Mask | S | none |
+| SEC-22 | Reviews | A reviewer's email can appear as the public name | `SVC/ReviewService.cs:234, 342` | Mask it | S | none |
+| PAY-23 | Money type | Order money is stored as `double`; service percentages are not rounded | `SVC/ServiceCheckoutService.cs:326-360` | Use `decimal`; round to 2 places | L | DB |
+| PAY-24 | Order emails | "New Order Received" goes out before payment; a resent link says "confirmed" for cancelled orders | `SVC/CheckoutService.cs:414`; `SVC/OrderService.cs:155` | Send after payment; neutral wording | S | Rule |
+| PAY-25 | Offer prices | Flash and combo prices can be higher than the normal price | `SVC/AdminFlashSaleService.cs:140`; `SVC/AdminComboOfferService.cs:326` | Warn staff | S | Rule |
+| PAY-26 | Service offers | An offer linked to a promo code applies without the code | `SVC/ServiceCheckoutService.cs:314-329` | Confirm the rule | S | Rule |
+| CUS-33 | Touch targets | Several are under 44 px: drawer buttons 30 to 38, dialog close 40, footer links 22 to 32 high | Ran | Enlarge | S | none |
+| CUS-34 | Shop | Two sort controls on desktop | `FE/features/catalogue/shop-page.component.html:148, 185` | Keep one | S | none |
+| CUS-35 | Shop | Price sort uses the parent price, not the price shown | `SVC/CatalogueService.cs:98-99` | Sort by the shown price | S | none |
+| CUS-36 | Quick view | Not offered on phones; may be intended | `FE/shared/ui/ui-product-card.component.ts:63` | Your choice | S | none |
+| CUS-37 | Finder | Endless placeholders if categories fail; ignores flash prices | `FE/features/finder/finder-page.component.ts:67, 142, 358` | Error state | S | none |
+| CUS-38 | Arabic details | Some icons and offer-tab arrows are not mirrored; return condition is in English | `FE/features/promotions/offers-page.component.ts:130`; `FE/features/returns/return-detail.component.html:63` | Mirror; translate | S | none |
+| CUS-39 | Forgot and reset password | The side panel heading is dark on dark on desktop | Ran | Use the light text token | S | none |
+| CUS-40 | Navigation | Wishlist and Account both look active on the sign-in page; the account menu shows list bullets | Ran | Style fixes | S | none |
+| CUS-41 | Images | Home and sign-in load photos from the old site's address | `FE/features/auth/login.component.css:53`; `FE/features/home/home-page.component.ts:181, 267` | Copy into the project | S | none |
+| CUS-42 | Invoice, guest return | A failed invoice download is silent; Cancel on a guest return loses access | `FE/features/orders/order-confirmation.component.ts:108`; `FE/features/returns/request-return.component.html:225` | Message; keep the key | S | none |
+| CUS-43 | Stock alerts | Refused for an out-of-stock variant when the parent has stock; signing up again sends nothing | `SVC/StockNotificationService.cs:38` | Check the variant; reset the flag | S | none |
+| CUS-44 | Notifications | Customer notifications link to the admin orders page | `SVC/InAppNotificationService.cs:146` | Use the customer page | S | none |
+| CUS-45 | Cart | Deleting an option silently switches the customer's cart to the cheapest variant | `SVC/AdminProductVariantService.cs:133-219` | Remove the line and say so | S | none |
+| CUS-46 | Content | Test products ("ewwe", "weewew"), Arabic text in English campaign fields, missing product image | Seen in the copied data | Clean up in the admin | S | DB (content) |
+| ADM-29 | Arabic admin | Some statuses, roles, audit names and five server messages are in English | `ADM/service-purchases/`, `ADM/users/admin-users.component.html:35, 74`; `API/Features/Admin/AdminCompanyUserEndpoints.cs:115-162` | Translate | S | none |
+| ADM-30 | Dashboard | The service purchase label, returns link and low-stock count do not match; chart colours ignore dark mode | `ADM/dashboard/admin-dashboard.component.ts:94-158` | Correct | S | none |
+| ADM-31 | Navigation | The city areas breadcrumb opens a missing page; Back forgets order filters | `ADM/admin-shell.component.ts:298-314`; `ADM/orders/admin-orders.component.ts:146-154` | Correct | S | none |
+| ADM-32 | Keyboard | The user menu and tabs lack labels and arrow keys | `ADM/admin-shell.component.html` | Add | S | none |
+| ADM-33 | Campaign status | Uses the computer's clock, not UAE time | `FE/core/utils/campaign-status.ts:12-20` | Use the server's status | S | API |
+| PRF-08 | Exports, variants | Exports load everything; variant generation has no limit; "regenerate slugs" changes live addresses | `SVC/AdminProductService.cs:315, 808`; `SVC/AdminProductVariantService.cs:292-311` | Limits and a warning | M | none |
+| SEO-03 | Missing product, denied order | No main heading | Ran | Add a heading | S | none |
+| QLT-03 | Large classes | PaymentService 2,229 lines, TamaraHelper 1,446, AdminOrderService 1,171, CartService 1,147; checkout styles 1,022 | Line counts | Split by gateway and task, after tests exist | L | none |
+| QLT-04 | Error format | Four different formats | Endpoints | Use one | M | API |
+| QLT-05 | Gateway calls | New connection per call; cannot be cancelled | `SVC/PaymentService.cs:1262` | Shared clients | M | none |
+| QLT-06 | Old files | Old site files in `API/wwwroot` (BulkyBook, Identity), a "TEMPORARY" permanent-delete route, unused components and texts, 158 build warnings | `API/wwwroot/`; `SVC/AdminUserService.cs:229` | Remove after checking use | M | API |
+
+### 4.7 Suspected: needs your input or live access
+
+| ID | Severity if true | Suspicion | Why | What would prove it |
+|---|---|---|---|---|
+| SUS-01 | High | Safari and iPhone guests lose their cart | The committed settings put the store on `idealweightnutrition.ae` and the API on `ftempurl.com`; the cart needs a cookie Safari blocks. `frontend/src/environments/environment.prod.ts:3`; `API/Features/Cart/CartEndpoints.cs:32-33` | Add to cart on an iPhone on the live site |
+| SUS-02 | Critical | The live sign-in key may be a placeholder from the repo | `API/appsettings.json` holds a placeholder-looking key; the docs say to replace it | Question 2 |
+| SUS-03 | High | Card refunds and voids fail on the real gateway | Our order number is sent where Geidea probably expects its own. `SVC/AdminOrderService.cs:766-769, 1010` | One sandbox refund |
+| SUS-04 | High | The key in git could open guest orders | See SEC-11 | Check whether it is in the live database |
+| SUS-05 | Medium | Live email is sent without encryption | `Smtp:EnableSsl` is false in `API/appsettings.Production.json` | Check the live settings |
+| SUS-06 | Medium | Customers with orders cannot delete their account | `SVC/AuthService.cs:372-377` | Try on a copy of the live database |
+| SUS-07 | Medium | Live updates do not connect | Relative address in `environment.prod.ts:4` | Check the live browser console |
+| SUS-08 | Medium | Indexes and "no duplicates" rules are missing | Not in `backend/sql` or the model | Compare with the live database |
+| SUS-09 | Medium | Two open tabs can sign each other out | `FE/core/services/auth.service.ts:118-147` | Two tabs at expiry, after CUS-01 |
+
+### 4.8 Checked and sound
+
+- A customer, guest, employee or company cannot read someone else's order, invoice, return or purchase. The only route found is SEC-01.
+- All admin routes require the right role: 47 reads were tried as every role.
+- A forged card callback did nothing. Six parallel callbacks took stock once.
+- One-time codes expire, are limited and work once. Cart quantities and page sizes are limited.
+- Titles, descriptions, canonical links, language links, structured data, sitemap and robots rules are correct on the 14 server-rendered addresses checked.
+- Shop keyboard order starts with the skip link, and all 28 stops tested had a visible focus ring.
+- No sideways scrolling, except the shop at 320 px. No missing form labels, apart from the rich text editor's controls. No missing image text.
+- Product and blog HTML is cleaned before display.
+
+## 5. Tests
+
+| Check | Result |
+|---|---|
+| Backend tests | 97 passed, 0 failed |
+| Frontend tests | 23 passed, 0 failed |
+| Production frontend build | Passes, with size warnings |
+
+**Important flows with no tests:** checkout totals, cart pricing, promo limits, combos and flash sales, stock changes, refunds, cancel and status changes, return completion, payment return addresses, sign-in and session renewal, role access, checkout screens, route guards.
+
+## 6. Feature proposals
+
+**What exists today:** the finder, order again, bought together, stock alerts, free-delivery meter and seasonal themes. WhatsApp is a contact link only. The database has unused tables for addresses, loyalty and push notifications. Two features of the old app have no screen in the new one: product import from Excel, and two-factor sign-in.
+
+Ranked by customer value against effort:
+
+| # | Feature | Problem solved | Screens | API and data | Risks | Effort |
+|---|---|---|---|---|---|---|
+| 1 | **Pay again** for an unpaid order | A failed payment is a lost sale | Confirmation, my orders, email | New payment attempt per order; attempt history | Needs PAY-05 and STK-01; double payment | M |
+| 2 | **Saved addresses** | Typing the address every time | Account, checkout | Address calls; the table exists | City and area must stay valid | M |
+| 3 | **Sales report with dates** | The dashboard shows only today, with wrong figures | Admin dashboard, reports | Report calls; indexes | Needs the revenue definition | M |
+| 4 | **Low-stock and expiry report** | Running out, and stock expiring unsold | Admin products, dashboard | Sales speed per variant; expiry dates exist | Needs correct stock first | M |
+| 5 | **Reorder reminder** | Customers forget to restock | Product, account, email | Days of supply per product; reminder queue | Consent; wrong estimates annoy | M |
+| 6 | **Abandoned cart and unpaid order email** | Interested shoppers leave | Email, cart, admin switch | Cart email and consent; send log | Marketing consent rules | M |
+| 7 | **WhatsApp order updates** | "Where is my order?" calls | Checkout opt-in, admin templates | WhatsApp Business account; message log | Cost per message, template approval, consent | L |
+| 8 | **Loyalty points** | A reason to return | Account, cart, checkout, admin | Tables exist; earn, spend, expire and refund rules | Touches prices and refunds; do last | L |
+
+**Dropped:** gift cards (stored money, with legal and accounting work), referrals (easy to abuse until guest limits are fixed), product comparison (small value with about 40 products), automatic subscriptions (needs saved cards; the reminder covers most of it).
+
+## 7. Plan
+
+Each batch is one commit with tests and before/after checks. **Decision** shows what must be approved first.
+
+| Batch | Contents | Decision | Effort |
+|---|---|---|---|
+| 1. Urgent privacy and payment return | SEC-01, PAY-01, SEC-11 | API change | M |
+| 2. Sessions | CUS-01, CUS-09, CUS-24, SEC-03, SEC-04, SEC-05 | API change | M |
+| 3. Small urgent fixes | ADM-02, PRF-01, CUS-11, ADM-04, ADM-12, ADM-13 | API change | S |
+| 4. Refunds and cancel | PAY-02, PAY-03, PAY-04, PAY-10, PAY-16, PAY-18 | DB, rules | L |
+| 5. Stock | STK-01 to STK-04 | DB, Q2 | L |
+| 6. Payment checks | PAY-05, PAY-06, PAY-17, SUS-03 | DB, rules | M |
+| 7. Offers and promos | CUS-02, CUS-03, CUS-10, PAY-07, PAY-08, PAY-09, PAY-19, PAY-20, ADM-05 | DB, Q5, rules | L |
+| 8. What staff see in orders | ADM-01, ADM-03, ADM-06, ADM-07, ADM-11 | API, revenue definition | M |
+| 9. Checkout | CUS-04, CUS-05, CUS-06, CUS-13, CUS-14, CUS-15 | API, DB for the order key | M |
+| 10. Returns | PAY-11 to PAY-15 | DB, rules | M |
+| 11. Security hardening | SEC-02, SEC-06 to SEC-10, SEC-12 to SEC-22 | Permissions | M |
+| 12. Dark mode and contrast | CUS-07, CUS-30, CUS-39, ADM-27 | none | M |
+| 13. Customer mobile and states | CUS-08, CUS-12, CUS-16 to CUS-23, CUS-25 to CUS-29, CUS-31 to CUS-45 | API for Arabic names | L |
+| 14. Admin forms and lists | ADM-08 to ADM-10, ADM-14 to ADM-26, ADM-28 to ADM-33 | API, permissions | L |
+| 15. Speed and search | PRF-02 to PRF-08, SEO-01 to SEO-03 | none | L |
+| 16. Reports and clean-up | PAY-21 to PAY-26, QLT-01 to QLT-06 | DB, API | L |
+
+Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 is content for you to clean up in the admin.
+
+## 8. Questions only you can answer
+
+1. **Hosting.** Is the live site on Render (Node) or SmarterASP (static files)? This decides how urgent PRF-01 is.
+2. **Secrets.** Does the live API use its own sign-in key, different from the one in `appsettings.json`? Please answer yes or no; do not send the key.
+3. **Live addresses.** Is the live API still on `ftempurl.com`? If so, please test a guest cart on an iPhone.
+4. **Stock (Q2).** Should stock be reserved when the order is placed? I recommend yes, released after the payment limit.
+5. **Staff.** Should Employees be able to refund, force-cancel, change prices, export customers and moderate reviews? I recommend Admin only, except reviews.
+6. **Revenue.** Should it count paid orders plus delivered COD, minus refunds? Include delivery and VAT?
+7. **Guest promos (Q5).** Should limits apply to guests by email? I recommend yes.
+8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically?
+9. **Combos.** Are any items marked "required" in the live combos? In the copied data none are.
+10. **Company orders.** Should companies see "Cash on delivery" or "Pay on invoice"?
+11. **Returns.** Should "Complete" send the refund automatically, or only record one made elsewhere? Should the 14 days start at delivery?
+12. **Tabby and Tamara (Q3).** Should payment be captured at order time or at shipping?
+
+Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
+
+---
+
+**Phase 1 ends here.** Nothing will be changed until you approve batches or features.
+
+## 9. Fix log
+
+### Batch 1: guest privacy, payment return and gateway addresses (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| SEC-01 | An order number alone no longer yields a guest key. The key is created when the guest starts the payment and travels with the return address. Keys issued before this fix no longer work: guests get a new link from Track Order. |
+| PAY-01 | All four Tabby and Tamara return addresses send the customer to the confirmation page (302), even when the gateway check fails. |
+| SEC-11 | The key file and the two logs are no longer tracked, and new ones are ignored. The files stay on disk. |
+| New request | The API answers the old shop's exact gateway addresses, so nothing changes in the Geidea, Tabby and Tamara portals. The storefront domain hands them over in both hosting modes. The newer `/api/payments/...` addresses still work. |
+
+**Verified:** 131 backend and 33 frontend tests. On the isolated copy, guest orders were paid through stand-ins for all three gateways using the old addresses, and the customer reached their own confirmation page. A stranger using only the order number got a 404, and a forged Tamara webhook got a 401. The `web.config` rule ran in IIS Express.
+
+**Not verified:** real gateways and the live server. On IIS the hand-over is a 307 redirect, which only works for callers that follow redirects. Each payment also sends Tamara the API's own webhook address, so new Tamara orders do not depend on it. Geidea's callback does, because `Geidea:CallbackUrlOverride` points at the storefront domain; the return page and the background check still confirm those payments.
+
+**For you to do:**
+
+- Check that `Tamara:NotificationToken` on the live API is the real token from the Tamara portal. The old shop accepted any token; the new API refuses a wrong one.
+- The old data-protection key is still in git history. Check whether `key-e820cc9c-6dfc-4f63-bf0c-fcf23aa260dc` is in the live `dbo.DataProtectionKeys` table, and remove it if so. That also ends other data protected with it, such as open password reset links.

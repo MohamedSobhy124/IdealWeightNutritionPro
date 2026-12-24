@@ -3,6 +3,7 @@ import {
   type Filter,
   type RequestHandler,
 } from 'http-proxy-middleware';
+import { isGatewayPath } from './gateway-paths';
 
 /** Paths forwarded to the .NET API (mirrors proxy.conf.json). */
 const PROXY_PREFIXES = [
@@ -17,8 +18,9 @@ const PROXY_PREFIXES = [
 ] as const;
 
 export function shouldProxyPath(pathname: string): boolean {
-  return PROXY_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  return (
+    isGatewayPath(pathname) ||
+    PROXY_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   );
 }
 

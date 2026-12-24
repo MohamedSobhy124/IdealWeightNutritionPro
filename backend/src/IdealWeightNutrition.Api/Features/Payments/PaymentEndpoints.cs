@@ -10,28 +10,54 @@ using System.Text.Json;
 
 namespace IdealWeightNutrition.Api.Features.Payments;
 
-public sealed class GeideaCallbackEndpoint : EndpointWithoutRequest
+/// <summary>Geidea calls this (POST) and, on its hosted page, also sends the customer to it (GET).</summary>
+public sealed class GeideaCallbackEndpoint : PaymentReturnEndpoint
 {
     private readonly IPaymentService _payments;
 
-    public GeideaCallbackEndpoint(IPaymentService payments) => _payments = payments;
+    public GeideaCallbackEndpoint(
+        IPaymentService payments,
+        IOptions<AppUrlOptions> urls,
+        ILogger<GeideaCallbackEndpoint> logger) : base(urls, logger) => _payments = payments;
 
     public override void Configure()
     {
-        Post("payments/geidea/callback");
+        Verbs(FastEndpoints.Http.GET, FastEndpoints.Http.POST);
+        Routes("api/payments/geidea/callback", GatewayPaths.GeideaCallback);
+        RoutePrefixOverride(string.Empty);
         AllowAnonymous();
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (!int.TryParse(Query<string>("orderId"), out var orderId))
+        var isCustomer = HttpMethods.IsGet(HttpContext.Request.Method);
+        if (!TryGetId("orderId", out var orderId) && !await TryGetReferenceAsync(ct))
         {
-            await Send.OkAsync(new { status = "error", message = "Invalid order id." }, ct);
+            if (isCustomer)
+                await RedirectToStoreAsync("/checkout");
+            else
+                await Send.OkAsync(new { status = "error", message = "Invalid order id." }, ct);
+            return;
+        }
+
+        if (isCustomer)
+        {
+            await CompleteAsync("order", orderId, () => _payments.HandleGeideaCallbackAsync(orderId, ct), ct);
+            await RedirectToOrderAsync(orderId);
             return;
         }
 
         await _payments.HandleGeideaCallbackAsync(orderId, ct);
         await Send.OkAsync(new { status = "success" }, ct);
+
+        // Geidea's own name for the order number, in the query or a posted form.
+        async Task<bool> TryGetReferenceAsync(CancellationToken token)
+        {
+            var reference = QueryValue("merchantReferenceId");
+            if (string.IsNullOrEmpty(reference) && HttpContext.Request.HasFormContentType)
+                reference = (await HttpContext.Request.ReadFormAsync(token))["merchantReferenceId"].FirstOrDefault();
+            return int.TryParse(reference, out orderId) && orderId > 0;
+        }
     }
 }
 
@@ -78,7 +104,8 @@ public sealed class TamaraWebhookEndpoint : EndpointWithoutRequest<TamaraWebhook
 
     public override void Configure()
     {
-        Post("payments/tamara/webhook");
+        Post("api/payments/tamara/webhook", GatewayPaths.TamaraWebhook, GatewayPaths.TamaraNotification);
+        RoutePrefixOverride(string.Empty);
         AllowAnonymous();
     }
 
@@ -135,63 +162,99 @@ public sealed class TamaraWebhookEndpoint : EndpointWithoutRequest<TamaraWebhook
     }
 }
 
-public sealed class TamaraReturnEndpoint : EndpointWithoutRequest
+/// <summary>
+/// A customer coming back from a payment gateway. They are always sent on to a storefront page, even
+/// when the check fails: the payment is verified server to server and reconciled in the background.
+/// </summary>
+public abstract class PaymentReturnEndpoint : EndpointWithoutRequest
+{
+    private readonly string _frontend;
+    private readonly ILogger _logger;
+
+    protected PaymentReturnEndpoint(IOptions<AppUrlOptions> urls, ILogger logger)
+    {
+        _frontend = urls.Value.FrontendBaseUrl.TrimEnd('/');
+        _logger = logger;
+    }
+
+    /// <summary>First value only: a gateway may append its own parameters to ours.</summary>
+    protected string? QueryValue(string name) => HttpContext.Request.Query[name].FirstOrDefault();
+
+    protected bool TryGetId(string name, out int id) => int.TryParse(QueryValue(name), out id) && id > 0;
+
+    protected async Task CompleteAsync(string kind, int id, Func<Task> complete, CancellationToken ct)
+    {
+        try
+        {
+            await complete();
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Payment return for {Kind} #{Id} could not be completed.", kind, id);
+        }
+    }
+
+    // Response.Redirect() only sets headers: FastEndpoints then replies 204 and the browser stays put.
+    protected Task RedirectToStoreAsync(string path) =>
+        Send.RedirectAsync($"{_frontend}{path}", isPermanent: false, allowRemoteRedirects: true);
+
+    /// <summary>
+    /// The guest token is the one put in the return address when the payment started. It is only
+    /// passed on (the order endpoint validates it) and never created here.
+    /// </summary>
+    protected Task RedirectToOrderAsync(int orderId)
+    {
+        var token = QueryValue("token");
+        return RedirectToStoreAsync(string.IsNullOrEmpty(token)
+            ? $"/order/confirmation/{orderId}"
+            : $"/order/confirmation/{orderId}?token={Uri.EscapeDataString(token)}");
+    }
+}
+
+public sealed class TamaraReturnEndpoint : PaymentReturnEndpoint
 {
     private readonly IPaymentService _payments;
-    private readonly AppUrlOptions _urls;
 
-    private readonly IOrderAccessTokenService _accessTokens;
-
-    public TamaraReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls, IOrderAccessTokenService accessTokens)
-    {
-        _payments = payments;
-        _urls = urls.Value;
-        _accessTokens = accessTokens;
-    }
+    public TamaraReturnEndpoint(
+        IPaymentService payments,
+        IOptions<AppUrlOptions> urls,
+        ILogger<TamaraReturnEndpoint> logger) : base(urls, logger) => _payments = payments;
 
     public override void Configure()
     {
-        Get("payments/tamara/return");
+        Get("api/payments/tamara/return", GatewayPaths.TamaraReturn);
+        RoutePrefixOverride(string.Empty);
         AllowAnonymous();
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (!int.TryParse(Query<string>("orderId"), out var orderId))
+        if (!TryGetId("orderId", out var orderId))
         {
-            HttpContext.Response.Redirect($"{_urls.FrontendBaseUrl.TrimEnd('/')}/checkout");
+            await RedirectToStoreAsync("/checkout");
             return;
         }
 
-        var status = Query<string>("status", isRequired: false) ?? string.Empty;
-        var tamaraOrderId = Query<string>("tamara_order_id", isRequired: false) ?? Query<string>("order_id", isRequired: false);
-
-        await _payments.HandleTamaraReturnAsync(
+        await CompleteAsync("order", orderId, () => _payments.HandleTamaraReturnAsync(
             orderId,
-            status,
-            tamaraOrderId,
+            QueryValue("status") ?? string.Empty,
+            QueryValue("tamara_order_id") ?? QueryValue("order_id"),
             CartHttp.GetUserId(User),
             CartHttp.GetGuestCartId(HttpContext),
-            ct);
+            ct), ct);
 
-        var token = await _accessTokens.CreateForOrderAsync(orderId, ct);
-        var confirmationUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{orderId}";
-        if (token is not null)
-            confirmationUrl += $"?token={Uri.EscapeDataString(token)}";
-        HttpContext.Response.Redirect(confirmationUrl);
+        await RedirectToOrderAsync(orderId);
     }
 }
 
-public sealed class TamaraServiceReturnEndpoint : EndpointWithoutRequest
+public sealed class TamaraServiceReturnEndpoint : PaymentReturnEndpoint
 {
     private readonly IPaymentService _payments;
-    private readonly AppUrlOptions _urls;
 
-    public TamaraServiceReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls)
-    {
-        _payments = payments;
-        _urls = urls.Value;
-    }
+    public TamaraServiceReturnEndpoint(
+        IPaymentService payments,
+        IOptions<AppUrlOptions> urls,
+        ILogger<TamaraServiceReturnEndpoint> logger) : base(urls, logger) => _payments = payments;
 
     public override void Configure()
     {
@@ -201,79 +264,66 @@ public sealed class TamaraServiceReturnEndpoint : EndpointWithoutRequest
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (!int.TryParse(Query<string>("purchaseId"), out var purchaseId))
+        if (!TryGetId("purchaseId", out var purchaseId))
         {
-            HttpContext.Response.Redirect($"{_urls.FrontendBaseUrl.TrimEnd('/')}/services");
+            await RedirectToStoreAsync("/services");
             return;
         }
 
-        var status = Query<string>("status", isRequired: false) ?? string.Empty;
-        var tamaraOrderId = Query<string>("tamara_order_id", isRequired: false) ?? Query<string>("order_id", isRequired: false);
+        await CompleteAsync("service purchase", purchaseId, () => _payments.HandleServiceTamaraReturnAsync(
+            purchaseId,
+            QueryValue("status") ?? string.Empty,
+            QueryValue("tamara_order_id") ?? QueryValue("order_id"),
+            ct), ct);
 
-        await _payments.HandleServiceTamaraReturnAsync(purchaseId, status, tamaraOrderId, ct);
-
-        HttpContext.Response.Redirect(
-            $"{_urls.FrontendBaseUrl.TrimEnd('/')}/services/confirmation/{purchaseId}");
+        await RedirectToStoreAsync($"/services/confirmation/{purchaseId}");
     }
 }
 
-public sealed class TabbyReturnEndpoint : EndpointWithoutRequest
+public sealed class TabbyReturnEndpoint : PaymentReturnEndpoint
 {
     private readonly IPaymentService _payments;
-    private readonly AppUrlOptions _urls;
 
-    private readonly IOrderAccessTokenService _accessTokens;
-
-    public TabbyReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls, IOrderAccessTokenService accessTokens)
-    {
-        _payments = payments;
-        _urls = urls.Value;
-        _accessTokens = accessTokens;
-    }
+    public TabbyReturnEndpoint(
+        IPaymentService payments,
+        IOptions<AppUrlOptions> urls,
+        ILogger<TabbyReturnEndpoint> logger) : base(urls, logger) => _payments = payments;
 
     public override void Configure()
     {
-        Get("payments/tabby/return");
+        Get("api/payments/tabby/return", GatewayPaths.TabbyReturn);
+        RoutePrefixOverride(string.Empty);
         AllowAnonymous();
     }
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (!int.TryParse(Query<string>("orderId"), out var orderId))
+        if (!TryGetId("orderId", out var orderId))
         {
-            HttpContext.Response.Redirect($"{_urls.FrontendBaseUrl.TrimEnd('/')}/checkout");
+            await RedirectToStoreAsync("/checkout");
             return;
         }
 
-        var status = Query<string>("status", isRequired: false) ?? string.Empty;
-        var paymentId = Query<string>("payment_id", isRequired: false);
-
-        await _payments.HandleTabbyReturnAsync(
+        await CompleteAsync("order", orderId, () => _payments.HandleTabbyReturnAsync(
             orderId,
-            status,
-            paymentId,
+            QueryValue("status") ?? string.Empty,
+            QueryValue("payment_id"),
             CartHttp.GetUserId(User),
             CartHttp.GetGuestCartId(HttpContext),
-            ct);
+            ct), ct);
 
-        var token = await _accessTokens.CreateForOrderAsync(orderId, ct);
-        var confirmationUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{orderId}";
-        if (token is not null)
-            confirmationUrl += $"?token={Uri.EscapeDataString(token)}";
-        HttpContext.Response.Redirect(confirmationUrl);
+        await RedirectToOrderAsync(orderId);
     }
 }
 
-public sealed class TabbyServiceReturnEndpoint : EndpointWithoutRequest
+public sealed class TabbyServiceReturnEndpoint : PaymentReturnEndpoint
 {
     private readonly IPaymentService _payments;
-    private readonly AppUrlOptions _urls;
 
-    public TabbyServiceReturnEndpoint(IPaymentService payments, IOptions<AppUrlOptions> urls)
-    {
-        _payments = payments;
-        _urls = urls.Value;
-    }
+    public TabbyServiceReturnEndpoint(
+        IPaymentService payments,
+        IOptions<AppUrlOptions> urls,
+        ILogger<TabbyServiceReturnEndpoint> logger) : base(urls, logger) => _payments = payments;
 
     public override void Configure()
     {
@@ -283,19 +333,71 @@ public sealed class TabbyServiceReturnEndpoint : EndpointWithoutRequest
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (!int.TryParse(Query<string>("purchaseId"), out var purchaseId))
+        if (!TryGetId("purchaseId", out var purchaseId))
         {
-            HttpContext.Response.Redirect($"{_urls.FrontendBaseUrl.TrimEnd('/')}/services");
+            await RedirectToStoreAsync("/services");
             return;
         }
 
-        var status = Query<string>("status", isRequired: false) ?? string.Empty;
-        var paymentId = Query<string>("payment_id", isRequired: false);
+        await CompleteAsync("service purchase", purchaseId, () => _payments.HandleServiceTabbyReturnAsync(
+            purchaseId,
+            QueryValue("status") ?? string.Empty,
+            QueryValue("payment_id"),
+            ct), ct);
 
-        await _payments.HandleServiceTabbyReturnAsync(purchaseId, status, paymentId, ct);
+        await RedirectToStoreAsync($"/services/confirmation/{purchaseId}");
+    }
+}
 
-        HttpContext.Response.Redirect(
-            $"{_urls.FrontendBaseUrl.TrimEnd('/')}/services/confirmation/{purchaseId}");
+/// <summary>
+/// The one address every gateway uses for service purchases: Geidea calls it (POST), and all three
+/// send the customer back to it (GET).
+/// </summary>
+public sealed class ServicePaymentReturnEndpoint : PaymentReturnEndpoint
+{
+    private readonly IPaymentService _payments;
+
+    public ServicePaymentReturnEndpoint(
+        IPaymentService payments,
+        IOptions<AppUrlOptions> urls,
+        ILogger<ServicePaymentReturnEndpoint> logger) : base(urls, logger) => _payments = payments;
+
+    public override void Configure()
+    {
+        Verbs(FastEndpoints.Http.GET, FastEndpoints.Http.POST);
+        Routes(GatewayPaths.ServiceReturn);
+        RoutePrefixOverride(string.Empty);
+        AllowAnonymous();
+    }
+
+    public override async Task HandleAsync(CancellationToken ct)
+    {
+        var hasId = TryGetId("purchaseId", out var purchaseId);
+
+        if (HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            if (hasId)
+                await _payments.HandleServiceGeideaCallbackAsync(purchaseId, ct);
+            await Send.OkAsync(hasId
+                ? new { status = "success", message = string.Empty }
+                : new { status = "error", message = "Invalid purchase id." }, ct);
+            return;
+        }
+
+        if (!hasId)
+        {
+            await RedirectToStoreAsync("/services");
+            return;
+        }
+
+        await CompleteAsync("service purchase", purchaseId, () => _payments.HandleServiceReturnAsync(
+            purchaseId,
+            QueryValue("status"),
+            QueryValue("tamara_order_id") ?? QueryValue("order_id"),
+            QueryValue("payment_id"),
+            ct), ct);
+
+        await RedirectToStoreAsync($"/services/confirmation/{purchaseId}");
     }
 }
 

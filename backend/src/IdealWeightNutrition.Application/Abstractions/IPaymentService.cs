@@ -71,6 +71,14 @@ public interface IPaymentService
         string? paymentId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>A customer back from any gateway on the shared service address: the purchase says which one.</summary>
+    Task<CompleteServicePaymentResponse> HandleServiceReturnAsync(
+        int purchaseId,
+        string? status,
+        string? tamaraOrderId,
+        string? tabbyPaymentId,
+        CancellationToken cancellationToken = default);
+
     Task VerifyPendingPaymentsAsync(CancellationToken cancellationToken = default);
 }
 

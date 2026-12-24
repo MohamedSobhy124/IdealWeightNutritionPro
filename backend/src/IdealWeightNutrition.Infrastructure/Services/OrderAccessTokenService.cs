@@ -1,8 +1,6 @@
 using System.Security.Cryptography;
 using IdealWeightNutrition.Application.Abstractions;
-using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -10,19 +8,18 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class OrderAccessTokenService : IOrderAccessTokenService
 {
-    private const string Purpose = "IWN.GuestOrderAccess.v1";
+    // v2: the payment return addresses used to hand out v1 tokens to anyone who knew an order
+    // number, so every v1 token is refused. Guests get a new link from Track Order.
+    private const string Purpose = "IWN.GuestOrderAccess.v2";
 
     private readonly IDataProtector _protector;
-    private readonly AppDbContext _db;
     private readonly ILogger<OrderAccessTokenService> _logger;
 
     public OrderAccessTokenService(
         IDataProtectionProvider dataProtection,
-        AppDbContext db,
         ILogger<OrderAccessTokenService>? logger = null)
     {
         _protector = dataProtection.CreateProtector(Purpose);
-        _db = db;
         _logger = logger ?? NullLogger<OrderAccessTokenService>.Instance;
     }
 
@@ -66,17 +63,6 @@ internal sealed class OrderAccessTokenService : IOrderAccessTokenService
         if (!valid)
             _logger.LogWarning("Order #{OrderId} access token is for another order or an old email address.", orderId);
         return valid;
-    }
-
-    public async Task<string?> CreateForOrderAsync(int orderId, CancellationToken cancellationToken = default)
-    {
-        var order = await _db.OrderHeaders
-            .AsNoTracking()
-            .Where(o => o.Id == orderId)
-            .Select(o => new { o.Id, o.ApplicationUserId, o.Email })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return order is null ? null : Create(order.Id, order.ApplicationUserId, order.Email);
     }
 
     private static string? Normalize(string? email) =>

@@ -5,8 +5,7 @@ namespace IdealWeightNutrition.Application.Tests.Orders;
 
 public sealed class OrderAccessTokenServiceTests
 {
-    // The database is only used by CreateForOrderAsync, which these tests don't call.
-    private readonly OrderAccessTokenService _tokens = new(new EphemeralDataProtectionProvider(), db: null!);
+    private readonly OrderAccessTokenService _tokens = new(new EphemeralDataProtectionProvider());
 
     [Fact]
     public void Guest_token_is_valid_for_its_own_order()
@@ -54,9 +53,18 @@ public sealed class OrderAccessTokenServiceTests
     [Fact]
     public void Token_from_another_key_ring_is_rejected()
     {
-        var foreign = new OrderAccessTokenService(new EphemeralDataProtectionProvider(), db: null!)
+        var foreign = new OrderAccessTokenService(new EphemeralDataProtectionProvider())
             .Create(191, null, "guest@example.com");
 
         Assert.False(_tokens.IsValid(191, null, "guest@example.com", foreign));
+    }
+
+    [Fact]
+    public void Tokens_issued_before_the_leak_was_fixed_are_rejected()
+    {
+        var keys = new EphemeralDataProtectionProvider();
+        var old = keys.CreateProtector("IWN.GuestOrderAccess.v1").Protect("191|guest@example.com");
+
+        Assert.False(new OrderAccessTokenService(keys).IsValid(191, null, "guest@example.com", old));
     }
 }

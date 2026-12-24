@@ -631,11 +631,8 @@ internal sealed class PaymentService : IPaymentService
             ? apiBase
             : _geidea.CallbackUrlOverride.TrimEnd('/');
 
-        var callbackUrl = $"{callbackBase}/api/payments/geidea/callback?orderId={order.Id}";
-        var returnUrl = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/order/confirmation/{order.Id}";
-        var accessToken = _accessTokens.Create(order.Id, order.ApplicationUserId, order.Email);
-        if (accessToken is not null)
-            returnUrl += $"?token={Uri.EscapeDataString(accessToken)}";
+        // Geidea uses this one address for its callback (POST) and to send the customer back (GET).
+        var callbackUrl = BuildOrderReturnUrl(callbackBase, GatewayPaths.GeideaCallback, order);
 
         if ((callbackUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase)
                 || callbackUrl.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase)
@@ -709,10 +706,10 @@ internal sealed class PaymentService : IPaymentService
             Platform = "IdealWeightNutrition.Api",
             MerchantUrl = new TamaraMerchantUrl
             {
-                Success = $"{apiBase}/api/payments/tamara/return?orderId={order.Id}&status=success",
-                Failure = $"{apiBase}/api/payments/tamara/return?orderId={order.Id}&status=failure",
+                Success = BuildOrderReturnUrl(apiBase, GatewayPaths.TamaraReturn, order, "success"),
+                Failure = BuildOrderReturnUrl(apiBase, GatewayPaths.TamaraReturn, order, "failure"),
                 Cancel = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/checkout",
-                Notification = $"{apiBase}/api/payments/tamara/webhook"
+                Notification = apiBase + GatewayPaths.TamaraWebhook
             },
             Consumer = new TamaraConsumer
             {
@@ -768,7 +765,6 @@ internal sealed class PaymentService : IPaymentService
         if (!_tabby.Enabled)
             throw new InvalidOperationException("Tabby payment is not available.");
 
-        var apiBase = _urls.PublicApiBaseUrl.TrimEnd('/');
         var frontend = _urls.FrontendBaseUrl.TrimEnd('/');
         var helper = new TappyHelper(_tabby);
 
@@ -803,7 +799,7 @@ internal sealed class PaymentService : IPaymentService
             CustomerName = order.Name,
             CustomerEmail = order.Email ?? request.Email,
             CustomerPhone = order.PhoneNumber,
-            ReturnUrl = $"{apiBase}/api/payments/tabby/return?orderId={order.Id}",
+            ReturnUrl = BuildOrderReturnUrl(_urls.PublicApiBaseUrl.TrimEnd('/'), GatewayPaths.TabbyReturn, order),
             CancelUrl = $"{frontend}/checkout",
             Description = $"Order #{order.Id}",
             ShippingCity = order.City,
@@ -821,6 +817,20 @@ internal sealed class PaymentService : IPaymentService
         await _db.SaveChangesAsync(cancellationToken);
 
         return new PaymentInitiationResult { RedirectUrl = response.PaymentUrl };
+    }
+
+    /// <summary>
+    /// Where the gateway sends the customer back to. A guest's own access token travels with
+    /// it from the moment the payment starts, so the return endpoint never has to issue one.
+    /// </summary>
+    internal string BuildOrderReturnUrl(string baseUrl, string path, OrderHeader order, string? status = null)
+    {
+        var url = $"{baseUrl}{path}?orderId={order.Id}";
+        if (status is not null)
+            url += $"&status={status}";
+
+        var token = _accessTokens.Create(order.Id, order.ApplicationUserId, order.Email);
+        return token is null ? url : $"{url}&token={Uri.EscapeDataString(token)}";
     }
 
     private async Task<CompletePaymentResponse> CompleteTamaraReturnAsync(
@@ -1304,6 +1314,29 @@ internal sealed class PaymentService : IPaymentService
         CancellationToken cancellationToken = default) =>
         CompleteServiceTabbyReturnAsync(purchaseId, status, paymentId, cancellationToken);
 
+    public async Task<CompleteServicePaymentResponse> HandleServiceReturnAsync(
+        int purchaseId,
+        string? status,
+        string? tamaraOrderId,
+        string? tabbyPaymentId,
+        CancellationToken cancellationToken = default)
+    {
+        // Until it is paid, PaymentIntentId holds the name of the gateway.
+        var gateway = await _db.ServicePurchases
+            .Where(p => p.Id == purchaseId)
+            .Select(p => p.PaymentIntentId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return gateway switch
+        {
+            PaymentMethods.Tamara =>
+                await HandleServiceTamaraReturnAsync(purchaseId, status ?? "success", tamaraOrderId, cancellationToken),
+            PaymentMethods.Tabby =>
+                await HandleServiceTabbyReturnAsync(purchaseId, status ?? string.Empty, tabbyPaymentId, cancellationToken),
+            _ => await CompleteServicePurchaseAsync(purchaseId, cancellationToken)
+        };
+    }
+
     private async Task<PaymentInitiationResult> InitiateServiceGeideaAsync(
         ServicePurchase purchase,
         ServiceSubscription service,
@@ -1315,7 +1348,7 @@ internal sealed class PaymentService : IPaymentService
             ? apiBase
             : _geidea.CallbackUrlOverride.TrimEnd('/');
 
-        var callbackUrl = $"{callbackBase}/api/payments/geidea/service-callback?purchaseId={purchase.Id}";
+        var callbackUrl = $"{callbackBase}{GatewayPaths.ServiceReturn}?purchaseId={purchase.Id}";
         var frontend = _urls.FrontendBaseUrl.TrimEnd('/');
 
         if ((callbackUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase)
@@ -1385,10 +1418,10 @@ internal sealed class PaymentService : IPaymentService
             Platform = "IdealWeightNutrition.Api",
             MerchantUrl = new TamaraMerchantUrl
             {
-                Success = $"{apiBase}/api/payments/tamara/service-return?purchaseId={purchase.Id}&status=success",
-                Failure = $"{apiBase}/api/payments/tamara/service-return?purchaseId={purchase.Id}&status=failure",
+                Success = $"{apiBase}{GatewayPaths.ServiceReturn}?purchaseId={purchase.Id}&status=success",
+                Failure = $"{apiBase}{GatewayPaths.ServiceReturn}?purchaseId={purchase.Id}&status=failure",
                 Cancel = $"{_urls.FrontendBaseUrl.TrimEnd('/')}/services/{service.Id}/checkout",
-                Notification = $"{apiBase}/api/payments/tamara/webhook"
+                Notification = apiBase + GatewayPaths.TamaraWebhook
             },
             Consumer = new TamaraConsumer
             {
@@ -1463,7 +1496,7 @@ internal sealed class PaymentService : IPaymentService
             CustomerName = request.Name,
             CustomerEmail = request.Email,
             CustomerPhone = request.PhoneNumber,
-            ReturnUrl = $"{apiBase}/api/payments/tabby/service-return?purchaseId={purchase.Id}",
+            ReturnUrl = $"{apiBase}{GatewayPaths.ServiceReturn}?purchaseId={purchase.Id}",
             CancelUrl = $"{frontend}/services/{service.Id}/checkout",
             Description = title,
             ShippingCity = "Dubai",

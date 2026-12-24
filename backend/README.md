@@ -88,7 +88,7 @@ Reads from legacy `Products`, `Categries`, `Brands`, `ProductImages`, `ProductVa
 | GET | `/api/orders/{orderId}/invoice` | Invoice PDF, same access rule as order details |
 | POST | `/api/orders/track` | `orderId` + `email`: re-sends the confirmation email with the secure link when they match. Always `202` with the same message; never returns order data. Rate-limited, one resend per order per 5 minutes |
 
-Guest order tokens are signed with ASP.NET Data Protection (keys in `DataProtection-Keys/`) and don't expire. Keep that folder across deploys: if it's lost, old links stop working and guests use Track Order to get a new one. Orders that belong to an account never get a token; their owner must sign in.
+Guest order tokens are signed with ASP.NET Data Protection (keys in the `dbo.DataProtectionKeys` table) and don't expire. If the keys are lost, old links stop working and guests use Track Order to get a new one. Key files left in `DataProtection-Keys/` are copied into the table at startup; never commit that folder. Tokens are only created for the shopper who places the order (confirmation email, payment return address), never from an order number alone. Orders that belong to an account never get a token; their owner must sign in.
 
 ## Auth + cart
 
