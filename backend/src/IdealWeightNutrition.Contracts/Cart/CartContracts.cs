@@ -11,6 +11,11 @@ public sealed class CartItemDto
     public required string ImageUrl { get; init; }
     public required int Quantity { get; init; }
     public required double UnitPrice { get; init; }
+    /// <summary>
+    /// The lower price this line had when it was added, when the price has gone up since then (its
+    /// flash sale ended or was changed). Null otherwise.
+    /// </summary>
+    public double? PreviousUnitPrice { get; init; }
     public required double LineTotal { get; init; }
     public required bool InStock { get; init; }
     public int MaxQuantity { get; init; }

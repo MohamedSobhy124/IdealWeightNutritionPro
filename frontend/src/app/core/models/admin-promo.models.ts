@@ -76,10 +76,13 @@ export interface UpsertAdminPromoCodeRequest {
 
 export interface AdminPromoCodeUsage {
   id: number;
-  userId: string;
+  /** Empty for a guest. */
+  userId?: string | null;
   userName?: string;
   userEmail?: string;
-  orderId: number;
+  /** Empty when the code was used on a service. */
+  orderId?: number | null;
+  servicePurchaseId?: number | null;
   usedDate: string;
   discountAmount?: number;
 }

@@ -70,6 +70,8 @@ public sealed class ServicePurchase
     public string? SessionId { get; set; }
     public int? ServiceOfferId { get; set; }
     public decimal DiscountAmount { get; set; }
+    public int? PromoCodeId { get; set; }
+    public string? PromoCodeText { get; set; }
     public DateTime PurchaseDate { get; set; }
     public string Status { get; set; } = "Active";
     /// <summary>The number the gateway knows this payment by. Null on older purchases, which used their id.</summary>

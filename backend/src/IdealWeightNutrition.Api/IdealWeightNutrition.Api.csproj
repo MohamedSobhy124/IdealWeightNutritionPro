@@ -27,6 +27,7 @@
     <EmbeddedResource Include="..\..\sql\2026-12-order-refunds.sql" LogicalName="order-refunds.sql" />
     <EmbeddedResource Include="..\..\sql\2026-12-stock-reservation.sql" LogicalName="stock-reservation.sql" />
     <EmbeddedResource Include="..\..\sql\2026-12-payment-references.sql" LogicalName="payment-references.sql" />
+    <EmbeddedResource Include="..\..\sql\2026-12-promo-usage.sql" LogicalName="promo-usage.sql" />
   </ItemGroup>
 
   <ItemGroup>

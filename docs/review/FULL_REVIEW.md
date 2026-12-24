@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 6 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 7 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -214,6 +214,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** DB.
 
 #### PAY-07. A promo discount still counts a combo that has ended
+
+**Fixed in batch 7.**
 - **Where:** cart and checkout. **Proof:** Ran. AED 179 of goods with a 30% code came to AED 0; the customer paid only AED 25 delivery.
 - **Evidence:** `SVC/CartService.cs:648, 818-833`; `SVC/CheckoutService.cs:272-275`.
 - **Impact:** products can be bought for almost nothing.
@@ -221,6 +223,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** none.
 
 #### PAY-08. Promo limits do not apply to guests
+
+**Fixed in batch 7.**
 - **Where:** cart and checkout. **Proof:** Ran. This is already open question Q5 in the payments plan.
 - **Evidence:** `SVC/PromoCodeService.cs:50`; `SVC/CheckoutService.cs:397`; `SVC/PaymentService.cs:1144`.
 - **Impact:** a one-use code works without limit for guests, and those uses are not counted.
@@ -228,6 +232,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** DB, Rule.
 
 #### PAY-09. Product promo codes also work on services, without limits
+
+**Fixed in batch 7.**
 - **Where:** service checkout. **Proof:** Ran. A used-up code set to exclude services took AED 30 off.
 - **Evidence:** `SVC/ServiceCheckoutService.cs:405-447`. "Exclude all services" is saved but never read.
 - **Impact:** unlimited discounts on services; a 100% code makes them free.
@@ -300,6 +306,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="cus-02"></a>
 #### CUS-02. Flash price is shown, the normal price is charged
+
+**Fixed in batch 7.**
 - **Where:** shop, home, offers, wishlist, product page. **Proof:** Ran. The card showed AED 30, the cart charged AED 47, and the product page showed only AED 47.
 - **Evidence:** `FE/core/utils/product-card-pricing.ts:12-37`; `FE/features/catalogue/shop-page.component.ts:222`; `SVC/CartService.cs:84-91, 1085-1106`. Only the flash sale page sends the sale reference.
 - **Impact:** customers pay more than advertised.
@@ -308,6 +316,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 <a id="cus-03"></a>
 #### CUS-03. Service offers are shown but never applied
+
+**Fixed in batch 7.**
 - **Where:** service detail and checkout. **Proof:** Ran. The page showed AED 0.00 (100% offer); checkout asked for AED 99, with AED 49.50 due now.
 - **Evidence:** `FE/features/services/service-detail.component.html:93, 111` link to checkout without the offer; `SVC/ServiceCheckoutService.cs:314-329` applies it only when given.
 - **Impact:** every service offer is advertised at a price the customer does not get.
@@ -361,6 +371,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** none.
 
 #### CUS-10. Combos can show "in stock" but refuse to be added
+
+**Fixed in batch 7.**
 - **Where:** combos. **Proof:** Ran. None of the combos in the copied data had a "required" item, and adding one answered "This combo is sold out".
 - **Evidence:** `SVC/ComboOfferService.cs:179-194`.
 - **Impact:** if live data is the same, no combo can be bought.
@@ -398,6 +410,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** none.
 
 #### ADM-05. Offers and codes stop at the start of their last day
+
+**Fixed in batch 7.**
 - **Where:** promo, flash sale, combo and service offer forms. **Proof:** Ran for a promo code: "expired" on its last day.
 - **Evidence:** `ADM/promo-codes/admin-promo-form.component.ts:335-336`, `ADM/flash-sales/admin-flash-sale-form.component.ts:374-376`, `SVC/PromoCodeService.cs:44`, and the same in the other two.
 - **Impact:** every campaign loses a day, and one-day campaigns cannot be created.
@@ -460,8 +474,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-16 | Refund | **Fixed in batch 4.** A full refund does not return stock or the promo use | Code. `SVC/AdminOrderService.cs:794-800` | Restore before shipping, otherwise ask | S | Rule |
 | PAY-17 | COD orders | **Fixed in batch 6.** Payment never becomes "Paid" after delivery, so they cannot be refunded in the admin | Ran. `SVC/AdminOrderService.cs:417-428, 712` | Add "Cash collected" | S | API, Rule |
 | PAY-18 | Order items | **Fixed in batch 4.** Items can be edited on paid, shipped or refunded orders; total and stock no longer match | Code. `SVC/AdminOrderService.cs:656-700` | Allow only before payment and shipping | S | Rule |
-| PAY-19 | Promo limits | Several unpaid orders can hold the same one-use code, then all be paid | Code. `SVC/PromoCodeService.cs:47-113` | Reserve the use when the order is placed | M | DB, Rule |
-| PAY-20 | Flash price in cart | After a sale ends the cart still shows the sale price, then checkout refuses the order. A corrected flash price is ignored for existing carts | Ran (ended sale); Code (corrected price). `SVC/CartService.cs:694-698`; `SVC/InventoryService.cs:111-125` | Re-read the price on every cart load and tell the customer | S | Rule |
+| PAY-19 | Promo limits | **Fixed in batch 7.** Several unpaid orders can hold the same one-use code, then all be paid | Code. `SVC/PromoCodeService.cs:47-113` | Reserve the use when the order is placed | M | DB, Rule |
+| PAY-20 | Flash price in cart | **Fixed in batch 7.** After a sale ends the cart still shows the sale price, then checkout refuses the order. A corrected flash price is ignored for existing carts | Ran (ended sale); Code (corrected price). `SVC/CartService.cs:694-698`; `SVC/InventoryService.cs:111-125` | Re-read the price on every cart load and tell the customer | S | Rule |
 | PAY-21 | Service purchases | The discount is subtracted twice in VAT and totals; the full amount shows as "paid" while still pending | Code. `SVC/AdminServicePurchaseService.cs:113-115, 267-271`; `SVC/ServiceCheckoutService.cs:209-214` | Use the net total; set the paid amount on payment | S | API |
 | PAY-22 | Reports | VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
 | CUS-11 | Floating call button | **Fixed in batch 3.** It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
@@ -648,8 +662,8 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 4. **Stock (Q2).** Should stock be reserved when the order is placed? I recommend yes, released after the payment limit.
 5. **Staff.** Should Employees be able to refund, force-cancel, change prices, export customers and moderate reviews? I recommend Admin only, except reviews.
 6. **Revenue.** Should it count paid orders plus delivered COD, minus refunds? Include delivery and VAT?
-7. **Guest promos (Q5).** Should limits apply to guests by email? I recommend yes.
-8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically?
+7. **Guest promos (Q5).** Should limits apply to guests by email? I recommend yes. (Built as "yes" in batch 7.)
+8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically? (Built as "yes" in batch 7.)
 9. **Combos.** Are any items marked "required" in the live combos? In the copied data none are.
 10. **Company orders.** Should companies see "Cash on delivery" or "Pay on invoice"?
 11. **Returns.** Should "Complete" send the refund automatically, or only record one made elsewhere? Should the 14 days start at delivery?
@@ -773,3 +787,31 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **For you to do, in this order:** run `2026-12-order-refunds.sql`, `2026-12-stock-reservation.sql` and `2026-12-payment-references.sql` (all in `backend/sql`) on the live database, then publish the API and the storefront together. Then make one small card refund and one service card payment, and check both in the Geidea portal.
 
 **Left as it is:** cash orders delivered before this batch stay "Pending" until staff press "Cash collected". Company orders on account are not marked paid on delivery. Collected cash now counts in the dashboard revenue, which counts paid orders (question 6). If an old service purchase and an order share both number and amount, staff are asked instead of the system guessing. Tamara payments without an amount are still accepted, because they are tied to an id the shop saved itself.
+
+### Batch 7: offers and promo codes (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| CUS-02 | The cart finds the running flash price itself, however the product was added. The product page, search, related products and "bought together" show the same price, with the normal price struck through and the units left. |
+| CUS-03 | The best running offer on a service is applied on the server. The summary shows the subtotal, the discount and what is due now. |
+| CUS-10 | A combo with no product marked "required" needs all its products. The shop, the cart and the stock use the same rule, and the combo form explains it. |
+| PAY-07 | The discount is worked out from the same lines the customer pays for. An ended combo adds nothing, and the discount is never more than the amount. |
+| PAY-08 | Limits count every order. Guests are counted by email, and a guest and an account with the same email count as one person. |
+| PAY-09 | Orders and services share one promo check, with the same limits. "Exclude all services" and excluded services are respected. Uses on services are recorded and listed for staff. |
+| PAY-19 | A use is held when the order is placed, and given back when the order is cancelled, refunded or expires. A customer who tries again takes over the use from their own unpaid order. |
+| PAY-20 | Prices are read again on every cart load. If a sale has ended, the cart, the drawer and the checkout say what the price was and what it is now. An order is refused if its total differs from the one on the screen, and the new total is shown. |
+| ADM-05 | Offers and codes run until the end of their last day, UAE time. A campaign can last one day. |
+
+**API:** cart lines have an optional `previousUnitPrice`; flash product prices have `availableQuantity`. Placing an order accepts an optional `expectedTotal`, and buying a service an optional `expectedAmount`. In the list of uses of a code, `userId` and `orderId` can now be empty, and `servicePurchaseId` is new.
+
+**Database:** `backend/sql/2026-12-promo-usage.sql` lets `PromoCodeUsages` hold guests (email) and service purchases, and adds `PromoCodeId` and `PromoCodeText` to `ServicePurchases`. It also changes data: promo codes, flash sales, combos and service offers that end today or later at 00:00 now end at 23:59:59 of that day. Ended ones are not touched. It can be run twice safely.
+
+**Verified:** 302 backend and 72 frontend tests, and the production build. Before and after on the test copy, through the API: each finding above failed before and works now, including five guests using a one-use code at the same moment (five orders got it before, one now). In the browser: the product page, cart, checkout, service checkout and offer forms in English, with Arabic at 375 px and dark mode for the main ones. When a sale ended during checkout, the old page refused the order for ever at the old total; the new one shows the new total, and the second try goes through.
+
+**Not verified:** the script ran on test data only. Payments used a stand-in for Geidea.
+
+**For you to do, in this order:** run `2026-12-order-refunds.sql`, `2026-12-stock-reservation.sql`, `2026-12-payment-references.sql` and `2026-12-promo-usage.sql` (all in `backend/sql`) on the live database, then publish the API and the storefront together. Then open your running codes and untick "Exclude all services" on each one that should work on services: it is ticked by default and was ignored until now.
+
+**Good to know:** limits count from publishing on; older guest orders are not added. During a flash sale a customer cannot add more than the units left at that price; a larger line that was already in the cart keeps the normal price. If a customer pays two orders that used the same last use, both are accepted, and the order history says "Promo Limit Passed" (for a service, only the log). "Maximum discount" now also limits fixed-amount codes on products. Staff see no discount amount for a service that also had an offer, because the two are saved as one number.
+
+**Left as it is:** the promo code that can be linked to a service offer is still not a condition: the offer applies to everyone, as the page shows.

@@ -8,6 +8,7 @@ import { CatalogueService } from '../../core/services/catalogue.service';
 import { CheckoutService } from '../../core/services/checkout.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
+import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { paymentMethodLabelKey, paymentUnavailableReasonKey } from '../../core/i18n/payment-labels';
@@ -22,7 +23,7 @@ import { GeideaCancelledError, GeideaUnavailableError, startGeideaPayment } from
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 
-import { CartItem } from '../../core/models/cart.models';
+import { CartItem, CartResponse } from '../../core/models/cart.models';
 import { UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiPageHeaderComponent, UiSheetSelectComponent, UiSkeletonComponent } from '../../shared/ui';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -272,9 +273,7 @@ export class CheckoutPageComponent implements OnInit {
 
     this.cartService.load().subscribe({
       next: (cart) => {
-        this.cartSubtotal.set(cart.subtotal);
-        this.cartDiscount.set(cart.discount ?? 0);
-        this.cartTotal.set(cart.total ?? cart.subtotal);
+        this.showCartTotals(cart);
         this.cartEmpty.set(cart.items.length === 0);
         this.loading.set(false);
       },
@@ -288,6 +287,22 @@ export class CheckoutPageComponent implements OnInit {
       next: (cities) => this.cities.set(cities),
       error: () => this.error.set(this.t('couldNotLoadCities')),
     });
+  }
+
+  priceChange(item: CartItem): string {
+    return cartPriceChange(item, this.locale);
+  }
+
+  private showCartTotals(cart: CartResponse): void {
+    this.cartSubtotal.set(cart.subtotal);
+    this.cartDiscount.set(cart.discount ?? 0);
+    this.cartTotal.set(cart.total ?? cart.subtotal);
+  }
+
+  /** After a refused order: show the prices, discount and total that count now. */
+  private reloadTotals(): void {
+    this.cartService.load().subscribe({ next: (cart) => this.showCartTotals(cart), error: () => undefined });
+    this.refreshQuote();
   }
 
   onCityChange(cityId: number | null): void {
@@ -533,6 +548,8 @@ export class CheckoutPageComponent implements OnInit {
       return;
     }
 
+    // The total the customer is agreeing to, before the cart is read again.
+    const expectedTotal = this.orderTotal();
     this.submitting.set(true);
     this.error.set(null);
 
@@ -556,11 +573,13 @@ export class CheckoutPageComponent implements OnInit {
             otp: this.isAuthenticated() ? undefined : this.otp.trim() || undefined,
             createAccountForGuest: !this.isAuthenticated() && !this.accountExists() && this.createAccountForGuest,
             linkToExistingAccount: !this.isAuthenticated() && this.accountExists() && this.linkToAccount,
+            expectedTotal,
           })
           .subscribe({
             next: (order) => this.handleOrderPlaced(order),
             error: (err) => {
               this.error.set(apiErrorMessage(err, this.t('couldNotPlaceOrder')));
+              this.reloadTotals();
               this.submitting.set(false);
             },
           });

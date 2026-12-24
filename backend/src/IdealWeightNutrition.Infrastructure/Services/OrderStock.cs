@@ -40,8 +40,9 @@ internal static class StockParts
 
         if (combo is not null)
         {
+            var required = combo.RequiredItems();
             foreach (var item in combo.Items.Where(i => !i.IsDeleted && i.Quantity > 0))
-                Goods(item.ProductId, item.ProductVariantId, item.Quantity, item.IsRequired);
+                Goods(item.ProductId, item.ProductVariantId, item.Quantity, required.Contains(item));
         }
         else
         {

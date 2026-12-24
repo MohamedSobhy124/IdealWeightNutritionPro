@@ -33,7 +33,12 @@
                 }
                 <span class="co-item__qty" [attr.aria-label]="t('quantity') + ' ' + item.quantity">{{ item.quantity }}</span>
               </span>
-              <span class="co-item__title">{{ itemTitle(item) }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="co-item__title">{{ itemTitle(item) }}</span>
+                @if (item.previousUnitPrice) {
+                  <span class="co-item__note">{{ priceChange(item) }}</span>
+                }
+              </span>
               <span class="co-item__price">{{ item.lineTotal | iwnCurrency }}</span>
             </li>
           }

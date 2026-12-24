@@ -1,9 +1,9 @@
 using IdealWeightNutrition.Application.Abstractions;
+using IdealWeightNutrition.Contracts.Cart;
 using IdealWeightNutrition.Contracts.Checkout;
 using IdealWeightNutrition.Contracts.Services;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Identity;
-using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Domain.Services;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -23,6 +23,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
     private readonly UserManager<ApplicationUser> _users;
     private readonly IGuestAccountService _guestAccounts;
     private readonly IInAppNotificationService _inAppNotifications;
+    private readonly IPromoCodeService _promoCodes;
     private readonly IDateTimeProvider _clock;
     private readonly ILogger<ServiceCheckoutService> _logger;
 
@@ -34,6 +35,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         UserManager<ApplicationUser> users,
         IGuestAccountService guestAccounts,
         IInAppNotificationService inAppNotifications,
+        IPromoCodeService promoCodes,
         IDateTimeProvider clock,
         ILogger<ServiceCheckoutService> logger)
     {
@@ -44,16 +46,18 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         _users = users;
         _guestAccounts = guestAccounts;
         _inAppNotifications = inAppNotifications;
+        _promoCodes = promoCodes;
         _clock = clock;
         _logger = logger;
     }
 
     public async Task<ServiceCheckoutQuoteResponse> GetQuoteAsync(
+        string? userId,
         ServiceCheckoutQuoteRequest request,
         CancellationToken cancellationToken = default)
     {
         var service = await LoadActiveServiceAsync(request.ServiceId, cancellationToken);
-        var pricing = await CalculatePricingAsync(service, request, cancellationToken);
+        var pricing = await CalculatePricingAsync(service, request, new PromoCustomer(userId), cancellationToken);
 
         return MapQuote(service, pricing);
     }
@@ -124,15 +128,30 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
     {
         ValidatePurchaseRequest(request);
 
+        var email = request.Email.Trim().ToLowerInvariant();
+        var isGuest = string.IsNullOrEmpty(userId);
+        var emailVerified = !isGuest
+            || await _otp.IsEmailVerifiedAsync(email, OtpPurpose.ServiceCheckout, cancellationToken);
+
         var service = await LoadActiveServiceAsync(serviceId, cancellationToken);
         var quoteRequest = new ServiceCheckoutQuoteRequest
         {
             ServiceId = serviceId,
-            OfferId = request.OfferId,
             PromoCode = request.PromoCode,
             CustomAmount = request.CustomAmount
         };
-        var pricing = await CalculatePricingAsync(service, quoteRequest, cancellationToken);
+        // Whether this email used the code before is only told to someone who proved it is theirs.
+        var pricing = await CalculatePricingAsync(
+            service,
+            quoteRequest,
+            new PromoCustomer(userId, emailVerified ? email : null, EmailVerified: emailVerified),
+            cancellationToken);
+
+        // The customer agreed to a price with this code. Never charge them the higher one silently.
+        if (!string.IsNullOrWhiteSpace(request.PromoCode) && pricing.AppliedPromo is null)
+            throw new InvalidOperationException(pricing.PromoMessage ?? "This promo code does not apply.");
+        if (request.ExpectedAmount is { } shown && Math.Abs((decimal)shown - pricing.AmountToPay) > 0.01m)
+            throw new InvalidOperationException("The total has changed. Please check the new amount and try again.");
 
         // Reject a method the customer was not offered (e.g. Tamara/Tabby below their minimum)
         // before any account or purchase is created.
@@ -146,21 +165,14 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
                 throw new InvalidOperationException(method?.UnavailableReason ?? "This payment method is not available.");
         }
 
-        var email = request.Email.Trim().ToLowerInvariant();
-        var isGuest = string.IsNullOrEmpty(userId);
-
-        if (isGuest)
+        if (!emailVerified)
         {
-            var verified = await _otp.IsEmailVerifiedAsync(email, OtpPurpose.ServiceCheckout, cancellationToken);
-            if (!verified)
-            {
-                if (string.IsNullOrWhiteSpace(request.Otp))
-                    throw new InvalidOperationException("Please verify your email with the one-time code.");
+            if (string.IsNullOrWhiteSpace(request.Otp))
+                throw new InvalidOperationException("Please verify your email with the one-time code.");
 
-                var otpResult = await _otp.VerifyOtpAsync(email, request.Otp, OtpPurpose.ServiceCheckout, cancellationToken);
-                if (!otpResult.IsValid)
-                    throw new InvalidOperationException(otpResult.Message ?? "Invalid verification code.");
-            }
+            var otpResult = await _otp.VerifyOtpAsync(email, request.Otp, OtpPurpose.ServiceCheckout, cancellationToken);
+            if (!otpResult.IsValid)
+                throw new InvalidOperationException(otpResult.Message ?? "Invalid verification code.");
         }
 
         string? purchaseUserId = userId;
@@ -209,14 +221,29 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             AmountPaid = pricing.AmountToPay,
             DiscountAmount = pricing.DiscountAmount,
             ServiceOfferId = pricing.AppliedOfferId,
+            PromoCodeId = pricing.AppliedPromo?.Id,
+            PromoCodeText = pricing.AppliedPromo?.Code,
             PurchaseDate = _clock.Now,
             Status = "Active",
             PaymentStatus = isFree ? ServicePaymentApproved : PaymentStatuses.Pending,
             PaymentIntentId = isFree ? "FREE" : paymentMethod
         };
 
-        _db.ServicePurchases.Add(purchase);
-        await _db.SaveChangesAsync(cancellationToken);
+        await using (var transaction = await _db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            _db.ServicePurchases.Add(purchase);
+            await _db.SaveChangesAsync(cancellationToken);
+            if (purchase.PromoCodeId is { } promoId)
+            {
+                await _promoCodes.ReserveUsageAsync(
+                    promoId,
+                    PromoUse.ForService(purchase.Id),
+                    new PromoCustomer(purchaseUserId, email, EmailVerified: isGuest),
+                    cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         if (isGuest)
         {
@@ -265,6 +292,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Service payment initiation failed for purchase {PurchaseId}", purchase.Id);
+            await _promoCodes.ReleaseUsageAsync(PromoUse.ForService(purchase.Id), CancellationToken.None);
             throw new InvalidOperationException(ex.Message);
         }
 
@@ -303,55 +331,27 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
     private async Task<ServicePricing> CalculatePricingAsync(
         ServiceSubscription service,
         ServiceCheckoutQuoteRequest request,
+        PromoCustomer customer,
         CancellationToken cancellationToken)
     {
         var listPrice = service.Price;
-        var discountAmount = 0m;
-        int? appliedOfferId = null;
-        string? appliedPromoCode = null;
+        // The same offer and price that the service page shows.
+        var offer = ServiceOfferPrices.Active(service, _clock.Now).FirstOrDefault();
+        var totalAmount = offer is null ? listPrice : ServiceOfferPrices.PriceWith(listPrice, offer);
+
+        CartPromoDto? appliedPromo = null;
         string? promoMessage = null;
-
-        if (request.OfferId is > 0)
-        {
-            var now = _clock.Now;
-            var offer = service.Offers.FirstOrDefault(o =>
-                o.Id == request.OfferId
-                && o.IsActive
-                && o.StartDate <= now
-                && o.EndDate >= now);
-
-            if (offer is not null)
-            {
-                appliedOfferId = offer.Id;
-                discountAmount += offer.DiscountType == ServiceDiscountType.Percentage
-                    ? listPrice * (offer.DiscountValue / 100m)
-                    : offer.DiscountValue;
-            }
-        }
-
-        var totalAmount = listPrice - discountAmount;
-        if (totalAmount < 0)
-            totalAmount = 0;
-
         if (!string.IsNullOrWhiteSpace(request.PromoCode))
         {
-            var promoResult = await TryApplyPromoAsync(
-                request.PromoCode.Trim(),
-                service.Id,
-                totalAmount,
-                cancellationToken);
-
-            promoMessage = promoResult.Message;
-            if (promoResult.Discount > 0)
+            var promo = await _promoCodes.ValidateForServiceAsync(
+                request.PromoCode, service.Id, totalAmount, offer is not null, customer, cancellationToken);
+            promoMessage = promo.Message;
+            if (promo.IsValid)
             {
-                discountAmount += promoResult.Discount;
-                totalAmount -= promoResult.Discount;
-                appliedPromoCode = promoResult.Code;
+                appliedPromo = promo.Promo;
+                totalAmount -= (decimal)promo.DiscountAmount;
             }
         }
-
-        if (totalAmount < 0)
-            totalAmount = 0;
 
         var isFree = totalAmount <= 0.01m;
         decimal amountToPay = totalAmount;
@@ -361,7 +361,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             && service.ServiceType == ServiceType.Offline
             && service.OfflinePaymentPercent is > 0)
         {
-            minPaymentAmount = totalAmount * (service.OfflinePaymentPercent.Value / 100m);
+            minPaymentAmount = Math.Round(totalAmount * (service.OfflinePaymentPercent.Value / 100m), 2, MidpointRounding.AwayFromZero);
 
             if (request.CustomAmount is > 0)
             {
@@ -392,58 +392,14 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
 
         return new ServicePricing(
             listPrice,
-            discountAmount,
+            listPrice - totalAmount,
             totalAmount,
             amountToPay,
             minPaymentAmount,
             isFree,
-            appliedOfferId,
-            appliedPromoCode,
+            offer?.Id,
+            appliedPromo,
             promoMessage);
-    }
-
-    private async Task<(decimal Discount, string? Code, string? Message)> TryApplyPromoAsync(
-        string code,
-        int serviceId,
-        decimal amountAfterOffer,
-        CancellationToken cancellationToken)
-    {
-        var promo = await _db.PromoCodes
-            .AsNoTracking()
-            .Include(p => p.ExcludedServiceSubscriptions)
-            .FirstOrDefaultAsync(p => p.Code.ToLower() == code.ToLower(), cancellationToken);
-
-        if (promo is null || !promo.IsActive)
-            return (0, null, "Invalid or inactive promo code.");
-
-        var now = _clock.Now;
-        if (now < promo.StartDate)
-            return (0, null, "This promo code is not valid yet.");
-        if (now > promo.EndDate)
-            return (0, null, "This promo code has expired.");
-
-        if (promo.ExcludedServiceSubscriptions.Any(e => e.ServiceSubscriptionId == serviceId))
-            return (0, null, "This promo code does not apply to this service.");
-
-        if (promo.MinimumOrderAmount is > 0 && amountAfterOffer < promo.MinimumOrderAmount)
-        {
-            return (0, null, $"Minimum amount of AED {promo.MinimumOrderAmount:0.##} is required.");
-        }
-
-        decimal promoDiscount = promo.DiscountType == DiscountType.Percentage
-            ? amountAfterOffer * (promo.DiscountValue / 100m)
-            : promo.DiscountValue;
-
-        if (promo.MaximumDiscountAmount is > 0 && promoDiscount > promo.MaximumDiscountAmount)
-            promoDiscount = promo.MaximumDiscountAmount.Value;
-
-        if (promoDiscount > amountAfterOffer)
-            promoDiscount = amountAfterOffer;
-
-        if (promoDiscount <= 0)
-            return (0, null, "This promo code does not apply.");
-
-        return (promoDiscount, promo.Code, "Promo code applied.");
     }
 
     private static ServiceCheckoutQuoteResponse MapQuote(ServiceSubscription service, ServicePricing pricing) =>
@@ -460,7 +416,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             IsFree = pricing.IsFree,
             ServiceType = service.ServiceType.ToString(),
             AppliedOfferId = pricing.AppliedOfferId,
-            AppliedPromoCode = pricing.AppliedPromoCode,
+            AppliedPromoCode = pricing.AppliedPromo?.Code,
             PromoMessage = pricing.PromoMessage
         };
 
@@ -499,6 +455,6 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         decimal? MinPaymentAmount,
         bool IsFree,
         int? AppliedOfferId,
-        string? AppliedPromoCode,
+        CartPromoDto? AppliedPromo,
         string? PromoMessage);
 }

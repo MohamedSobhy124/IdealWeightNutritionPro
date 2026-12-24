@@ -1109,6 +1109,7 @@ internal sealed class PaymentService : IPaymentService
         var oldPaymentStatus = order.PaymentStatus;
         var now = _clock.Now;
         bool isShort;
+        var promoWithinLimits = true;
 
         // The return page, the webhook and the background job can all confirm the same
         // order at the same moment. The status change is therefore an atomic conditional
@@ -1142,12 +1143,13 @@ internal sealed class PaymentService : IPaymentService
             // Normally held since checkout; taken now only when it was given back in between.
             isShort = await _inventory.DeductStockForOrderAsync(order.Id, cancellationToken);
 
-            if (order.PromoCodeId is > 0 && !string.IsNullOrEmpty(order.ApplicationUserId))
+            // The same goes for the promo code: normally held since checkout.
+            if (order.PromoCodeId is > 0)
             {
-                await _promoCodes.RecordUsageAsync(
+                promoWithinLimits = await _promoCodes.RecordUsageAsync(
                     order.PromoCodeId.Value,
-                    order.ApplicationUserId,
-                    order.Id,
+                    PromoUse.ForOrder(order.Id),
+                    new PromoCustomer(order.ApplicationUserId, order.Email),
                     cancellationToken);
             }
 
@@ -1182,6 +1184,20 @@ internal sealed class PaymentService : IPaymentService
                 order.Id,
                 "Stock Short",
                 "Some items were already sold when this payment arrived. Check the items before shipping.",
+                order.OrderStatus,
+                order.OrderStatus,
+                order.PaymentStatus,
+                order.PaymentStatus,
+                cancellationToken);
+        }
+
+        if (!promoWithinLimits)
+        {
+            _logger.LogWarning("Order #{OrderId} was paid with a promo code that had no uses left.", order.Id);
+            await AuditSystemAsync(
+                order.Id,
+                "Promo Limit Passed",
+                $"Promo code {order.PromoCodeText} had no uses left when this payment arrived. The discount was given anyway.",
                 order.OrderStatus,
                 order.OrderStatus,
                 order.PaymentStatus,
@@ -1740,6 +1756,7 @@ internal sealed class PaymentService : IPaymentService
 
         // Atomic claim, so concurrent confirmations approve the purchase exactly once.
         var now = _clock.Now;
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         var claimed = await _db.ServicePurchases
             .Where(p => p.Id == purchase.Id
                 && p.PaymentStatus != ServicePaymentApproved
@@ -1752,9 +1769,22 @@ internal sealed class PaymentService : IPaymentService
 
         if (claimed == 0)
         {
+            await transaction.RollbackAsync(cancellationToken);
             await _db.Entry(purchase).ReloadAsync(cancellationToken);
             return;
         }
+
+        if (purchase.PromoCodeId is { } promoId
+            && !await _promoCodes.RecordUsageAsync(
+                promoId,
+                PromoUse.ForService(purchase.Id),
+                new PromoCustomer(purchase.ApplicationUserId, purchase.GuestEmail),
+                cancellationToken))
+        {
+            _logger.LogWarning("Service purchase #{PurchaseId} was paid with a promo code that had no uses left.", purchase.Id);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
 
         var entry = _db.Entry(purchase);
         entry.Property(p => p.PaymentStatus).CurrentValue = ServicePaymentApproved;
@@ -2102,9 +2132,7 @@ internal sealed class PaymentService : IPaymentService
         SyncTrackedStatus(order, paymentStatus, OrderStatuses.Cancelled, now);
         await _inventory.ReleaseReservedStockAsync(order.Id, cancellationToken);
 
-        // Online orders record promo usage only once paid, so there is normally nothing to
-        // release; this covers any usage recorded earlier.
-        await _promoCodes.ReleaseUsageForOrderAsync(order.Id, cancellationToken);
+        await _promoCodes.ReleaseUsageAsync(PromoUse.ForOrder(order.Id), cancellationToken);
 
         await AuditSystemAsync(
             order.Id,
@@ -2167,5 +2195,6 @@ internal sealed class PaymentService : IPaymentService
         purchase.PaymentStatus = PaymentStatuses.Rejected;
         purchase.Status = "Cancelled";
         await _db.SaveChangesAsync(cancellationToken);
+        await _promoCodes.ReleaseUsageAsync(PromoUse.ForService(purchase.Id), cancellationToken);
     }
 }

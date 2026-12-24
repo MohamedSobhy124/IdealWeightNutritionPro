@@ -22,6 +22,15 @@ public sealed class ComboOffer
     public double FreeDeliveryMinimumAmount { get; set; }
     public ICollection<ComboOfferItem> Items { get; set; } = new List<ComboOfferItem>();
     public ICollection<ComboOfferImage> Images { get; set; } = new List<ComboOfferImage>();
+
+    /// <summary>
+    /// The items that must be in stock to sell this combo. When none is marked as required, all are.
+    /// </summary>
+    public IReadOnlyList<ComboOfferItem> RequiredItems()
+    {
+        var items = Items.Where(i => !i.IsDeleted && i.Quantity > 0).ToList();
+        return items.Any(i => i.IsRequired) ? items.Where(i => i.IsRequired).ToList() : items;
+    }
 }
 
 public sealed class ComboOfferItem

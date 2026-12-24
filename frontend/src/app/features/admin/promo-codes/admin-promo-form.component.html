@@ -78,13 +78,13 @@
         <ui-form-field [label]="t('promoStartDate')" [required]="true">
           <input class="ui-input" type="date" [(ngModel)]="startDate" name="startDate" required />
         </ui-form-field>
-        <ui-form-field [label]="t('promoEndDate')" [required]="true">
+        <ui-form-field [label]="t('promoEndDate')" [hint]="t('campaignEndHint')" [required]="true">
           <input class="ui-input" type="date" [(ngModel)]="endDate" name="endDate" required />
         </ui-form-field>
         <ui-form-field [label]="t('promoUsageLimit')">
           <input class="ui-input" type="number" min="0" [(ngModel)]="usageLimit" name="usageLimit" />
         </ui-form-field>
-        <ui-form-field [label]="t('promoUsageLimitPerUser')">
+        <ui-form-field [label]="t('promoUsageLimitPerUser')" [hint]="t('promoPerUserHint')">
           <input class="ui-input" type="number" min="0" [(ngModel)]="usageLimitPerUser" name="usageLimitPerUser" />
         </ui-form-field>
       </div>
@@ -264,7 +264,13 @@
                     }
                   </td>
                   <td class="px-3 py-2">
-                    <a [routerLink]="['/admin/orders', u.orderId]" class="text-brand-600 hover:underline">#{{ u.orderId }}</a>
+                    @if (u.orderId) {
+                      <a [routerLink]="['/admin/orders', u.orderId]" class="text-brand-600 hover:underline">#{{ u.orderId }}</a>
+                    } @else if (u.servicePurchaseId) {
+                      <a [routerLink]="['/admin/service-purchases', u.servicePurchaseId]" class="text-brand-600 hover:underline">{{ t('promoUsageService').replace('{id}', u.servicePurchaseId.toString()) }}</a>
+                    } @else {
+                      —
+                    }
                   </td>
                   <td class="px-3 py-2">{{ u.usedDate | date: 'medium' }}</td>
                   <td class="px-3 py-2 text-end tabular-nums">

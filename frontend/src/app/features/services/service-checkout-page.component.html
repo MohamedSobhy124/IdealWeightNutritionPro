@@ -212,13 +212,19 @@
           @if (quote()) {
             <dl class="space-y-2.5 text-sm tabular-nums">
               <div class="flex justify-between gap-3">
-                <dt class="text-ink-500">{{ t('total') }}</dt>
-                <dd class="font-medium text-ink-900">{{ quote()!.totalAmount | iwnCurrency }}</dd>
+                <dt class="text-ink-500">{{ t('subtotal') }}</dt>
+                <dd class="font-medium text-ink-900">{{ quote()!.listPrice | iwnCurrency }}</dd>
               </div>
               @if (quote()!.discountAmount > 0) {
                 <div class="flex justify-between gap-3 text-success-fg">
                   <dt>{{ t('discount') }}</dt>
                   <dd>− {{ quote()!.discountAmount | iwnCurrency }}</dd>
+                </div>
+              }
+              @if (quote()!.amountToPay !== quote()!.totalAmount) {
+                <div class="flex justify-between gap-3">
+                  <dt class="text-ink-500">{{ t('total') }}</dt>
+                  <dd class="font-medium text-ink-900">{{ quote()!.totalAmount | iwnCurrency }}</dd>
                 </div>
               }
             </dl>

@@ -81,6 +81,9 @@ public sealed class CreateOrderRequest
 
     /// <summary>Guest asked to attach this order to the existing account for their email (needs the email code).</summary>
     public bool LinkToExistingAccount { get; init; }
+
+    /// <summary>The total the customer was shown. The order is refused when the real one is different.</summary>
+    public double? ExpectedTotal { get; init; }
 }
 
 public sealed class CreateOrderResponse

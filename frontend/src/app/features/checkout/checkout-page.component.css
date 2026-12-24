@@ -673,6 +673,13 @@
   font-weight: 800;
 }
 
+.co-item__note {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: rgb(var(--rgb-warning-fg));
+}
+
 .co-item__title {
   display: -webkit-box;
   overflow: hidden;

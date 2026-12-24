@@ -94,6 +94,12 @@ const EXACT_AR: Record<string, string> = {
   'This promo code has expired.': 'انتهت صلاحية رمز الخصم.',
   'This promo code has reached its usage limit.': 'وصل رمز الخصم إلى الحد الأقصى للاستخدام.',
   'You have already used this promo code the maximum number of times.': 'لقد استخدمت رمز الخصم هذا الحد الأقصى من المرات.',
+  'This promo code has reached its usage limit. It was removed from your cart. Please check the new total.':
+    'وصل رمز الخصم إلى الحد الأقصى للاستخدام، وتمت إزالته من سلتك. يرجى مراجعة الإجمالي الجديد.',
+  'You have already used this promo code the maximum number of times. It was removed from your cart. Please check the new total.':
+    'لقد استخدمت رمز الخصم هذا الحد الأقصى من المرات، وتمت إزالته من سلتك. يرجى مراجعة الإجمالي الجديد.',
+  'This promo code does not apply to services that are already on offer.': 'لا ينطبق رمز الخصم على الخدمات التي عليها عرض بالفعل.',
+  'The total has changed. Please check the new amount and try again.': 'تغيّر الإجمالي. يرجى مراجعة المبلغ الجديد والمحاولة مرة أخرى.',
   'No items in your cart are eligible for this promo code.': 'لا توجد منتجات في سلتك مؤهلة لرمز الخصم هذا.',
   'This promo code does not apply to your cart.': 'رمز الخصم لا ينطبق على سلتك.',
   'This promo code does not apply to this service.': 'رمز الخصم لا ينطبق على هذه الخدمة.',
@@ -277,7 +283,7 @@ const EXACT_AR: Record<string, string> = {
   'Flash sale price must be greater than 0.': 'يجب أن يكون سعر العرض المحدود أكبر من صفر.',
   'Flash sale quantity must be at least 1.': 'يجب ألا تقل كمية العرض المحدود عن 1.',
   'This product is already in the flash sale.': 'هذا المنتج موجود بالفعل في العرض المحدود.',
-  'End date must be after start date.': 'يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء.',
+  'The end date cannot be before the start date.': 'لا يمكن أن يكون تاريخ النهاية قبل تاريخ البداية.',
   'Discount value must be greater than 0.': 'يجب أن تكون قيمة الخصم أكبر من صفر.',
   'Percentage discount cannot exceed 100%.': 'لا يمكن أن تتجاوز نسبة الخصم 100%.',
   'Percentage discount cannot exceed 100.': 'لا يمكن أن تتجاوز نسبة الخصم 100.',

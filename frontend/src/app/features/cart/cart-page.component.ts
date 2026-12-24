@@ -10,6 +10,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { AddCartItemRequest, CartFreeDelivery, CartItem, CartPromo } from '../../core/models/cart.models';
+import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { UiEmptyStateComponent, UiSkeletonComponent, UiToastService } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -93,6 +94,10 @@ export class CartPageComponent implements OnInit {
 
   lineTitle(item: CartItem): string {
     return this.locale.pick(item.title, item.titleAr);
+  }
+
+  priceChange(item: CartItem): string {
+    return cartPriceChange(item, this.locale);
   }
 
   ngOnInit(): void {

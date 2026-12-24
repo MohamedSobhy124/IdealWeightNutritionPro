@@ -110,6 +110,7 @@ internal sealed class ComboOfferService : IComboOfferService
         var comboPrice = (double)combo.ComboPrice;
         var inStock = IsInStock(combo, products);
         var maxQty = CalculateMaxQuantity(combo, products);
+        var required = combo.RequiredItems();
 
         var items = combo.Items
             .OrderBy(i => i.DisplayOrder)
@@ -126,7 +127,7 @@ internal sealed class ComboOfferService : IComboOfferService
                     Title = title,
                     Slug = slug,
                     Quantity = i.Quantity,
-                    IsRequired = i.IsRequired,
+                    IsRequired = required.Contains(i),
                     InStock = GetItemStock(i, products) >= i.Quantity
                 };
             })
@@ -180,22 +181,15 @@ internal sealed class ComboOfferService : IComboOfferService
     internal static double CalculateSavingsPercent(double original, double comboPrice) =>
         original > 0 ? Math.Round((original - comboPrice) / original * 100, 1) : 0;
 
+    /// <summary>Exactly when the cart accepts it, so a combo shown as in stock can be added.</summary>
     internal static bool IsInStock(ComboOffer combo, Dictionary<int, Product> products) =>
-        combo.Items
-            .Where(i => !i.IsDeleted && i.IsRequired)
-            .All(i => GetItemStock(i, products) >= i.Quantity);
+        CalculateMaxQuantity(combo, products) > 0;
 
-    internal static int CalculateMaxQuantity(ComboOffer combo, Dictionary<int, Product> products)
-    {
-        var max = int.MaxValue;
-        foreach (var item in combo.Items.Where(i => !i.IsDeleted && i.IsRequired))
-        {
-            var stock = GetItemStock(item, products);
-            max = Math.Min(max, stock / Math.Max(item.Quantity, 1));
-        }
-
-        return max == int.MaxValue ? 0 : max;
-    }
+    internal static int CalculateMaxQuantity(ComboOffer combo, Dictionary<int, Product> products) =>
+        combo.RequiredItems()
+            .Select(i => Math.Max(GetItemStock(i, products), 0) / i.Quantity)
+            .DefaultIfEmpty(0)
+            .Min();
 
     internal static int GetItemStock(ComboOfferItem item, Dictionary<int, Product> products)
     {

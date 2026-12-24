@@ -28,7 +28,7 @@ internal sealed class OrderReversal
     {
         try
         {
-            var released = await _promoCodes.ReleaseUsageForOrderAsync(order.Id, cancellationToken);
+            var released = await _promoCodes.ReleaseUsageAsync(PromoUse.ForOrder(order.Id), cancellationToken);
             if (released > 0)
             {
                 await _audit.LogAsync(

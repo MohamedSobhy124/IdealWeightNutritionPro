@@ -12,15 +12,18 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, map, switchMap, tap } from 'rxjs/operators';
 import { UI, UiKey } from '../core/i18n/ui-text';
 import { ProductListItem } from '../core/models/catalogue.models';
+import { FlashSaleProductPrice } from '../core/models/flash-sale.models';
 import { IwnCurrencyPipe } from '../core/pipes/iwn-currency.pipe';
 import { CatalogueService } from '../core/services/catalogue.service';
+import { FlashSaleService } from '../core/services/flash-sale.service';
 import { LocaleService } from '../core/services/locale.service';
 import { StorefrontNavService } from '../core/services/storefront-nav.service';
 import { categoryIcon } from '../core/utils/category-icon';
+import { withFlashPrices } from '../core/utils/product-card-pricing';
 import { CustomerShellState } from './customer-shell.state';
 
 interface Suggestion {
@@ -170,6 +173,7 @@ export class CustomerSearchSuggestComponent {
 
   protected readonly shell = inject(CustomerShellState);
   private readonly catalogue = inject(CatalogueService);
+  private readonly flashSales = inject(FlashSaleService);
   private readonly nav = inject(StorefrontNavService);
   private readonly locale = inject(LocaleService);
   private readonly router = inject(Router);
@@ -180,6 +184,7 @@ export class CustomerSearchSuggestComponent {
   protected readonly focused = signal(false);
   protected readonly loading = signal(false);
   protected readonly products = signal<ProductListItem[]>([]);
+  private readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
   protected readonly active = signal(-1);
   private readonly query$ = new Subject<string>();
 
@@ -203,7 +208,7 @@ export class CustomerSearchSuggestComponent {
       .slice(0, 3)
       .map((b) => ({ kind: 'brand', label: pick(b.name, b.nameAr), icon: 'verified', commands: ['/shop'], queryParams: { brandId: b.id } }));
 
-    const products: Suggestion[] = this.products().map((p) => ({
+    const products: Suggestion[] = withFlashPrices(this.products(), this.flashPrices()).map((p) => ({
       kind: 'product',
       label: pick(p.title, p.titleAr),
       sub: p.brandName ?? p.categoryName ?? undefined,
@@ -234,9 +239,15 @@ export class CustomerSearchSuggestComponent {
         switchMap((q) =>
           q.length < 2
             ? of([] as ProductListItem[])
-            : this.catalogue.listProducts({ search: q, pageSize: 6 }).pipe(
-                map((r) => r.items ?? []),
-                catchError(() => of([] as ProductListItem[])),
+            : forkJoin([
+                this.catalogue.listProducts({ search: q, pageSize: 6 }).pipe(
+                  map((r) => r.items ?? []),
+                  catchError(() => of([] as ProductListItem[])),
+                ),
+                this.flashSales.listProductPrices().pipe(catchError(() => of([] as FlashSaleProductPrice[]))),
+              ]).pipe(
+                tap(([, flashPrices]) => this.flashPrices.set(flashPrices)),
+                map(([items]) => items),
               ),
         ),
         takeUntilDestroyed(inject(DestroyRef)),

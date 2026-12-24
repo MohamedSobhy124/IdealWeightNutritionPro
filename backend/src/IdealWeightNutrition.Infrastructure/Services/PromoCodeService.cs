@@ -9,6 +9,9 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class PromoCodeService : IPromoCodeService
 {
+    private const string LimitReached = "This promo code has reached its usage limit.";
+    private const string CustomerLimitReached = "You have already used this promo code the maximum number of times.";
+
     private readonly AppDbContext _db;
     private readonly IDateTimeProvider _clock;
 
@@ -21,47 +24,18 @@ internal sealed class PromoCodeService : IPromoCodeService
     public async Task<PromoValidationResult> ValidateAndCalculateAsync(
         string code,
         IReadOnlyList<PromoCartLine> lines,
-        string? userId,
+        PromoCustomer customer,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            return Invalid("Please enter a promo code.");
-        }
+        var (promo, refusal) = await FindUsableAsync(
+            _db.PromoCodes.Include(p => p.ExcludedProducts).Include(p => p.ExcludedComboOffers),
+            code,
+            customer,
+            cancellationToken);
+        if (promo is null)
+            return Invalid(refusal!);
 
-        var promo = await _db.PromoCodes
-            .AsNoTracking()
-            .Include(p => p.ExcludedProducts)
-            .Include(p => p.ExcludedComboOffers)
-            .FirstOrDefaultAsync(p => p.Code.ToLower() == code.Trim().ToLower(), cancellationToken);
-
-        if (promo is null || !promo.IsActive)
-            return Invalid("Invalid or inactive promo code.");
-
-        var now = _clock.Now;
-        if (now < promo.StartDate)
-            return Invalid("This promo code is not valid yet.");
-        if (now > promo.EndDate)
-            return Invalid("This promo code has expired.");
-
-        if (promo.UsageLimit is > 0 && promo.TimesUsed >= promo.UsageLimit)
-            return Invalid("This promo code has reached its usage limit.");
-
-        if (!string.IsNullOrEmpty(userId) && promo.UsageLimitPerUser is > 0)
-        {
-            var userUsage = await _db.PromoCodeUsages
-                .AsNoTracking()
-                .CountAsync(
-                    u => u.PromoCodeId == promo.Id
-                        && u.UserId == userId
-                        && _db.OrderHeaders.Any(o => o.Id == u.OrderId && o.OrderStatus != OrderStatuses.Pending),
-                    cancellationToken);
-
-            if (userUsage >= promo.UsageLimitPerUser)
-                return Invalid("You have already used this promo code the maximum number of times.");
-        }
-
-        var discount = CalculateDiscount(promo, lines, out var eligibleSubtotal);
+        var eligibleSubtotal = lines.Where(l => IsEligible(l, promo)).Sum(l => l.UnitPrice * l.Quantity);
         if (eligibleSubtotal <= 0)
             return Invalid("No items in your cart are eligible for this promo code.");
 
@@ -70,111 +44,283 @@ internal sealed class PromoCodeService : IPromoCodeService
             return Invalid($"Minimum order amount of {promo.MinimumOrderAmount:0.##} AED is required for eligible items.");
         }
 
-        if (discount <= 0)
-            return Invalid("This promo code does not apply to your cart.");
+        var discount = CalculateDiscount(promo, (decimal)eligibleSubtotal);
+        return discount <= 0
+            ? Invalid("This promo code does not apply to your cart.")
+            : Valid(promo, discount);
+    }
 
-        return new PromoValidationResult
+    public async Task<PromoValidationResult> ValidateForServiceAsync(
+        string code,
+        int serviceId,
+        decimal amount,
+        bool isDiscounted,
+        PromoCustomer customer,
+        CancellationToken cancellationToken = default)
+    {
+        var (promo, refusal) = await FindUsableAsync(
+            _db.PromoCodes.Include(p => p.ExcludedServiceSubscriptions),
+            code,
+            customer,
+            cancellationToken);
+        if (promo is null)
+            return Invalid(refusal!);
+
+        if (promo.ExcludeAllServices || promo.ExcludedServiceSubscriptions.Any(e => e.ServiceSubscriptionId == serviceId))
+            return Invalid("This promo code does not apply to this service.");
+
+        if (promo.ExcludeDiscountedItems && isDiscounted)
+            return Invalid("This promo code does not apply to services that are already on offer.");
+
+        if (promo.MinimumOrderAmount is > 0 && amount < promo.MinimumOrderAmount)
+            return Invalid($"Minimum amount of AED {promo.MinimumOrderAmount:0.##} is required.");
+
+        var discount = CalculateDiscount(promo, amount);
+        return discount <= 0 ? Invalid("This promo code does not apply.") : Valid(promo, discount);
+    }
+
+    public async Task EnsureWithinLimitsAsync(
+        int promoCodeId,
+        PromoCustomer customer,
+        CancellationToken cancellationToken = default)
+    {
+        var promo = await _db.PromoCodes.AsNoTracking().FirstOrDefaultAsync(p => p.Id == promoCodeId, cancellationToken);
+        if (promo is not null && (await CheckLimitsAsync(promo, customer, cancellationToken)).Refusal is { } refusal)
+            throw new PromoCodeLimitException(refusal);
+    }
+
+    public Task ReserveUsageAsync(
+        int promoCodeId,
+        PromoUse use,
+        PromoCustomer customer,
+        CancellationToken cancellationToken = default) =>
+        InTransactionAsync(() => TakeAsync(promoCodeId, use, customer, mustBeWithinLimits: true, cancellationToken), cancellationToken);
+
+    public Task<bool> RecordUsageAsync(
+        int promoCodeId,
+        PromoUse use,
+        PromoCustomer customer,
+        CancellationToken cancellationToken = default) =>
+        InTransactionAsync(() => TakeAsync(promoCodeId, use, customer, mustBeWithinLimits: false, cancellationToken), cancellationToken);
+
+    public Task<int> ReleaseUsageAsync(PromoUse use, CancellationToken cancellationToken = default) =>
+        InTransactionAsync(
+            async () =>
+            {
+                var promoIds = await UsesOf(use).Select(u => u.PromoCodeId).Distinct().OrderBy(id => id).ToListAsync(cancellationToken);
+                var released = 0;
+                foreach (var promoId in promoIds)
+                {
+                    await LockAsync(promoId, cancellationToken);
+                    var deleted = await UsesOf(use).Where(u => u.PromoCodeId == promoId).ExecuteDeleteAsync(cancellationToken);
+                    await AddToCountAsync(promoId, -deleted, cancellationToken);
+                    released += deleted;
+                }
+
+                return released;
+            },
+            cancellationToken);
+
+    /// <summary>
+    /// Records one use. The code's own row is locked first, so everyone who wants the last use waits
+    /// for the one before. Returns whether the use was within the limits.
+    /// </summary>
+    private async Task<bool> TakeAsync(
+        int promoCodeId,
+        PromoUse use,
+        PromoCustomer customer,
+        bool mustBeWithinLimits,
+        CancellationToken cancellationToken)
+    {
+        await LockAsync(promoCodeId, cancellationToken);
+
+        // An order uses a code once, however many confirmations (return page, webhook, background job) arrive.
+        if (await UsesOf(use).AnyAsync(u => u.PromoCodeId == promoCodeId, cancellationToken))
+            return true;
+
+        var promo = await _db.PromoCodes.AsNoTracking().FirstOrDefaultAsync(p => p.Id == promoCodeId, cancellationToken);
+        if (promo is null)
+            return true;
+
+        var (refusal, handOver) = await CheckLimitsAsync(promo, customer, cancellationToken);
+        if (refusal is not null && mustBeWithinLimits)
+            throw new PromoCodeLimitException(refusal);
+
+        if (handOver.Count > 0)
+        {
+            var freed = await _db.PromoCodeUsages.Where(u => handOver.Contains(u.Id)).ExecuteDeleteAsync(cancellationToken);
+            await AddToCountAsync(promoCodeId, -freed, cancellationToken);
+        }
+
+        _db.PromoCodeUsages.Add(new PromoCodeUsage
+        {
+            PromoCodeId = promoCodeId,
+            UserId = customer.UserId,
+            Email = Normalize(customer.Email),
+            OrderId = use.OrderId,
+            ServicePurchaseId = use.ServicePurchaseId,
+            UsedDate = _clock.Now
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+        await AddToCountAsync(promoCodeId, 1, cancellationToken);
+        return refusal is null;
+    }
+
+    private async Task<(PromoCode? Promo, string? Refusal)> FindUsableAsync(
+        IQueryable<PromoCode> promos,
+        string code,
+        PromoCustomer customer,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return (null, "Please enter a promo code.");
+
+        var wanted = code.Trim().ToLower();
+        var promo = await promos.AsNoTracking().FirstOrDefaultAsync(p => p.Code.ToLower() == wanted, cancellationToken);
+        if (promo is null || !promo.IsActive)
+            return (null, "Invalid or inactive promo code.");
+
+        var now = _clock.Now;
+        if (now < promo.StartDate)
+            return (null, "This promo code is not valid yet.");
+        if (now > promo.EndDate)
+            return (null, "This promo code has expired.");
+
+        var (refusal, _) = await CheckLimitsAsync(promo, customer, cancellationToken);
+        return refusal is null ? (promo, null) : (null, refusal);
+    }
+
+    /// <summary>
+    /// A use that the customer's own unpaid order is holding never blocks them: someone who comes back
+    /// from the payment page must be able to try again. <c>HandOver</c> lists the uses to take back
+    /// from those orders because no other is left.
+    /// </summary>
+    private async Task<(string? Refusal, List<int> HandOver)> CheckLimitsAsync(
+        PromoCode promo,
+        PromoCustomer customer,
+        CancellationToken cancellationToken)
+    {
+        if (promo.UsageLimit is not > 0 && promo.UsageLimitPerUser is not > 0)
+            return (null, []);
+
+        var userId = string.IsNullOrEmpty(customer.UserId) ? null : customer.UserId;
+        var email = Normalize(customer.Email);
+        var accountEmail = userId is null
+            ? null
+            : Normalize(await _db.Users.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync(cancellationToken));
+
+        // One person can appear as an account and as a guest with the same email.
+        var normalizedEmail = email?.ToUpperInvariant();
+        var guestOrders = customer.OwnOrderIds ?? [];
+        var uses = await _db.PromoCodeUsages.AsNoTracking()
+            .Where(u => u.PromoCodeId == promo.Id)
+            .Where(u => (userId != null && u.UserId == userId)
+                || (email != null && u.Email == email)
+                || (accountEmail != null && u.Email == accountEmail)
+                || (u.OrderId != null && guestOrders.Contains(u.OrderId.Value))
+                || (normalizedEmail != null && _db.Users.Any(x => x.Id == u.UserId && x.NormalizedEmail == normalizedEmail)))
+            .Select(u => new { u.Id, u.OrderId, u.ServicePurchaseId })
+            .ToListAsync(cancellationToken);
+        if (uses.Count == 0)
+            return (promo.UsageLimit is > 0 && promo.TimesUsed >= promo.UsageLimit ? LimitReached : null, []);
+
+        var orderIds = uses.Where(u => u.OrderId != null).Select(u => u.OrderId!.Value).ToList();
+        var purchaseIds = uses.Where(u => u.ServicePurchaseId != null).Select(u => u.ServicePurchaseId!.Value).ToList();
+        var provenEmail = customer.EmailVerified ? email : null;
+
+        var unpaidOrders = orderIds.Count == 0
+            ? []
+            : await _db.OrderHeaders.AsNoTracking()
+                .Where(o => orderIds.Contains(o.Id)
+                    && ((userId != null && o.ApplicationUserId == userId) || guestOrders.Contains(o.Id))
+                    && o.OrderStatus == OrderStatuses.Pending
+                    && o.PaymentStatus == PaymentStatuses.Pending
+                    && (o.PaymentMethod == PaymentMethods.Geidea
+                        || o.PaymentMethod == PaymentMethods.Tamara
+                        || o.PaymentMethod == PaymentMethods.Tabby))
+                .Select(o => o.Id)
+                .ToListAsync(cancellationToken);
+        var unpaidPurchases = purchaseIds.Count == 0
+            ? []
+            : await _db.ServicePurchases.AsNoTracking()
+                .Where(p => purchaseIds.Contains(p.Id)
+                    && ((userId != null && p.ApplicationUserId == userId) || (provenEmail != null && p.GuestEmail == provenEmail))
+                    && p.PaymentStatus == PaymentStatuses.Pending)
+                .Select(p => p.Id)
+                .ToListAsync(cancellationToken);
+
+        var held = uses
+            .Where(u => (u.OrderId != null && unpaidOrders.Contains(u.OrderId.Value))
+                || (u.ServicePurchaseId != null && unpaidPurchases.Contains(u.ServicePurchaseId.Value)))
+            .Select(u => u.Id)
+            .ToList();
+
+        var refusal =
+            promo.UsageLimit is > 0 && promo.TimesUsed - held.Count >= promo.UsageLimit ? LimitReached
+            : promo.UsageLimitPerUser is > 0 && uses.Count - held.Count >= promo.UsageLimitPerUser ? CustomerLimitReached
+            : null;
+        var noneLeft = (promo.UsageLimit is > 0 && promo.TimesUsed >= promo.UsageLimit)
+            || (promo.UsageLimitPerUser is > 0 && uses.Count >= promo.UsageLimitPerUser);
+        return (refusal, noneLeft ? held : []);
+    }
+
+    private IQueryable<PromoCodeUsage> UsesOf(PromoUse use) =>
+        use.OrderId is { } orderId
+            ? _db.PromoCodeUsages.Where(u => u.OrderId == orderId)
+            : _db.PromoCodeUsages.Where(u => u.ServicePurchaseId == use.ServicePurchaseId);
+
+    private Task LockAsync(int promoCodeId, CancellationToken cancellationToken) =>
+        AddToCountAsync(promoCodeId, 0, cancellationToken);
+
+    private Task AddToCountAsync(int promoCodeId, int uses, CancellationToken cancellationToken) =>
+        _db.PromoCodes
+            .Where(p => p.Id == promoCodeId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.TimesUsed, p => p.TimesUsed + uses > 0 ? p.TimesUsed + uses : 0),
+                cancellationToken);
+
+    private async Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken cancellationToken)
+    {
+        if (_db.Database.CurrentTransaction is not null)
+            return await work();
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        var result = await work();
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private static string? Normalize(string? email) =>
+        string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
+
+    private static PromoValidationResult Invalid(string message) =>
+        new() { IsValid = false, Message = message };
+
+    private static PromoValidationResult Valid(PromoCode promo, decimal discount) =>
+        new()
         {
             IsValid = true,
             Message = "Promo code applied.",
-            DiscountAmount = discount,
+            DiscountAmount = (double)discount,
             Promo = new CartPromoDto
             {
                 Id = promo.Id,
                 Code = promo.Code,
                 Description = promo.Description,
-                DiscountAmount = discount
+                DiscountAmount = (double)discount
             }
         };
-    }
 
-    public async Task RecordUsageAsync(int promoCodeId, string userId, int orderId, CancellationToken cancellationToken = default)
+    /// <summary>Never more than the amount it is taken from.</summary>
+    private static decimal CalculateDiscount(PromoCode promo, decimal amount)
     {
-        // Idempotent: an order uses a promo code at most once, however many confirmation
-        // paths (return, webhook, background job) reach this.
-        var alreadyRecorded = await _db.PromoCodeUsages
-            .AnyAsync(u => u.OrderId == orderId && u.PromoCodeId == promoCodeId, cancellationToken);
-        if (alreadyRecorded)
-            return;
+        var discount = promo.DiscountType == DiscountType.Percentage
+            ? amount * promo.DiscountValue / 100m
+            : promo.DiscountValue;
+        if (promo.MaximumDiscountAmount is > 0)
+            discount = Math.Min(discount, promo.MaximumDiscountAmount.Value);
 
-        _db.PromoCodeUsages.Add(new PromoCodeUsage
-        {
-            PromoCodeId = promoCodeId,
-            UserId = userId,
-            OrderId = orderId,
-            UsedDate = _clock.Now
-        });
-        await _db.SaveChangesAsync(cancellationToken);
-
-        // Atomic increment so concurrent orders cannot lose an update.
-        await _db.PromoCodes
-            .Where(p => p.Id == promoCodeId)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.TimesUsed, p => p.TimesUsed + 1), cancellationToken);
-    }
-
-    public async Task<int> ReleaseUsageForOrderAsync(int orderId, CancellationToken cancellationToken = default)
-    {
-        var usages = await _db.PromoCodeUsages
-            .Where(u => u.OrderId == orderId)
-            .ToListAsync(cancellationToken);
-
-        if (usages.Count == 0)
-            return 0;
-
-        _db.PromoCodeUsages.RemoveRange(usages);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        foreach (var group in usages.GroupBy(u => u.PromoCodeId))
-        {
-            var count = group.Count();
-            await _db.PromoCodes
-                .Where(p => p.Id == group.Key)
-                .ExecuteUpdateAsync(
-                    s => s.SetProperty(p => p.TimesUsed, p => p.TimesUsed > count ? p.TimesUsed - count : 0),
-                    cancellationToken);
-        }
-
-        return usages.Count;
-    }
-
-    private static PromoValidationResult Invalid(string message) =>
-        new() { IsValid = false, Message = message };
-
-    private static double CalculateDiscount(PromoCode promo, IReadOnlyList<PromoCartLine> lines, out double eligibleSubtotal)
-    {
-        var eligible = new List<(PromoCartLine line, double subtotal)>();
-        eligibleSubtotal = 0;
-
-        foreach (var line in lines)
-        {
-            if (!IsEligible(line, promo))
-                continue;
-
-            var subtotal = line.UnitPrice * line.Quantity;
-            eligible.Add((line, subtotal));
-            eligibleSubtotal += subtotal;
-        }
-
-        if (eligible.Count == 0 || eligibleSubtotal <= 0)
-            return 0;
-
-        if (promo.MinimumOrderAmount is > 0 && (decimal)eligibleSubtotal < promo.MinimumOrderAmount)
-            return 0;
-
-        double totalDiscount;
-
-        if (promo.DiscountType == DiscountType.Percentage)
-        {
-            totalDiscount = eligible.Sum(e => e.subtotal) * (double)promo.DiscountValue / 100;
-            if (promo.MaximumDiscountAmount is > 0 && (decimal)totalDiscount > promo.MaximumDiscountAmount)
-                totalDiscount = (double)promo.MaximumDiscountAmount;
-        }
-        else
-        {
-            totalDiscount = Math.Min((double)promo.DiscountValue, eligibleSubtotal);
-        }
-
-        return Math.Round(totalDiscount, 2);
+        return Math.Min(Math.Round(discount, 2, MidpointRounding.AwayFromZero), amount);
     }
 
     private static bool IsEligible(PromoCartLine line, PromoCode promo)

@@ -77,20 +77,14 @@ internal sealed class FlashSaleService : IFlashSaleService
         CancellationToken cancellationToken = default)
     {
         var now = _clock.Now;
-        return await _db.FlashSaleItems
-            .AsNoTracking()
-            .Where(i => !i.IsDeleted
-                && i.FlashSaleQuantity > 0
-                && i.FlashSale != null
-                && !i.FlashSale.IsDeleted
-                && i.FlashSale.IsActive
-                && i.FlashSale.StartDate <= now
-                && i.FlashSale.EndDate >= now)
+        return await FlashPrices.Running(_db, now)
+            .Where(i => i.FlashSaleQuantity > 0)
             .Select(i => new FlashSaleProductPriceDto
             {
                 ProductId = i.ProductId,
                 ProductVariantId = i.ProductVariantId,
-                FlashSalePrice = (double)i.FlashSalePrice
+                FlashSalePrice = (double)i.FlashSalePrice,
+                AvailableQuantity = i.FlashSaleQuantity
             })
             .ToListAsync(cancellationToken);
     }

@@ -56,7 +56,12 @@ public sealed class PromoCodeUsage
 {
     public int Id { get; set; }
     public int PromoCodeId { get; set; }
-    public string UserId { get; set; } = string.Empty;
+    /// <summary>Null for a guest, who is known by <see cref="Email"/>.</summary>
+    public string? UserId { get; set; }
+    /// <summary>Lower case. Null on uses recorded before guests were counted.</summary>
+    public string? Email { get; set; }
     public DateTime UsedDate { get; set; }
-    public int OrderId { get; set; }
+    /// <summary>The order that used the code, or null when <see cref="ServicePurchaseId"/> did.</summary>
+    public int? OrderId { get; set; }
+    public int? ServicePurchaseId { get; set; }
 }

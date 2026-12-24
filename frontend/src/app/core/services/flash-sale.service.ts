@@ -17,7 +17,7 @@ export class FlashSaleService {
     return this.http.get<FlashSaleDetail>(`${this.baseUrl}/flash-sales/${id}`, { transferCache: !fresh });
   }
 
-  listProductPrices() {
-    return this.http.get<FlashSaleProductPrice[]>(`${this.baseUrl}/flash-sales/product-prices`);
+  listProductPrices(fresh = false) {
+    return this.http.get<FlashSaleProductPrice[]>(`${this.baseUrl}/flash-sales/product-prices`, { transferCache: !fresh });
   }
 }

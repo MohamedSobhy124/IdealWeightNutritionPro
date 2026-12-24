@@ -44,4 +44,6 @@ public sealed class FlashSaleProductPriceDto
     public required int ProductId { get; init; }
     public int? ProductVariantId { get; init; }
     public required double FlashSalePrice { get; init; }
+    /// <summary>Units still sold at this price.</summary>
+    public int AvailableQuantity { get; init; }
 }

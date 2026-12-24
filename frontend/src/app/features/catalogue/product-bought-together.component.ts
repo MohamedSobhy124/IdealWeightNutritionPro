@@ -7,6 +7,7 @@ import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { isVariableProduct } from '../../core/utils/product-quick-add';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { UiPriceComponent } from '../../shared/ui';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
 
@@ -189,9 +190,9 @@ export class ProductBoughtTogetherComponent {
       )
       .subscribe({
         next: () => this.busy.set(false),
-        error: () => {
+        error: (err) => {
           this.busy.set(false);
-          this.toast.error(this.t('addToCartFailed'));
+          this.toast.error(apiErrorMessage(err, this.t('addToCartFailed')));
         },
       });
   }

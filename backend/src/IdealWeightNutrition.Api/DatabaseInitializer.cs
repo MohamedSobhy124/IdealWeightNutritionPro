@@ -31,6 +31,7 @@ internal static class DatabaseInitializer
                 await EnsureOrderRefundsTableAsync(db, logger);
                 await EnsureStockReservationAsync(db, logger);
                 await EnsurePaymentReferencesAsync(db, logger);
+                await EnsurePromoUsageAsync(db, logger);
                 await SeedRolesAsync(roleManager);
                 await SeedAdminAsync(scope.ServiceProvider, configuration, logger);
             }
@@ -136,6 +137,10 @@ internal static class DatabaseInitializer
     internal static Task EnsurePaymentReferencesAsync(AppDbContext db, ILogger logger) =>
         RunScriptAsync(db, logger, "payment-references.sql", "backend/sql/2026-12-payment-references.sql");
 
+    /// <summary>Lets guests and services use up promo codes (backend/sql/2026-12-promo-usage.sql).</summary>
+    internal static Task EnsurePromoUsageAsync(AppDbContext db, ILogger logger) =>
+        RunScriptAsync(db, logger, "promo-usage.sql", "backend/sql/2026-12-promo-usage.sql");
+
     private static async Task RunScriptAsync(AppDbContext db, ILogger logger, string resource, string file)
     {
         try
@@ -182,6 +187,8 @@ internal static class DatabaseInitializer
             SELECT N'backend/sql/2026-12-stock-reservation.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'StockTaken') IS NULL
             UNION ALL
             SELECT N'backend/sql/2026-12-payment-references.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'GatewayOrderId') IS NULL
+            UNION ALL
+            SELECT N'backend/sql/2026-12-promo-usage.sql' WHERE COL_LENGTH(N'dbo.PromoCodeUsages', N'Email') IS NULL
             """).ToListAsync(cancellationToken);
 
     private static bool IsPlainIdentifier(string value) =>

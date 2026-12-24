@@ -74,7 +74,7 @@ internal sealed class ServiceSubscriptionService : IServiceSubscriptionService
     {
         var activeOffers = GetActiveOfferEntities(service, now);
         var price = (double)service.Price;
-        var salePrice = activeOffers.Count > 0 ? CalculateSalePrice(service.Price, activeOffers[0]) : (double?)null;
+        var salePrice = activeOffers.Count > 0 ? (double)ServiceOfferPrices.PriceWith(service.Price, activeOffers[0]) : (double?)null;
 
         return new ServiceSubscriptionSummaryDto
         {
@@ -92,10 +92,7 @@ internal sealed class ServiceSubscriptionService : IServiceSubscriptionService
     }
 
     private static List<ServiceOffer> GetActiveOfferEntities(ServiceSubscription service, DateTime now) =>
-        service.Offers
-            .Where(o => o.IsActive && o.StartDate <= now && o.EndDate >= now)
-            .OrderByDescending(o => o.DiscountValue)
-            .ToList();
+        ServiceOfferPrices.Active(service, now);
 
     private static IReadOnlyList<ServiceOfferDto> GetActiveOffers(ServiceSubscription service, DateTime now) =>
         GetActiveOfferEntities(service, now)
@@ -108,16 +105,6 @@ internal sealed class ServiceSubscriptionService : IServiceSubscriptionService
                 EndDate = o.EndDate
             })
             .ToList();
-
-    private static double CalculateSalePrice(decimal price, ServiceOffer offer)
-    {
-        var discount = offer.DiscountType == ServiceDiscountType.Percentage
-            ? price * (offer.DiscountValue / 100m)
-            : offer.DiscountValue;
-
-        var final = price - discount;
-        return final < 0 ? 0 : (double)final;
-    }
 
     private static string? ResolvePrimaryImage(ServiceSubscription service)
     {

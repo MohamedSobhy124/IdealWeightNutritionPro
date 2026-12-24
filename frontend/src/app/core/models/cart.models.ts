@@ -10,6 +10,8 @@ export interface CartItem {
   imageUrl: string;
   quantity: number;
   unitPrice: number;
+  /** The lower price it was added at, when the price has gone up since (its flash sale ended). */
+  previousUnitPrice?: number | null;
   lineTotal: number;
   inStock: boolean;
   maxQuantity: number;

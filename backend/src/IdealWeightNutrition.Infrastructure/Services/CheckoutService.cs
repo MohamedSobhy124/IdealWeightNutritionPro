@@ -237,6 +237,17 @@ internal sealed class CheckoutService : ICheckoutService
         CancellationToken cancellationToken = default) =>
         _payments.CompleteAsync(orderId, userId, guestCartId, cancellationToken);
 
+    /// <summary>Takes the code off the cart, so the customer can go on at the normal price.</summary>
+    private async Task<InvalidOperationException> RemoveUsedUpPromoAsync(
+        PromoCodeLimitException reason,
+        string? userId,
+        string? guestCartId,
+        CancellationToken cancellationToken)
+    {
+        await _cart.RemovePromoAsync(userId, guestCartId, cancellationToken);
+        return new InvalidOperationException($"{reason.Message} It was removed from your cart. Please check the new total.");
+    }
+
     public async Task<CreateOrderResponse> CreateOrderAsync(
         string? userId,
         string? guestCartId,
@@ -251,6 +262,21 @@ internal sealed class CheckoutService : ICheckoutService
 
         var email = request.Email.Trim().ToLowerInvariant();
         var isGuest = string.IsNullOrEmpty(userId);
+
+        // The cart does not know a guest's email, so their limit is checked here, before anything is created.
+        var promoId = cart.AppliedPromo?.Id;
+        if (promoId is not null)
+        {
+            try
+            {
+                await _promoCodes.EnsureWithinLimitsAsync(
+                    promoId.Value, new PromoCustomer(userId, email, OwnOrderIds: ownOrderIds), cancellationToken);
+            }
+            catch (PromoCodeLimitException ex)
+            {
+                throw await RemoveUsedUpPromoAsync(ex, userId, guestCartId, cancellationToken);
+            }
+        }
 
         // Linking to an account always needs proof of the email; a plain guest order skips it for repeat emails.
         var otpRequired = isGuest
@@ -278,6 +304,10 @@ internal sealed class CheckoutService : ICheckoutService
         var merchandiseTotal = Math.Max(0, subtotal - discount);
         var total = merchandiseTotal + shipping;
         var now = _clock.Now;
+
+        // A sale can end while the customer is checking out. They agree to the new total first.
+        if (request.ExpectedTotal is { } shown && Math.Abs(shown - total) > 0.01)
+            throw new InvalidOperationException("The total has changed. Please check the new amount and try again.");
 
         // Validate before any side effects (guest account creation, order rows).
         await EnsurePaymentMethodAllowedAsync(
@@ -400,8 +430,23 @@ internal sealed class CheckoutService : ICheckoutService
         _db.OrderDetails.AddRange(lines);
         await _db.SaveChangesAsync(cancellationToken);
 
-        if (!isOnlinePayment && order.PromoCodeId is > 0 && !string.IsNullOrEmpty(orderUserId))
-            await _promoCodes.RecordUsageAsync(order.PromoCodeId.Value, orderUserId, order.Id, cancellationToken);
+        // The promo code use is held in the same way, so two unpaid orders cannot share the last one.
+        if (promoId is not null)
+        {
+            try
+            {
+                await _promoCodes.ReserveUsageAsync(
+                    promoId.Value,
+                    PromoUse.ForOrder(order.Id),
+                    new PromoCustomer(orderUserId, email, OwnOrderIds: ownOrderIds),
+                    cancellationToken);
+            }
+            catch (PromoCodeLimitException ex)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                throw await RemoveUsedUpPromoAsync(ex, userId, guestCartId, cancellationToken);
+            }
+        }
 
         await transaction.CommitAsync(cancellationToken);
         await _inventory.SendStockAlertsAsync(cancellationToken);
@@ -440,6 +485,7 @@ internal sealed class CheckoutService : ICheckoutService
             {
                 _logger.LogError(ex, "Payment initiation failed for order {OrderId}", order.Id);
                 await _inventory.ReleaseReservedStockAsync(order.Id, CancellationToken.None);
+                await _promoCodes.ReleaseUsageAsync(PromoUse.ForOrder(order.Id), CancellationToken.None);
                 throw new InvalidOperationException(ex.Message);
             }
         }

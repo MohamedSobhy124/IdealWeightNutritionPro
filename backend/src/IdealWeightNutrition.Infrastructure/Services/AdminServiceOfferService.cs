@@ -73,7 +73,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
             DiscountType = MapDiscountType(request.DiscountType),
             DiscountValue = (decimal)request.DiscountValue,
             StartDate = request.StartDate,
-            EndDate = request.EndDate,
+            EndDate = CampaignDates.LastMoment(request.EndDate),
             IsActive = request.IsActive,
             CreatedDate = _clock.Now
         };
@@ -101,7 +101,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
         offer.DiscountType = MapDiscountType(request.DiscountType);
         offer.DiscountValue = (decimal)request.DiscountValue;
         offer.StartDate = request.StartDate;
-        offer.EndDate = request.EndDate;
+        offer.EndDate = CampaignDates.LastMoment(request.EndDate);
         offer.IsActive = request.IsActive;
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -184,8 +184,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
             throw new InvalidOperationException("Service is required.");
         if (request.DiscountValue <= 0)
             throw new InvalidOperationException("Discount value must be greater than 0.");
-        if (request.EndDate <= request.StartDate)
-            throw new InvalidOperationException("End date must be after start date.");
+        CampaignDates.Validate(request.StartDate, request.EndDate);
         if (request.DiscountType == AdminServiceDiscountType.Percentage && request.DiscountValue > 100)
             throw new InvalidOperationException("Percentage discount cannot exceed 100%.");
     }

@@ -20,6 +20,9 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { Brand, ProductDetail, ProductListItem, ProductOption, ProductVariant } from '../../core/models/catalogue.models';
 import { ProductReviewSummary } from '../../core/models/review.models';
 import { ReviewService } from '../../core/services/review.service';
+import { FlashSaleService } from '../../core/services/flash-sale.service';
+import { FlashSaleProductPrice } from '../../core/models/flash-sale.models';
+import { flashPriceFor, withFlashPrices } from '../../core/utils/product-card-pricing';
 import { ProductReviewsComponent } from './product-reviews.component';
 import { UiCardComponent, UiEmptyStateComponent, UiModalComponent, UiProductCardComponent, UiSectionHeaderComponent, UiSkeletonComponent, type UiBreadcrumb } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
@@ -72,6 +75,7 @@ export class ProductDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
   private readonly reviews = inject(ReviewService);
+  private readonly flashSales = inject(FlashSaleService);
 
   quantity = 1;
   readonly product = signal<ProductDetail | null>(null);
@@ -94,9 +98,13 @@ export class ProductDetailComponent implements OnInit {
   readonly imageZoomOpen = signal(false);
   readonly reviewSummary = signal<ProductReviewSummary | null>(null);
   private readonly recentlyViewed = inject(RecentlyViewedService);
+  /** Running flash prices; the cart charges these however the product is added. */
+  private readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
   readonly relatedProducts = signal<ProductListItem[]>([]);
+  readonly relatedCards = computed(() => withFlashPrices(this.relatedProducts(), this.flashPrices()));
   /** Items most often ordered with this product (real orders). */
   readonly boughtTogether = signal<ProductListItem[]>([]);
+  readonly boughtTogetherItems = computed(() => withFlashPrices(this.boughtTogether(), this.flashPrices()));
   readonly boughtTogetherMain = computed((): BoughtTogetherMain | null => {
     const p = this.product();
     if (!p) return null;
@@ -113,21 +121,20 @@ export class ProductDetailComponent implements OnInit {
   readonly storeBranchCount = STORE_BRANCHES.length;
   /** Same-brand picks, excluding this product and anything already in the related rail. */
   readonly brandProducts = signal<ProductListItem[]>([]);
+  readonly brandCards = computed(() => withFlashPrices(this.brandProducts(), this.flashPrices()));
   readonly relatedBusyId = signal<number | null>(null);
   readonly relatedMessage = signal<string | null>(null);
 
   readonly selectedVariant = computed(() => this.resolveSelectedVariant());
-  readonly displayPrice = computed(() => {
-    const variant = this.selectedVariant();
+  private readonly normalPrice = computed(() => this.selectedVariant()?.price ?? this.product()?.price ?? 0);
+  readonly flashPrice = computed(() => {
     const product = this.product();
-    if (variant) return variant.price;
-    return product?.price ?? 0;
+    return product ? flashPriceFor(product.id, this.selectedVariant()?.id, this.normalPrice(), this.flashPrices()) : null;
   });
+  readonly displayPrice = computed(() => this.flashPrice()?.flashSalePrice ?? this.normalPrice());
   readonly displayListPrice = computed(() => {
-    const variant = this.selectedVariant();
-    const product = this.product();
-    if (variant?.listPrice) return variant.listPrice;
-    return product?.listPrice ?? 0;
+    const listPrice = this.selectedVariant()?.listPrice || this.product()?.listPrice || 0;
+    return this.flashPrice() ? Math.max(listPrice, this.normalPrice()) : listPrice;
   });
   /** View-only sale helpers (same comparison the template always used). */
   readonly onSale = computed(() => this.displayListPrice() > this.displayPrice());
@@ -151,6 +158,12 @@ export class ProductDetailComponent implements OnInit {
       return this.selectedVariant()?.stockQuantity ?? 0;
     }
     return product.stockQuantity;
+  });
+  /** The most that can be added at once: what is in stock, or what the flash sale has left. */
+  readonly maxQuantity = computed(() => {
+    const stock = this.displayStockQuantity() || 99;
+    const flashLeft = this.flashPrice()?.availableQuantity;
+    return flashLeft ? Math.min(stock, flashLeft) : stock;
   });
   readonly displayImages = computed(() => {
     const product = this.product();
@@ -312,6 +325,7 @@ export class ProductDetailComponent implements OnInit {
       this.loading.set(true);
       this.error.set(null);
       const refreshLive = shouldRefreshAfterHydration(this.platformId, this.router);
+      this.loadFlashPrices(refreshLive);
       this.catalogue.getProductBySlug(slug).subscribe({
         next: (p) => {
           if (refreshLive) this.refreshLiveFields(slug);
@@ -365,6 +379,18 @@ export class ProductDetailComponent implements OnInit {
     });
   }
 
+  private loadFlashPrices(fresh: boolean): void {
+    this.flashSales.listProductPrices(fresh).subscribe({
+      next: (prices) => {
+        this.flashPrices.set(prices);
+        this.quantity = Math.min(this.quantity, this.maxQuantity());
+        const product = this.product();
+        if (product) this.applyProductSchema(product);
+      },
+      error: () => this.flashPrices.set([]),
+    });
+  }
+
   /** Swaps in live price/stock after hydrating a prerendered page, keeping the shopper's selections. */
   private refreshLiveFields(slug: string): void {
     this.catalogue.getProductBySlug(slug, true).subscribe({
@@ -411,6 +437,8 @@ export class ProductDetailComponent implements OnInit {
   private applyProductSchema(p: ProductDetail): void {
     const summary = this.reviewSummary();
     const variable = p.productType === 'Variable' && p.variants.length > 0;
+    const charged = (variantId: number | null, price: number) =>
+      flashPriceFor(p.id, variantId, price, this.flashPrices())?.flashSalePrice ?? price;
     this.seo.setStructuredData(
       'product',
       productSchema({
@@ -423,10 +451,10 @@ export class ProductDetailComponent implements OnInit {
           .filter((url): url is string => !!url),
         brand: p.brand ? this.locale.pick(p.brand.name, p.brand.nameAr) : undefined,
         category: p.category ? this.locale.pick(p.category.name, p.category.nameAr) : undefined,
-        price: p.price,
+        price: charged(null, p.price),
         inStock: p.inStock,
         variants: variable
-          ? p.variants.map((v) => ({ sku: v.sku, price: v.price, inStock: v.stockQuantity > 0 }))
+          ? p.variants.map((v) => ({ sku: v.sku, price: charged(v.id, v.price), inStock: v.stockQuantity > 0 }))
           : undefined,
         rating: summary ? { average: summary.averageRating, count: summary.reviewCount } : null,
       })
@@ -448,8 +476,7 @@ export class ProductDetailComponent implements OnInit {
   }
 
   changeQuantity(delta: number): void {
-    const max = this.displayStockQuantity() || 99;
-    this.quantity = Math.max(1, Math.min(max, this.quantity + delta));
+    this.quantity = Math.max(1, Math.min(this.maxQuantity(), this.quantity + delta));
   }
 
   chooseImage(url: string): void {
@@ -576,8 +603,8 @@ export class ProductDetailComponent implements OnInit {
       })
       .subscribe({
         next: () => this.adding.set(false),
-        error: () => {
-          this.addMessage.set(this.t('addToCartFailed'));
+        error: (err) => {
+          this.addMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
           this.adding.set(false);
         },
       });
@@ -604,8 +631,8 @@ export class ProductDetailComponent implements OnInit {
           this.adding.set(false);
           this.router.navigate(['/checkout']);
         },
-        error: () => {
-          this.addMessage.set(this.t('addToCartFailed'));
+        error: (err) => {
+          this.addMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
           this.adding.set(false);
         },
       });
@@ -623,8 +650,8 @@ export class ProductDetailComponent implements OnInit {
       })
       .subscribe({
         next: () => this.relatedBusyId.set(null),
-        error: () => {
-          this.relatedMessage.set(this.t('addToCartFailed'));
+        error: (err) => {
+          this.relatedMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
           this.relatedBusyId.set(null);
         },
       });

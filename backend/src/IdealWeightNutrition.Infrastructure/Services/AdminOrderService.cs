@@ -562,10 +562,13 @@ internal sealed class AdminOrderService : IAdminOrderService
 
             if (!holdsStock)
                 await _inventory.DeductStockForOrderAsync(order.Id, cancellationToken);
-            if (recordsPromo && order.PromoCodeId is > 0 && !string.IsNullOrEmpty(order.ApplicationUserId))
+            if (recordsPromo && order.PromoCodeId is > 0)
             {
                 await _promoCodes.RecordUsageAsync(
-                    order.PromoCodeId.Value, order.ApplicationUserId, order.Id, cancellationToken);
+                    order.PromoCodeId.Value,
+                    PromoUse.ForOrder(order.Id),
+                    new PromoCustomer(order.ApplicationUserId, order.Email),
+                    cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);

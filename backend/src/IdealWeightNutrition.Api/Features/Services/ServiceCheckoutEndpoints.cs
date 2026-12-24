@@ -22,7 +22,7 @@ public sealed class ServiceCheckoutQuoteEndpoint : Endpoint<ServiceCheckoutQuote
     {
         try
         {
-            var quote = await _checkout.GetQuoteAsync(req, ct);
+            var quote = await _checkout.GetQuoteAsync(CartHttp.GetUserId(User), req, ct);
             await Send.OkAsync(quote, ct);
         }
         catch (InvalidOperationException ex)

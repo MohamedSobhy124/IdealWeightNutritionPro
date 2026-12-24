@@ -3,6 +3,7 @@ namespace IdealWeightNutrition.Contracts.Services;
 public sealed class ServiceCheckoutQuoteRequest
 {
     public required int ServiceId { get; init; }
+    /// <summary>Not needed: the best running offer is always applied.</summary>
     public int? OfferId { get; init; }
     public string? PromoCode { get; init; }
     public double? CustomAmount { get; init; }
@@ -39,6 +40,9 @@ public sealed class CreateServicePurchaseRequest
 
     /// <summary>Guest asked to attach this purchase to the existing account for their email.</summary>
     public bool LinkToExistingAccount { get; init; }
+
+    /// <summary>The amount the customer was shown. The purchase is refused when the real one is different.</summary>
+    public double? ExpectedAmount { get; init; }
 }
 
 public sealed class CreateServicePurchaseResponse

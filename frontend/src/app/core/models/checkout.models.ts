@@ -49,6 +49,8 @@ export interface CreateOrderRequest {
   paymentMethod: string;
   createAccountForGuest?: boolean;
   linkToExistingAccount?: boolean;
+  /** The total on the screen; the order is refused when the real one is different. */
+  expectedTotal?: number;
 }
 
 export interface CreateOrderResponse {

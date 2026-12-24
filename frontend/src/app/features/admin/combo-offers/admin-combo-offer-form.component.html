@@ -130,7 +130,7 @@
         <ui-form-field [label]="t('promoStartDate')" [required]="true">
           <input class="ui-input" type="date" [(ngModel)]="startDate" name="startDate" required />
         </ui-form-field>
-        <ui-form-field [label]="t('promoEndDate')" [required]="true">
+        <ui-form-field [label]="t('promoEndDate')" [hint]="t('campaignEndHint')" [required]="true">
           <input class="ui-input" type="date" [(ngModel)]="endDate" name="endDate" required />
         </ui-form-field>
       </div>
@@ -188,6 +188,7 @@
         @if (items().length === 0) {
           <p class="mt-3 text-sm text-ink-500">{{ t('noComboItems') }}</p>
         } @else {
+          <p class="mt-3 text-sm text-ink-500">{{ t('comboRequiredHint') }}</p>
           <ul class="mt-4 divide-y divide-ink-100 rounded-xl border border-ink-200">
             @for (item of items(); track item.id) {
               <li class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm">

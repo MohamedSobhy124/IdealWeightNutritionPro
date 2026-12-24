@@ -73,7 +73,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
             DescriptionAr = request.DescriptionAr?.Trim() ?? string.Empty,
             ImageUrl = request.ImageUrl?.Trim() ?? string.Empty,
             StartDate = request.StartDate,
-            EndDate = request.EndDate,
+            EndDate = CampaignDates.LastMoment(request.EndDate),
             IsActive = request.IsActive,
             IsDeleted = false,
             CreatedDate = now
@@ -104,7 +104,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
         sale.DescriptionAr = request.DescriptionAr?.Trim() ?? string.Empty;
         sale.ImageUrl = request.ImageUrl?.Trim() ?? string.Empty;
         sale.StartDate = request.StartDate;
-        sale.EndDate = request.EndDate;
+        sale.EndDate = CampaignDates.LastMoment(request.EndDate);
         sale.IsActive = request.IsActive;
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -225,8 +225,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
             throw new InvalidOperationException("Flash sale name is required.");
         if (string.IsNullOrWhiteSpace(request.NameAr))
             throw new InvalidOperationException("Arabic name is required.");
-        if (request.EndDate <= request.StartDate)
-            throw new InvalidOperationException("End date must be after start date.");
+        CampaignDates.Validate(request.StartDate, request.EndDate);
     }
 
     private async Task<AdminFlashSaleDetailDto> MapDetailAsync(FlashSale sale, CancellationToken cancellationToken)

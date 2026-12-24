@@ -86,7 +86,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             ImageUrl = request.ImageUrl?.Trim() ?? string.Empty,
             ComboPrice = request.ComboPrice,
             StartDate = request.StartDate,
-            EndDate = request.EndDate,
+            EndDate = CampaignDates.LastMoment(request.EndDate),
             IsActive = request.IsActive,
             IsDeleted = false,
             MinimumQuantity = request.MinimumQuantity,
@@ -123,7 +123,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         combo.ImageUrl = request.ImageUrl?.Trim() ?? string.Empty;
         combo.ComboPrice = request.ComboPrice;
         combo.StartDate = request.StartDate;
-        combo.EndDate = request.EndDate;
+        combo.EndDate = CampaignDates.LastMoment(request.EndDate);
         combo.IsActive = request.IsActive;
         combo.MinimumQuantity = request.MinimumQuantity;
         combo.MaximumQuantity = request.MaximumQuantity;
@@ -336,8 +336,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             throw new InvalidOperationException("Arabic name is required.");
         if (request.ComboPrice <= 0)
             throw new InvalidOperationException("Combo price must be greater than 0.");
-        if (request.EndDate <= request.StartDate)
-            throw new InvalidOperationException("End date must be after start date.");
+        CampaignDates.Validate(request.StartDate, request.EndDate);
         if (request.MinimumQuantity <= 0)
             throw new InvalidOperationException("Minimum quantity must be at least 1.");
         if (request.MaximumQuantity is <= 0)

@@ -487,6 +487,8 @@ export const UI = {
   browseShop: { en: 'Browse the shop', ar: 'تصفح المتجر' },
   allFlashSales: { en: '← All flash sales', ar: '→ كل العروض الخاطفة' },
   leftInStock: { en: 'left', ar: 'متبقي' },
+  flashLeftAtPrice: { en: '{n} left at this price', ar: 'متبقي {n} بهذا السعر' },
+  cartPriceWentUp: { en: 'Price went up: was {old}, now {new}', ar: 'ارتفع السعر: كان {old} وأصبح {new}' },
   flashSalesLoadError: { en: 'Could not load flash sales.', ar: 'تعذر تحميل العروض الخاطفة.' },
   flashSaleNotFound: { en: 'Flash sale not found or no longer active.', ar: 'العرض الخاطف غير موجود أو لم يعد نشطاً.' },
   addedFlashPrice: { en: 'Added at flash sale price.', ar: 'تمت الإضافة بسعر العرض الخاطف.' },

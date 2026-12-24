@@ -266,6 +266,9 @@ export const ADMIN_UI = {
   promoMaxDiscount: { en: 'Maximum discount (AED)', ar: 'الحد الأقصى للخصم (درهم)' },
   promoStartDate: { en: 'Start date', ar: 'تاريخ البداية' },
   promoEndDate: { en: 'End date', ar: 'تاريخ النهاية' },
+  campaignEndHint: { en: 'Runs until the end of this day. It can be the same as the start date.', ar: 'يستمر حتى نهاية هذا اليوم، ويمكن أن يكون نفس تاريخ البداية.' },
+  promoPerUserHint: { en: 'Guests are counted by their email address.', ar: 'يُحتسب الزوار حسب بريدهم الإلكتروني.' },
+  comboRequiredHint: { en: 'Required products must be in stock to sell the combo. If none is marked, all of them must be.', ar: 'يجب توفر المنتجات الإلزامية في المخزون لبيع الباقة. إذا لم يُحدد أي منتج، يجب توفرها كلها.' },
   promoUsageLimit: { en: 'Total usage limit', ar: 'حد الاستخدام الإجمالي' },
   promoUsageLimitPerUser: { en: 'Usage limit per user', ar: 'حد الاستخدام لكل مستخدم' },
   promoExcludeDiscounted: { en: 'Exclude already discounted items', ar: 'استبعاد المنتجات المخفضة' },
@@ -676,6 +679,7 @@ export const ADMIN_UI = {
   promoUsageEmpty: { en: 'This code has not been used yet.', ar: 'لم يتم استخدام هذا الكود بعد.' },
   promoUsageUser: { en: 'Customer', ar: 'العميل' },
   promoUsageOrder: { en: 'Order', ar: 'الطلب' },
+  promoUsageService: { en: 'Service #{id}', ar: 'خدمة رقم {id}' },
   promoUsageDate: { en: 'Date', ar: 'التاريخ' },
   promoUsageDiscount: { en: 'Discount', ar: 'الخصم' },
   // ---- Admin redesign (shared list/form patterns) ----

@@ -118,6 +118,15 @@
                     <span class="pd-save__pct" dir="ltr">-{{ savingsPercent() }}%</span>
                   </span>
                 }
+                @if (flashPrice(); as flash) {
+                  <span class="pd-flash">
+                    <span class="material-icons" aria-hidden="true">bolt</span>
+                    {{ t('flashSaleBadge') }}
+                    @if (flash.availableQuantity && displayInStock()) {
+                      · <span class="tabular-nums">{{ t('flashLeftAtPrice').replace('{n}', maxQuantity().toString()) }}</span>
+                    }
+                  </span>
+                }
                 <span class="pd-stock" [class.pd-stock--out]="!displayInStock()">
                   <span class="pd-stock__dot" aria-hidden="true"></span>
                   {{ displayInStock() ? t('inStock') : t('outOfStock') }}
@@ -180,8 +189,8 @@
                   <button type="button" (click)="changeQuantity(-1)" [disabled]="quantity <= 1" [attr.aria-label]="t('decreaseQuantity')">
                     <span class="material-icons" aria-hidden="true">remove</span>
                   </button>
-                  <input type="number" min="1" [max]="displayStockQuantity() || 99" [(ngModel)]="quantity" class="ui-input-ltr" [attr.aria-label]="t('quantity')" />
-                  <button type="button" (click)="changeQuantity(1)" [disabled]="quantity >= (displayStockQuantity() || 99)" [attr.aria-label]="t('increaseQuantity')">
+                  <input type="number" min="1" [max]="maxQuantity()" [(ngModel)]="quantity" class="ui-input-ltr" [attr.aria-label]="t('quantity')" />
+                  <button type="button" (click)="changeQuantity(1)" [disabled]="quantity >= maxQuantity()" [attr.aria-label]="t('increaseQuantity')">
                     <span class="material-icons" aria-hidden="true">add</span>
                   </button>
                 </div>
@@ -288,7 +297,7 @@
       </section>
 
       @if (boughtTogetherMain(); as fbtMain) {
-        <app-product-bought-together [main]="fbtMain" [items]="boughtTogether()" />
+        <app-product-bought-together [main]="fbtMain" [items]="boughtTogetherItems()" />
       }
 
       <!-- Why buy from us -->
@@ -325,7 +334,7 @@
             [viewAllLabel]="t('viewAll')"
           />
           <div class="product-carousel">
-            @for (item of relatedProducts(); track item.id) {
+            @for (item of relatedCards(); track item.id) {
               <ui-product-card
                 class="product-carousel__item"
                 density="compact"
@@ -336,7 +345,7 @@
                 [imageUrl]="catalogue.resolveImageUrl(item.imageUrl)"
                 [price]="item.price"
                 [listPrice]="item.listPrice"
-                [flashSale]="false"
+                [flashSale]="item.isFlashSale"
                 [inStock]="item.inStock"
                 [outOfStockLabel]="t('outOfStock')"
                 [inWishlist]="isInWishlist(item.id)"
@@ -364,7 +373,7 @@
             [viewAllLabel]="t('viewAll')"
           />
           <div class="product-carousel">
-            @for (item of brandProducts(); track item.id) {
+            @for (item of brandCards(); track item.id) {
               <ui-product-card
                 class="product-carousel__item"
                 density="compact"
@@ -375,7 +384,7 @@
                 [imageUrl]="catalogue.resolveImageUrl(item.imageUrl)"
                 [price]="item.price"
                 [listPrice]="item.listPrice"
-                [flashSale]="false"
+                [flashSale]="item.isFlashSale"
                 [inStock]="item.inStock"
                 [outOfStockLabel]="t('outOfStock')"
                 [inWishlist]="isInWishlist(item.id)"

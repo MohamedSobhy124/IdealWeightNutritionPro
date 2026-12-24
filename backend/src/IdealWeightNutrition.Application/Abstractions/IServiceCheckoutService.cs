@@ -6,6 +6,7 @@ namespace IdealWeightNutrition.Application.Abstractions;
 public interface IServiceCheckoutService
 {
     Task<ServiceCheckoutQuoteResponse> GetQuoteAsync(
+        string? userId,
         ServiceCheckoutQuoteRequest request,
         CancellationToken cancellationToken = default);
 

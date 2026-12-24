@@ -94,22 +94,14 @@ internal sealed class CartService : ICartService
             return await AddComboItemAsync(userId, guestCartId, request.ComboOfferId.Value, request.Quantity, ct);
         }
 
-        var flash = request.FlashSaleItemId is > 0
-            ? await ResolveFlashSaleContextAsync(
-                request.FlashSaleItemId.Value,
-                request.ProductId,
-                request.ProductVariantId,
-                ct)
-            : null;
+        // Someone who clicked a flash sale that is over must hear that, not get the normal price.
+        if (request.FlashSaleItemId is > 0)
+            await EnsureFlashSaleRunsAsync(request.FlashSaleItemId.Value, request.ProductId, request.ProductVariantId, ct);
 
         var product = await LoadProductAsync(request.ProductId, userId, guestCartId, ct)
             ?? throw new InvalidOperationException("Product not found.");
 
         var variantId = ResolveVariantId(product, request.ProductVariantId);
-
-        ValidateProductStock(product, variantId, request.Quantity, flash?.MaxQuantity);
-
-        var flashSaleItemId = flash?.FlashSaleItemId;
 
         if (userId is not null)
         {
@@ -117,28 +109,25 @@ internal sealed class CartService : ICartService
                 c => c.ApplicationUserId == userId
                     && c.ProductId == request.ProductId
                     && c.ProductVariantId == variantId
-                    && c.ComboOfferId == null
-                    && c.FlashSaleItemId == flashSaleItemId,
+                    && c.ComboOfferId == null,
                 ct);
+            var quantity = (existing?.Count ?? 0) + request.Quantity;
+            var flash = await CheckQuantityAsync(product, variantId, quantity, currentQuantity: 0, userId, guestCartId, ct);
 
-            if (existing is not null)
+            if (existing is null)
             {
-                existing.Count += request.Quantity;
-                ValidateProductStock(product, variantId, existing.Count, flash?.MaxQuantity);
-            }
-            else
-            {
-                _db.ShoppingCartLines.Add(new ShoppingCartLine
+                existing = new ShoppingCartLine
                 {
                     ProductId = request.ProductId,
-                    Count = request.Quantity,
                     ApplicationUserId = userId,
-                    ProductVariantId = variantId,
-                    FlashSaleItemId = flash?.FlashSaleItemId,
-                    FlashSalePrice = flash?.FlashSalePrice
-                });
+                    ProductVariantId = variantId
+                };
+                _db.ShoppingCartLines.Add(existing);
             }
 
+            existing.Count = quantity;
+            existing.FlashSaleItemId = flash?.ItemId;
+            existing.FlashSalePrice = flash?.Price;
             await _db.SaveChangesAsync(ct);
             return await GetUserCartAsync(userId, ct);
         }
@@ -148,27 +137,24 @@ internal sealed class CartService : ICartService
         var line = guest.Items.FirstOrDefault(i =>
             i.ProductId == request.ProductId
             && i.ProductVariantId == variantId
-            && i.ComboOfferId == null
-            && i.FlashSaleItemId == flashSaleItemId);
+            && i.ComboOfferId == null);
+        var guestQuantity = (line?.Quantity ?? 0) + request.Quantity;
+        var guestFlash = await CheckQuantityAsync(product, variantId, guestQuantity, currentQuantity: 0, userId, guestCartId, ct);
 
-        if (line is not null)
+        if (line is null)
         {
-            line.Quantity += request.Quantity;
-            ValidateProductStock(product, variantId, line.Quantity, flash?.MaxQuantity);
-        }
-        else
-        {
-            guest.Items.Add(new GuestCartLine
+            line = new GuestCartLine
             {
                 LineId = Guid.NewGuid(),
                 ProductId = request.ProductId,
-                ProductVariantId = variantId,
-                FlashSaleItemId = flash?.FlashSaleItemId,
-                FlashSalePrice = flash?.FlashSalePrice,
-                Quantity = request.Quantity
-            });
+                ProductVariantId = variantId
+            };
+            guest.Items.Add(line);
         }
 
+        line.Quantity = guestQuantity;
+        line.FlashSaleItemId = guestFlash?.ItemId;
+        line.FlashSalePrice = guestFlash?.Price;
         await _guestCarts.SaveAsync(guestCartId, guest, ct);
         return await BuildGuestResponseAsync(guestCartId, guest, ct);
     }
@@ -268,8 +254,10 @@ internal sealed class CartService : ICartService
                 {
                     var product = await LoadProductAsync(line.ProductId, userId, null, ct)
                         ?? throw new InvalidOperationException("Product not found.");
-                    var flashMax = await GetFlashSaleMaxQuantityAsync(line.FlashSaleItemId, ct);
-                    ValidateProductStock(product, line.ProductVariantId, request.Quantity, flashMax);
+                    var flash = await CheckQuantityAsync(
+                        product, line.ProductVariantId, request.Quantity, line.Count, userId, null, ct);
+                    line.FlashSaleItemId = flash?.ItemId;
+                    line.FlashSalePrice = flash?.Price;
                 }
 
                 line.Count = request.Quantity;
@@ -300,8 +288,10 @@ internal sealed class CartService : ICartService
             {
                 var product = await LoadProductAsync(guestLine.ProductId, null, guestCartId, ct)
                     ?? throw new InvalidOperationException("Product not found.");
-                var flashMax = await GetFlashSaleMaxQuantityAsync(guestLine.FlashSaleItemId, ct);
-                ValidateProductStock(product, guestLine.ProductVariantId, request.Quantity, flashMax);
+                var flash = await CheckQuantityAsync(
+                    product, guestLine.ProductVariantId, request.Quantity, guestLine.Quantity, null, guestCartId, ct);
+                guestLine.FlashSaleItemId = flash?.ItemId;
+                guestLine.FlashSalePrice = flash?.Price;
             }
 
             guestLine.Quantity = request.Quantity;
@@ -351,9 +341,9 @@ internal sealed class CartService : ICartService
         if (lines.Count == 0)
             throw new InvalidOperationException("Your cart is empty.");
 
-        var combos = await LoadCombosForLinesAsync(lines, ct);
-        var promoLines = BuildPromoLines(lines, products, combos);
-        var validation = await _promoCodes.ValidateAndCalculateAsync(request.Code, promoLines, userId, ct);
+        var priced = await PriceLinesAsync(lines, products, userId, guestCartId, ct);
+        var validation = await _promoCodes.ValidateAndCalculateAsync(
+            request.Code, priced.PromoLines, await PromoCustomerAsync(userId, guestCartId, ct), ct);
         if (!validation.IsValid)
             throw new InvalidOperationException(validation.Message ?? "Invalid promo code.");
 
@@ -435,8 +425,7 @@ internal sealed class CartService : ICartService
             var exists = userLines.Any(l =>
                 l.ProductId == guestItem.ProductId
                 && l.ProductVariantId == guestItem.ProductVariantId
-                && l.ComboOfferId == null
-                && l.FlashSaleItemId == guestItem.FlashSaleItemId);
+                && l.ComboOfferId == null);
 
             if (exists)
                 continue;
@@ -449,8 +438,7 @@ internal sealed class CartService : ICartService
 
             try
             {
-                var flashMax = await GetFlashSaleMaxQuantityAsync(guestItem.FlashSaleItemId, ct);
-                ValidateProductStock(product, variantId, guestItem.Quantity, flashMax);
+                await CheckQuantityAsync(product, variantId, guestItem.Quantity, guestItem.Quantity, userId, guestCartId, ct);
             }
             catch (InvalidOperationException)
             {
@@ -601,7 +589,7 @@ internal sealed class CartService : ICartService
             i.Quantity,
             i.FlashSalePrice,
             i.FlashSaleItemId,
-            null)).ToList();
+            i.ComboOfferId)).ToList();
 
         if (lines.Count == 0)
             return EmptyCart();
@@ -640,30 +628,54 @@ internal sealed class CartService : ICartService
         if (lineList.Count == 0)
             return EmptyCart();
 
-        var flashIds = lineList
-            .Where(l => l.FlashSaleItemId is > 0)
-            .Select(l => l.FlashSaleItemId!.Value)
-            .Distinct()
-            .ToList();
+        var priced = await PriceLinesAsync(lineList, products, userId, guestCartId, ct);
+        var items = priced.Items;
+        var subtotal = items.Sum(i => i.LineTotal);
+        var response = new CartResponse
+        {
+            Items = items,
+            ItemCount = items.Sum(i => i.Quantity),
+            Subtotal = subtotal,
+            Discount = 0,
+            Total = subtotal,
+            FreeDelivery = BuildFreeDelivery(items, subtotal, products, priced.Combos)
+        };
 
-        var flashQuantities = flashIds.Count == 0
-            ? new Dictionary<int, int>()
-            : await _db.FlashSaleItems
-                .AsNoTracking()
-                .Where(f => flashIds.Contains(f.Id) && !f.IsDeleted)
-                .ToDictionaryAsync(f => f.Id, f => f.FlashSaleQuantity, ct);
+        return await EnrichWithPromoAsync(response, priced.PromoLines, userId, guestCartId, ct);
+    }
 
+    /// <summary>
+    /// The current price of every line that can still be bought. The promo code is worked out from
+    /// these same lines, so it never counts something the customer does not pay for.
+    /// </summary>
+    private async Task<PricedLines> PriceLinesAsync(
+        List<CartLineSource> lineList,
+        Dictionary<int, Product> products,
+        string? userId,
+        string? guestCartId,
+        CancellationToken ct)
+    {
+        var flashPrices = await FlashPrices.LoadAsync(
+            _db,
+            lineList.Where(l => l.ComboOfferId is not > 0).Select(l => l.ProductId).Distinct().ToList(),
+            _clock.Now,
+            () => _ownHolds.LoadAsync(userId, guestCartId, ct),
+            ct);
+        var flashUsed = new Dictionary<int, int>();
         var combos = await LoadCombosForLinesAsync(lineList, ct);
         var now = _clock.Now;
 
         var items = new List<CartItemDto>();
+        var promoLines = new List<PromoCartLine>();
         foreach (var line in lineList)
         {
-            if (line.ComboOfferId is > 0
-                && combos.TryGetValue(line.ComboOfferId.Value, out var combo))
+            if (line.ComboOfferId is > 0)
             {
-                if (!combo.IsActive || combo.StartDate > now || combo.EndDate < now)
+                if (!combos.TryGetValue(line.ComboOfferId.Value, out var combo)
+                    || !combo.IsActive || combo.StartDate > now || combo.EndDate < now)
+                {
                     continue;
+                }
 
                 var comboMaxQty = ComboOfferService.CalculateMaxQuantity(combo, products);
                 var comboInStock = ComboOfferService.IsInStock(combo, products);
@@ -691,6 +703,18 @@ internal sealed class CartService : ICartService
                     InStock = comboInStock && line.Qty <= comboMaxQty,
                     MaxQuantity = comboMaxQty
                 });
+
+                var comboListPrice = ComboOfferService.CalculateOriginalPrice(combo, products);
+                promoLines.Add(new PromoCartLine
+                {
+                    ProductId = line.ProductId,
+                    ProductVariantId = line.VariantId,
+                    ComboOfferId = combo.Id,
+                    UnitPrice = comboUnitPrice,
+                    Quantity = line.Qty,
+                    ListPrice = comboListPrice,
+                    ProductListPrice = comboListPrice
+                });
                 continue;
             }
 
@@ -708,11 +732,28 @@ internal sealed class CartService : ICartService
                 }
             }
 
-            int? flashMax = null;
-            if (line.FlashSaleItemId is > 0 && flashQuantities.TryGetValue(line.FlashSaleItemId.Value, out var fq))
-                flashMax = fq;
+            var (unitPrice, inStock, maxQty) = ResolveLinePricing(product, variantId);
+            var flash = flashPrices.Best(product.Id, variantId, unitPrice);
+            if (flash is not null)
+            {
+                // More than the sale has left: the whole line stays at the normal price.
+                var left = flash.Left - flashUsed.GetValueOrDefault(flash.ItemId);
+                if (line.Qty > left)
+                {
+                    flash = null;
+                }
+                else
+                {
+                    flashUsed[flash.ItemId] = flash.Left - left + line.Qty;
+                    unitPrice = (double)flash.Price;
+                    maxQty = Math.Min(maxQty, left);
+                }
+            }
 
-            var (unitPrice, inStock, maxQty) = ResolveLinePricing(product, variantId, line.FlashPrice, flashMax);
+            // Remembered, so the customer can be told if this price goes up later.
+            if (flash is not null && (line.FlashPrice is null || line.FlashPrice > flash.Price))
+                await PersistFlashPriceAsync(line, flash, userId, guestCartId, ct);
+            var previousPrice = line.FlashPrice is { } seen && (double)seen < unitPrice ? (double)seen : (double?)null;
             var image = product.Images.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.ImageUrl ?? product.ImageUrl;
 
             items.Add(new CartItemDto
@@ -720,38 +761,48 @@ internal sealed class CartService : ICartService
                 LineId = line.LineId,
                 ProductId = line.ProductId,
                 ProductVariantId = variantId,
-                FlashSaleItemId = line.FlashSaleItemId,
+                FlashSaleItemId = flash?.ItemId,
                 Title = product.Title,
                 TitleAr = product.TitleAr,
                 Slug = product.GetSlug(),
                 ImageUrl = image,
                 Quantity = line.Qty,
                 UnitPrice = unitPrice,
+                PreviousUnitPrice = previousPrice,
                 LineTotal = unitPrice * line.Qty,
                 InStock = inStock,
                 MaxQuantity = maxQty
             });
+
+            var chosen = variantId is > 0
+                ? product.Variants.FirstOrDefault(v => v.Id == variantId && !v.IsDeleted)
+                : null;
+            promoLines.Add(new PromoCartLine
+            {
+                ProductId = line.ProductId,
+                ProductVariantId = variantId,
+                FlashSaleItemId = flash?.ItemId,
+                UnitPrice = unitPrice,
+                Quantity = line.Qty,
+                ListPrice = chosen is null ? product.ListPrice : (double)chosen.Price,
+                ProductListPrice = product.ListPrice
+            });
         }
 
-        var subtotal = items.Sum(i => i.LineTotal);
-        var response = new CartResponse
-        {
-            Items = items,
-            ItemCount = items.Sum(i => i.Quantity),
-            Subtotal = subtotal,
-            Discount = 0,
-            Total = subtotal,
-            FreeDelivery = BuildFreeDelivery(items, subtotal, products, combos)
-        };
-
-        return await EnrichWithPromoAsync(response, lineList, products, combos, userId, guestCartId, ct);
+        return new PricedLines(items, promoLines, combos);
     }
+
+    private sealed record PricedLines(
+        List<CartItemDto> Items,
+        List<PromoCartLine> PromoLines,
+        Dictionary<int, ComboOffer> Combos);
+
+    private async Task<PromoCustomer> PromoCustomerAsync(string? userId, string? guestCartId, CancellationToken ct) =>
+        new(userId, OwnOrderIds: userId is null ? await _ownHolds.FindOrdersAsync(null, guestCartId, ct) : null);
 
     private async Task<CartResponse> EnrichWithPromoAsync(
         CartResponse cart,
-        List<CartLineSource> lines,
-        Dictionary<int, Product> products,
-        Dictionary<int, ComboOffer> combos,
+        List<PromoCartLine> promoLines,
         string? userId,
         string? guestCartId,
         CancellationToken ct)
@@ -764,8 +815,8 @@ internal sealed class CartService : ICartService
         if (stored is null)
             return cart;
 
-        var promoLines = BuildPromoLines(lines, products, combos);
-        var validation = await _promoCodes.ValidateAndCalculateAsync(stored.Code, promoLines, userId, ct);
+        var validation = await _promoCodes.ValidateAndCalculateAsync(
+            stored.Code, promoLines, await PromoCustomerAsync(userId, guestCartId, ct), ct);
         if (!validation.IsValid)
         {
             await _promos.RemoveAsync(key.Value.scope, key.Value.id, ct);
@@ -824,58 +875,6 @@ internal sealed class CartService : ICartService
         };
     }
 
-    private static List<PromoCartLine> BuildPromoLines(
-        IEnumerable<CartLineSource> lines,
-        Dictionary<int, Product> products,
-        Dictionary<int, ComboOffer> combos)
-    {
-        var promoLines = new List<PromoCartLine>();
-        foreach (var line in lines)
-        {
-            if (line.ComboOfferId is > 0 && combos.TryGetValue(line.ComboOfferId.Value, out var combo))
-            {
-                var comboUnitPrice = (double)combo.ComboPrice;
-                var comboListPrice = ComboOfferService.CalculateOriginalPrice(combo, products);
-                promoLines.Add(new PromoCartLine
-                {
-                    ProductId = line.ProductId,
-                    ProductVariantId = line.VariantId,
-                    FlashSaleItemId = null,
-                    ComboOfferId = combo.Id,
-                    UnitPrice = comboUnitPrice,
-                    Quantity = line.Qty,
-                    ListPrice = comboListPrice,
-                    ProductListPrice = comboListPrice
-                });
-                continue;
-            }
-
-            if (!products.TryGetValue(line.ProductId, out var product))
-                continue;
-
-            var (unitPrice, _, _) = ResolveLinePricing(product, line.VariantId, line.FlashPrice);
-            var listPrice = line.VariantId is > 0
-                ? product.Variants.FirstOrDefault(v => v.Id == line.VariantId && !v.IsDeleted) is { } variant
-                    ? (double)variant.Price
-                    : product.ListPrice
-                : product.ListPrice;
-
-            promoLines.Add(new PromoCartLine
-            {
-                ProductId = line.ProductId,
-                ProductVariantId = line.VariantId,
-                FlashSaleItemId = line.FlashSaleItemId,
-                ComboOfferId = line.ComboOfferId,
-                UnitPrice = unitPrice,
-                Quantity = line.Qty,
-                ListPrice = listPrice,
-                ProductListPrice = product.ListPrice
-            });
-        }
-
-        return promoLines;
-    }
-
     private async Task ClearStoredPromoAsync(string? userId, string? guestCartId, CancellationToken ct)
     {
         var key = GetPromoKey(userId, guestCartId);
@@ -892,6 +891,7 @@ internal sealed class CartService : ICartService
         return null;
     }
 
+    /// <param name="FlashPrice">The flash price the customer last saw on this line; never what is charged.</param>
     private sealed record CartLineSource(
         string LineId,
         int ProductId,
@@ -951,7 +951,7 @@ internal sealed class CartService : ICartService
         return (combo, firstItem, maxQty);
     }
 
-    private async Task<FlashSaleCartContext> ResolveFlashSaleContextAsync(
+    private async Task EnsureFlashSaleRunsAsync(
         int flashSaleItemId,
         int productId,
         int? variantId,
@@ -981,25 +981,34 @@ internal sealed class CartService : ICartService
 
         if (item.FlashSaleQuantity <= 0)
             throw new InvalidOperationException("This flash sale item is sold out.");
-
-        return new FlashSaleCartContext(item.Id, item.FlashSalePrice, item.FlashSaleQuantity);
     }
 
-    private async Task<int?> GetFlashSaleMaxQuantityAsync(int? flashSaleItemId, CancellationToken ct)
+    /// <summary>
+    /// Checks the new quantity of a line and returns the flash price it gets, or null for the normal
+    /// price. A line cannot grow past what the sale has left; one that already was larger keeps the
+    /// normal price.
+    /// </summary>
+    private async Task<FlashPrice?> CheckQuantityAsync(
+        Product product,
+        int? variantId,
+        int quantity,
+        int currentQuantity,
+        string? userId,
+        string? guestCartId,
+        CancellationToken ct)
     {
-        if (flashSaleItemId is not > 0)
-            return null;
+        var (normalPrice, inStock, maxQty) = ResolveLinePricing(product, variantId);
+        var flashPrices = await FlashPrices.LoadAsync(
+            _db, [product.Id], _clock.Now, () => _ownHolds.LoadAsync(userId, guestCartId, ct), ct);
+        var flash = flashPrices.Best(product.Id, variantId, normalPrice);
 
-        var qty = await _db.FlashSaleItems
-            .AsNoTracking()
-            .Where(f => f.Id == flashSaleItemId && !f.IsDeleted)
-            .Select(f => (int?)f.FlashSaleQuantity)
-            .FirstOrDefaultAsync(ct);
+        if (inStock && flash is not null && flash.Left < maxQty && quantity > flash.Left && quantity > currentQuantity)
+            throw new InvalidOperationException($"Only {flash.Left} item(s) available for this flash sale.");
+        if (!inStock || quantity > maxQty)
+            throw new InvalidOperationException($"Only {maxQty} item(s) available in stock.");
 
-        return qty;
+        return flash is not null && quantity <= flash.Left ? flash : null;
     }
-
-    private sealed record FlashSaleCartContext(int FlashSaleItemId, decimal FlashSalePrice, int MaxQuantity);
 
     private async Task RepairStoredCartVariantsAsync(string userId, CancellationToken ct)
     {
@@ -1088,42 +1097,39 @@ internal sealed class CartService : ICartService
         }
     }
 
-    private static void ValidateProductStock(
-        Product product,
-        int? variantId,
-        int quantity,
-        int? flashMaxQuantity)
+    private async Task PersistFlashPriceAsync(
+        CartLineSource line,
+        FlashPrice flash,
+        string? userId,
+        string? guestCartId,
+        CancellationToken ct)
     {
-        var (_, inStock, maxQty) = ResolveLinePricing(product, variantId, null);
-        if (flashMaxQuantity is > 0)
-            maxQty = Math.Min(maxQty, flashMaxQuantity.Value);
-
-        if (!inStock || quantity > maxQty)
+        if (userId is not null && int.TryParse(line.LineId, out var lineId))
         {
-            if (flashMaxQuantity is > 0 && quantity > flashMaxQuantity)
-                throw new InvalidOperationException($"Only {flashMaxQuantity} item(s) available for this flash sale.");
-            throw new InvalidOperationException($"Only {maxQty} item(s) available in stock.");
+            await _db.ShoppingCartLines
+                .Where(l => l.Id == lineId && l.ApplicationUserId == userId)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(l => l.FlashSaleItemId, flash.ItemId).SetProperty(l => l.FlashSalePrice, flash.Price),
+                    ct);
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(guestCartId) && Guid.TryParse(line.LineId, out var guestLineId))
+        {
+            var guest = await _guestCarts.GetAsync(guestCartId, ct);
+            if (guest.Items.FirstOrDefault(i => i.LineId == guestLineId) is { } guestLine)
+            {
+                guestLine.FlashSaleItemId = flash.ItemId;
+                guestLine.FlashSalePrice = flash.Price;
+                await _guestCarts.SaveAsync(guestCartId, guest, ct);
+            }
         }
     }
 
-    private static void ValidateStock(Product product, int? variantId, int quantity) =>
-        ValidateProductStock(product, variantId, quantity, null);
-
     private static (double unitPrice, bool inStock, int maxQty) ResolveLinePricing(
         Product product,
-        int? variantId,
-        decimal? flashPrice,
-        int? flashMaxQuantity = null)
+        int? variantId)
     {
-        if (flashPrice.HasValue)
-        {
-            var productMax = ResolveProductMaxQuantity(product, variantId);
-            var max = flashMaxQuantity is > 0
-                ? Math.Min(productMax, flashMaxQuantity.Value)
-                : productMax;
-            return ((double)flashPrice.Value, max > 0, max);
-        }
-
         if (variantId is > 0)
         {
             var variant = product.Variants.FirstOrDefault(v => v.Id == variantId && !v.IsDeleted);
@@ -1144,23 +1150,6 @@ internal sealed class CartService : ICartService
         }
 
         return (product.Price, product.StockQuantity > 0, Math.Max(product.StockQuantity, 0));
-    }
-
-    private static int ResolveProductMaxQuantity(Product product, int? variantId)
-    {
-        if (variantId is > 0)
-        {
-            var variant = product.Variants.FirstOrDefault(v => v.Id == variantId && !v.IsDeleted);
-            return variant is null ? 0 : Math.Max(variant.StockQuantity, 0);
-        }
-
-        if (product.ProductType == ProductType.Variable)
-        {
-            var inStock = product.Variants.Where(v => !v.IsDeleted && v.StockQuantity > 0).ToList();
-            return inStock.Count == 0 ? 0 : inStock.Max(v => v.StockQuantity);
-        }
-
-        return Math.Max(product.StockQuantity, 0);
     }
 
     private static CartResponse EmptyCart() => new()

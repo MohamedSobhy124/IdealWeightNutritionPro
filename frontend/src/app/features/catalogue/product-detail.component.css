@@ -369,6 +369,22 @@
   color: rgb(var(--rgb-danger-fg));
 }
 
+.pd-flash {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(var(--rgb-warning-soft));
+  color: rgb(var(--rgb-warning-fg));
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pd-flash .material-icons {
+  font-size: 1rem;
+}
+
 .pd-stock__dot {
   width: 0.45rem;
   height: 0.45rem;

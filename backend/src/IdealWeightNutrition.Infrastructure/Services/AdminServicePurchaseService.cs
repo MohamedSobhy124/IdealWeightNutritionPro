@@ -15,8 +15,13 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
     private const decimal VatRate = 0.05m;
 
     private readonly AppDbContext _db;
+    private readonly IPromoCodeService _promoCodes;
 
-    public AdminServicePurchaseService(AppDbContext db) => _db = db;
+    public AdminServicePurchaseService(AppDbContext db, IPromoCodeService promoCodes)
+    {
+        _db = db;
+        _promoCodes = promoCodes;
+    }
 
     public async Task<AdminServicePurchaseListResponse> ListAsync(
         AdminServicePurchaseQuery query,
@@ -170,6 +175,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             purchase.AmountPaid = request.AmountPaid.Value;
 
         await _db.SaveChangesAsync(cancellationToken);
+        await UpdatePromoUseAsync(purchase, cancellationToken);
 
         return new AdminServicePurchaseActionResponse
         {
@@ -179,6 +185,25 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             AmountPaid = (double)purchase.AmountPaid,
             Message = "Service purchase updated."
         };
+    }
+
+    /// <summary>A purchase that staff cancel or refund gives its promo code back; one they approve uses it.</summary>
+    private async Task UpdatePromoUseAsync(ServicePurchase purchase, CancellationToken cancellationToken)
+    {
+        if (purchase.PromoCodeId is not { } promoId)
+            return;
+
+        var use = PromoUse.ForService(purchase.Id);
+        if (string.Equals(purchase.Status, "Cancelled", StringComparison.OrdinalIgnoreCase)
+            || purchase.PaymentStatus is PaymentStatuses.Rejected or PaymentStatuses.Refunded)
+        {
+            await _promoCodes.ReleaseUsageAsync(use, cancellationToken);
+        }
+        else if (purchase.PaymentStatus is "Approved" or PaymentStatuses.Paid)
+        {
+            await _promoCodes.RecordUsageAsync(
+                promoId, use, new PromoCustomer(purchase.ApplicationUserId, purchase.GuestEmail), cancellationToken);
+        }
     }
 
     private IQueryable<ServicePurchase> BuildQuery(AdminServicePurchaseQuery query)

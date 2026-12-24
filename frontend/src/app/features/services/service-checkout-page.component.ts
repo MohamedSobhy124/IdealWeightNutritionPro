@@ -61,6 +61,8 @@ export class ServiceCheckoutPageComponent implements OnInit {
   phone = '';
   otp = '';
   promoCode = '';
+  /** The code that the quote on the screen was asked with. */
+  private quotedCode = '';
   customAmount: number | null = null;
   paymentMethod = 'Geidea';
   createAccountForGuest = false;
@@ -200,26 +202,30 @@ export class ServiceCheckoutPageComponent implements OnInit {
     });
   }
 
-  refreshQuote(): void {
+  refreshQuote(options: { keepError?: boolean; then?: (quote: ServiceCheckoutQuoteResponse) => void } = {}): void {
+    const code = this.promoCode.trim();
     this.checkout
       .getQuote({
         serviceId: this.serviceId,
         offerId: this.offerId,
-        promoCode: this.promoCode.trim() || null,
+        promoCode: code || null,
         customAmount: this.customAmount,
       })
       .subscribe({
         next: (quote) => {
+          this.quotedCode = code;
           this.quote.set(quote);
           this.loading.set(false);
-          this.error.set(null);
+          if (!options.keepError) this.error.set(null);
           if (!quote.isFree) {
             this.loadPaymentMethods(quote.amountToPay);
           } else {
             this.paymentMethods.set([]);
           }
+          options.then?.(quote);
         },
         error: (err) => {
+          if (options.keepError) return;
           this.error.set(apiErrorMessage(err, this.t('serviceQuoteFailed')));
           this.loading.set(false);
         },
@@ -335,6 +341,20 @@ export class ServiceCheckoutPageComponent implements OnInit {
       return;
     }
     this.attempted.set(false);
+    // A code typed without pressing Apply: show its result, and go on only when it counts.
+    const code = this.promoCode.trim();
+    if (this.currentKind() === 'offer' && code !== this.quotedCode) {
+      this.refreshQuote({
+        then: (quote) => {
+          if (!code || quote.appliedPromoCode) this.advance();
+        },
+      });
+      return;
+    }
+    this.advance();
+  }
+
+  private advance(): void {
     this.step.update((value) => Math.min(value + 1, this.checkoutSteps().length - 1));
   }
 
@@ -364,8 +384,9 @@ export class ServiceCheckoutPageComponent implements OnInit {
         email: this.email.trim(),
         phoneNumber: this.phone.trim(),
         offerId: this.offerId,
-        promoCode: this.promoCode.trim() || null,
+        promoCode: quote.appliedPromoCode ?? null,
         customAmount: this.customAmount,
+        expectedAmount: quote.amountToPay,
         paymentMethod: quote.isFree ? 'Geidea' : this.paymentMethod,
         otp: this.isAuthenticated() ? null : this.otp.trim() || null,
         createAccountForGuest: !this.isAuthenticated() && !this.accountExists() && this.createAccountForGuest,
@@ -375,6 +396,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
         next: (result) => this.handlePurchase(result),
         error: (err) => {
           this.error.set(apiErrorMessage(err, this.t('servicePurchaseFailed')));
+          this.refreshQuote({ keepError: true });
           this.submitting.set(false);
         },
       });

@@ -60,5 +60,6 @@ internal sealed class PromoCodeUsageConfiguration : IEntityTypeConfiguration<Pro
         builder.ToTable("PromoCodeUsages");
         builder.HasKey(u => u.Id);
         builder.Property(u => u.UserId).HasMaxLength(450);
+        builder.Property(u => u.Email).HasMaxLength(256);
     }
 }

@@ -65,7 +65,7 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
             MinimumOrderAmount = request.MinimumOrderAmount,
             MaximumDiscountAmount = request.MaximumDiscountAmount,
             StartDate = request.StartDate,
-            EndDate = request.EndDate,
+            EndDate = CampaignDates.LastMoment(request.EndDate),
             UsageLimit = request.UsageLimit,
             UsageLimitPerUser = request.UsageLimitPerUser,
             IsActive = request.IsActive,
@@ -105,7 +105,7 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
         promo.MinimumOrderAmount = request.MinimumOrderAmount;
         promo.MaximumDiscountAmount = request.MaximumDiscountAmount;
         promo.StartDate = request.StartDate;
-        promo.EndDate = request.EndDate;
+        promo.EndDate = CampaignDates.LastMoment(request.EndDate);
         promo.UsageLimit = request.UsageLimit;
         promo.UsageLimitPerUser = request.UsageLimitPerUser;
         promo.IsActive = request.IsActive;
@@ -310,6 +310,8 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
             where u.PromoCodeId == promoId
             join o in _db.OrderHeaders.AsNoTracking() on u.OrderId equals o.Id into orders
             from o in orders.DefaultIfEmpty()
+            join s in _db.ServicePurchases.AsNoTracking() on u.ServicePurchaseId equals s.Id into purchases
+            from s in purchases.DefaultIfEmpty()
             join usr in _db.Users.AsNoTracking() on u.UserId equals usr.Id into users
             from usr in users.DefaultIfEmpty()
             orderby u.UsedDate descending
@@ -318,10 +320,13 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
                 u.Id,
                 u.UserId,
                 UserName = usr != null ? usr.Name : null,
-                UserEmail = usr != null ? usr.Email : (o != null ? o.Email : null),
+                UserEmail = usr != null ? usr.Email : (u.Email ?? (o != null ? o.Email : null)),
                 u.OrderId,
+                u.ServicePurchaseId,
                 u.UsedDate,
-                Discount = o != null ? o.DiscountAmount : null
+                OrderDiscount = o != null ? o.DiscountAmount : null,
+                // With an offer on the service too, the stored discount is not the code's alone.
+                ServiceDiscount = s != null && s.ServiceOfferId == null ? (decimal?)s.DiscountAmount : null
             }).ToListAsync(cancellationToken);
 
         return rows.Select(r => new AdminPromoCodeUsageDto
@@ -331,8 +336,9 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
             UserName = r.UserName,
             UserEmail = r.UserEmail,
             OrderId = r.OrderId,
+            ServicePurchaseId = r.ServicePurchaseId,
             UsedDate = r.UsedDate,
-            DiscountAmount = r.Discount is null ? null : (decimal)r.Discount.Value
+            DiscountAmount = r.OrderDiscount is null ? r.ServiceDiscount : (decimal)r.OrderDiscount.Value
         }).ToList();
     }
 
@@ -350,8 +356,7 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
             throw new InvalidOperationException("Description is required.");
         if (request.DiscountValue <= 0)
             throw new InvalidOperationException("Discount value must be greater than 0.");
-        if (request.EndDate <= request.StartDate)
-            throw new InvalidOperationException("End date must be after start date.");
+        CampaignDates.Validate(request.StartDate, request.EndDate);
         if (request.DiscountType == PromoDiscountType.Percentage && request.DiscountValue > 100)
             throw new InvalidOperationException("Percentage discount cannot exceed 100.");
     }

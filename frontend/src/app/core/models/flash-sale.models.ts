@@ -38,4 +38,6 @@ export interface FlashSaleProductPrice {
   productId: number;
   productVariantId?: number | null;
   flashSalePrice: number;
+  /** Units still sold at this price. */
+  availableQuantity?: number;
 }

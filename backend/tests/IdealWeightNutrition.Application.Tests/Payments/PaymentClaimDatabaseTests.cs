@@ -167,8 +167,8 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
         await using (var db = _fixture.CreateContext())
         {
             var promos = new PromoCodeService(db, new FixedClock());
-            await promos.RecordUsageAsync(seed.PromoId, seed.UserId, seed.OrderId);
-            await promos.RecordUsageAsync(seed.PromoId, seed.UserId, seed.OrderId); // replay
+            await promos.RecordUsageAsync(seed.PromoId, PromoUse.ForOrder(seed.OrderId), new PromoCustomer(seed.UserId));
+            await promos.RecordUsageAsync(seed.PromoId, PromoUse.ForOrder(seed.OrderId), new PromoCustomer(seed.UserId)); // replay
         }
 
         await using (var check = _fixture.CreateContext())

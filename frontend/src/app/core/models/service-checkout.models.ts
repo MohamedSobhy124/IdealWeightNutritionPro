@@ -32,6 +32,8 @@ export interface CreateServicePurchaseRequest {
   paymentMethod: string;
   createAccountForGuest?: boolean;
   linkToExistingAccount?: boolean;
+  /** The amount on the screen; the purchase is refused when the real one is different. */
+  expectedAmount?: number | null;
 }
 
 export interface CreateServicePurchaseResponse {

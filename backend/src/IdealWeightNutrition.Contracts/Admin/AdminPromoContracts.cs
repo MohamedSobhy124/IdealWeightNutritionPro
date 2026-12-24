@@ -90,10 +90,13 @@ public sealed class PromoExcludedServiceDto
 public sealed class AdminPromoCodeUsageDto
 {
     public required int Id { get; init; }
-    public required string UserId { get; init; }
+    /// <summary>Null for a guest.</summary>
+    public string? UserId { get; init; }
     public string? UserName { get; init; }
     public string? UserEmail { get; init; }
-    public required int OrderId { get; init; }
+    /// <summary>Null when the code was used on a service.</summary>
+    public int? OrderId { get; init; }
+    public int? ServicePurchaseId { get; init; }
     public required DateTime UsedDate { get; init; }
     public decimal? DiscountAmount { get; init; }
 }

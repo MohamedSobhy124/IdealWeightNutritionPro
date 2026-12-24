@@ -68,7 +68,7 @@
         <ui-form-field [label]="t('promoStartDate')" [required]="true">
           <input class="ui-input" type="date" [(ngModel)]="startDate" name="startDate" required />
         </ui-form-field>
-        <ui-form-field [label]="t('promoEndDate')" [required]="true">
+        <ui-form-field [label]="t('promoEndDate')" [hint]="t('campaignEndHint')" [required]="true">
           <input class="ui-input" type="date" [(ngModel)]="endDate" name="endDate" required />
         </ui-form-field>
       </div>

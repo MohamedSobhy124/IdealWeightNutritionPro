@@ -8,6 +8,7 @@ import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 
 /**
@@ -96,6 +97,9 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
                         <span class="cd__oos">{{ t('outOfStock') }}</span>
                       } @else if (item.quantity > 1) {
                         <span class="cd__each">{{ t('cartDrawerEach').replace('{price}', money(item.unitPrice)) }}</span>
+                      }
+                      @if (item.previousUnitPrice) {
+                        <span class="cd__price-up">{{ priceChange(item) }}</span>
                       }
                       <div class="cd__row cd__row--end">
                         <div class="cd__qty" dir="ltr">
@@ -250,6 +254,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     .cd__remove .material-icons { font-size: 18px; }
     .cd__remove:hover:not(:disabled) { color: rgb(var(--rgb-danger)); background: rgb(var(--rgb-danger-soft)); }
     .cd__each { font-size: 0.72rem; color: rgb(var(--rgb-ink-500)); }
+    .cd__price-up { font-size: 0.75rem; font-weight: 600; color: rgb(var(--rgb-warning-fg)); }
     .cd__oos {
       align-self: flex-start; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgb(var(--rgb-danger-soft));
       color: rgb(var(--rgb-danger)); font-size: 0.7rem; font-weight: 800;
@@ -377,6 +382,10 @@ export class CartDrawerComponent {
 
   protected title(item: CartItem): string {
     return this.locale.isArabic() && item.titleAr ? item.titleAr : item.title;
+  }
+
+  protected priceChange(item: CartItem): string {
+    return cartPriceChange(item, this.locale);
   }
 
   protected money(amount: number): string {
