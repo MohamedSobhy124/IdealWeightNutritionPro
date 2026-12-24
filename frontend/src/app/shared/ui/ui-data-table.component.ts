@@ -860,8 +860,13 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
     URL.revokeObjectURL(url);
   }
 
+  /**
+   * Excel runs text that starts like a formula, so an apostrophe goes in front of it. Phone and other
+   * plain numbers stay as they are. The API writes its exports the same way (CsvText.cs).
+   */
   private csvCell(value: string): string {
-    const v = value ?? '';
-    return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+    const text = value ?? '';
+    const isFormula = /^(\s*[=+\-@]|[\t\r\n])/.test(text) && !/^[+-]?\d[\d ]*(\.\d+)?$/.test(text);
+    return `"${(isFormula ? `'${text}` : text).replace(/"/g, '""')}"`;
   }
 }

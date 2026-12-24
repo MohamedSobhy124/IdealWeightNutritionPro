@@ -74,7 +74,7 @@ public sealed class CreateAdminFlashSaleEndpoint : Endpoint<UpsertAdminFlashSale
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -105,7 +105,7 @@ public sealed class UpdateAdminFlashSaleEndpoint : Endpoint<UpsertAdminFlashSale
         {
             await Send.OkAsync(await _flashSales.UpdateAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -137,7 +137,7 @@ public sealed class ToggleAdminFlashSaleEndpoint : EndpointWithoutRequest
             await _flashSales.ToggleActiveAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -169,7 +169,7 @@ public sealed class DeleteAdminFlashSaleEndpoint : EndpointWithoutRequest
             await _flashSales.SoftDeleteAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -202,7 +202,7 @@ public sealed class AddAdminFlashSaleItemEndpoint : Endpoint<AddAdminFlashSaleIt
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(item, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -234,7 +234,7 @@ public sealed class RemoveAdminFlashSaleItemEndpoint : EndpointWithoutRequest
             await _flashSales.RemoveItemAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

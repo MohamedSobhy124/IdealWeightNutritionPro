@@ -123,10 +123,10 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             var remaining = row.TotalAmount - row.AmountPaid;
 
             csv.Append(row.Id).Append(',')
-                .Append(Csv(row.ServiceTitle)).Append(',')
-                .Append(Csv(row.CustomerName)).Append(',')
-                .Append(Csv(row.Email ?? string.Empty)).Append(',')
-                .Append(Csv(row.Phone ?? string.Empty)).Append(',')
+                .Append(CsvText.Cell(row.ServiceTitle)).Append(',')
+                .Append(CsvText.Cell(row.CustomerName)).Append(',')
+                .Append(CsvText.Cell(row.Email ?? string.Empty)).Append(',')
+                .Append(CsvText.Cell(row.Phone ?? string.Empty)).Append(',')
                 .Append(row.PurchaseDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)).Append(',')
                 .Append(totalWithoutVat.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(row.VatAmount.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
@@ -134,8 +134,8 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
                 .Append(row.DiscountAmount.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(row.AmountPaid.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(remaining.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(Csv(row.PaymentStatus)).Append(',')
-                .Append(Csv(row.ServiceStatus))
+                .Append(CsvText.Cell(row.PaymentStatus)).Append(',')
+                .Append(CsvText.Cell(row.ServiceStatus))
                 .AppendLine();
         }
 
@@ -297,7 +297,4 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
         var taxableAmount = totalAmount - discountAmount;
         return taxableAmount * (VatRate / (1 + VatRate));
     }
-
-    private static string Csv(string value) =>
-        $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 }

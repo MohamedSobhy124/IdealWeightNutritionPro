@@ -35,7 +35,7 @@ internal static class OtpMailer
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Failed to send {Purpose} verification code to {Email}", purpose, normalizedEmail);
+            logger.LogError(ex, "Failed to send {Purpose} verification code to {Email}", purpose, LogMask.Email(normalizedEmail));
             await otpService.DiscardOtpAsync(normalizedEmail, purpose, cancellationToken);
             throw new OtpSendException(
                 "We couldn't send the verification code right now. Please try again shortly.",

@@ -7,7 +7,6 @@ import { AuthService } from '../core/services/auth.service';
 import { LocaleService } from '../core/services/locale.service';
 import { NewsletterService } from '../core/services/newsletter.service';
 import {
-  clearGuestNewsletterEmail,
   readGuestNewsletterEmail,
   writeGuestNewsletterEmail,
 } from '../core/services/newsletter-storage';
@@ -137,17 +136,14 @@ export class CustomerFooterComponent {
     this.newsletterMessage.set(null);
     this.newsletterError.set(false);
 
-    const email = this.auth.isAuthenticated()
-      ? this.auth.profile()?.email
-      : this.guestNewsletterEmail().trim() || undefined;
+    // No email = the signed-in customer's own.
+    const request = this.auth.isAuthenticated() ? {} : { email: this.guestNewsletterEmail().trim() };
 
-    this.newsletterApi.unsubscribe(email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.newsletterApi.unsubscribe(request).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
-        if (!this.auth.isAuthenticated()) {
-          clearGuestNewsletterEmail();
-        }
         this.newsletterMessage.set(res.message || this.t('newsletterUnsubscribed'));
-        this.newsletterSubscribed.set(false);
+        // A guest is unsubscribed by the link in the email.
+        if (!res.confirmationSent) this.newsletterSubscribed.set(false);
         this.newsletterBusy.set(false);
       },
       error: (err) => {
@@ -172,30 +168,12 @@ export class CustomerFooterComponent {
     });
   }
 
+  /** A guest sees only what this tab did: the API does not tell who is subscribed. */
   private initGuestNewsletterStatus(): void {
-    const storedEmail = readGuestNewsletterEmail();
-    if (!storedEmail) {
-      this.newsletterSubscribed.set(false);
-      this.newsletterStatusLoaded.set(true);
-      return;
-    }
-
-    this.guestNewsletterEmail.set(storedEmail);
-    this.loadGuestNewsletterStatus(storedEmail);
-  }
-
-  private loadGuestNewsletterStatus(email: string): void {
-    this.newsletterStatusLoaded.set(false);
-    this.newsletterApi.getStatus(email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (status) => {
-        this.newsletterSubscribed.set(status.isSubscribed);
-        this.newsletterStatusLoaded.set(true);
-      },
-      error: () => {
-        this.newsletterSubscribed.set(false);
-        this.newsletterStatusLoaded.set(true);
-      },
-    });
+    const email = readGuestNewsletterEmail();
+    this.guestNewsletterEmail.set(email ?? '');
+    this.newsletterSubscribed.set(!!email);
+    this.newsletterStatusLoaded.set(true);
   }
 
   private scheduleNonCritical(task: () => void): void {

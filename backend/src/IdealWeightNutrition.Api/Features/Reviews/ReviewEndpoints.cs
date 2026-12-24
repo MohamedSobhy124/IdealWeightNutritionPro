@@ -114,7 +114,7 @@ public sealed class SubmitProductReviewEndpoint : Endpoint<SubmitProductReviewRe
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(review, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -202,7 +202,7 @@ public sealed class SubmitServiceReviewEndpoint : Endpoint<SubmitProductReviewRe
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(review, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

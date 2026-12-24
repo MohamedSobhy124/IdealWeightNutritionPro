@@ -465,7 +465,7 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
     {
         await using var db = _fixture.CreateContext();
         var code = await db.PromoCodes.Where(p => p.Id == promo).Select(p => p.Code).SingleOrDefaultAsync();
-        return await new ServiceCheckoutService(db, null!, null!, null!, null!, null!, null!, Promos(db), _clock, NullLogger<ServiceCheckoutService>.Instance)
+        return await new ServiceCheckoutService(db, null!, null!, null!, null!, null!, null!, Promos(db), null!, _clock, NullLogger<ServiceCheckoutService>.Instance)
             .GetQuoteAsync(user, new ServiceCheckoutQuoteRequest { ServiceId = service, PromoCode = code });
     }
 

@@ -104,7 +104,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         await Assert.ThrowsAsync<InvalidOperationException>(() => RefundAsync(order, 100));
         await using var db = _fixture.CreateContext();
         await Assert.ThrowsAsync<InvalidOperationException>(() => Orders(db).StartProcessingAsync(order.Id));
-        var detail = await Orders(db).GetOrderAsync(order.Id);
+        var detail = await Orders(db).GetOrderAsync(order.Id, isAdmin: true);
         Assert.Empty(detail!.AllowedActions);
         var refund = Assert.Single(detail.Refunds);
         Assert.Equal(OrderRefundStatuses.NeedsCheck, refund.Status);
@@ -112,7 +112,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         await Orders(db).ResolveRefundAsync(order.Id, refund.Id, new ResolveRefundRequest { WasSent = wasSent });
 
         Assert.Equal(paymentStatus, (await StateAsync(order)).Payment);
-        Assert.Equal(wasSent ? 0 : 1, (await Orders(db).GetOrderAsync(order.Id))!.AllowedActions.Count(a => a == OrderActions.Refund));
+        Assert.Equal(wasSent ? 0 : 1, (await Orders(db).GetOrderAsync(order.Id, isAdmin: true))!.AllowedActions.Count(a => a == OrderActions.Refund));
         Assert.Single(_gateway.Sent);
     }
 
@@ -128,7 +128,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Orders(db).ResolveRefundAsync(order.Id, refund.Id, answer));
         _clock.Now += OrderRefundService.StuckAfter + TimeSpan.FromSeconds(1);
-        Assert.Equal(OrderRefundStatuses.NeedsCheck, Assert.Single((await Orders(db).GetOrderAsync(order.Id))!.Refunds).Status);
+        Assert.Equal(OrderRefundStatuses.NeedsCheck, Assert.Single((await Orders(db).GetOrderAsync(order.Id, isAdmin: true))!.Refunds).Status);
         await Orders(db).ResolveRefundAsync(order.Id, refund.Id, answer);
 
         await RefundAsync(order, 100);
@@ -484,6 +484,16 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         return request.Id;
     }
 
+    [Fact]
+    public async Task Employees_change_quantities_but_not_prices()
+    {
+        var order = await SeedAsync(OrderStatuses.Pending, PaymentStatuses.Pending, PaymentMethods.Cod);
+        await EditAsync(order, quantity: 3, isAdmin: false);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => EditAsync(order, quantity: 3, price: 1, isAdmin: false));
+        Assert.Equal("Only an administrator can change a price.", refused.Message);
+        await EditAsync(order, quantity: 3, price: 40);
+    }
+
     private Task RefundAsync(Seeded order, decimal amount) => RefundAsync(order, new RefundOrderRequest { RefundAmount = amount });
 
     private async Task RefundAsync(Seeded order, RefundOrderRequest request)
@@ -492,11 +502,11 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         await Orders(db).RefundOrderAsync(order.Id, request);
     }
 
-    private async Task EditAsync(Seeded order, int quantity)
+    private async Task EditAsync(Seeded order, int quantity, double price = 50, bool isAdmin = true)
     {
         await using var db = _fixture.CreateContext();
         await Orders(db).UpdateOrderLineAsync(
-            order.Id, new UpdateOrderLineRequest { OrderDetailId = order.LineId, Quantity = quantity, UnitPrice = 50 });
+            order.Id, new UpdateOrderLineRequest { OrderDetailId = order.LineId, Quantity = quantity, UnitPrice = price }, isAdmin);
     }
 
     private async Task CompleteAsync(int returnId, CompleteReturnRequest request)

@@ -41,7 +41,7 @@ public sealed class CreateAdminCityEndpoint : Endpoint<UpsertAdminCityRequest, A
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -72,7 +72,7 @@ public sealed class UpdateAdminCityEndpoint : Endpoint<UpsertAdminCityRequest, A
         {
             await Send.OkAsync(await _delivery.UpdateCityAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -104,7 +104,7 @@ public sealed class DeleteAdminCityEndpoint : EndpointWithoutRequest
             await _delivery.DeleteCityAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -135,7 +135,7 @@ public sealed class ListAdminRemoteAreasEndpoint : EndpointWithoutRequest<IReadO
         {
             await Send.OkAsync(await _delivery.ListRemoteAreasAsync(id, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -168,7 +168,7 @@ public sealed class CreateAdminRemoteAreaEndpoint : Endpoint<UpsertAdminRemoteAr
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -199,7 +199,7 @@ public sealed class UpdateAdminRemoteAreaEndpoint : Endpoint<UpsertAdminRemoteAr
         {
             await Send.OkAsync(await _delivery.UpdateRemoteAreaAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -231,7 +231,7 @@ public sealed class DeleteAdminRemoteAreaEndpoint : EndpointWithoutRequest
             await _delivery.DeleteRemoteAreaAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

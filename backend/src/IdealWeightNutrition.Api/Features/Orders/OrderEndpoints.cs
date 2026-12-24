@@ -42,6 +42,7 @@ public sealed class GetOrderEndpoint : EndpointWithoutRequest<OrderDto>
     {
         Get("orders/{orderId}");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Orders));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -112,6 +113,7 @@ public sealed class GetOrderInvoiceEndpoint : EndpointWithoutRequest
     {
         Get("orders/{orderId}/invoice");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Orders));
     }
 
     public override async Task HandleAsync(CancellationToken ct)

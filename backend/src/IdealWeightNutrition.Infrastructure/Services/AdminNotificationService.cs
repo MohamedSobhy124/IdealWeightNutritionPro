@@ -420,8 +420,8 @@ internal sealed class AdminNotificationService : IAdminNotificationService
         foreach (var row in rows)
         {
             sb.Append(row.ProductId).Append(',')
-                .Append(Csv(row.Title)).Append(',')
-                .Append(Csv(row.Sku ?? string.Empty)).Append(',')
+                .Append(CsvText.Cell(row.Title)).Append(',')
+                .Append(CsvText.Cell(row.Sku ?? string.Empty)).Append(',')
                 .Append(row.Stock).Append(',')
                 .Append(row.AlertThreshold).Append(',')
                 .Append(row.IsOutOfStock ? "OutOfStock" : "LowStock")
@@ -429,13 +429,6 @@ internal sealed class AdminNotificationService : IAdminNotificationService
         }
 
         return sb.ToString();
-    }
-
-    private static string Csv(string value)
-    {
-        if (value.Contains(',') || value.Contains('"'))
-            return $"\"{value.Replace("\"", "\"\"")}\"";
-        return value;
     }
 
     private sealed record StockDigestRow(

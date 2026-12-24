@@ -86,7 +86,7 @@ public sealed class AddCartItemEndpoint : Endpoint<AddCartItemRequest, CartRespo
             var result = await _cart.AddItemAsync(userId, guestCartId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -118,7 +118,7 @@ public sealed class UpdateCartItemEndpoint : Endpoint<UpdateCartItemRequest, Car
                 ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -149,7 +149,7 @@ public sealed class RemoveCartItemEndpoint : EndpointWithoutRequest<CartResponse
                 ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -188,6 +188,7 @@ public sealed class ApplyCartPromoEndpoint : Endpoint<ApplyPromoRequest, CartRes
     {
         Post("cart/promo");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.PromoCodes));
     }
 
     public override async Task HandleAsync(ApplyPromoRequest req, CancellationToken ct)
@@ -201,7 +202,7 @@ public sealed class ApplyCartPromoEndpoint : Endpoint<ApplyPromoRequest, CartRes
                 ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

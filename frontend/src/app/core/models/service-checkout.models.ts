@@ -47,4 +47,6 @@ export interface CreateServicePurchaseResponse {
   isPaid: boolean;
   accountCreated?: boolean;
   accountLinked?: boolean;
+  /** Lets this browser ask whether the payment arrived. */
+  paymentKey?: string | null;
 }

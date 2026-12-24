@@ -74,7 +74,7 @@ public sealed class CreateAdminComboOfferEndpoint : Endpoint<UpsertAdminComboOff
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -105,7 +105,7 @@ public sealed class UpdateAdminComboOfferEndpoint : Endpoint<UpsertAdminComboOff
         {
             await Send.OkAsync(await _combos.UpdateAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -137,7 +137,7 @@ public sealed class ToggleAdminComboOfferEndpoint : EndpointWithoutRequest
             await _combos.ToggleActiveAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -169,7 +169,7 @@ public sealed class DeleteAdminComboOfferEndpoint : EndpointWithoutRequest
             await _combos.SoftDeleteAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -202,7 +202,7 @@ public sealed class AddAdminComboOfferItemEndpoint : Endpoint<AddAdminComboOffer
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(item, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -234,7 +234,7 @@ public sealed class RemoveAdminComboOfferItemEndpoint : EndpointWithoutRequest
             await _combos.RemoveItemAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -266,7 +266,7 @@ public sealed class UpdateAdminComboOfferItemEndpoint : Endpoint<UpdateAdminComb
         {
             await Send.OkAsync(await _combos.UpdateItemAsync(comboId, itemId, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -309,7 +309,7 @@ public sealed class AddAdminComboOfferGalleryImageEndpoint : EndpointWithoutRequ
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(image, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -342,7 +342,7 @@ public sealed class DeleteAdminComboOfferGalleryImageEndpoint : EndpointWithoutR
             await _combos.DeleteImageAsync(comboId, imageId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

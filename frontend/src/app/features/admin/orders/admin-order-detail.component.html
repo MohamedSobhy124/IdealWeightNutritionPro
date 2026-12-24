@@ -150,12 +150,15 @@
                       </label>
                       <label class="flex flex-col gap-1">
                         <span class="ui-label">{{ t('unitPriceShort') }}</span>
-                        <input type="number" min="0" step="0.01" class="ui-input" [value]="lineEdit.unitPrice" (input)="lineEdit.unitPrice = +$any($event.target).value" />
+                        <input type="number" min="0" step="0.01" class="ui-input" [class.!bg-ink-100]="!isAdmin()" [readonly]="!isAdmin()" [attr.aria-describedby]="isAdmin() ? null : 'price-note-' + item.orderDetailId" [value]="lineEdit.unitPrice" (input)="lineEdit.unitPrice = +$any($event.target).value" />
                       </label>
                       <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="updateLineItem(item.orderDetailId)" [disabled]="busy()">
                         {{ t('saveLine') }}
                       </button>
                     </div>
+                    @if (!isAdmin()) {
+                      <p class="m-0 mt-2 text-xs text-ink-500" [id]="'price-note-' + item.orderDetailId">{{ t('priceAdminOnly') }}</p>
+                    }
                   }
                 }
               </li>
@@ -367,13 +370,17 @@
           @if (refundToCheck(o); as refund) {
             <div class="mt-4 space-y-3 border-t border-ink-100 pt-4">
               <ui-alert variant="warning" icon="help_outline" [message]="t('refundCheckHint')" />
-              <ui-form-field class="block" [label]="t('refundReference')">
-                <input class="ui-input" dir="ltr" maxlength="200" [(ngModel)]="checkReference" name="checkReference" />
-              </ui-form-field>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="resolveRefund(refund, true)" [disabled]="busy()">{{ t('refundWasSent') }}</button>
-                <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="resolveRefund(refund, false)" [disabled]="busy()">{{ t('refundWasNotSent') }}</button>
-              </div>
+              @if (isAdmin()) {
+                <ui-form-field class="block" [label]="t('refundReference')">
+                  <input class="ui-input" dir="ltr" maxlength="200" [(ngModel)]="checkReference" name="checkReference" />
+                </ui-form-field>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="resolveRefund(refund, true)" [disabled]="busy()">{{ t('refundWasSent') }}</button>
+                  <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="resolveRefund(refund, false)" [disabled]="busy()">{{ t('refundWasNotSent') }}</button>
+                </div>
+              } @else {
+                <p class="m-0 text-sm text-ink-600">{{ t('refundAdminOnly') }}</p>
+              }
             </div>
           }
 

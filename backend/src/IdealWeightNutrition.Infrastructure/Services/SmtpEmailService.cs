@@ -27,19 +27,19 @@ internal sealed class SmtpEmailService : IEmailService
 
         if (string.IsNullOrWhiteSpace(smtpHost) || string.IsNullOrWhiteSpace(smtpUsername))
         {
-            // Bodies can carry one-time codes and password-reset links, so they are only logged
-            // in Development (where developers need them to test flows without SMTP).
-            if (_environment.IsDevelopment())
+            // Bodies carry one-time codes and password-reset links. A developer who needs them to test
+            // without SMTP turns this on in their own settings file.
+            if (_environment.IsDevelopment() && _configuration.GetValue<bool>("Smtp:LogBodies"))
             {
                 _logger.LogWarning(
                     "SMTP not configured — email not sent to {To}. Subject: {Subject}. Body: {Body}",
-                    to,
+                    LogMask.Email(to),
                     subject,
                     htmlBody);
             }
             else
             {
-                _logger.LogWarning("SMTP not configured — email not sent to {To}. Subject: {Subject}", to, subject);
+                _logger.LogWarning("SMTP not configured — email not sent to {To}. Subject: {Subject}", LogMask.Email(to), subject);
             }
 
             return;
@@ -68,7 +68,7 @@ internal sealed class SmtpEmailService : IEmailService
         };
 
         await client.SendMailAsync(message, cancellationToken);
-        _logger.LogInformation("Email sent to {To}", to);
+        _logger.LogInformation("Email sent to {To}", LogMask.Email(to));
     }
 
     public async Task SendWithAttachmentAsync(
@@ -86,7 +86,7 @@ internal sealed class SmtpEmailService : IEmailService
         {
             _logger.LogInformation(
                 "SMTP not configured — email with attachment not sent to {To}. Subject: {Subject}",
-                to,
+                LogMask.Email(to),
                 subject);
             return;
         }
@@ -115,6 +115,6 @@ internal sealed class SmtpEmailService : IEmailService
         };
 
         await client.SendMailAsync(message, cancellationToken);
-        _logger.LogInformation("Email with attachment sent to {To}", to);
+        _logger.LogInformation("Email with attachment sent to {To}", LogMask.Email(to));
     }
 }

@@ -8,4 +8,16 @@ public static class RateLimitPolicies
 
     /// <summary>Guest "track order" (emails the secure order link). Own bucket so page traffic can't exhaust it.</summary>
     public const string OrderLookup = "order-lookup";
+
+    /// <summary>Everything that says whether a promo code works.</summary>
+    public const string PromoCodes = "promo-codes";
+
+    /// <summary>Session renewal and logout.</summary>
+    public const string Sessions = "sessions";
+
+    /// <summary>One order, its invoice and its payment.</summary>
+    public const string Orders = "orders";
+
+    /// <summary>Return requests.</summary>
+    public const string Returns = "returns";
 }

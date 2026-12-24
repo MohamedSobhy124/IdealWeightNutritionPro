@@ -32,7 +32,12 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
     private readonly IPaymentService _payments = DispatchProxy.Create<IPaymentService, FakeGateway>();
     private readonly IOrderAccessTokenService _tokens = new OrderAccessTokenService(new EphemeralDataProtectionProvider());
 
+    private readonly IPaymentKeyService _keys = new PaymentKeyService(new EphemeralDataProtectionProvider());
+    private readonly IOtpService _otp = DispatchProxy.Create<IOtpService, FakeOtp>();
+
     public CheckoutDatabaseTests(LocalDbFixture fixture) => _fixture = fixture;
+
+    private HashSet<string> VerifiedEmails => ((FakeOtp)(object)_otp).Verified;
 
     private FakeGateway Gateway => (FakeGateway)(object)_payments;
 
@@ -222,10 +227,71 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
 
     private static string Key() => Guid.NewGuid().ToString();
 
-    private static CreateOrderRequest Request(string email, int city, string method, string? key, string street = "1 Test Street", double total = 120) => new()
+    [Fact]
+    public async Task Only_someone_who_confirmed_the_email_learns_that_it_has_an_account()
+    {
+        var email = $"{Guid.NewGuid():N}@example.test";
+        await using var db = _fixture.CreateContext();
+        db.Users.Add(new ApplicationUser { UserName = email, Email = email, Name = "Known" });
+        await db.SaveChangesAsync();
+
+        Assert.False((await Checkout(db).GetCheckoutEmailStatusAsync(email)).AccountExists);
+        VerifiedEmails.Add(email);
+        Assert.True((await Checkout(db).GetCheckoutEmailStatusAsync(email)).AccountExists);
+    }
+
+    [Fact]
+    public async Task An_account_is_never_created_for_an_email_that_was_not_confirmed()
+    {
+        var (product, city) = await ShopAsync();
+        var email = $"{Guid.NewGuid():N}@example.test";
+        await using var db = _fixture.CreateContext();
+        db.OrderHeaders.Add(new OrderHeader
+        {
+            Email = email, IsGuestOrder = true, Name = "Before", PhoneNumber = "1", StreetAddress = "S", City = "Dubai", State = "UAE", PostalCode = "00000"
+        });
+        await db.SaveChangesAsync();
+        var guest = Guid.NewGuid().ToString("N");
+        await Cart(db).AddItemAsync(null, guest, new AddCartItemRequest { ProductId = product });
+
+        // The email ordered before, so a plain guest order needs no code. An account does.
+        var request = Request(email, city, PaymentMethods.Geidea, Key(), account: true);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Checkout(db).CreateOrderAsync(null, guest, request));
+        Assert.Equal("Please verify your email with the one-time code.", refused.Message);
+        Assert.False(await db.Users.AnyAsync(u => u.Email == email));
+    }
+
+    [Fact]
+    public async Task The_payment_state_of_an_order_is_shown_only_with_proof()
+    {
+        await using var db = _fixture.CreateContext();
+        var owner = new ApplicationUser { UserName = Key(), Name = "Owner" };
+        var guest = new OrderHeader { Email = "g@example.test", IsGuestOrder = true, Name = "G", PhoneNumber = "1", StreetAddress = "S", City = "Dubai", State = "UAE", PostalCode = "00000" };
+        var owned = new OrderHeader { Email = "o@example.test", ApplicationUserId = owner.Id, Name = "O", PhoneNumber = "1", StreetAddress = "S", City = "Dubai", State = "UAE", PostalCode = "00000" };
+        db.AddRange(owner, guest, owned);
+        await db.SaveChangesAsync();
+        var orders = new PlacedOrders(db, _cache, _tokens, _keys, _clock);
+        Task<bool> May(OrderHeader order, string? user = null, string? key = null, string? link = null) =>
+            orders.MaySeePaymentAsync(order.Id, user, new CompletePaymentRequest { PaymentKey = key, AccessToken = link }, default);
+
+        Assert.True(await May(guest, key: _keys.ForOrder(guest.Id)));
+        Assert.True(await May(guest, link: _tokens.Create(guest.Id, null, guest.Email)));
+        Assert.True(await May(owned, user: owner.Id));
+        // Bought as a guest and linked to an account that is not signed in here.
+        Assert.True(await May(owned, key: _keys.ForOrder(owned.Id)));
+
+        Assert.False(await May(guest));
+        Assert.False(await May(guest, user: owner.Id));
+        Assert.False(await May(owned));
+        Assert.False(await May(owned, key: _keys.ForOrder(guest.Id)));
+        Assert.False(await May(guest, key: _keys.ForServicePurchase(guest.Id)));
+        Assert.False(await orders.MaySeePaymentAsync(int.MaxValue, null, new CompletePaymentRequest(), default));
+    }
+
+    private static CreateOrderRequest Request(string email, int city, string method, string? key, string street = "1 Test Street", double total = 120, bool account = false) => new()
     {
         Name = "Test", Email = email, PhoneNumber = "0500000000", StreetAddress = street,
-        CityId = city, PaymentMethod = method, ExpectedTotal = total, CheckoutKey = key
+        CityId = city, PaymentMethod = method, ExpectedTotal = total, CheckoutKey = key, CreateAccountForGuest = account
     };
 
     private CartService Cart(AppDbContext db)
@@ -244,10 +310,10 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
             db, Cart(db), new PromoCodeService(db, _clock),
             new InventoryService(db, _clock, NoOp<IAdminNotificationService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create(),
                 holds, NullLogger<InventoryService>.Instance),
-            NoOp<IOtpService>.Create(), NoOp<IEmailService>.Create(), users, _clock, _payments,
+            _otp, NoOp<IEmailService>.Create(), users, _clock, _payments,
             new GuestAccountService(users, NoOp<IEmailService>.Create(), MsOptions.Create(new Infrastructure.Options.AppUrlOptions()), NullLogger<GuestAccountService>.Instance),
             NoOp<IInAppNotificationService>.Create(), NoOp<IOrderNotificationService>.Create(), holds,
-            new PlacedOrders(db, _cache, _tokens, _clock), NullLogger<CheckoutService>.Instance);
+            new PlacedOrders(db, _cache, _tokens, _keys, _clock), NullLogger<CheckoutService>.Instance);
     }
 
     private async Task<(int Product, int City)> ShopAsync(int stock = 10)
@@ -339,4 +405,18 @@ public class FakeGateway : NoOp<IPaymentService>
         var number = Interlocked.Increment(ref _started);
         return new PaymentInitiationResult { SessionId = $"session-{number}", RedirectUrl = $"https://pay.test/{number}" };
     }
+}
+
+/// <summary>Knows which emails were confirmed with a code.</summary>
+public class FakeOtp : DispatchProxy
+{
+    public HashSet<string> Verified { get; } = [];
+
+    protected override object? Invoke(MethodInfo? method, object?[]? args) =>
+        method!.Name switch
+        {
+            nameof(IOtpService.IsEmailVerifiedAsync) => Task.FromResult(Verified.Contains((string)args![0]!)),
+            nameof(IOtpService.ConsumeVerificationAsync) => Task.CompletedTask,
+            _ => throw new NotSupportedException(method.Name)
+        };
 }

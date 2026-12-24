@@ -55,7 +55,10 @@ public sealed class CheckoutEmailStatusResponse
     /// <summary>True when this email must confirm a one-time code before ordering.</summary>
     public bool VerificationRequired { get; init; }
 
-    /// <summary>A registered account already uses this email: offer sign-in or linking, not a new account.</summary>
+    /// <summary>
+    /// A registered account already uses this email: offer sign-in or linking, not a new account. Only
+    /// told once the email was confirmed with a code, so nobody can test which emails have an account.
+    /// </summary>
     public bool AccountExists { get; init; }
 }
 
@@ -106,5 +109,15 @@ public sealed class CreateOrderResponse
     public bool AccountLinked { get; init; }
 
     /// <summary>Guest orders only: secure token for viewing the order (same as the emailed link).</summary>
+    public string? AccessToken { get; init; }
+
+    /// <summary>Lets this browser ask whether the payment arrived, signed in or not.</summary>
+    public string? PaymentKey { get; init; }
+}
+
+/// <summary>Proof that the caller placed the order: one of the two keys. The signed-in owner needs neither.</summary>
+public sealed class CompletePaymentRequest
+{
+    public string? PaymentKey { get; init; }
     public string? AccessToken { get; init; }
 }

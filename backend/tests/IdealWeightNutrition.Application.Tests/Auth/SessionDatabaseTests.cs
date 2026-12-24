@@ -169,6 +169,64 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
         return result.Value!.RefreshToken;
     }
 
+    [Fact]
+    public async Task Login_gives_one_answer_for_an_unknown_email_a_wrong_password_and_a_paused_account()
+    {
+        var unknown = await TryLoginAsync("nobody@example.com", Password);
+        var wrong = await TryLoginAsync(_email, "Wrong-Passw0rd");
+        for (var i = 0; i < 5; i++)
+            await TryLoginAsync(_email, "Wrong-Passw0rd");
+        var paused = await TryLoginAsync(_email, Password);
+
+        foreach (var answer in new[] { unknown, wrong, paused })
+            Assert.Equal((false, 401, AuthService.LoginRefused), (answer.Succeeded, answer.StatusCode, answer.Error));
+        Assert.True(await AsUserManager(async users => await users.IsLockedOutAsync((await users.FindByEmailAsync(_email))!)));
+    }
+
+    [Fact]
+    public async Task Only_the_right_password_tells_that_an_account_is_deactivated()
+    {
+        var forever = DateTimeOffset.MaxValue;
+        await AsUserManager(async users =>
+        {
+            var user = (await users.FindByEmailAsync(_email))!;
+            await users.SetLockoutEnabledAsync(user, true);
+            return await users.SetLockoutEndDateAsync(user, forever);
+        });
+
+        for (var i = 0; i < 6; i++)
+            Assert.Equal(AuthService.LoginRefused, (await TryLoginAsync(_email, "Wrong-Passw0rd")).Error);
+        Assert.Equal(423, (await TryLoginAsync(_email, Password)).StatusCode);
+
+        // Wrong tries must not replace the date that keeps the account closed.
+        Assert.True(await AsUserManager(async users => AdminUserService.IsDeactivated((await users.FindByEmailAsync(_email))!)));
+    }
+
+    [Theory]
+    [InlineData(null, 60)]
+    [InlineData("Employee", 10)]
+    [InlineData("Admin", 10)]
+    public async Task Staff_rights_in_a_token_last_ten_minutes(string? role, int minutes)
+    {
+        if (role is not null)
+        {
+            await using (var scope = _services.CreateAsyncScope())
+            {
+                var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+                if (!await roles.RoleExistsAsync(role))
+                    await roles.CreateAsync(new IdentityRole(role));
+            }
+
+            await AsUserManager(async users => await users.AddToRoleAsync((await users.FindByEmailAsync(_email))!, role));
+        }
+
+        var expires = (await TryLoginAsync(_email, Password)).Value!.ExpiresAt;
+        Assert.InRange((expires - DateTime.UtcNow).TotalMinutes, minutes - 1, minutes);
+    }
+
+    private Task<AuthResult<AuthTokenResponse>> TryLoginAsync(string email, string password) =>
+        UseAuthAsync(auth => auth.LoginAsync(new LoginRequest { Email = email, Password = password }));
+
     /// <summary>The new refresh token, or null when the server refuses.</summary>
     private async Task<string?> RenewAsync(string? token)
     {

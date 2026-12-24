@@ -66,7 +66,7 @@ public sealed class DeactivateAdminStockNotificationEndpoint : EndpointWithoutRe
             var result = await _notifications.DeactivateAsync(id, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

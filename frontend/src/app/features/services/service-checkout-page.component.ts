@@ -46,7 +46,6 @@ export class ServiceCheckoutPageComponent implements OnInit {
   private verifiedFor: string | null = null;
   /** Email that belongs to a registered account: offer sign-in or linking instead of a new account. */
   private readonly accountFor = signal<string | null>(null);
-  private emailCheckTimer: ReturnType<typeof setTimeout> | null = null;
   readonly quote = signal<ServiceCheckoutQuoteResponse | null>(null);
   readonly paymentMethods = signal<PaymentMethodOption[]>([]);
   readonly service = signal<ServiceSubscriptionDetail | null>(null);
@@ -262,7 +261,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
     });
   }
 
-  /** Email edited: a code verified for another address no longer counts; re-check for an account. */
+  /** Email edited: a code verified for another address no longer counts. */
   onEmailChange(value: string): void {
     this.email = value;
     if (this.isAuthenticated()) return;
@@ -276,18 +275,18 @@ export class ServiceCheckoutPageComponent implements OnInit {
       this.accountFor.set(null);
       this.linkToAccount = false;
     }
-    if (this.emailCheckTimer) clearTimeout(this.emailCheckTimer);
-    if (!this.emailValid() || normalized === this.accountFor()) return;
-    this.emailCheckTimer = setTimeout(() => {
-      this.checkout.emailStatus(normalized).subscribe({
-        next: (res) => {
-          if (normalized !== this.normalizedEmail()) return;
-          this.accountFor.set(res.accountExists ? normalized : null);
-          if (res.accountExists) this.createAccountForGuest = false;
-        },
-        error: () => undefined,
-      });
-    }, 500);
+  }
+
+  /** The API says whether an account uses the email only after a code confirmed it. */
+  private checkForAccount(normalized: string): void {
+    this.checkout.emailStatus(normalized).subscribe({
+      next: (res) => {
+        if (normalized !== this.normalizedEmail()) return;
+        this.accountFor.set(res.accountExists ? normalized : null);
+        if (res.accountExists) this.createAccountForGuest = false;
+      },
+      error: () => undefined,
+    });
   }
 
   /** A registered account already uses the current email. */
@@ -311,6 +310,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
       next: (res) => {
         this.emailVerified.set(res.isValid);
         this.verifiedFor = res.isValid ? normalized : null;
+        if (res.isValid) this.checkForAccount(normalized);
         this.otpMessage.set(res.isValid ? this.t('emailVerifiedSuccess') : res.message || this.t('invalidCode'));
         this.otpBusy.set(false);
       },
@@ -417,6 +417,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
   }
 
   private handlePurchase(result: CreateServicePurchaseResponse): void {
+    this.checkout.rememberPaymentKey(result.purchaseId, result.paymentKey);
     this.checkout.rememberAccountOutcome(result.purchaseId, {
       accountCreated: !!result.accountCreated,
       accountLinked: !!result.accountLinked,

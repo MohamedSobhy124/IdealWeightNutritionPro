@@ -1,6 +1,8 @@
 using FastEndpoints;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Orders;
+using IdealWeightNutrition.Domain.Constants;
+using AppRoles = IdealWeightNutrition.Domain.Constants.Roles;
 using AuthPolicies = IdealWeightNutrition.Domain.Constants.Policies;
 
 namespace IdealWeightNutrition.Api.Features.Admin;
@@ -59,7 +61,7 @@ public sealed class ExportAdminOrdersEndpoint : Endpoint<ListAdminOrdersRequest>
     public override void Configure()
     {
         Get("admin/orders/export");
-        Policies(AuthPolicies.Employee);
+        Policies(AuthPolicies.Admin);
     }
 
     public override async Task HandleAsync(ListAdminOrdersRequest req, CancellationToken ct)
@@ -177,7 +179,7 @@ public sealed class GetAdminOrderEndpoint : EndpointWithoutRequest<AdminOrderDet
             return;
         }
 
-        var order = await _orders.GetOrderAsync(orderId, ct);
+        var order = await _orders.GetOrderAsync(orderId, User.IsInRole(AppRoles.Admin), ct);
         if (order is null)
             ThrowError("Order not found.", StatusCodes.Status404NotFound);
         else
@@ -205,7 +207,7 @@ public sealed class StartProcessingOrderEndpoint : EndpointWithoutRequest<AdminO
             var result = await _orders.StartProcessingAsync(orderId, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -244,7 +246,7 @@ public sealed class ShipOrderEndpoint : Endpoint<ShipOrderRequest, AdminOrderAct
             var result = await _orders.ShipOrderAsync(orderId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -276,7 +278,7 @@ public sealed class MarkOrderDeliveredEndpoint : Endpoint<DeliverOrderRequest, A
             var result = await _orders.MarkDeliveredAsync(orderId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -308,7 +310,7 @@ public sealed class CollectOrderCashEndpoint : EndpointWithoutRequest<AdminOrder
             var result = await _orders.CollectCashAsync(orderId, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -340,7 +342,7 @@ public sealed class CancelAdminOrderEndpoint : EndpointWithoutRequest<AdminOrder
             var result = await _orders.CancelOrderAsync(orderId, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -372,7 +374,7 @@ public sealed class RecheckAdminOrderPaymentEndpoint : EndpointWithoutRequest<Ad
             var result = await _orders.RecheckPaymentStatusAsync(orderId, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -388,7 +390,7 @@ public sealed class ForceCompleteAdminOrderEndpoint : Endpoint<ForceOrderActionR
     public override void Configure()
     {
         Post("admin/orders/{orderId}/force-complete");
-        Policies(AuthPolicies.Employee);
+        Policies(AuthPolicies.Admin);
     }
 
     public override async Task HandleAsync(ForceOrderActionRequest req, CancellationToken ct)
@@ -404,7 +406,7 @@ public sealed class ForceCompleteAdminOrderEndpoint : Endpoint<ForceOrderActionR
             var result = await _orders.ForceCompleteAsync(orderId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -420,7 +422,7 @@ public sealed class ForceCancelAdminOrderEndpoint : Endpoint<ForceOrderActionReq
     public override void Configure()
     {
         Post("admin/orders/{orderId}/force-cancel");
-        Policies(AuthPolicies.Employee);
+        Policies(AuthPolicies.Admin);
     }
 
     public override async Task HandleAsync(ForceOrderActionRequest req, CancellationToken ct)
@@ -436,7 +438,7 @@ public sealed class ForceCancelAdminOrderEndpoint : Endpoint<ForceOrderActionReq
             var result = await _orders.ForceCancelAsync(orderId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -467,7 +469,7 @@ public sealed class UpdateAdminOrderDetailsEndpoint : Endpoint<UpdateOrderDetail
         {
             await Send.OkAsync(await _orders.UpdateOrderDetailsAsync(orderId, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -524,10 +526,10 @@ public sealed class UpdateAdminOrderLineEndpoint : Endpoint<UpdateOrderLineReque
 
         try
         {
-            var result = await _orders.UpdateOrderLineAsync(orderId, req, ct);
+            var result = await _orders.UpdateOrderLineAsync(orderId, req, User.IsInRole(AppRoles.Admin), ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

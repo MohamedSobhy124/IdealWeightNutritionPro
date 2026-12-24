@@ -9,7 +9,6 @@ public sealed class NewsletterSubscribeRequest
 public sealed class NewsletterSubscribeResponse
 {
     public required string Message { get; init; }
-    public bool IsReactivated { get; init; }
 }
 
 public sealed class NewsletterStatusResponse
@@ -20,11 +19,17 @@ public sealed class NewsletterStatusResponse
 public sealed class NewsletterUnsubscribeResponse
 {
     public required string Message { get; init; }
+
+    /// <summary>True when nothing changed yet: the address first has to open the link sent to it.</summary>
+    public bool ConfirmationSent { get; init; }
 }
 
 public sealed class NewsletterUnsubscribeRequest
 {
     public string? Email { get; init; }
+
+    /// <summary>From the link in the email. It names the address, so no email is needed with it.</summary>
+    public string? Token { get; init; }
 }
 
 public sealed class NewsletterSubscriptionDto

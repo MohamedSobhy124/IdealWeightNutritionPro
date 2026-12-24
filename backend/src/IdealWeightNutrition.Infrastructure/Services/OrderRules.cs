@@ -63,8 +63,14 @@ internal static class OrderRules
         ]
     };
 
-    public static IReadOnlyList<string> Allowed(OrderState state) =>
-        AllowedFrom.Keys.Where(action => BlockReason(action, state) is null).ToList();
+    /// <summary>Steps that give money away or skip a check. The API refuses them for employees as well.</summary>
+    private static readonly string[] AdminOnly =
+        [OrderActions.Refund, OrderActions.ForceCancel, OrderActions.ForceComplete];
+
+    public static IReadOnlyList<string> Allowed(OrderState state, bool isAdmin) =>
+        AllowedFrom.Keys
+            .Where(action => (isAdmin || !AdminOnly.Contains(action)) && BlockReason(action, state) is null)
+            .ToList();
 
     /// <summary>Null when the step is allowed; otherwise the reason to show.</summary>
     public static string? BlockReason(string action, OrderState state)

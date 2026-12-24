@@ -243,6 +243,6 @@ internal static class DatabaseInitializer
         }
 
         await userManager.AddToRoleAsync(user, Roles.Admin);
-        logger.LogInformation("Seeded initial admin user {Email}.", email);
+        logger.LogInformation("Seeded the initial admin user.");
     }
 }

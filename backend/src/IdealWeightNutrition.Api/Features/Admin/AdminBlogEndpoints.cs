@@ -76,7 +76,7 @@ public sealed class CreateAdminBlogPostEndpoint : Endpoint<UpsertAdminBlogPostRe
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -108,7 +108,7 @@ public sealed class UpdateAdminBlogPostEndpoint : Endpoint<UpsertAdminBlogPostRe
             var userId = CartHttp.GetUserId(User);
             await Send.OkAsync(await _blog.UpdateAsync(id, req, userId, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -140,7 +140,7 @@ public sealed class DeleteAdminBlogPostEndpoint : EndpointWithoutRequest
             await _blog.SoftDeleteAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -172,7 +172,7 @@ public sealed class RestoreAdminBlogPostEndpoint : EndpointWithoutRequest
             await _blog.RestoreAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

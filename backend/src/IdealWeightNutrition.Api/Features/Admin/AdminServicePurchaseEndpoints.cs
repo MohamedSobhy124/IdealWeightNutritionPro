@@ -151,7 +151,7 @@ public sealed class UpdateAdminServicePurchaseEndpoint : Endpoint<UpdateAdminSer
             var result = await _purchases.UpdateAsync(id, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

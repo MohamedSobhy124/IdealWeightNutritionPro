@@ -46,23 +46,19 @@ export class NewsletterService {
 
 
 
-  getStatus(email?: string) {
+  /** Whether the signed-in customer's own address is subscribed. */
 
-    return this.http.get<NewsletterStatusResponse>(`${this.baseUrl}/newsletter/status`, {
+  getStatus() {
 
-      params: email ? { email } : {},
-
-      withCredentials: true,
-
-    });
+    return this.http.get<NewsletterStatusResponse>(`${this.baseUrl}/newsletter/status`, { withCredentials: true });
 
   }
 
 
 
-  unsubscribe(email?: string) {
+  /** The signed-in customer's own address stops at once; any other gets an email with a link. */
 
-    const body: NewsletterUnsubscribeRequest = email ? { email } : {};
+  unsubscribe(body: NewsletterUnsubscribeRequest) {
 
     return this.http.post<NewsletterUnsubscribeResponse>(
 

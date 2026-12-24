@@ -10,6 +10,9 @@ type DataLayerWindow = Window & { dataLayer?: unknown[] };
  * Google Tag Manager loader. Does nothing unless `environment.gtmId` is set, and never runs
  * on the server. Configure GA4 inside the GTM container (GA4 Configuration tag) and use the
  * `page_view` custom event pushed below for SPA navigations.
+ *
+ * Before setting `gtmId`: the content security policy (src/security-headers.ts and web.config) blocks
+ * Google Tag Manager. Allow https://www.googletagmanager.com, and what the container loads, there first.
  */
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {

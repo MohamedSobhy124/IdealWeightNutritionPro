@@ -79,10 +79,11 @@ export class CheckoutService {
     );
   }
 
-  completePayment(orderId: number) {
+  /** Signed-in owners need no proof; anyone else sends the key or the secure link of the order. */
+  completePayment(orderId: number, proof: { paymentKey?: string | null; accessToken?: string | null } = {}) {
     return this.http.post<CompletePaymentResponse>(
       `${this.baseUrl}/checkout/orders/${orderId}/complete-payment`,
-      {},
+      { paymentKey: proof.paymentKey, accessToken: proof.accessToken },
       this.httpOptions
     );
   }

@@ -136,4 +136,22 @@ describe('AuthService sessions', () => {
     const request = await next('/auth/change-password');
     expect(request.request.body).toEqual({ currentPassword: 'a', newPassword: 'b', refreshToken: 'r1' });
   });
+
+  it('keeps the secret of a Google sign-in in this browser and sends it once', async () => {
+    sessionStorage.clear();
+    const auth = start();
+    const opened = spyOn(auth as unknown as { openPage(url: string): void }, 'openPage');
+    await auth.loginWithGoogle();
+    const verifier = sessionStorage.getItem('iwn.google.verifier')!;
+    const url = new URL(opened.calls.mostRecent().args[0], location.origin);
+    expect(url.pathname).toContain('/auth/external/google');
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    const expected = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace('=', '');
+    expect(url.searchParams.get('challenge')).toBe(expected);
+    expect(url.href).not.toContain(verifier);
+
+    auth.exchangeExternalCode('c').subscribe();
+    expect((await next('/auth/external/exchange')).request.body).toEqual({ code: 'c', verifier });
+    expect(sessionStorage.getItem('iwn.google.verifier')).toBeNull();
+  });
 });

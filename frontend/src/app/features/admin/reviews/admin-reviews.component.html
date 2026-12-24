@@ -45,7 +45,7 @@
 
   <ng-template uiCell="product" let-row>
     @let item = $any(row);
-    @if (item.productId) {
+    @if (item.productId && isAdmin()) {
       <a [routerLink]="['/admin/products', item.productId]" class="text-ink-700 no-underline hover:text-brand-700">
         {{ item.productTitle ?? '#' + item.productId }}
       </a>

@@ -18,6 +18,7 @@ internal sealed class PlacedOrders(
     AppDbContext db,
     IDistributedCache cache,
     IOrderAccessTokenService accessTokens,
+    IPaymentKeyService paymentKeys,
     IDateTimeProvider clock)
 {
     /// <summary>How long the same payment page is handed out again. After that a new order is placed.</summary>
@@ -93,6 +94,22 @@ internal sealed class PlacedOrders(
             .Where(o => o.Id == orderId)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CheckoutKey, (string?)null), cancellationToken);
 
+    /// <summary>Whether the caller is the signed-in owner or holds a key this order gave out.</summary>
+    public async Task<bool> MaySeePaymentAsync(
+        int orderId, string? userId, CompletePaymentRequest proof, CancellationToken cancellationToken)
+    {
+        if (paymentKeys.OpensOrder(orderId, proof.PaymentKey))
+            return true;
+
+        var owner = await db.OrderHeaders.AsNoTracking()
+            .Where(o => o.Id == orderId)
+            .Select(o => new { o.ApplicationUserId, o.Email })
+            .FirstOrDefaultAsync(cancellationToken);
+        return owner is not null
+            && ((!string.IsNullOrEmpty(userId) && owner.ApplicationUserId == userId)
+                || accessTokens.IsValid(orderId, owner.ApplicationUserId, owner.Email, proof.AccessToken));
+    }
+
     private CreateOrderResponse Answer(OrderHeader order, Payment? payment, bool requiresPayment) => new()
     {
         OrderId = order.Id,
@@ -105,7 +122,8 @@ internal sealed class PlacedOrders(
         PaymentRedirectUrl = requiresPayment ? payment?.RedirectUrl : null,
         AccountCreated = payment?.AccountCreated ?? false,
         AccountLinked = payment?.AccountLinked ?? false,
-        AccessToken = accessTokens.Create(order.Id, order.ApplicationUserId, order.Email)
+        AccessToken = accessTokens.Create(order.Id, order.ApplicationUserId, order.Email),
+        PaymentKey = paymentKeys.ForOrder(order.Id)
     };
 
     private static bool IsSameOrder(OrderHeader order, CreateOrderRequest request, string paymentMethod, string? userId) =>

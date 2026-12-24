@@ -115,7 +115,9 @@
           }
         </dl>
 
-        @if (r.status === 'Processing') {
+        @if (r.status === 'Processing' && !isAdmin()) {
+          <p class="m-0 mt-4 border-t border-ink-100 pt-4 text-sm text-ink-600">{{ t('returnCompleteAdminOnly') }}</p>
+        } @else if (r.status === 'Processing') {
           <form class="mt-4 space-y-3 border-t border-ink-100 pt-4" (ngSubmit)="complete()">
             @if (hasRefund(r)) {
               <ui-form-field class="block" [label]="t('amountAed')">

@@ -409,20 +409,8 @@ internal sealed class AdminProductService : IAdminProductService
         if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
             throw new InvalidOperationException("Unsupported image type. Use JPG, PNG, WEBP, or GIF.");
 
-        _storage.EnsureProductsDirectoryExists();
-        var storedName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-        var physicalPath = Path.Combine(_storage.GetProductsDirectory(), storedName);
-
-        await using (var output = File.Create(physicalPath))
-        {
-            await fileStream.CopyToAsync(output, cancellationToken);
-        }
-
-        if (new FileInfo(physicalPath).Length > MaxUploadBytes)
-        {
-            File.Delete(physicalPath);
-            throw new InvalidOperationException("Image must be 5 MB or smaller.");
-        }
+        var storedName = await UploadedMedia.SaveImageAsync(
+            fileStream, _storage.GetProductsDirectory(), MaxUploadBytes, "Image must be 5 MB or smaller.", cancellationToken);
 
         var imageUrl = @"\Images\Products\" + storedName;
         var displayOrder = product.Images.Count == 0
@@ -681,9 +669,9 @@ internal sealed class AdminProductService : IAdminProductService
             var category = product.Category?.Name ?? string.Empty;
 
             csv.Append(product.Id).Append(',')
-                .Append(Csv(product.Title)).Append(',')
-                .Append(Csv(product.TitleAr)).Append(',')
-                .Append(Csv(category)).Append(',')
+                .Append(CsvText.Cell(product.Title)).Append(',')
+                .Append(CsvText.Cell(product.TitleAr)).Append(',')
+                .Append(CsvText.Cell(category)).Append(',')
                 .Append(product.Price.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(product.ListPrice.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(storeCost.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
@@ -853,7 +841,4 @@ internal sealed class AdminProductService : IAdminProductService
         var profit = price - storeCost.Value;
         return profit / price * 100;
     }
-
-    private static string Csv(string value) =>
-        $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 }

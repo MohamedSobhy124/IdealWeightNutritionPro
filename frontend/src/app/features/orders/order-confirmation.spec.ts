@@ -12,7 +12,7 @@ describe('Order confirmation', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<OrderConfirmationComponent>;
 
-  function open(placed?: { accountCreated: boolean; accountLinked: boolean; cart?: string }) {
+  function open(placed?: { accountCreated: boolean; accountLinked: boolean; cart?: string; paymentKey?: string }) {
     TestBed.configureTestingModule({
       imports: [OrderConfirmationComponent],
       providers: [
@@ -56,14 +56,16 @@ describe('Order confirmation', () => {
   });
 
   it('says an unpaid order is not confirmed, and shows when the payment arrives', () => {
-    open({ accountCreated: false, accountLinked: false });
+    open({ accountCreated: false, accountLinked: false, paymentKey: 'key-5' });
     TestBed.inject(CheckoutDraftService).attempt('order');
     http.expectOne((r) => r.url.endsWith('/orders/5')).flush(order('Pending', 'Pending'));
     expect(text()).toContain('Payment not confirmed yet');
     expect(text()).not.toContain('Order confirmed');
 
     fixture.componentInstance.checkPayment();
-    http.expectOne((r) => r.url.endsWith('/complete-payment')).flush({ orderId: 5, orderStatus: 'Pending', paymentStatus: 'Pending', isPaid: false });
+    const asked = http.expectOne((r) => r.url.endsWith('/complete-payment'));
+    expect(asked.request.body.paymentKey).toBe('key-5');
+    asked.flush({ orderId: 5, orderStatus: 'Pending', paymentStatus: 'Pending', isPaid: false });
     expect(text()).toContain('no payment has arrived yet');
 
     fixture.componentInstance.checkPayment();

@@ -33,7 +33,11 @@ export class NewsletterUnsubscribeComponent implements OnInit {
   readonly error = signal(false);
   readonly done = signal(false);
 
+  /** From the link in the email. It names the address, so nothing has to be typed. */
+  readonly token = signal<string | null>(null);
+
   ngOnInit(): void {
+    this.token.set(this.route.snapshot.queryParamMap.get('token'));
     const fromQuery = this.route.snapshot.queryParamMap.get('email')?.trim();
     if (fromQuery) {
       this.email.set(fromQuery);
@@ -54,8 +58,9 @@ export class NewsletterUnsubscribeComponent implements OnInit {
   }
 
   async unsubscribe(): Promise<void> {
+    const token = this.token();
     const value = this.email().trim();
-    if (!value || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
+    if (!token && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
       this.message.set(this.t('newsletterInvalidEmail'));
       this.error.set(true);
       return;
@@ -71,15 +76,17 @@ export class NewsletterUnsubscribeComponent implements OnInit {
     this.busy.set(true);
     this.message.set(null);
     this.error.set(false);
-    this.newsletterApi.unsubscribe(value).subscribe({
+    this.newsletterApi.unsubscribe(token ? { token } : { email: value }).subscribe({
       next: (res) => {
-        clearGuestNewsletterEmail();
+        if (!res.confirmationSent) clearGuestNewsletterEmail();
         this.done.set(true);
         this.message.set(res.message || this.t('newsletterUnsubscribed'));
         this.busy.set(false);
       },
       error: (err) => {
         this.message.set(apiErrorMessage(err, this.t('newsletterUnsubscribeFailed')));
+        // An old link: the customer can ask for a new one.
+        if ((err as { status?: number }).status === 400) this.token.set(null);
         this.error.set(true);
         this.busy.set(false);
       },

@@ -24,6 +24,8 @@ import {
 const ACCESS_TOKEN_KEY = 'iwn_access_token';
 const REFRESH_TOKEN_KEY = 'iwn_refresh_token';
 const EXPIRES_AT_KEY = 'iwn_expires_at';
+/** Kept while the customer is at Google. */
+const GOOGLE_VERIFIER_KEY = 'iwn.google.verifier';
 
 /** Refresh this long before the access token expires so requests never race the deadline. */
 const REFRESH_LEAD_MS = 60_000;
@@ -115,9 +117,12 @@ export class AuthService {
   }
 
   /** Trade the one-time code from the Google callback redirect for tokens (tokens never travel in the URL). */
+  /** Only the browser that started the sign-in holds the verifier, so a code from elsewhere is useless here. */
   exchangeExternalCode(code: string) {
+    const verifier = sessionStorage.getItem(GOOGLE_VERIFIER_KEY) ?? undefined;
+    sessionStorage.removeItem(GOOGLE_VERIFIER_KEY);
     return this.http
-      .post<AuthTokenResponse>(`${this.baseUrl}/auth/external/exchange`, { code }, this.authHttpOptions)
+      .post<AuthTokenResponse>(`${this.baseUrl}/auth/external/exchange`, { code, verifier }, this.authHttpOptions)
       .pipe(tap((tokens) => this.persistTokens(tokens)));
   }
 
@@ -245,11 +250,18 @@ export class AuthService {
     }
   }
 
-  loginWithGoogle(): void {
+  async loginWithGoogle(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
-    const returnUrl = `${window.location.origin}/auth/oauth-callback`;
-    const startUrl = `${environment.apiBaseUrl}/auth/external/google?returnUrl=${encodeURIComponent(returnUrl)}`;
-    window.location.href = startUrl;
+    const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
+    sessionStorage.setItem(GOOGLE_VERIFIER_KEY, verifier);
+    const challenge = base64Url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    const query = new URLSearchParams({ returnUrl: `${window.location.origin}/auth/oauth-callback`, challenge });
+    this.openPage(`${environment.apiBaseUrl}/auth/external/google?${query}`);
+  }
+
+  /** Leaves the shop. Separate so a test can watch it. */
+  protected openPage(url: string): void {
+    window.location.href = url;
   }
 
   clear(): void {
@@ -391,4 +403,8 @@ export class AuthService {
       return null;
     }
   }
+}
+
+function base64Url(bytes: ArrayBuffer | Uint8Array): string {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }

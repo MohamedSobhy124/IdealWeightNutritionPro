@@ -74,7 +74,7 @@ public sealed class CreateAdminServiceEndpoint : Endpoint<UpsertAdminServiceRequ
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(service, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -105,7 +105,7 @@ public sealed class UpdateAdminServiceEndpoint : Endpoint<UpsertAdminServiceRequ
         {
             await Send.OkAsync(await _services.UpdateAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -137,7 +137,7 @@ public sealed class ToggleAdminServiceEndpoint : EndpointWithoutRequest
             await _services.ToggleActiveAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -169,7 +169,7 @@ public sealed class DeleteAdminServiceEndpoint : EndpointWithoutRequest
             await _services.DeleteAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -211,7 +211,7 @@ public sealed class UploadAdminServiceImageEndpoint : EndpointWithoutRequest<Adm
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(image, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -249,7 +249,7 @@ public sealed class DeleteAdminServiceImageEndpoint : EndpointWithoutRequest
             await _services.DeleteImageAsync(serviceId, imageId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -291,7 +291,7 @@ public sealed class UploadAdminFlashSaleImageEndpoint : EndpointWithoutRequest<A
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -333,7 +333,7 @@ public sealed class UploadAdminComboOfferImageEndpoint : EndpointWithoutRequest<
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -375,7 +375,7 @@ public sealed class UploadAdminBlogPostImageEndpoint : EndpointWithoutRequest<Ad
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

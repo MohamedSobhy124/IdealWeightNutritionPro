@@ -25,6 +25,14 @@ internal sealed class AuthService : IAuthService
     /// </summary>
     internal static readonly TimeSpan ReuseGrace = TimeSpan.FromSeconds(30);
 
+    /// <summary>One answer for an unknown email, a wrong password and a paused account.</summary>
+    internal const string LoginRefused =
+        "The email or password is not correct. After several wrong tries, sign-in is paused for 15 minutes.";
+
+    private static readonly ApplicationUser NoUser = new();
+    private static readonly Lazy<string> NoUserPassword =
+        new(() => new PasswordHasher<ApplicationUser>().HashPassword(NoUser, Guid.NewGuid().ToString()));
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
     private readonly JwtSettings _jwt;
@@ -59,18 +67,26 @@ internal sealed class AuthService : IAuthService
     {
         var user = await _userManager.FindByEmailAsync(request.Email);
         if (user is null)
-            return AuthResult<AuthTokenResponse>.Fail("Invalid email or password.", 401);
+        {
+            // Costs the same time as a real check, so the wait does not tell that there is no account.
+            _userManager.PasswordHasher.VerifyHashedPassword(NoUser, NoUserPassword.Value, request.Password);
+            return AuthResult<AuthTokenResponse>.Fail(LoginRefused, 401);
+        }
 
-        if (AdminUserService.IsDeactivated(user))
+        var isDeactivated = AdminUserService.IsDeactivated(user);
+        var isLockedOut = !isDeactivated && await _userManager.IsLockedOutAsync(user);
+        var passwordMatches = await _userManager.CheckPasswordAsync(user, request.Password);
+
+        // Only someone who knows the password learns anything about the account.
+        if (isDeactivated && passwordMatches)
             return AuthResult<AuthTokenResponse>.Fail("Account is deactivated. Please contact support.", 423);
 
-        if (await _userManager.IsLockedOutAsync(user))
-            return AuthResult<AuthTokenResponse>.Fail("Account is locked. Try again later.", 423);
-
-        if (!await _userManager.CheckPasswordAsync(user, request.Password))
+        if (isDeactivated || isLockedOut || !passwordMatches)
         {
-            await _userManager.AccessFailedAsync(user);
-            return AuthResult<AuthTokenResponse>.Fail("Invalid email or password.", 401);
+            // Counting a wrong try could replace the end date that keeps an account deactivated.
+            if (!isDeactivated && !isLockedOut)
+                await _userManager.AccessFailedAsync(user);
+            return AuthResult<AuthTokenResponse>.Fail(LoginRefused, 401);
         }
 
         await _userManager.ResetAccessFailedCountAsync(user);
@@ -173,7 +189,7 @@ internal sealed class AuthService : IAuthService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "Failed to send already-registered notice to {Email}", normalizedEmail);
+            _logger.LogError(ex, "Failed to send already-registered notice to {Email}", LogMask.Email(normalizedEmail));
             throw new OtpSendException(
                 "We couldn't send the verification code right now. Please try again shortly.",
                 Microsoft.AspNetCore.Http.StatusCodes.Status503ServiceUnavailable);
@@ -548,7 +564,10 @@ internal sealed class AuthService : IAuthService
         };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
 
-        var expiresAt = _clock.UtcNow.AddMinutes(_jwt.AccessTokenMinutes);
+        var isStaff = roles.Contains(Roles.Admin) || roles.Contains(Roles.Employee);
+        var expiresAt = _clock.UtcNow.AddMinutes(isStaff
+            ? Math.Min(_jwt.StaffAccessTokenMinutes, _jwt.AccessTokenMinutes)
+            : _jwt.AccessTokenMinutes);
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.SigningKey));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
@@ -22,11 +23,14 @@ public static class ExternalAuthEndpointExtensions
         app.MapGet("/api/auth/external/google", (HttpContext ctx, IOptions<AppUrlOptions> urls) =>
         {
             var returnUrl = ReturnUrlValidator.Resolve(ctx.Request.Query["returnUrl"].ToString(), urls.Value.FrontendBaseUrl);
+            var challenge = ctx.Request.Query["challenge"].ToString();
+            if (!SignInProof.IsChallenge(challenge))
+                return Results.Redirect(GoogleFailedUrl(urls.Value));
 
             var props = new AuthenticationProperties
             {
                 RedirectUri = "/api/auth/external/google/callback",
-                Items = { ["returnUrl"] = returnUrl }
+                Items = { ["returnUrl"] = returnUrl, [ChallengeItem] = challenge }
             };
 
             return Results.Challenge(props, [GoogleDefaults.AuthenticationScheme]);
@@ -40,10 +44,14 @@ public static class ExternalAuthEndpointExtensions
             IOptions<AppUrlOptions> urls,
             CancellationToken ct) =>
         {
-            var failUrl = $"{urls.Value.FrontendBaseUrl.TrimEnd('/')}/auth/login?error=google";
+            var failUrl = GoogleFailedUrl(urls.Value);
 
             var authenticate = await ctx.AuthenticateAsync(ExternalAuthSchemes.ExternalCookie);
             if (!authenticate.Succeeded || authenticate.Principal is null)
+                return Results.Redirect(failUrl);
+
+            if (authenticate.Properties?.Items.TryGetValue(ChallengeItem, out var challenge) != true
+                || !SignInProof.IsChallenge(challenge))
                 return Results.Redirect(failUrl);
 
             var result = await auth.LoginWithGoogleAsync(authenticate.Principal, ct);
@@ -59,11 +67,13 @@ public static class ExternalAuthEndpointExtensions
             var returnUrl = ReturnUrlValidator.Resolve(storedReturnUrl, urls.Value.FrontendBaseUrl);
 
             // Tokens never go in the URL (browser history, logs, Referer). Hand out a short-lived,
-            // single-use code that the SPA exchanges for the tokens via POST.
+            // single-use code that the SPA exchanges for the tokens via POST. Only the browser that
+            // started the sign-in can do that: it kept the secret behind the challenge. Otherwise a
+            // link with someone else's code would sign a customer in to a stranger's account.
             var code = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
             await cache.SetStringAsync(
                 LoginCodeKey(code),
-                JsonSerializer.Serialize(result.Value),
+                JsonSerializer.Serialize(new WaitingSignIn(challenge!, result.Value)),
                 new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = LoginCodeLifetime },
                 ct);
 
@@ -84,10 +94,10 @@ public static class ExternalAuthEndpointExtensions
                 return Results.BadRequest(new { message = "Invalid or expired sign-in code." });
 
             await cache.RemoveAsync(key, ct);
-            var tokens = JsonSerializer.Deserialize<AuthTokenResponse>(json);
-            return tokens is null
-                ? Results.BadRequest(new { message = "Invalid or expired sign-in code." })
-                : Results.Ok(tokens);
+            var waiting = JsonSerializer.Deserialize<WaitingSignIn>(json);
+            return waiting is not null && SignInProof.Matches(request.Verifier, waiting.Challenge)
+                ? Results.Ok(waiting.Tokens)
+                : Results.BadRequest(new { message = "Invalid or expired sign-in code." });
         })
         .AllowAnonymous()
         .RequireRateLimiting(RateLimitPolicies.Auth);
@@ -95,10 +105,38 @@ public static class ExternalAuthEndpointExtensions
         return app;
     }
 
-    private static string LoginCodeKey(string code) => $"google-login-code:{code}";
+    private const string ChallengeItem = "challenge";
+
+    internal sealed record WaitingSignIn(string Challenge, AuthTokenResponse Tokens);
+
+    private static string GoogleFailedUrl(AppUrlOptions urls) =>
+        $"{urls.FrontendBaseUrl.TrimEnd('/')}/auth/login?error=google";
+
+    internal static string LoginCodeKey(string code) => $"google-login-code:{code}";
 }
 
 public sealed class ExternalLoginExchangeRequest
 {
     public string? Code { get; init; }
+
+    /// <summary>The secret this browser kept when it started the sign-in.</summary>
+    public string? Verifier { get; init; }
+}
+
+/// <summary>
+/// The browser keeps a random secret (verifier) and sends only its SHA-256 (challenge) when the sign-in
+/// starts, as in OAuth's PKCE. A cookie would not do: the shop and the API are on different sites.
+/// </summary>
+internal static class SignInProof
+{
+    private const int ChallengeLength = 43;
+
+    public static bool IsChallenge(string? value) =>
+        value is { Length: ChallengeLength } && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+
+    public static bool Matches(string? verifier, string challenge) =>
+        verifier is { Length: >= 32 and <= 128 }
+        && CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))),
+            Encoding.ASCII.GetBytes(challenge));
 }

@@ -44,7 +44,7 @@ public sealed class CreateAdminCompanyEndpoint : Endpoint<UpsertAdminCompanyRequ
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(company, ct);
         }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -58,7 +58,7 @@ public sealed class UpdateAdminCompanyEndpoint : Endpoint<UpsertAdminCompanyRequ
         if (!int.TryParse(Route<string>("id"), out var id) || id <= 0)
             ThrowError("Invalid company id.", StatusCodes.Status400BadRequest);
         try { await Send.OkAsync(await _companies.UpdateAsync(id, req, ct), ct); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -72,7 +72,7 @@ public sealed class DeleteAdminCompanyEndpoint : EndpointWithoutRequest
         if (!int.TryParse(Route<string>("id"), out var id) || id <= 0)
             ThrowError("Invalid company id.", StatusCodes.Status400BadRequest);
         try { await _companies.DeleteAsync(id, ct); await Send.NoContentAsync(ct); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -98,7 +98,7 @@ public sealed class CreateAdminUserEndpoint : Endpoint<CreateAdminUserRequest, C
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -115,7 +115,7 @@ public sealed class UpdateAdminUserEndpoint : Endpoint<UpdateAdminUserRequest, A
             ThrowError("You cannot remove the Admin role from your own account.", StatusCodes.Status400BadRequest);
         try { await Send.OkAsync(await _users.UpdateAsync(id, req, ct), ct); }
         catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -131,7 +131,7 @@ public sealed class SetAdminUserStatusEndpoint : Endpoint<SetAdminUserStatusRequ
             ThrowError("You cannot deactivate your own account.", StatusCodes.Status400BadRequest);
         try { await _users.SetStatusAsync(id, req.IsActive, ct); await Send.NoContentAsync(ct); }
         catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -145,7 +145,7 @@ public sealed class SetAdminUserPasswordEndpoint : Endpoint<SetAdminUserPassword
         var id = Route<string>("id") ?? string.Empty;
         try { await _users.SetPasswordAsync(id, req.NewPassword, ct); await Send.NoContentAsync(ct); }
         catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -162,7 +162,7 @@ public sealed class DeleteAdminUserEndpoint : EndpointWithoutRequest
             ThrowError("You cannot delete your own account.", StatusCodes.Status400BadRequest);
         try { await _users.HardDeleteAsync(id, ct); await Send.NoContentAsync(ct); }
         catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 

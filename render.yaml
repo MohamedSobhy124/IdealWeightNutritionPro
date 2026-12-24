@@ -37,6 +37,9 @@ services:
         sync: false
       - key: SiteSettings__BaseUrl
         sync: false
+      # The API counts requests per customer address. It believes proxies on private networks (Render's
+      # own). Add a public proxy in front of them, such as a CDN, by address or range:
+      #   TrustedProxies__0 = 203.0.113.0/24
       # Redis is optional; leave blank to disable.
       - key: Redis__ConnectionString
         value: ""

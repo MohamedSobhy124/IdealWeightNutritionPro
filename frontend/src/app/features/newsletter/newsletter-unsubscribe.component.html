@@ -3,7 +3,7 @@
     <div class="auth-form-wrap mx-auto max-w-md">
       <ui-page-header
         [title]="t('newsletterUnsubscribePageTitle')"
-        [subtitle]="t('newsletterUnsubscribePageLead')"
+        [subtitle]="t(token() ? 'newsletterUnsubscribeLinkLead' : 'newsletterUnsubscribePageLead')"
         [breadcrumbs]="[{ label: t('navHome'), link: '/' }]"
       />
 
@@ -22,19 +22,21 @@
           </div>
 
           <form class="space-y-4" (submit)="$event.preventDefault(); unsubscribe()">
-            <ui-form-field [label]="t('newsletterEmailPlaceholder')">
-              <input
-                id="newsletter-email"
-                class="ui-input"
-                type="email"
-                name="email"
-                autocomplete="email"
-                [value]="email()"
-                (input)="email.set($any($event.target).value)"
-                [disabled]="busy()"
-                required
-              />
-            </ui-form-field>
+            @if (!token()) {
+              <ui-form-field [label]="t('newsletterEmailPlaceholder')">
+                <input
+                  id="newsletter-email"
+                  class="ui-input"
+                  type="email"
+                  name="email"
+                  autocomplete="email"
+                  [value]="email()"
+                  (input)="email.set($any($event.target).value)"
+                  [disabled]="busy()"
+                  required
+                />
+              </ui-form-field>
+            }
 
             @if (message()) {
               <p class="text-sm" [class.ui-error]="error()" [class.text-success-fg]="!error()" role="alert" aria-live="polite">

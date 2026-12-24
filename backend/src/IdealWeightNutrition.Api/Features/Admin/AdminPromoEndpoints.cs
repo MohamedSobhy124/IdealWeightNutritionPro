@@ -71,7 +71,7 @@ public sealed class CreateAdminPromoCodeEndpoint : Endpoint<UpsertAdminPromoCode
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -102,7 +102,7 @@ public sealed class UpdateAdminPromoCodeEndpoint : Endpoint<UpsertAdminPromoCode
         {
             await Send.OkAsync(await _promos.UpdateAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -134,7 +134,7 @@ public sealed class ToggleAdminPromoCodeEndpoint : EndpointWithoutRequest
             await _promos.ToggleActiveAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -166,7 +166,7 @@ public sealed class DeleteAdminPromoCodeEndpoint : EndpointWithoutRequest
             await _promos.DeleteAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -197,7 +197,7 @@ public sealed class GetAdminPromoExclusionsEndpoint : EndpointWithoutRequest<Pro
         {
             await Send.OkAsync(await _promos.GetExclusionsAsync(id, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -234,7 +234,7 @@ public sealed class AddAdminPromoExcludedProductEndpoint : Endpoint<AddAdminProm
             await _promos.AddExcludedProductAsync(id, req.ProductId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -266,7 +266,7 @@ public sealed class RemoveAdminPromoExcludedProductEndpoint : EndpointWithoutReq
             await _promos.RemoveExcludedProductAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -303,7 +303,7 @@ public sealed class AddAdminPromoExcludedComboEndpoint : Endpoint<AddAdminPromoE
             await _promos.AddExcludedComboOfferAsync(id, req.ComboOfferId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -335,7 +335,7 @@ public sealed class RemoveAdminPromoExcludedComboEndpoint : EndpointWithoutReque
             await _promos.RemoveExcludedComboOfferAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -372,7 +372,7 @@ public sealed class AddAdminPromoExcludedServiceEndpoint : Endpoint<AddAdminProm
             await _promos.AddExcludedServiceAsync(id, req.ServiceSubscriptionId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -404,7 +404,7 @@ public sealed class RemoveAdminPromoExcludedServiceEndpoint : EndpointWithoutReq
             await _promos.RemoveExcludedServiceAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -435,7 +435,7 @@ public sealed class ListAdminPromoCodeUsagesEndpoint : EndpointWithoutRequest<IR
         {
             await Send.OkAsync(await _promos.GetUsagesAsync(id, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

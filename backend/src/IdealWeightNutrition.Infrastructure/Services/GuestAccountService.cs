@@ -83,7 +83,7 @@ internal sealed class GuestAccountService : IGuestAccountService
         {
             _logger.LogWarning(
                 "Guest account creation failed for {Email}: {Errors}",
-                normalizedEmail,
+                LogMask.Email(normalizedEmail),
                 string.Join("; ", create.Errors.Select(e => e.Description)));
             return new GuestAccountResult();
         }
@@ -118,7 +118,7 @@ internal sealed class GuestAccountService : IGuestAccountService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to send set-password email for {Email}", user.Email);
+            _logger.LogWarning(ex, "Failed to send set-password email for {Email}", LogMask.Email(user.Email));
         }
     }
 

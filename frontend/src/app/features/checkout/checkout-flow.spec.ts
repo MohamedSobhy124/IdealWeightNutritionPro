@@ -160,6 +160,33 @@ describe('Checkout page', () => {
     expect(page['draft'].attempt('anything').retry).toBeFalse();
   });
 
+  it('asks for the code before it saves an order in an account, and only then tells whether there is one', async () => {
+    await open();
+    Object.assign(page, { name: 'A', phone: '0500000000' });
+    page.onEmailChange('a@example.test');
+    page['checkEmailStatus']('a@example.test');
+    // The API does not say that the email has an account until a code confirmed it.
+    answer('email-status', { verificationRequired: false, accountExists: false });
+    harness.detectChanges();
+    expect(page.emailCleared()).toBeTrue();
+    expect(text()).toContain('Save this order to my account');
+    expect(text()).not.toContain('already have an account');
+
+    page.saveToAccount = true;
+    expect(page.emailCleared()).toBeFalse();
+    await enter();
+    expect(page.checkoutStep()).toBe(0);
+
+    page.otp = '123456';
+    page.verifyOtpCode();
+    answer('verify-otp', { isValid: true });
+    answer('email-status', { verificationRequired: false, accountExists: true });
+    harness.detectChanges();
+    expect(page.accountExists()).toBeTrue();
+    expect(page.emailCleared()).toBeTrue();
+    expect(page.saveToAccount).toBeTrue();
+  });
+
   it('never shows a free delivery when it could not be calculated, and blocks the order', async () => {
     await open();
     fillContact();

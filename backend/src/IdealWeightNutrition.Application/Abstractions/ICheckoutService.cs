@@ -65,10 +65,12 @@ public interface ICheckoutService
         double orderTotal,
         string? userId,
         CancellationToken cancellationToken = default);
-    Task<Contracts.Checkout.CompletePaymentResponse> CompletePaymentAsync(
+    /// <summary>Null when the caller did not show that the order is theirs, or it does not exist.</summary>
+    Task<Contracts.Checkout.CompletePaymentResponse?> CompletePaymentAsync(
         int orderId,
         string? userId,
         string? guestCartId,
+        Contracts.Checkout.CompletePaymentRequest proof,
         CancellationToken cancellationToken = default);
     Task<Contracts.Checkout.CreateOrderResponse> CreateOrderAsync(
         string? userId,

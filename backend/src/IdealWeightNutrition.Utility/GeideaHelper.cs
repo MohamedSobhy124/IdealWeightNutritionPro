@@ -203,7 +203,7 @@ namespace IdealWeightNutrition.Utility
 					return new GeideaPaymentResponse
 					{
 						Success = false,
-						Message = $"Geidea MerchantPublicKey format appears invalid. Expected UUID format (36 characters with hyphens). Got: {publicKey.Substring(0, Math.Min(20, publicKey.Length))}..."
+						Message = "Geidea MerchantPublicKey format appears invalid. Expected UUID format (36 characters with hyphens)."
 					};
 				}
 				

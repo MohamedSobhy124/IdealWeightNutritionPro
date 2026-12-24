@@ -16,6 +16,7 @@ public sealed class CreateReturnEndpoint : Endpoint<CreateReturnRequest, ReturnR
     {
         Post("returns");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Returns));
     }
 
     public override async Task HandleAsync(CreateReturnRequest req, CancellationToken ct)
@@ -26,7 +27,7 @@ public sealed class CreateReturnEndpoint : Endpoint<CreateReturnRequest, ReturnR
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

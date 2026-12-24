@@ -46,7 +46,7 @@ public sealed class CreateAdminCategoryEndpoint : Endpoint<UpsertAdminCategoryRe
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -77,7 +77,7 @@ public sealed class UpdateAdminCategoryEndpoint : Endpoint<UpsertAdminCategoryRe
         {
             await Send.OkAsync(await _catalogue.UpdateCategoryAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -109,7 +109,7 @@ public sealed class DeleteAdminCategoryEndpoint : EndpointWithoutRequest
             await _catalogue.DeleteCategoryAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -157,7 +157,7 @@ public sealed class CreateAdminBrandEndpoint : Endpoint<UpsertAdminBrandRequest,
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(created, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -188,7 +188,7 @@ public sealed class UpdateAdminBrandEndpoint : Endpoint<UpsertAdminBrandRequest,
         {
             await Send.OkAsync(await _catalogue.UpdateBrandAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -220,7 +220,7 @@ public sealed class DeleteAdminBrandEndpoint : EndpointWithoutRequest
             await _catalogue.DeleteBrandAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -273,7 +273,7 @@ public abstract class UploadAdminCatalogueImageEndpoint : EndpointWithoutRequest
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

@@ -73,7 +73,7 @@ public sealed class ShippingQuoteEndpoint : Endpoint<ShippingQuoteRequest, Shipp
                 ct);
             await Send.OkAsync(quote, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -104,7 +104,7 @@ public sealed class RequestCheckoutOtpEndpoint : Endpoint<CheckoutOtpRequest, Ot
         {
             await ex.WriteResponseAsync(HttpContext, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -131,7 +131,7 @@ public sealed class CheckoutEmailStatusEndpoint : Endpoint<CheckoutOtpRequest, C
             var status = await _checkout.GetCheckoutEmailStatusAsync(req.Email, ct);
             await Send.OkAsync(status, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -167,13 +167,8 @@ public sealed class VerifyCheckoutOtpEndpoint : Endpoint<VerifyCheckoutOtpReques
 public sealed class CreateOrderEndpoint : Endpoint<CreateOrderRequest, CreateOrderResponse>
 {
     private readonly ICheckoutService _checkout;
-    private readonly ILogger<CreateOrderEndpoint> _logger;
 
-    public CreateOrderEndpoint(ICheckoutService checkout, ILogger<CreateOrderEndpoint> logger)
-    {
-        _checkout = checkout;
-        _logger = logger;
-    }
+    public CreateOrderEndpoint(ICheckoutService checkout) => _checkout = checkout;
 
     public override void Configure()
     {
@@ -193,18 +188,13 @@ public sealed class CreateOrderEndpoint : Endpoint<CreateOrderRequest, CreateOrd
                 ct);
             await Send.OkAsync(order, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // The customer's connection is gone. Sending the order again finds the one placed here.
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Checkout failed");
-            ThrowError(ex.Message, StatusCodes.Status500InternalServerError);
         }
     }
 }

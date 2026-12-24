@@ -81,7 +81,7 @@ public sealed class ToggleWishlistEndpoint : Endpoint<WishlistToggleRequest, Wis
         {
             await Send.OkAsync(await _wishlist.ToggleAsync(userId, req.ProductId, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -120,7 +120,7 @@ public sealed class RemoveWishlistItemEndpoint : EndpointWithoutRequest
             await _wishlist.RemoveAsync(userId, wishlistItemId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

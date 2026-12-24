@@ -16,6 +16,7 @@ public sealed class ServiceCheckoutQuoteEndpoint : Endpoint<ServiceCheckoutQuote
     {
         Post("services/checkout/quote");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.PromoCodes));
     }
 
     public override async Task HandleAsync(ServiceCheckoutQuoteRequest req, CancellationToken ct)
@@ -25,7 +26,7 @@ public sealed class ServiceCheckoutQuoteEndpoint : Endpoint<ServiceCheckoutQuote
             var quote = await _checkout.GetQuoteAsync(CartHttp.GetUserId(User), req, ct);
             await Send.OkAsync(quote, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -56,7 +57,7 @@ public sealed class ServiceCheckoutOtpEndpoint : Endpoint<CheckoutOtpRequest>
         {
             await ex.WriteResponseAsync(HttpContext, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -82,7 +83,7 @@ public sealed class ServiceCheckoutEmailStatusEndpoint : Endpoint<CheckoutOtpReq
         {
             await Send.OkAsync(await _checkout.GetCheckoutEmailStatusAsync(req.Email, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -164,14 +165,14 @@ public sealed class CreateServicePurchaseEndpoint : Endpoint<CreateServicePurcha
                 ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
     }
 }
 
-public sealed class CompleteServicePaymentEndpoint : EndpointWithoutRequest<CompleteServicePaymentResponse>
+public sealed class CompleteServicePaymentEndpoint : Endpoint<CompleteServicePaymentRequest, CompleteServicePaymentResponse>
 {
     private readonly IServiceCheckoutService _checkout;
 
@@ -181,9 +182,10 @@ public sealed class CompleteServicePaymentEndpoint : EndpointWithoutRequest<Comp
     {
         Post("services/purchases/{purchaseId}/complete-payment");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Orders));
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(CompleteServicePaymentRequest req, CancellationToken ct)
     {
         if (!int.TryParse(Route<string>("purchaseId"), out var purchaseId))
         {
@@ -193,10 +195,17 @@ public sealed class CompleteServicePaymentEndpoint : EndpointWithoutRequest<Comp
 
         try
         {
-            var result = await _checkout.CompletePaymentAsync(purchaseId, ct);
+            var result = await _checkout.CompletePaymentAsync(
+                purchaseId, CartHttp.GetUserId(User), req.PaymentKey, ct);
+            if (result is null)
+            {
+                await Send.ForbiddenAsync(ct);
+                return;
+            }
+
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

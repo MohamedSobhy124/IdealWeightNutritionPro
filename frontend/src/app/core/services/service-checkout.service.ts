@@ -15,6 +15,7 @@ export interface ServiceAccountOutcome {
   accountLinked: boolean;
 }
 
+const PAYMENT_KEY = (purchaseId: number) => `iwn_service_payment_${purchaseId}`;
 const ACCOUNT_OUTCOME_KEY = (purchaseId: number) => `iwn_service_account_${purchaseId}`;
 
 @Injectable({ providedIn: 'root' })
@@ -94,10 +95,28 @@ export class ServiceCheckoutService {
     }
   }
 
+  /** The proof that this tab made the purchase. The API asks guests for it. */
+  rememberPaymentKey(purchaseId: number, key: string | null | undefined): void {
+    if (!key) return;
+    try {
+      sessionStorage.setItem(PAYMENT_KEY(purchaseId), key);
+    } catch {
+      // Storage unavailable: a signed-in customer can still see the purchase.
+    }
+  }
+
+  private paymentKey(purchaseId: number): string | undefined {
+    try {
+      return sessionStorage.getItem(PAYMENT_KEY(purchaseId)) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   completePayment(purchaseId: number) {
     return this.http.post<{ purchaseId: number; isPaid: boolean; message?: string }>(
       `${this.baseUrl}/services/purchases/${purchaseId}/complete-payment`,
-      {},
+      { paymentKey: this.paymentKey(purchaseId) },
       this.httpOptions
     );
   }

@@ -68,6 +68,8 @@ export interface CreateOrderResponse {
   accountLinked?: boolean;
   /** Guest orders only: secure token for viewing the order. */
   accessToken?: string | null;
+  /** Lets this browser ask whether the payment arrived. */
+  paymentKey?: string | null;
 }
 
 export interface PaymentMethodOption {

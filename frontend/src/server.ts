@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bootstrap from './main.server';
 import { resolveLegacyRedirect } from './legacy-redirects';
+import { SECURITY_HEADERS, useSharedEventReplay } from './security-headers';
 import { createBackendProxy, resolveBackendUrl } from './server-proxy';
 
 const serverDistFolder = dirname(fileURLToPath(import.meta.url));
@@ -51,6 +52,12 @@ app.use((req, res, next) => {
  */
 app.use(backendProxy);
 
+/** Everything from here on is the shop itself. The API sets its own headers. */
+app.use((_req, res, next) => {
+  res.set(SECURITY_HEADERS);
+  next();
+});
+
 /**
  * Serve static files from /browser
  */
@@ -76,7 +83,7 @@ app.get('**', (req, res, next) => {
       publicPath: browserDistFolder,
       providers: [{ provide: APP_BASE_HREF, useValue: baseUrl }],
     })
-    .then((html) => res.send(html))
+    .then((html) => res.send(useSharedEventReplay(html)))
     .catch((err) => next(err));
 });
 

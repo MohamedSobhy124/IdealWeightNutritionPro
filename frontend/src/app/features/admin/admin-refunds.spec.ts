@@ -4,6 +4,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { ADMIN_UI } from '../../core/i18n/admin-ui-text';
+import { AuthService } from '../../core/services/auth.service';
+import { LocaleService } from '../../core/services/locale.service';
 import { UiConfirmService } from '../../shared/ui/ui-confirm.service';
 import { AdminOrderDetailComponent } from './orders/admin-order-detail.component';
 import { AdminReturnDetailComponent } from './returns/admin-return-detail.component';
@@ -23,7 +26,7 @@ const returned = (changes: object = {}) => ({
 describe('Admin refunds', () => {
   let http: HttpTestingController;
 
-  function open<T>(component: Type<T>, url: string, reply: object) {
+  function open<T>(component: Type<T>, url: string, reply: object, role = 'Admin') {
     TestBed.configureTestingModule({
       imports: [component],
       providers: [
@@ -34,12 +37,14 @@ describe('Admin refunds', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
+    spyOn(TestBed.inject(AuthService), 'profile').and.returnValue({ id: 'u', email: 'staff@example.test', roles: [role] });
+    TestBed.inject(LocaleService).setLocale('en');
     spyOn(TestBed.inject(UiConfirmService), 'ask').and.resolveTo(true);
     const fixture = TestBed.createComponent(component);
     fixture.detectChanges();
     http.expectOne(`${api}${url}`).flush(reply);
     fixture.detectChanges();
-    return { component: fixture.componentInstance, page: fixture.nativeElement as HTMLElement };
+    return { component: fixture.componentInstance, page: fixture.nativeElement as HTMLElement, refresh: () => fixture.detectChanges() };
   }
   const openOrder = (changes?: object) => open(AdminOrderDetailComponent, '/admin/orders/7', order(changes));
   const openReturn = (changes?: object) => open(AdminReturnDetailComponent, '/admin/returns/7', returned(changes));
@@ -127,5 +132,33 @@ describe('Admin refunds', () => {
     expect(page.textContent).toContain(component.t('returnNoRefundDue'));
     await component.complete();
     expect(http.expectOne(`${api}/admin/returns/7/complete`).request.body.sendRefund).toBeFalse();
+  });
+
+  it('tells an employee that an administrator does the refund', () => {
+    const { page } = open(AdminOrderDetailComponent, '/admin/orders/7', order({
+      allowedActions: ['editItems'], items: [{ orderDetailId: 1, productId: 1, title: 'Whey', slug: 's', unitPrice: 50, quantity: 2, lineTotal: 100, contents: [] }],
+      refunds: [{ id: 1, amount: 10, status: 'NeedsCheck', createdAt: '2026-12-01T00:00:00' }],
+    }), 'Employee');
+    expect(page.textContent).toContain(ADMIN_UI.refundAdminOnly.en);
+    expect(page.textContent).not.toContain(ADMIN_UI.refundWasSent.en);
+  });
+
+  it('lets an employee change the quantity of a line, not its price', () => {
+    const line = { orderDetailId: 1, productId: 1, title: 'Whey', slug: 's', unitPrice: 50, quantity: 2, lineTotal: 100, contents: [] };
+    for (const [role, locked] of [['Employee', true], ['Admin', false]] as const) {
+      TestBed.resetTestingModule();
+      const { page, refresh } = open(AdminOrderDetailComponent, '/admin/orders/7', order({ allowedActions: ['editItems'], items: [line] }), role);
+      [...page.querySelectorAll('button')].find((b) => b.textContent!.includes('Edit items'))!.click();
+      refresh();
+      const [quantity, price] = [...page.querySelectorAll<HTMLInputElement>('input[type=number]')];
+      expect([quantity.readOnly, price.readOnly]).withContext(role).toEqual([false, locked]);
+      expect(page.textContent!.includes(ADMIN_UI.priceAdminOnly.en)).withContext(role).toBe(locked);
+    }
+  });
+
+  it('tells an employee that an administrator completes the return', () => {
+    const { page } = open(AdminReturnDetailComponent, '/admin/returns/7', returned(), 'Employee');
+    expect(page.textContent).toContain(ADMIN_UI.returnCompleteAdminOnly.en);
+    expect(page.querySelector('input[name="refundAmount"]')).toBeNull();
   });
 });

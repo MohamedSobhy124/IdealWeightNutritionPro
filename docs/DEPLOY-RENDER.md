@@ -53,6 +53,7 @@ and `/signin-google` to `iwn-api` using the `BACKEND_URL` environment variable.
 | `ASPNETCORE_ENVIRONMENT`                | yes      | `Production`                                                          |
 | `ConnectionStrings__DefaultConnection`  | yes      | SQL Server, **SQL auth** (not Integrated Security). See DB note below |
 | `Jwt__SigningKey`                       | yes      | 32+ char secret (Render can generate)                                 |
+| `TrustedProxies__0`                     | no       | Address or range of a public proxy in front of the API, such as a CDN |
 | `Cors__AllowedOrigins__0`               | rec.     | Public storefront URL, e.g. `https://iwn-web.onrender.com`            |
 | `App__FrontendBaseUrl`                  | rec.     | Same storefront URL                                                   |
 | `App__PublicApiBaseUrl`                 | rec.     | Public API URL, e.g. `https://iwn-api.onrender.com`                   |

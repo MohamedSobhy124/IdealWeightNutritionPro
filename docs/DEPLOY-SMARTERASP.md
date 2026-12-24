@@ -160,6 +160,7 @@ Alternatively, set these as **Environment Variables** in the SmarterASP control 
 |---------|---------|
 | `ConnectionStrings__DefaultConnection` | SQL connection string |
 | `Jwt__SigningKey` | random secret |
+| `TrustedProxies__0` | optional: address or range of a public proxy in front of the API, such as a CDN |
 | `LegacyStorage__WwwRootPath` | `D:\home\site\wwwroot\legacy-media` |
 | `Cors__AllowedOrigins__0` | `https://idealweightnutrition.ae` |
 | `App__FrontendBaseUrl` | `https://idealweightnutrition.ae` |
@@ -233,6 +234,7 @@ The folder includes:
 - `index.csr.html` — client-rendered shell for cart, checkout, account, admin
 - `<route>/index.html` — prerendered pages; `_en/` — English prerendered pages
 - `sitemap.xml`, `robots.txt`, `manifest.webmanifest`
+- `web.config` also holds the content security policy. `scripts/apply-csp.mjs` runs after each build and stops it when a page would be blocked.
 - `web.config` — HTTPS + www→apex 301, legacy MVC URL 301s, prerender routing, `?culture=en`, caching,
   and `X-Robots-Tag: noindex` on `*.ftempurl.com` temporary hosts
 - JS/CSS bundles, `images/`, etc.

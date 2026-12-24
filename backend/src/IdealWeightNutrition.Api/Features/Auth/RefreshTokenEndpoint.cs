@@ -1,4 +1,5 @@
 using FastEndpoints;
+using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Auth;
 
@@ -14,6 +15,7 @@ public sealed class RefreshTokenEndpoint : Endpoint<RefreshTokenRequest, AuthTok
     {
         Post("auth/refresh");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Sessions));
         Summary(s => s.Summary = "Rotate refresh token and issue a new access token.");
     }
 

@@ -119,9 +119,8 @@ export class CheckoutPageComponent implements OnInit {
   remoteAreaId: number | null = null;
   otp = '';
   paymentMethod = 'Geidea';
-  createAccountForGuest = false;
-  /** Guest chose to attach this order to the existing account for their email. */
-  linkToAccount = false;
+  /** The guest wants this order in their account: it is linked to the account they have, or one is created. */
+  saveToAccount = false;
   readonly checkoutStep = signal(0);
   private stepOpenedAt = 0;
   /** Set when Continue is pressed on a step that is still incomplete. */
@@ -362,8 +361,7 @@ export class CheckoutPageComponent implements OnInit {
     this.cityId = draft.cityId;
     this.remoteAreaId = draft.remoteAreaId;
     this.paymentMethod = draft.paymentMethod;
-    this.createAccountForGuest = draft.createAccountForGuest;
-    this.linkToAccount = draft.linkToAccount;
+    this.saveToAccount = !!draft.saveToAccount;
     this.knownFor.set(draft.knownEmail);
     this.accountFor.set(draft.accountEmail);
     if (this.auth.isAuthenticated() || Date.now() - draft.verifiedAt < VERIFIED_FOR_MS) {
@@ -383,8 +381,7 @@ export class CheckoutPageComponent implements OnInit {
       cityId: this.cityId,
       remoteAreaId: this.remoteAreaId,
       paymentMethod: this.paymentMethod,
-      createAccountForGuest: this.createAccountForGuest,
-      linkToAccount: this.linkToAccount,
+      saveToAccount: this.saveToAccount,
       verifiedEmail: this.codeVerifiedFor(),
       verifiedAt: this.verifiedAt,
       knownEmail: this.knownFor(),
@@ -561,8 +558,7 @@ export class CheckoutPageComponent implements OnInit {
       this.codeVerifiedFor.set(null);
       this.knownFor.set(null);
       this.accountFor.set(null);
-      this.linkToAccount = false;
-      this.createAccountForGuest = false;
+      this.saveToAccount = false;
       this.otp = '';
       this.otpMessage.set(null);
     }
@@ -572,6 +568,7 @@ export class CheckoutPageComponent implements OnInit {
     this.emailCheckTimer = setTimeout(() => this.checkEmailStatus(normalized), 500);
   }
 
+  /** Whether the email needs a code, and (only once it was confirmed with one) whether it has an account. */
   private checkEmailStatus(normalized: string): void {
     this.emailChecking.set(true);
     this.checkout.emailStatus(normalized).subscribe({
@@ -580,7 +577,6 @@ export class CheckoutPageComponent implements OnInit {
         this.emailChecking.set(false);
         this.knownFor.set(res.verificationRequired ? null : normalized);
         this.accountFor.set(res.accountExists ? normalized : null);
-        if (res.accountExists) this.createAccountForGuest = false;
         this.saveDraft();
       },
       error: () => {
@@ -621,6 +617,7 @@ export class CheckoutPageComponent implements OnInit {
         this.saveDraft();
         this.otpMessage.set(this.t('emailVerifiedSuccess'));
         this.otpBusy.set(false);
+        this.checkEmailStatus(normalized);
       },
       error: (err) => {
         this.otpMessage.set(apiErrorMessage(err, this.t('invalidCode')));
@@ -672,7 +669,7 @@ export class CheckoutPageComponent implements OnInit {
   otpError(): string | null {
     if (this.attemptedStep() !== 0 || this.isAuthenticated() || this.emailCleared() || !this.emailValid()) return null;
     if (this.otp.trim()) return this.t('verifyCodeToContinue');
-    return this.linkToAccount && this.emailKnown() ? this.t('verifyEmailToLink') : this.t('verifyEmailToContinue');
+    return this.saveToAccount && this.emailKnown() ? this.t('verifyEmailToLink') : this.t('verifyEmailToContinue');
   }
 
   /** The current email was confirmed with a code (or is the signed-in user's). */
@@ -685,7 +682,7 @@ export class CheckoutPageComponent implements OnInit {
     return this.knownFor() === this.normalizedEmail();
   }
 
-  /** A registered account already uses the current email. */
+  /** A registered account already uses the current email. Known only after a code confirmed the email. */
   accountExists(): boolean {
     return this.accountFor() === this.normalizedEmail();
   }
@@ -695,12 +692,12 @@ export class CheckoutPageComponent implements OnInit {
   readonly signInQuery = { returnUrl: '/checkout' };
 
   /**
-   * Guest email is usable: confirmed with a code, or it ordered before. Linking to an existing
-   * account always needs the code, since it attaches the order to someone's account.
+   * Guest email is usable: confirmed with a code, or it ordered before. Saving the order in an
+   * account always needs the code, since that account may be someone else's.
    */
   emailCleared(): boolean {
     if (this.emailVerified()) return true;
-    return this.emailKnown() && !(this.linkToAccount && this.accountExists());
+    return this.emailKnown() && !this.saveToAccount;
   }
 
   streetError(): string | null {
@@ -774,8 +771,9 @@ export class CheckoutPageComponent implements OnInit {
       remoteAreaId: this.remoteAreaId ?? undefined,
       paymentMethod: this.paymentMethod,
       otp: this.isAuthenticated() ? undefined : this.otp.trim() || undefined,
-      createAccountForGuest: !this.isAuthenticated() && !this.accountExists() && this.createAccountForGuest,
-      linkToExistingAccount: !this.isAuthenticated() && this.accountExists() && this.linkToAccount,
+      // The server links the order when the email has an account, and creates one otherwise.
+      createAccountForGuest: !this.isAuthenticated() && this.saveToAccount,
+      linkToExistingAccount: !this.isAuthenticated() && this.saveToAccount,
       // The total the customer is agreeing to, before the cart is read again.
       expectedTotal: this.orderTotal(),
     };
@@ -821,6 +819,7 @@ export class CheckoutPageComponent implements OnInit {
       orderId: order.orderId,
       accountCreated: !!order.accountCreated,
       accountLinked: !!order.accountLinked,
+      paymentKey: order.paymentKey,
       cart,
     });
 
@@ -851,7 +850,7 @@ export class CheckoutPageComponent implements OnInit {
 
   private finalizeOnlineOrder(order: CreateOrderResponse): void {
     // The confirmation page says whether the payment arrived, and can check again.
-    this.checkout.completePayment(order.orderId).subscribe({
+    this.checkout.completePayment(order.orderId, order).subscribe({
       next: () => this.openConfirmation(order),
       error: () => this.openConfirmation(order),
     });

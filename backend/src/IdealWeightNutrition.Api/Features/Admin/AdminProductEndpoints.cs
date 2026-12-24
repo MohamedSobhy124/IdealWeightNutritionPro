@@ -97,7 +97,7 @@ public sealed class UpdateAdminProductEndpoint : Endpoint<UpdateAdminProductRequ
         {
             ThrowError(ex.Message, StatusCodes.Status409Conflict);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -124,7 +124,7 @@ public sealed class CreateAdminProductEndpoint : Endpoint<CreateAdminProductRequ
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(product, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -166,7 +166,7 @@ public sealed class UploadAdminProductImageEndpoint : EndpointWithoutRequest<Adm
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(image, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -199,7 +199,7 @@ public sealed class DeleteAdminProductImageEndpoint : EndpointWithoutRequest
             await _products.DeleteProductImageAsync(productId, imageId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -242,7 +242,7 @@ public sealed class UploadAdminProductInfoImageEndpoint : EndpointWithoutRequest
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(image, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -275,7 +275,7 @@ public sealed class UpdateAdminProductInfoImageEndpoint : Endpoint<UpdateProduct
             await _products.UpdateProductInfoImageAsync(productId, imageId, req.ImageInfo, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -329,21 +329,7 @@ public sealed class RegenerateAdminProductSlugsEndpoint : EndpointWithoutRequest
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        try
-        {
-            var result = await _products.RegenerateAllProductSlugsAsync(ct);
-            await Send.OkAsync(result, ct);
-        }
-        catch (Exception ex)
-        {
-            await Send.OkAsync(new RegenerateProductSlugsResponse
-            {
-                Success = false,
-                Message = $"Error regenerating slugs: {ex.Message}",
-                UpdatedCount = 0,
-                TotalProducts = 0
-            }, ct);
-        }
+        await Send.OkAsync(await _products.RegenerateAllProductSlugsAsync(ct), ct);
     }
 }
 
@@ -395,7 +381,7 @@ public abstract class SetAdminProductDeletedEndpoint : EndpointWithoutRequest
             await _products.SetProductDeletedAsync(productId, _deleted, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

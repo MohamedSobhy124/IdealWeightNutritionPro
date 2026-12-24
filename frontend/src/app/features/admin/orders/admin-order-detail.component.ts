@@ -7,6 +7,7 @@ import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { AdminOrderAction, AdminOrderAuditLog, AdminOrderDetail, AdminOrderRefund, UpdateOrderDetailsRequest } from '../../../core/models/admin-order.models';
 import { AdminOrderService } from '../../../core/services/admin-order.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ReturnService } from '../../../core/services/return.service';
 import { buildOrderTimeline } from '../../../core/utils/order-timeline';
@@ -59,9 +60,13 @@ export class AdminOrderDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly ordersApi = inject(AdminOrderService);
   private readonly returnsApi = inject(ReturnService);
+  private readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(UiToastService);
   private readonly confirmDialog = inject(UiConfirmService);
+
+  /** Employees change quantities; prices and refunds are for administrators (the API refuses them too). */
+  readonly isAdmin = computed(() => this.auth.profile()?.roles.includes('Admin') ?? false);
 
   readonly order = signal<AdminOrderDetail | null>(null);
   readonly auditLogs = signal<AdminOrderAuditLog[]>([]);

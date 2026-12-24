@@ -214,13 +214,24 @@
                     <a [routerLink]="signInLink" [queryParams]="signInQuery" class="co-account__signin">{{ t('signInInstead') }}</a>
                   </p>
                   <label class="co-check">
-                    <input type="checkbox" [(ngModel)]="linkToAccount" name="linkToAccount" />
+                    <input type="checkbox" [(ngModel)]="saveToAccount" name="saveToAccount" />
                     <span>{{ t('linkOrderToAccount') }}</span>
                   </label>
                   <p class="co-account__hint">{{ t('linkOrderToAccountHint') }}</p>
                 </div>
+              } @else if (!isAuthenticated() && emailKnown() && !emailVerified()) {
+                <div class="co-account co-span">
+                  <label class="co-check">
+                    <input type="checkbox" [(ngModel)]="saveToAccount" name="saveToAccount" />
+                    <span>{{ t('saveOrderToAccount') }}</span>
+                  </label>
+                  <p class="co-account__hint">
+                    {{ t('saveOrderToAccountHint') }}
+                    <a [routerLink]="signInLink" [queryParams]="signInQuery" class="co-account__signin">{{ t('signInInstead') }}</a>
+                  </p>
+                </div>
               }
-              @if (!isAuthenticated() && emailKnown() && emailCleared()) {
+              @if (!isAuthenticated() && emailKnown() && emailCleared() && !emailVerified()) {
                 <div class="co-otp co-otp--ok co-span" role="status">
                   <div class="co-otp__head">
                     <span class="co-otp__icon" aria-hidden="true"><span class="material-icons">verified</span></span>
@@ -252,9 +263,9 @@
                   </div>
                 </div>
               }
-              @if (!isAuthenticated() && emailCleared() && !accountExists()) {
+              @if (!isAuthenticated() && emailVerified() && !accountExists()) {
                 <label class="co-check co-span">
-                  <input type="checkbox" [(ngModel)]="createAccountForGuest" name="createAccountForGuest" />
+                  <input type="checkbox" [(ngModel)]="saveToAccount" name="saveToAccount" />
                   <span>{{ t('createAccountForGuest') }}</span>
                 </label>
               }

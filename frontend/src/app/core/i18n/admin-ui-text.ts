@@ -787,6 +787,15 @@ export const ADMIN_UI = {
   confirmRefundNotSent: { en: 'Confirm that this refund was not sent?', ar: 'تأكيد أن هذا الاسترداد لم يُرسل؟' },
   completeReturn: { en: 'Complete return', ar: 'إكمال الإرجاع' },
   completeRecordRefund: { en: 'Complete & record refund', ar: 'إكمال وتسجيل الاسترداد' },
+  priceAdminOnly: { en: 'Only an administrator can change a price.', ar: 'تغيير السعر متاح للمدير فقط.' },
+  refundAdminOnly: {
+    en: 'An administrator has to check this refund.',
+    ar: 'يجب أن يتحقق أحد المديرين من هذا الاسترداد.',
+  },
+  returnCompleteAdminOnly: {
+    en: 'The items are back. An administrator completes the refund.',
+    ar: 'وصلت المنتجات. يُكمل أحد المديرين عملية الاسترداد.',
+  },
   returnNoRefundDue: { en: 'There is no money left to refund on this order.', ar: 'لا يوجد مبلغ متبقٍ للاسترداد في هذا الطلب.' },
   returnPromoDiscount: { en: 'Promo discount on these items', ar: 'خصم الكوبون على هذه المنتجات' },
   returnAlreadyRefunded: {

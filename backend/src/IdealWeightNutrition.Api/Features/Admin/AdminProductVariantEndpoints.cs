@@ -15,7 +15,7 @@ public sealed class GetAdminProductOptionsEndpoint : EndpointWithoutRequest<IRea
         if (!int.TryParse(Route<string>("productId"), out var productId) || productId <= 0)
             ThrowError("Invalid product id.", StatusCodes.Status400BadRequest);
         try { await Send.OkAsync(await _variants.GetOptionsAsync(productId, ct), ct); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -34,7 +34,7 @@ public sealed class AddAdminProductOptionEndpoint : Endpoint<AddAdminProductOpti
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(option, ct);
         }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -56,7 +56,7 @@ public sealed class DeleteAdminProductOptionEndpoint : EndpointWithoutRequest<Ad
             await _variants.DeleteOptionAsync(productId, optionId, ct);
             await Send.OkAsync(new AdminActionResponse { Message = "Option deleted." }, ct);
         }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -79,7 +79,7 @@ public sealed class AddAdminProductOptionValueEndpoint : Endpoint<AddAdminProduc
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(value, ct);
         }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -101,7 +101,7 @@ public sealed class DeleteAdminProductOptionValueEndpoint : EndpointWithoutReque
             await _variants.DeleteOptionValueAsync(productId, valueId, ct);
             await Send.OkAsync(new AdminActionResponse { Message = "Option value deleted." }, ct);
         }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -115,7 +115,7 @@ public sealed class GenerateAdminProductVariantsEndpoint : EndpointWithoutReques
         if (!int.TryParse(Route<string>("productId"), out var productId) || productId <= 0)
             ThrowError("Invalid product id.", StatusCodes.Status400BadRequest);
         try { await Send.OkAsync(await _variants.GenerateVariantsAsync(productId, ct), ct); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -134,7 +134,7 @@ public sealed class UpdateAdminProductVariantEndpoint : Endpoint<UpdateAdminProd
         }
         try { await Send.OkAsync(await _variants.UpdateVariantAsync(productId, variantId, req, ct), ct); }
         catch (StockChangedException ex) { ThrowError(ex.Message, StatusCodes.Status409Conflict); }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }
 
@@ -174,7 +174,7 @@ public sealed class UploadAdminProductVariantImageEndpoint : EndpointWithoutRequ
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -195,6 +195,6 @@ public sealed class SetAdminProductTypeEndpoint : Endpoint<SetProductTypeRequest
             await _variants.SetProductTypeAsync(productId, req.ProductType, ct);
             await Send.OkAsync(new AdminActionResponse { Message = "Product type updated." }, ct);
         }
-        catch (InvalidOperationException ex) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
+        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
     }
 }

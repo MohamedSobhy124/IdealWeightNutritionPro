@@ -23,7 +23,17 @@ public interface INewsletterService
         string email,
         CancellationToken cancellationToken = default);
 
+    /// <summary>For the signed-in owner of the address.</summary>
     Task<NewsletterUnsubscribeResponse> UnsubscribeAsync(
         string email,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>For anyone else: emails a link to the address. The answer never says whether it is subscribed.</summary>
+    Task<NewsletterUnsubscribeResponse> SendUnsubscribeLinkAsync(
+        string email,
+        CancellationToken cancellationToken = default);
+
+    Task<NewsletterUnsubscribeResponse> UnsubscribeWithTokenAsync(
+        string token,
         CancellationToken cancellationToken = default);
 }

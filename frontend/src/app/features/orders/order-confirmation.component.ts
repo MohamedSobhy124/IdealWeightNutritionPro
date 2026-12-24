@@ -129,7 +129,7 @@ export class OrderConfirmationComponent implements OnInit {
     if (!id || this.checkingPayment()) return;
     this.checkingPayment.set(true);
     this.paymentNote.set(null);
-    this.checkout.completePayment(id).subscribe({
+    this.checkout.completePayment(id, { paymentKey: this.placed()?.paymentKey, accessToken: this.accessToken() }).subscribe({
       next: (result) => {
         const order = this.order();
         if (order) {

@@ -43,35 +43,26 @@ internal sealed class LegacyImageStorage
         if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
             throw new InvalidOperationException("Unsupported image type. Use JPG, PNG, WEBP, or GIF.");
 
-        var directory = GetDirectory(folder);
-        Directory.CreateDirectory(directory);
-
-        var storedName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-        var physicalPath = Path.Combine(directory, storedName);
-
-        await using (var output = File.Create(physicalPath))
-        {
-            await fileStream.CopyToAsync(output, cancellationToken);
-        }
-
-        if (new FileInfo(physicalPath).Length > MaxUploadBytes)
-        {
-            File.Delete(physicalPath);
-            throw new InvalidOperationException("Image must be 5 MB or smaller.");
-        }
+        var storedName = await UploadedMedia.SaveImageAsync(
+            fileStream, GetDirectory(folder), MaxUploadBytes, "Image must be 5 MB or smaller.", cancellationToken);
 
         var (_, urlPrefix) = Folders[folder];
         return urlPrefix + storedName;
     }
 
+    /// <summary>Deletes a picture from one of the folders above. Any other path is left alone.</summary>
     public void DeleteIfExists(string? imageUrl)
     {
         if (string.IsNullOrWhiteSpace(imageUrl))
             return;
 
         var relative = imageUrl.TrimStart('\\', '/').Replace('/', Path.DirectorySeparatorChar);
-        var physicalPath = Path.Combine(GetLegacyWwwRoot(), relative);
-        if (File.Exists(physicalPath))
+        var physicalPath = Path.GetFullPath(Path.Combine(GetLegacyWwwRoot(), relative));
+        var isOwnFile = Folders.Keys.Any(folder => string.Equals(
+            Path.GetDirectoryName(physicalPath),
+            Path.GetFullPath(GetDirectory(folder)),
+            StringComparison.OrdinalIgnoreCase));
+        if (isOwnFile && File.Exists(physicalPath))
             File.Delete(physicalPath);
     }
 

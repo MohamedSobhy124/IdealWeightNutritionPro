@@ -30,7 +30,10 @@ public interface IServiceCheckoutService
         CreateServicePurchaseRequest request,
         CancellationToken cancellationToken = default);
 
-    Task<CompleteServicePaymentResponse> CompletePaymentAsync(
+    /// <summary>Null when the caller did not show that the purchase is theirs, or it does not exist.</summary>
+    Task<CompleteServicePaymentResponse?> CompletePaymentAsync(
         int purchaseId,
+        string? userId,
+        string? paymentKey,
         CancellationToken cancellationToken = default);
 }

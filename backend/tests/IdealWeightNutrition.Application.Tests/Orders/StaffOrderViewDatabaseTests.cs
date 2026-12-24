@@ -250,7 +250,7 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
         db.ReturnRequests.Add(ret);
         await db.SaveChangesAsync();
 
-        var items = (await Orders(db).GetOrderAsync(order.Id))!.Items.OrderBy(i => i.OrderDetailId).ToList();
+        var items = (await Orders(db).GetOrderAsync(order.Id, isAdmin: true))!.Items.OrderBy(i => i.OrderDetailId).ToList();
         Assert.Equal("Whey <Gold>", items[0].Title);
         Assert.Equal("Flavour: Chocolate / Size: 2 kg", items[0].VariantName);
         Assert.Equal("النكهة: Chocolate / الحجم: ٢ كجم", items[0].VariantNameAr);

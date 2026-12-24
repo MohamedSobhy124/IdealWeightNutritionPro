@@ -5,6 +5,7 @@ import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { AdminReviewListItem } from '../../../core/models/review.models';
+import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ReviewService } from '../../../core/services/review.service';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
@@ -39,11 +40,15 @@ import {
 })
 export class AdminReviewsComponent implements OnInit {
   private readonly reviewsApi = inject(ReviewService);
+  private readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   private readonly confirmDialog = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
 
   private readonly table = viewChild(UiDataTableComponent);
+
+  /** Employees approve and hide reviews; deleting one, and the product pages, are for administrators. */
+  readonly isAdmin = computed(() => this.auth.profile()?.roles.includes('Admin') ?? false);
 
   readonly items = signal<AdminReviewListItem[]>([]);
   readonly loading = signal(true);
@@ -86,7 +91,7 @@ export class AdminReviewsComponent implements OnInit {
       item.isApproved
         ? { id: 'toggle', label: this.t('reviewPending'), icon: 'visibility_off' }
         : { id: 'toggle', label: this.t('approve'), icon: 'check' },
-      { id: 'delete', label: this.t('deleteReview'), icon: 'delete_outline', danger: true, dividerBefore: true },
+      { id: 'delete', label: this.t('deleteReview'), icon: 'delete_outline', danger: true, dividerBefore: true, hidden: !this.isAdmin() },
     ];
   }
 

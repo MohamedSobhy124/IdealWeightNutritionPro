@@ -6,6 +6,7 @@ import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { statusLabel } from '../../../core/utils/status-label';
 import { ReturnListItem } from '../../../core/models/return.models';
+import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ReturnService } from '../../../core/services/return.service';
 import {
@@ -38,8 +39,11 @@ import {
 })
 export class AdminReturnsComponent implements OnInit {
   private readonly returnsApi = inject(ReturnService);
+  private readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
 
+  /** The list holds customer emails, so only administrators can take it out as a file. */
+  readonly isAdmin = computed(() => this.auth.profile()?.roles.includes('Admin') ?? false);
   readonly items = signal<ReturnListItem[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);

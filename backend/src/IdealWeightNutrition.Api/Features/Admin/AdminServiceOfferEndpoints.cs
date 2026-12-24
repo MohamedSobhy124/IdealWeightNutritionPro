@@ -74,7 +74,7 @@ public sealed class CreateAdminServiceOfferEndpoint : Endpoint<UpsertAdminServic
             HttpContext.Response.StatusCode = StatusCodes.Status201Created;
             await Send.OkAsync(offer, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -105,7 +105,7 @@ public sealed class UpdateAdminServiceOfferEndpoint : Endpoint<UpsertAdminServic
         {
             await Send.OkAsync(await _offers.UpdateAsync(id, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -137,7 +137,7 @@ public sealed class ToggleAdminServiceOfferEndpoint : EndpointWithoutRequest
             await _offers.ToggleActiveAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -169,7 +169,7 @@ public sealed class DeleteAdminServiceOfferEndpoint : EndpointWithoutRequest
             await _offers.DeleteAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

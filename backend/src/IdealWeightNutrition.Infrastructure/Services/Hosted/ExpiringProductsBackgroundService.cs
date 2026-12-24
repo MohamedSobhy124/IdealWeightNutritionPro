@@ -148,8 +148,8 @@ internal sealed class ExpiringProductsBackgroundService : BackgroundService
         foreach (var row in rows)
         {
             sb.Append(row.ProductId).Append(',')
-                .Append(Csv(row.Title)).Append(',')
-                .Append(Csv(row.Sku ?? string.Empty)).Append(',')
+                .Append(CsvText.Cell(row.Title)).Append(',')
+                .Append(CsvText.Cell(row.Sku ?? string.Empty)).Append(',')
                 .Append(row.Stock).Append(',')
                 .Append(row.ExpiryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append(',')
                 .Append(row.DaysUntilExpiry)
@@ -171,13 +171,6 @@ internal sealed class ExpiringProductsBackgroundService : BackgroundService
             <p>{preview}</p>
             <p>See the attached CSV for the full list.</p>
             """;
-    }
-
-    private static string Csv(string value)
-    {
-        if (value.Contains(',') || value.Contains('"'))
-            return $"\"{value.Replace("\"", "\"\"")}\"";
-        return value;
     }
 
     private sealed record ExpiringRow(

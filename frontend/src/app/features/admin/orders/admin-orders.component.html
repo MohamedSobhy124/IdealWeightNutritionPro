@@ -1,10 +1,10 @@
 <ui-page-header [title]="t('ordersTitle')" [subtitle]="subtitle()">
   <div header-actions class="flex items-center gap-2">
-    <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="exportCsv()" [disabled]="exporting()">
-      <span class="material-icons !text-[18px]" aria-hidden="true">download</span>
-      {{ exporting() ? t('exporting') : t('exportOrders') }}
-    </button>
     @if (isAdmin()) {
+      <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="exportCsv()" [disabled]="exporting()">
+        <span class="material-icons !text-[18px]" aria-hidden="true">download</span>
+        {{ exporting() ? t('exporting') : t('exportOrders') }}
+      </button>
       <ui-action-menu variant="button" icon="more_horiz" [label]="t('moreActions')" [items]="headerMenu()" (select)="onHeaderAction($event)" />
     }
   </div>

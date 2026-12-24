@@ -29,15 +29,27 @@ public sealed class OrderRulesTests
     public void Each_order_state_allows_only_its_own_steps(string order, string payment, string method, string expected) =>
         Assert.Equal(
             expected.Split(',', StringSplitOptions.RemoveEmptyEntries).Order(),
-            OrderRules.Allowed(new OrderState(order, payment, method, Refundable: 100)).Order());
+            OrderRules.Allowed(new OrderState(order, payment, method, Refundable: 100), isAdmin: true).Order());
 
     [Fact]
     public void An_order_with_nothing_left_after_partial_refunds_is_not_shipped() =>
         Assert.DoesNotContain(OrderActions.Ship, OrderRules.Allowed(
-            new OrderState(OrderStatuses.Paid, PaymentStatuses.PartiallyRefunded, PaymentMethods.Geidea, Refundable: 0)));
+            new OrderState(OrderStatuses.Paid, PaymentStatuses.PartiallyRefunded, PaymentMethods.Geidea, Refundable: 0), isAdmin: true));
 
     [Fact]
     public void Nothing_is_allowed_while_a_refund_is_open() =>
         Assert.Empty(OrderRules.Allowed(
-            new OrderState(OrderStatuses.Paid, PaymentStatuses.Paid, PaymentMethods.Geidea, HasOpenRefund: true, Refundable: 100)));
+            new OrderState(OrderStatuses.Paid, PaymentStatuses.Paid, PaymentMethods.Geidea, HasOpenRefund: true, Refundable: 100), isAdmin: true));
+
+    [Theory]
+    [InlineData(OrderStatuses.Paid, PaymentStatuses.Paid, PaymentMethods.Geidea)]
+    [InlineData(OrderStatuses.Pending, PaymentStatuses.Pending, PaymentMethods.Cod)]
+    [InlineData(OrderStatuses.Delivered, PaymentStatuses.Paid, PaymentMethods.Cod)]
+    public void Employees_are_not_offered_refunds_or_forced_steps(string order, string payment, string method)
+    {
+        var state = new OrderState(order, payment, method, Refundable: 100);
+        Assert.Equal(
+            OrderRules.Allowed(state, isAdmin: true).Except([OrderActions.Refund, OrderActions.ForceCancel, OrderActions.ForceComplete]),
+            OrderRules.Allowed(state, isAdmin: false));
+    }
 }

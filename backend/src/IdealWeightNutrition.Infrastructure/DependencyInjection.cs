@@ -77,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<IOrderAccessTokenService, OrderAccessTokenService>();
+        services.AddScoped<IPaymentKeyService, PaymentKeyService>();
         services.AddScoped<IAdminOrderService, AdminOrderService>();
         services.AddScoped<IOrderGateway, OrderGateway>();
         services.AddScoped<IOrderRefundService, OrderRefundService>();

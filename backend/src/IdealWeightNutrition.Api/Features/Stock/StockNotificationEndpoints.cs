@@ -43,7 +43,7 @@ public sealed class SubscribeStockNotificationEndpoint : Endpoint<StockNotificat
                 ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

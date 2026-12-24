@@ -9,7 +9,6 @@ export interface NewsletterSubscription {
 
 export interface NewsletterSubscribeResponse {
   message: string;
-  isReactivated: boolean;
 }
 
 export interface NewsletterStatusResponse {
@@ -18,8 +17,12 @@ export interface NewsletterStatusResponse {
 
 export interface NewsletterUnsubscribeResponse {
   message: string;
+  /** Nothing changed yet: a link was sent to the address. */
+  confirmationSent: boolean;
 }
 
 export interface NewsletterUnsubscribeRequest {
   email?: string;
+  /** From the link in the email. */
+  token?: string;
 }

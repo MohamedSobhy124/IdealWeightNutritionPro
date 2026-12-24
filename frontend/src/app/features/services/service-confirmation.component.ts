@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -22,11 +23,14 @@ export class ServiceConfirmationComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly checkout = inject(ServiceCheckoutService);
   private readonly servicesApi = inject(ServiceSubscriptionService);
+  private readonly inBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  /** This browser did not make the purchase, so its state is not shown here. */
+  readonly notOurs = signal(false);
   readonly purchase = signal<ServicePurchaseDetail | null>(null);
   readonly accountCreated = signal(false);
   readonly accountLinked = signal(false);
@@ -61,6 +65,8 @@ export class ServiceConfirmationComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // The proof of the purchase is in the browser, so the server leaves the page loading.
+    if (!this.inBrowser) return;
     this.route.paramMap.subscribe((params) => {
       this.purchaseId = Number(params.get('purchaseId'));
       if (!this.purchaseId) {
@@ -93,8 +99,10 @@ export class ServiceConfirmationComponent implements OnInit {
             this.loading.set(false);
           }
         },
-        error: () => {
-          this.error.set(this.t('paymentVerificationFailed'));
+        error: (err: { status?: number }) => {
+          // 403: another browser, or the tab was closed. Nothing is wrong with the purchase.
+          this.notOurs.set(err?.status === 403);
+          this.error.set(this.t(err?.status === 403 ? 'purchaseNotShown' : 'paymentVerificationFailed'));
           this.loading.set(false);
         },
       });

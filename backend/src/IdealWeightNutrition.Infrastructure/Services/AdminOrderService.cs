@@ -109,17 +109,17 @@ internal sealed class AdminOrderService : IAdminOrderService
             var totalWithoutVat = subtotal - vatAmount;
 
             csv.Append(order.Id).Append(',')
-                .Append(Csv(order.Name)).Append(',')
-                .Append(Csv(order.Email ?? string.Empty)).Append(',')
-                .Append(Csv(order.PhoneNumber)).Append(',')
+                .Append(CsvText.Cell(order.Name)).Append(',')
+                .Append(CsvText.Cell(order.Email ?? string.Empty)).Append(',')
+                .Append(CsvText.Cell(order.PhoneNumber)).Append(',')
                 .Append(order.OrderDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)).Append(',')
-                .Append(Csv(order.PaymentMethod ?? string.Empty)).Append(',')
+                .Append(CsvText.Cell(order.PaymentMethod ?? string.Empty)).Append(',')
                 .Append(totalWithoutVat.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(vatAmount.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(subtotal.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(order.OrderTotal.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(Csv(order.OrderStatus ?? string.Empty)).Append(',')
-                .Append(Csv(order.PaymentStatus ?? string.Empty))
+                .Append(CsvText.Cell(order.OrderStatus ?? string.Empty)).Append(',')
+                .Append(CsvText.Cell(order.PaymentStatus ?? string.Empty))
                 .AppendLine();
         }
 
@@ -207,8 +207,8 @@ internal sealed class AdminOrderService : IAdminOrderService
         foreach (var profit in productProfits)
         {
             csv.Append(profit.ProductId).Append(',')
-                .Append(Csv(profit.Title)).Append(',')
-                .Append(Csv(profit.TitleAr)).Append(',')
+                .Append(CsvText.Cell(profit.Title)).Append(',')
+                .Append(CsvText.Cell(profit.TitleAr)).Append(',')
                 .Append(profit.StoreCost.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
                 .Append(profit.TotalQuantitySold).Append(',')
                 .Append(profit.TotalRevenue.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
@@ -336,17 +336,14 @@ internal sealed class AdminOrderService : IAdminOrderService
         return orderTotal * (VatRate / (1 + VatRate));
     }
 
-    private static string Csv(string value) =>
-        $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
-
-    public async Task<AdminOrderDetailDto?> GetOrderAsync(int orderId, CancellationToken cancellationToken = default)
+    public async Task<AdminOrderDetailDto?> GetOrderAsync(int orderId, bool isAdmin, CancellationToken cancellationToken = default)
     {
         var order = await _db.OrderHeaders
             .AsNoTracking()
             .Include(o => o.Details)
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
 
-        return order is null ? null : await MapOrderAsync(order, cancellationToken);
+        return order is null ? null : await MapOrderAsync(order, isAdmin, cancellationToken);
     }
 
     public async Task<AdminOrderActionResponse> StartProcessingAsync(
@@ -707,6 +704,7 @@ internal sealed class AdminOrderService : IAdminOrderService
     public async Task<AdminOrderActionResponse> UpdateOrderLineAsync(
         int orderId,
         UpdateOrderLineRequest request,
+        bool isAdmin,
         CancellationToken cancellationToken = default)
     {
         if (request.Quantity <= 0)
@@ -722,6 +720,9 @@ internal sealed class AdminOrderService : IAdminOrderService
         var line = order.Details.FirstOrDefault(d => d.Id == request.OrderDetailId)
             ?? throw new InvalidOperationException("Order line not found.");
 
+        if (!isAdmin && Math.Abs(request.UnitPrice - line.Price) > 0.005)
+            throw new InvalidOperationException("Only an administrator can change a price.");
+
         var oldQuantity = line.Count;
         var oldUnitPrice = line.Price;
         var oldSubtotal = order.OrderSubtotal ?? order.Details.Sum(d => d.Price * d.Count);
@@ -729,7 +730,8 @@ internal sealed class AdminOrderService : IAdminOrderService
         var shipping = Math.Max(0, order.OrderTotal - oldSubtotal + discount);
 
         line.Count = request.Quantity;
-        line.Price = request.UnitPrice;
+        if (isAdmin)
+            line.Price = request.UnitPrice;
 
         var newSubtotal = order.Details.Sum(d => d.Price * d.Count);
         order.OrderSubtotal = newSubtotal;
@@ -864,6 +866,7 @@ internal sealed class AdminOrderService : IAdminOrderService
 
     private async Task<AdminOrderDetailDto> MapOrderAsync(
         Domain.Checkout.OrderHeader order,
+        bool isAdmin,
         CancellationToken cancellationToken)
     {
         var names = await _db.NameLinesAsync(order.Details.ToList(), cancellationToken);
@@ -918,7 +921,7 @@ internal sealed class AdminOrderService : IAdminOrderService
             Carrier = order.Carrier,
             IsGuestOrder = order.IsGuestOrder,
             Items = items,
-            AllowedActions = OrderRules.Allowed(refunds.StateOf(order)),
+            AllowedActions = OrderRules.Allowed(refunds.StateOf(order), isAdmin),
             RefundedAmount = refunds.Refunded,
             RefundableAmount = refunds.Refundable,
             CanSendRefund = _gateway.CanRefund(order),

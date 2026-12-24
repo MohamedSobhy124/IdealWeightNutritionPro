@@ -77,7 +77,7 @@ public sealed class ApproveReturnEndpoint : Endpoint<ApproveReturnRequest, Retur
             var result = await _returns.ApproveReturnAsync(returnId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -116,7 +116,7 @@ public sealed class RejectReturnEndpoint : Endpoint<RejectReturnRequest, ReturnA
             var result = await _returns.RejectReturnAsync(returnId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -148,7 +148,7 @@ public sealed class MarkReturnReceivedEndpoint : EndpointWithoutRequest<ReturnAc
             var result = await _returns.MarkReturnReceivedAsync(returnId, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -164,7 +164,7 @@ public sealed class CompleteReturnEndpoint : Endpoint<CompleteReturnRequest, Ret
     public override void Configure()
     {
         Post("admin/returns/{returnId}/complete");
-        Policies(AuthPolicies.Employee);
+        Policies(AuthPolicies.Admin);
     }
 
     public override async Task HandleAsync(CompleteReturnRequest req, CancellationToken ct)
@@ -180,7 +180,7 @@ public sealed class CompleteReturnEndpoint : Endpoint<CompleteReturnRequest, Ret
             var result = await _returns.CompleteReturnAsync(returnId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -212,7 +212,7 @@ public sealed class CancelReturnEndpoint : Endpoint<CancelReturnRequest, ReturnA
             var result = await _returns.CancelReturnAsync(returnId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -228,7 +228,7 @@ public sealed class RefundOrderEndpoint : Endpoint<RefundOrderRequest, RefundOrd
     public override void Configure()
     {
         Post("admin/orders/{orderId}/refund");
-        Policies(AuthPolicies.Employee);
+        Policies(AuthPolicies.Admin);
     }
 
     public override async Task HandleAsync(RefundOrderRequest req, CancellationToken ct)
@@ -244,7 +244,7 @@ public sealed class RefundOrderEndpoint : Endpoint<RefundOrderRequest, RefundOrd
             var result = await _orders.RefundOrderAsync(orderId, req, ct);
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
@@ -260,7 +260,7 @@ public sealed class ResolveRefundEndpoint : Endpoint<ResolveRefundRequest, Refun
     public override void Configure()
     {
         Post("admin/orders/{orderId}/refunds/{refundId}/resolve");
-        Policies(AuthPolicies.Employee);
+        Policies(AuthPolicies.Admin);
     }
 
     public override async Task HandleAsync(ResolveRefundRequest req, CancellationToken ct)
@@ -276,7 +276,7 @@ public sealed class ResolveRefundEndpoint : Endpoint<ResolveRefundRequest, Refun
         {
             await Send.OkAsync(await _orders.ResolveRefundAsync(orderId, refundId, req, ct), ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

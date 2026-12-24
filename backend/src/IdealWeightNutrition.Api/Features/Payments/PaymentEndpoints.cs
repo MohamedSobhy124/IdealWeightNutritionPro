@@ -401,7 +401,7 @@ public sealed class ServicePaymentReturnEndpoint : PaymentReturnEndpoint
     }
 }
 
-public sealed class CompletePaymentEndpoint : EndpointWithoutRequest<CompletePaymentResponse>
+public sealed class CompletePaymentEndpoint : Endpoint<CompletePaymentRequest, CompletePaymentResponse>
 {
     private readonly ICheckoutService _checkout;
 
@@ -411,9 +411,10 @@ public sealed class CompletePaymentEndpoint : EndpointWithoutRequest<CompletePay
     {
         Post("checkout/orders/{orderId}/complete-payment");
         AllowAnonymous();
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Orders));
     }
 
-    public override async Task HandleAsync(CancellationToken ct)
+    public override async Task HandleAsync(CompletePaymentRequest req, CancellationToken ct)
     {
         if (!int.TryParse(Route<string>("orderId"), out var orderId))
         {
@@ -427,10 +428,17 @@ public sealed class CompletePaymentEndpoint : EndpointWithoutRequest<CompletePay
                 orderId,
                 CartHttp.GetUserId(User),
                 CartHttp.GetGuestCartId(HttpContext),
+                req,
                 ct);
+            if (result is null)
+            {
+                await Send.ForbiddenAsync(ct);
+                return;
+            }
+
             await Send.OkAsync(result, ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }

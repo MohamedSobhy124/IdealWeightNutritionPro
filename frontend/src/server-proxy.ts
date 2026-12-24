@@ -33,7 +33,22 @@ export function createBackendProxy(target: string): RequestHandler {
     secure: false,
     ws: true,
     pathFilter,
+    on: {
+      proxyReq: (proxyReq, req) =>
+        proxyReq.setHeader(
+          'X-Forwarded-For',
+          forwardedFor(req.headers['x-forwarded-for'], req.socket.remoteAddress),
+        ),
+    },
   });
+}
+
+/**
+ * Adds the address this request came from, so the API can tell customers apart. Without it every
+ * customer would count as one for the request limits. The API decides which entries it trusts.
+ */
+export function forwardedFor(chain: string | string[] | undefined, caller: string | undefined): string {
+  return [chain, caller].flat().filter(Boolean).join(', ');
 }
 
 export function resolveBackendUrl(): string {

@@ -15,8 +15,10 @@ const EXACT_AR: Record<string, string> = {
   'Please enter a valid email address.': 'يرجى إدخال بريد إلكتروني صحيح.',
   'Email is required.': 'البريد الإلكتروني مطلوب.',
   'Email is already registered.': 'البريد الإلكتروني مسجّل بالفعل.',
-  'Invalid email or password.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
-  'Account is locked. Try again later.': 'الحساب مقفل مؤقتًا. حاول مرة أخرى لاحقًا.',
+  'The email or password is not correct. After several wrong tries, sign-in is paused for 15 minutes.':
+    'البريد الإلكتروني أو كلمة المرور غير صحيحة. بعد عدة محاولات خاطئة يتوقف تسجيل الدخول لمدة 15 دقيقة.',
+  'Too many requests. Please wait a minute and try again.': 'طلبات كثيرة جدًا. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.',
+  'An unexpected error occurred. Please try again later.': 'حدث خطأ غير متوقع. يرجى المحاولة لاحقًا.',
   'Account deleted.': 'تم حذف الحساب.',
   'User not found.': 'المستخدم غير موجود.',
   'Invalid refresh token.': 'انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.',
@@ -208,6 +210,15 @@ const EXACT_AR: Record<string, string> = {
   'You have already reviewed this service.': 'لقد قيّمت هذه الخدمة بالفعل.',
   'Review not found.': 'التقييم غير موجود.',
 
+  'This file is not a valid image. Use JPG, PNG, WEBP, or GIF.': 'هذا الملف ليس صورة صالحة. استخدم JPG أو PNG أو WEBP أو GIF.',
+  'This file is not a valid image. Use JPG, PNG, or WEBP.': 'هذا الملف ليس صورة صالحة. استخدم JPG أو PNG أو WEBP.',
+  'This file is not a valid video. Use MP4, WEBM, or MOV.': 'هذا الملف ليس فيديو صالحًا. استخدم MP4 أو WEBM أو MOV.',
+  'Only an administrator can change a price.': 'تغيير السعر متاح للمدير فقط.',
+  'The payment is not confirmed yet.': 'لم يتم تأكيد الدفع بعد.',
+  'Payment confirmed.': 'تم تأكيد الدفع.',
+  'The payment could not be started. Please try again or choose another payment method.':
+    'تعذر بدء الدفع. يرجى المحاولة مرة أخرى أو اختيار طريقة دفع أخرى.',
+
   // ── Services
   'Service not found.': 'الخدمة غير موجودة.',
   'Service not found or not active.': 'الخدمة غير موجودة أو غير مفعّلة.',
@@ -221,10 +232,12 @@ const EXACT_AR: Record<string, string> = {
   'Cannot delete a service that has purchases. Deactivate it instead.': 'لا يمكن حذف خدمة لها اشتراكات. عطّلها بدلًا من ذلك.',
 
   // ── Newsletter & notifications
-  'This email is already subscribed.': 'هذا البريد مشترك بالفعل.',
   'Subscription not found.': 'لم يتم العثور على اشتراك بهذا البريد.',
-  'You are already unsubscribed.': 'لقد ألغيت اشتراكك بالفعل.',
   'Thank you for subscribing!': 'شكرًا لاشتراكك!',
+  'If this email is subscribed, we have sent it a link to unsubscribe.':
+    'إذا كان هذا البريد مشتركًا، فقد أرسلنا إليه رابطًا لإلغاء الاشتراك.',
+  'This link is no longer valid. Enter your email to get a new one.':
+    'لم يعد هذا الرابط صالحًا. أدخل بريدك للحصول على رابط جديد.',
   'You have been unsubscribed from our newsletter.': 'تم إلغاء اشتراكك في النشرة البريدية.',
   'Subscription deactivated.': 'تم إيقاف الاشتراك.',
   'Subscription is already inactive.': 'الاشتراك غير مفعّل بالفعل.',

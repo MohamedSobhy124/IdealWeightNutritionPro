@@ -19,7 +19,7 @@ public sealed class ListAdminReviewsEndpoint : Endpoint<ListAdminReviewsRequest,
     public override void Configure()
     {
         Get("admin/reviews");
-        Policies(AuthPolicies.Admin);
+        Policies(AuthPolicies.Employee);
     }
 
     public override async Task HandleAsync(ListAdminReviewsRequest req, CancellationToken ct) =>
@@ -35,7 +35,7 @@ public sealed class ToggleAdminReviewApprovalEndpoint : EndpointWithoutRequest
     public override void Configure()
     {
         Post("admin/reviews/{reviewId}/toggle-approval");
-        Policies(AuthPolicies.Admin);
+        Policies(AuthPolicies.Employee);
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -51,7 +51,7 @@ public sealed class ToggleAdminReviewApprovalEndpoint : EndpointWithoutRequest
             await _reviews.ToggleApprovalAsync(reviewId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -83,7 +83,7 @@ public sealed class DeleteAdminReviewEndpoint : EndpointWithoutRequest
             await _reviews.DeleteReviewAsync(reviewId, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

@@ -6,6 +6,7 @@ import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { ReturnRequest } from '../../../core/models/return.models';
+import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ReturnService } from '../../../core/services/return.service';
 import { buildReturnTimeline } from '../../../core/utils/return-timeline';
@@ -49,9 +50,13 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 export class AdminReturnDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly returnsApi = inject(ReturnService);
+  private readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(UiToastService);
   private readonly confirmDialog = inject(UiConfirmService);
+
+  /** Completing a return sends the money back, so it is for administrators. */
+  readonly isAdmin = computed(() => this.auth.profile()?.roles.includes('Admin') ?? false);
 
   readonly item = signal<ReturnRequest | null>(null);
   readonly loading = signal(true);

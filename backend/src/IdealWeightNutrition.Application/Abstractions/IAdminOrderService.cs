@@ -24,7 +24,8 @@ public interface IAdminOrderService
         int orderId,
         CancellationToken cancellationToken = default);
 
-    Task<AdminOrderDetailDto?> GetOrderAsync(int orderId, CancellationToken cancellationToken = default);
+    /// <summary>The steps it lists as allowed are those for this member of staff.</summary>
+    Task<AdminOrderDetailDto?> GetOrderAsync(int orderId, bool isAdmin, CancellationToken cancellationToken = default);
 
     Task<AdminOrderActionResponse> StartProcessingAsync(int orderId, CancellationToken cancellationToken = default);
 
@@ -57,9 +58,11 @@ public interface IAdminOrderService
         UpdateOrderDetailsRequest request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Employees may change the quantity; only an administrator may change the price.</summary>
     Task<AdminOrderActionResponse> UpdateOrderLineAsync(
         int orderId,
         UpdateOrderLineRequest request,
+        bool isAdmin,
         CancellationToken cancellationToken = default);
 
     Task<RefundOrderResponse> RefundOrderAsync(

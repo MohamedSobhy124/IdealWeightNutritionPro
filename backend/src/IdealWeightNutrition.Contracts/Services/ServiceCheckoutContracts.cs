@@ -57,6 +57,15 @@ public sealed class CreateServicePurchaseResponse
     public bool IsPaid { get; init; }
     public bool AccountCreated { get; init; }
     public bool AccountLinked { get; init; }
+
+    /// <summary>Lets this browser ask whether the payment arrived, signed in or not.</summary>
+    public string? PaymentKey { get; init; }
+}
+
+/// <summary>Proof that the caller made the purchase. The signed-in owner does not need it.</summary>
+public sealed class CompleteServicePaymentRequest
+{
+    public string? PaymentKey { get; init; }
 }
 
 public sealed class CompleteServicePaymentResponse

@@ -172,7 +172,7 @@ public sealed class MarkNotificationReadEndpoint : EndpointWithoutRequest<Notifi
 
         }
 
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
 
         {
 

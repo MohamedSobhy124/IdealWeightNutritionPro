@@ -16,8 +16,7 @@ export interface CheckoutDraft {
   cityId: number | null;
   remoteAreaId: number | null;
   paymentMethod: string;
-  createAccountForGuest: boolean;
-  linkToAccount: boolean;
+  saveToAccount: boolean;
   /** Email confirmed with a code, and when. */
   verifiedEmail: string | null;
   verifiedAt: number;
@@ -31,6 +30,8 @@ export interface PlacedOrder {
   orderId: number;
   accountCreated: boolean;
   accountLinked: boolean;
+  /** Lets this tab ask whether the payment arrived without opening the order. */
+  paymentKey?: string | null;
   /** What was in the cart, until the cart has been emptied. */
   cart?: string;
 }

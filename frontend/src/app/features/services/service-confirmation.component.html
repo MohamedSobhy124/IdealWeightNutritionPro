@@ -7,8 +7,13 @@
       <ui-skeleton height="2.5rem" width="50%" class="mx-auto" />
     </div>
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
-      <a routerLink="/services" class="ui-btn-secondary">{{ t('wellnessServices') }}</a>
+    <ui-empty-state [icon]="notOurs() ? 'lock' : 'error_outline'" [title]="error()!" [message]="notOurs() ? t('purchaseNotShownHint') : null" [danger]="!notOurs()">
+      <div class="flex flex-wrap justify-center gap-3">
+        @if (notOurs() && !auth.isAuthenticated()) {
+          <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/services/confirmation/' + purchaseId }" class="ui-btn-primary">{{ t('signInInstead') }}</a>
+        }
+        <a routerLink="/services" class="ui-btn-secondary">{{ t('wellnessServices') }}</a>
+      </div>
     </ui-empty-state>
   } @else {
     <div class="mx-auto max-w-lg text-center">

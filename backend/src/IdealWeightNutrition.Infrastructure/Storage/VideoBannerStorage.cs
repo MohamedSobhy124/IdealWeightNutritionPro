@@ -36,18 +36,14 @@ internal sealed class VideoBannerStorage
         if (string.IsNullOrEmpty(extension) || !VideoExtensions.Contains(extension))
             throw new InvalidOperationException("Unsupported video type. Use MP4, WEBM, or MOV.");
 
-        Directory.CreateDirectory(GetVideosDirectory());
-        if (File.Exists(VideoPath))
-            File.Delete(VideoPath);
-
-        await using var output = File.Create(VideoPath);
-        await stream.CopyToAsync(output, cancellationToken);
-
-        if (new FileInfo(VideoPath).Length > MaxVideoBytes)
-        {
-            File.Delete(VideoPath);
-            throw new InvalidOperationException("Video must be 50 MB or smaller.");
-        }
+        await UploadedMedia.ReplaceAsync(
+            stream,
+            VideoPath,
+            UploadedMedia.IsVideo,
+            "This file is not a valid video. Use MP4, WEBM, or MOV.",
+            MaxVideoBytes,
+            "Video must be 50 MB or smaller.",
+            cancellationToken);
     }
 
     public async Task SavePosterAsync(Stream stream, string fileName, CancellationToken cancellationToken = default)
@@ -56,18 +52,14 @@ internal sealed class VideoBannerStorage
         if (string.IsNullOrEmpty(extension) || !PosterExtensions.Contains(extension))
             throw new InvalidOperationException("Unsupported image type. Use JPG, PNG, or WEBP.");
 
-        Directory.CreateDirectory(GetImagesDirectory());
-        if (File.Exists(PosterPath))
-            File.Delete(PosterPath);
-
-        await using var output = File.Create(PosterPath);
-        await stream.CopyToAsync(output, cancellationToken);
-
-        if (new FileInfo(PosterPath).Length > MaxPosterBytes)
-        {
-            File.Delete(PosterPath);
-            throw new InvalidOperationException("Poster image must be 5 MB or smaller.");
-        }
+        await UploadedMedia.ReplaceAsync(
+            stream,
+            PosterPath,
+            header => UploadedMedia.ImageExtension(header) is ".jpg" or ".png" or ".webp",
+            "This file is not a valid image. Use JPG, PNG, or WEBP.",
+            MaxPosterBytes,
+            "Poster image must be 5 MB or smaller.",
+            cancellationToken);
     }
 
     public void DeleteVideo()

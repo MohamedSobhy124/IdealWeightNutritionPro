@@ -51,7 +51,7 @@ public sealed class ToggleAdminNewsletterEndpoint : EndpointWithoutRequest
             await _newsletter.ToggleActiveAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }
@@ -83,7 +83,7 @@ public sealed class DeleteAdminNewsletterEndpoint : EndpointWithoutRequest
             await _newsletter.DeleteAsync(id, ct);
             await Send.NoContentAsync(ct);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
             ThrowError(ex.Message, StatusCodes.Status404NotFound);
         }

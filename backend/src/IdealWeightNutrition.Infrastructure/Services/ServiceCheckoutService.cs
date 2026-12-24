@@ -24,6 +24,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
     private readonly IGuestAccountService _guestAccounts;
     private readonly IInAppNotificationService _inAppNotifications;
     private readonly IPromoCodeService _promoCodes;
+    private readonly IPaymentKeyService _paymentKeys;
     private readonly IDateTimeProvider _clock;
     private readonly ILogger<ServiceCheckoutService> _logger;
 
@@ -36,6 +37,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         IGuestAccountService guestAccounts,
         IInAppNotificationService inAppNotifications,
         IPromoCodeService promoCodes,
+        IPaymentKeyService paymentKeys,
         IDateTimeProvider clock,
         ILogger<ServiceCheckoutService> logger)
     {
@@ -47,6 +49,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         _guestAccounts = guestAccounts;
         _inAppNotifications = inAppNotifications;
         _promoCodes = promoCodes;
+        _paymentKeys = paymentKeys;
         _clock = clock;
         _logger = logger;
     }
@@ -91,9 +94,9 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         if (!IsValidEmail(normalized))
             throw new InvalidOperationException("Please enter a valid email address.");
 
-        var accountExists = await _db.Users
-            .AsNoTracking()
-            .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalized, cancellationToken);
+        var accountExists = await _otp.IsEmailVerifiedAsync(normalized, OtpPurpose.ServiceCheckout, cancellationToken)
+            && await _db.Users.AsNoTracking()
+                .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalized, cancellationToken);
 
         return new CheckoutEmailStatusResponse { VerificationRequired = true, AccountExists = accountExists };
     }
@@ -276,7 +279,8 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
                 RequiresPaymentAction = false,
                 IsPaid = true,
                 AccountCreated = accountCreated,
-                AccountLinked = accountLinked
+                AccountLinked = accountLinked,
+                PaymentKey = _paymentKeys.ForServicePurchase(purchase.Id)
             };
         }
 
@@ -293,7 +297,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         {
             _logger.LogError(ex, "Service payment initiation failed for purchase {PurchaseId}", purchase.Id);
             await _promoCodes.ReleaseUsageAsync(PromoUse.ForService(purchase.Id), CancellationToken.None);
-            throw new InvalidOperationException(ex.Message);
+            throw new InvalidOperationException(ex.IsForCaller() ? ex.Message : CallerErrors.PaymentNotStarted);
         }
 
         return new CreateServicePurchaseResponse
@@ -307,14 +311,22 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             PaymentRedirectUrl = paymentInit?.RedirectUrl,
             IsPaid = false,
             AccountCreated = accountCreated,
-            AccountLinked = accountLinked
+            AccountLinked = accountLinked,
+            PaymentKey = _paymentKeys.ForServicePurchase(purchase.Id)
         };
     }
 
-    public Task<CompleteServicePaymentResponse> CompletePaymentAsync(
+    public async Task<CompleteServicePaymentResponse?> CompletePaymentAsync(
         int purchaseId,
-        CancellationToken cancellationToken = default) =>
-        _payments.CompleteServicePurchaseAsync(purchaseId, cancellationToken);
+        string? userId,
+        string? paymentKey,
+        CancellationToken cancellationToken = default)
+    {
+        var mayAsk = _paymentKeys.OpensServicePurchase(purchaseId, paymentKey)
+            || (!string.IsNullOrEmpty(userId) && await _db.ServicePurchases.AsNoTracking()
+                .AnyAsync(p => p.Id == purchaseId && p.ApplicationUserId == userId, cancellationToken));
+        return mayAsk ? await _payments.CompleteServicePurchaseAsync(purchaseId, cancellationToken) : null;
+    }
 
     private async Task<ServiceSubscription> LoadActiveServiceAsync(
         int serviceId,

@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 10 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 11 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -472,6 +472,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Fix:** load the text through Quill's own HTML converter, with a test on lists. **Effort:** S. **Changes:** none.
 
 #### SEC-02. Employees can refund, change prices and export all customers
+
+**Fixed in batch 11.**
 - **Where:** orders and returns. **Proof:** Ran for forced cancel and the full order export; Code for the rest.
 - **Evidence:** `API/Features/Admin/AdminReturnEndpoints.cs:230`; `API/Features/Admin/AdminOrderEndpoints.cs:61, 358, 390, 481`.
 - **Impact:** any staff account can move money and take the customer list.
@@ -485,11 +487,11 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | SEC-03 | Logout | **Fixed in batch 2.** Logout does not end the session on the server; a copied session keeps working for up to 7 days | Ran: logout answered 401, renewal still worked. `FE/core/interceptors/auth.interceptor.ts:6`; `API/Features/Auth/ProfileEndpoints.cs:14-18` | Accept logout with the renewal key only | S | API |
 | SEC-04 | Password change and reset | **Fixed in batch 2.** Other devices stay signed in after a password change | Ran for change; Code for reset. `SVC/AuthService.cs:300-329` | End other sessions | S | none |
 | SEC-05 | Session renewal | **Fixed in batch 2.** A reused, already replaced session key raises no alarm | Code. `SVC/AuthService.cs:196-216` | Cancel the whole session chain on reuse | M | none |
-| SEC-06 | All limits | Request limits can be bypassed with a made-up address header; behind the Node proxy all shoppers may share one limit | Ran locally. `API/Program.cs:205-210`; `frontend/src/server-proxy.ts:28` | Trust only known proxies | S | none |
-| SEC-07 | API errors | Database and gateway text reaches the public, including the start of the merchant key when payment is misconfigured | Ran. `API/Program.cs:234-242`; `API/Features/Checkout/CheckoutEndpoints.cs:200-203`; `backend/src/IdealWeightNutrition.Utility/GeideaHelper.cs:580-586` | Safe messages plus a reference number | M | API |
-| SEC-08 | Admin image upload | An edited image path can delete files outside the image folder (Admin only) | Code. `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:67-76` | Check the path stays inside the folder | S | none |
-| SEC-09 | CSV exports | A customer name starting with "=" runs as a formula in Excel | Code. `SVC/AdminOrderService.cs:333`; `SVC/NewsletterService.cs:123-141`; `FE/shared/ui/ui-data-table.component.ts:863-866` | One safe CSV writer | S | none |
-| SEC-10 | Store and API | No content security policy, while session keys sit in browser storage. No script-injection route was found | Ran (API headers); Code. `frontend/deploy/smarterasp/web.config:271-274` | Add a policy; later move the renewal key to a protected cookie | M | API later |
+| SEC-06 | All limits | **Fixed in batch 11.** Request limits can be bypassed with a made-up address header; behind the Node proxy all shoppers may share one limit | Ran locally. `API/Program.cs:205-210`; `frontend/src/server-proxy.ts:28` | Trust only known proxies | S | none |
+| SEC-07 | API errors | **Fixed in batch 11.** Database and gateway text reaches the public, including the start of the merchant key when payment is misconfigured | Ran. `API/Program.cs:234-242`; `API/Features/Checkout/CheckoutEndpoints.cs:200-203`; `backend/src/IdealWeightNutrition.Utility/GeideaHelper.cs:580-586` | Safe messages plus a reference number | M | API |
+| SEC-08 | Admin image upload | **Fixed in batch 11.** An edited image path can delete files outside the image folder (Admin only) | Code. `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:67-76` | Check the path stays inside the folder | S | none |
+| SEC-09 | CSV exports | **Fixed in batch 11.** A customer name starting with "=" runs as a formula in Excel | Code. `SVC/AdminOrderService.cs:333`; `SVC/NewsletterService.cs:123-141`; `FE/shared/ui/ui-data-table.component.ts:863-866` | One safe CSV writer | S | none |
+| SEC-10 | Store and API | **Fixed in batch 11.** No content security policy, while session keys sit in browser storage. No script-injection route was found | Ran (API headers); Code. `frontend/deploy/smarterasp/web.config:271-274` | Add a policy; later move the renewal key to a protected cookie | M | API later |
 | SEC-11 | Git | **Fixed in batch 1, except the live database check.** A data-protection key and two log files are tracked | `API/DataProtection-Keys/key-e820cc9c-….xml`, `API/logs/log-20261124.txt`, `log-20261201.txt` | Remove, ignore, replace the key (see SUS-04) | S | none |
 | PAY-11 | Return request | **Fixed in batch 10.** The same line can be sent twice: bought 2, returned 4, refund AED 716 | Ran. `SVC/ReturnService.cs:65-83` | Add up quantities per line | S | none |
 | PAY-12 | Returns | **Fixed in batch 10.** The refund amount ignores the promo discount | Code. `SVC/ReturnService.cs:77-99` | Spread the discount across lines | S | Rule |
@@ -559,17 +561,17 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 
 | ID | Where | Finding | Evidence | Fix | Effort | Changes |
 |---|---|---|---|---|---|---|
-| SEC-12 | Checkout email check | Shows whether an email has an account; login also reveals locked accounts | Ran. `API/Features/Checkout/CheckoutEndpoints.cs:122`; `SVC/AuthService.cs:54-68` | Neutral answers | S | API |
-| SEC-13 | API docs | Swagger is open to the public | Ran. `API/Program.cs:298` | Turn off in production | S | none |
-| SEC-14 | Staff roles | A removed role keeps working for up to 60 minutes | `API/appsettings.Production.json:14` | Shorter sessions for staff | S | none |
-| SEC-15 | Limits | Promo, renewal, order and return calls have only the general limit | `API/Http/RateLimitingExtensions.cs:23` | Set specific limits | S | none |
-| SEC-16 | Newsletter | Anyone can check or unsubscribe any address; status checks use up the sign-up limit | `API/Features/Newsletter/NewsletterEndpoints.cs:135, 201` | Signed link; separate limit | S | API |
-| SEC-17 | Google sign-in | The one-time code is not tied to the browser | `API/Authorization/ExternalAuthEndpointExtensions.cs:73` | Tie it to a cookie | S | none |
-| SEC-18 | Service payment status | Readable by number (status only) | `API/Features/Services/ServiceCheckoutEndpoints.cs:182` | Check the owner | S | API |
-| SEC-19 | Notifications | Any signed-in user can join the admin group; nothing is sent to it today | `API/Hubs/NotificationHub.cs:20` | Check the role | S | none |
-| SEC-20 | Uploads | Only the file extension is checked; the old file is deleted before the new one is accepted | `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:42-61` | Check the content; swap after success | S | none |
-| SEC-21 | Logs | Customer emails are logged; Development logs whole emails | `SVC/SmtpEmailService.cs:32-118` | Mask | S | none |
-| SEC-22 | Reviews | A reviewer's email can appear as the public name | `SVC/ReviewService.cs:234, 342` | Mask it | S | none |
+| SEC-12 | Checkout email check | **Fixed in batch 11.** Shows whether an email has an account; login also reveals locked accounts | Ran. `API/Features/Checkout/CheckoutEndpoints.cs:122`; `SVC/AuthService.cs:54-68` | Neutral answers | S | API |
+| SEC-13 | API docs | **Fixed in batch 11.** Swagger is open to the public | Ran. `API/Program.cs:298` | Turn off in production | S | none |
+| SEC-14 | Staff roles | **Fixed in batch 11.** A removed role keeps working for up to 60 minutes | `API/appsettings.Production.json:14` | Shorter sessions for staff | S | none |
+| SEC-15 | Limits | **Fixed in batch 11.** Promo, renewal, order and return calls have only the general limit | `API/Http/RateLimitingExtensions.cs:23` | Set specific limits | S | none |
+| SEC-16 | Newsletter | **Fixed in batch 11.** Anyone can check or unsubscribe any address; status checks use up the sign-up limit | `API/Features/Newsletter/NewsletterEndpoints.cs:135, 201` | Signed link; separate limit | S | API |
+| SEC-17 | Google sign-in | **Fixed in batch 11.** The one-time code is not tied to the browser | `API/Authorization/ExternalAuthEndpointExtensions.cs:73` | Tie it to a cookie | S | none |
+| SEC-18 | Service payment status | **Fixed in batch 11.** Readable by number (status only) | `API/Features/Services/ServiceCheckoutEndpoints.cs:182` | Check the owner | S | API |
+| SEC-19 | Notifications | **Fixed in batch 11.** Any signed-in user can join the admin group; nothing is sent to it today | `API/Hubs/NotificationHub.cs:20` | Check the role | S | none |
+| SEC-20 | Uploads | **Fixed in batch 11.** Only the file extension is checked; the old file is deleted before the new one is accepted | `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:42-61` | Check the content; swap after success | S | none |
+| SEC-21 | Logs | **Fixed in batch 11.** Customer emails are logged; Development logs whole emails | `SVC/SmtpEmailService.cs:32-118` | Mask | S | none |
+| SEC-22 | Reviews | **Fixed in batch 11.** A reviewer's email can appear as the public name | `SVC/ReviewService.cs:234, 342` | Mask it | S | none |
 | PAY-23 | Money type | Order money is stored as `double`; service percentages are not rounded | `SVC/ServiceCheckoutService.cs:326-360` | Use `decimal`; round to 2 places | L | DB |
 | PAY-24 | Order emails | "New Order Received" goes out before payment; a resent link says "confirmed" for cancelled orders | `SVC/CheckoutService.cs:414`; `SVC/OrderService.cs:155` | Send after payment; neutral wording | S | Rule |
 | PAY-25 | Offer prices | Flash and combo prices can be higher than the normal price | `SVC/AdminFlashSaleService.cs:140`; `SVC/AdminComboOfferService.cs:326` | Warn staff | S | Rule |
@@ -681,11 +683,11 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 
 ## 8. Questions only you can answer
 
-1. **Hosting.** Is the live site on Render (Node) or SmarterASP (static files)? This decides how urgent PRF-01 is.
+1. **Hosting.** Is the live site on Render (Node) or SmarterASP (static files)? This decides how urgent PRF-01 is. It also decides which proxies the API should trust (`TrustedProxies`, batch 11).
 2. **Secrets.** Does the live API use its own sign-in key, different from the one in `appsettings.json`? Please answer yes or no; do not send the key.
 3. **Live addresses.** Is the live API still on `ftempurl.com`? If so, please test a guest cart on an iPhone.
 4. **Stock (Q2).** Should stock be reserved when the order is placed? I recommend yes, released after the payment limit.
-5. **Staff.** Should Employees be able to refund, force-cancel, change prices, export customers and moderate reviews? I recommend Admin only, except reviews.
+5. **Staff.** Should Employees be able to refund, force-cancel, change prices, export customers and moderate reviews? I recommend Admin only, except reviews. (Built as recommended in batch 11.)
 6. **Revenue.** Should it count paid orders plus delivered COD, minus refunds? Include delivery and VAT? (Built in batch 8: yes, with delivery and VAT included, and the dashboard says so. Easy to change.)
 7. **Guest promos (Q5).** Should limits apply to guests by email? I recommend yes. (Built as "yes" in batch 7.)
 8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically? (Built as "yes" in batch 7.)
@@ -925,3 +927,39 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Verified:** 333 backend and 103 frontend tests, and the production build. Before and after on the test copy: "bought 2, return 2 + 2" was accepted for AED 716, now refused; one unit of 179 with 10% off gave back 179, now 161.10; a rejected return left the order stuck, now "Delivered" and open for a new request; six requests together opened three returns, now one. The script was run on the test copy and freed its three stuck orders. A failed stock change, late delivery and six staff steps at once were checked in database tests. The request page (English, Arabic at 375 px), the customer's return page (Arabic, dark, 375 px) and the staff return page (English, and Arabic in dark mode) were opened.
 
 **Not verified:** a refund through the real gateways, and the script on live data. The staff message for "refund done, stock failed" was tested by code, not seen on screen.
+
+### Batch 11: security hardening (24 December 2026)
+
+| ID | What changed |
+|---|---|
+| SEC-02 | Only administrators can refund, settle an unclear refund, complete a return, force-cancel, force-complete, change a price and export orders or returns. Employees can now see, approve and hide reviews, which their menu already offered but the API refused; only administrators delete them. The screens show employees only what they may do, and say who does the rest. A test lists every address an employee may use, so a new one has to be opened on purpose. |
+| SEC-06 | The customer's address is taken only from servers we trust: this computer, private networks and those named in `TrustedProxies`. Shoppers behind the Node server are counted separately. |
+| SEC-07 | Only sentences written for customers reach them. Anything else becomes a general sentence with a reference number; the details are in the log under that number. |
+| SEC-08, SEC-20 | Uploads are checked by content, not by name, and replace the old file only once accepted. Only the shop's own pictures can be deleted. |
+| SEC-09 | One safe cell for every export, in the API and in the tables. Phone numbers and plain numbers stay as they are. |
+| SEC-10 | The shop and the API send a content security policy: a page runs only the scripts it names. `scripts/apply-csp.mjs` runs after every build and stops it if a page would be blocked. |
+| SEC-12 | Checkout tells whether an email has an account only after a code confirmed it. Before that it offers a neutral "Save this order to my account", which needs the code. Sign-in gives one answer for an unknown email, a wrong password and a paused account. |
+| SEC-13 | The API documentation is off outside development. |
+| SEC-14 | Rights in a staff sign-in last 10 minutes instead of 60. The session renews itself, so staff notice nothing. |
+| SEC-15 | Own limits for promo codes, session renewal, orders and returns, with a clear sentence when one is reached. |
+| SEC-16 | Unsubscribing an address you are not signed in with sends it a link (valid 7 days). Nobody can ask who is subscribed. |
+| SEC-17 | A Google sign-in can be finished only in the browser that started it. |
+| SEC-18 | The payment state of a service purchase needs the owner's sign-in or a key given to the browser that paid. Product orders had the same gap and got the same check. |
+| SEC-19, SEC-21, SEC-22 | Only administrators join the admin notification group. Emails are shortened in logs. A review never shows an email as the name. |
+
+**API:** `paymentKey` in the answers of both checkouts, and `paymentKey` / `accessToken` in both `complete-payment` requests (403 without proof). `newsletter/status` needs a sign-in; `newsletter/unsubscribe` takes a `token` and answers `confirmationSent`; `isReactivated` is gone. Google sign-in needs `challenge` and `verifier`. **Publish the API and the storefront together.** Payment gateway addresses are unchanged.
+
+**Database:** none.
+
+**Settings (all optional):** `TrustedProxies`, `Swagger:Enabled`, `Jwt:StaffAccessTokenMinutes`, `Smtp:LogBodies`. If a CDN such as Cloudflare stands in front of the API, name its ranges in `TrustedProxies`, or all its visitors share the limits.
+
+**Verified:** 391 backend and 117 frontend tests, and the production build. Before and after on the test copy: an employee set a price of 179 to 1, exported all orders, and a stranger unsubscribed a customer and read an order's payment state; all are refused now. A made-up picture (HTML named .png) was accepted, now refused. With the policy on, 26 public and 12 staff pages of the static site and 26 pages of the Node server loaded without a blocked script. Saving an order to an account, a free service purchase and unsubscribing were done from start to end. The changed screens were compared in English, and the checkout, service, unsubscribe, sign-in and order pages also in Arabic, dark, at 375 px.
+
+**Not verified:** a real Google sign-in, and real Geidea, Tabby and Tamara payments under the new policy: the test browser cannot reach them. If the browser blocks Geidea's payment window, checkout falls back to Geidea's own page. The policy on the live server, and its proxies.
+
+**Left as it is:**
+- Checkout still shows that an email has ordered before, because such customers need no code (their orders stay private).
+- A code confirms an email for everyone for a short time, not only for the browser that entered it.
+- The session keys stay in browser storage. Moving them to cookies needs the shop and the API on one site.
+- Google Tag Manager is off today. Before turning it on, add it to the policy (see `analytics.service.ts`).
+- Pages rendered by the Node server cannot be checked at build time beyond the events in our own templates.

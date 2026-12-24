@@ -195,6 +195,15 @@ internal sealed class PaymentService : IPaymentService
         };
     }
 
+    private const string NotConfirmedYet = "The payment is not confirmed yet.";
+
+    /// <summary>What the gateway or the settings say is for the log; the customer gets one plain sentence.</summary>
+    private InvalidOperationException PaymentNotStarted(string gateway, string? reason)
+    {
+        _logger.LogWarning("{Gateway} payment could not be started: {Reason}", gateway, reason);
+        return new InvalidOperationException(CallerErrors.PaymentNotStarted);
+    }
+
     public async Task<CompletePaymentResponse> CompleteAsync(
         int orderId,
         string? userId,
@@ -232,7 +241,7 @@ internal sealed class PaymentService : IPaymentService
                 OrderStatus = order.OrderStatus ?? OrderStatuses.Pending,
                 PaymentStatus = order.PaymentStatus ?? PaymentStatuses.Pending,
                 IsPaid = false,
-                Message = verified.Message
+                Message = NotConfirmedYet
             };
         }
 
@@ -244,7 +253,7 @@ internal sealed class PaymentService : IPaymentService
             OrderStatus = order.OrderStatus ?? OrderStatuses.Paid,
             PaymentStatus = order.PaymentStatus ?? PaymentStatuses.Paid,
             IsPaid = true,
-            Message = verified.Message
+            Message = "Payment confirmed."
         };
     }
 
@@ -623,7 +632,7 @@ internal sealed class PaymentService : IPaymentService
                 || !callbackUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             && string.IsNullOrWhiteSpace(_geidea.CallbackUrlOverride))
         {
-            throw new InvalidOperationException(
+            throw PaymentNotStarted(PaymentMethods.Geidea,
                 "Geidea requires a public HTTPS callback URL. Set Geidea:CallbackUrlOverride in appsettings (e.g. ngrok URL) for local testing.");
         }
 
@@ -646,7 +655,7 @@ internal sealed class PaymentService : IPaymentService
         });
 
         if (!response.Success || string.IsNullOrEmpty(response.TransactionId))
-            throw new InvalidOperationException(response.Message ?? "Failed to create Geidea payment session.");
+            throw PaymentNotStarted(PaymentMethods.Geidea, response.Message);
 
         order.SessionId = response.TransactionId;
         order.PaymentIntentId = response.TransactionId;
@@ -731,7 +740,7 @@ internal sealed class PaymentService : IPaymentService
 
         var response = await helper.CreateCheckoutAsync(tamaraRequest);
         if (!response.Success || string.IsNullOrEmpty(response.CheckoutUrl))
-            throw new InvalidOperationException(response.Message ?? "Failed to create Tamara checkout.");
+            throw PaymentNotStarted(PaymentMethods.Tamara, response.Message);
 
         order.SessionId = response.CheckoutId;
         order.PaymentIntentId = response.OrderId;
@@ -795,7 +804,9 @@ internal sealed class PaymentService : IPaymentService
         });
 
         if (!response.Success || string.IsNullOrEmpty(response.PaymentUrl))
-            throw new InvalidOperationException(response.Message ?? "Failed to create Tabby payment.");
+            throw string.Equals(response.Status, "rejected", StringComparison.OrdinalIgnoreCase)
+                ? new InvalidOperationException(response.Message) // Tabby's own reason, meant for the customer.
+                : PaymentNotStarted(PaymentMethods.Tabby, response.Message);
 
         order.SessionId = response.TransactionId;
         await _db.SaveChangesAsync(cancellationToken);
@@ -1269,7 +1280,7 @@ internal sealed class PaymentService : IPaymentService
                 PurchaseId = purchase.Id,
                 PaymentStatus = purchase.PaymentStatus,
                 IsPaid = false,
-                Message = verified.Message
+                Message = NotConfirmedYet
             };
         }
 
@@ -1280,7 +1291,7 @@ internal sealed class PaymentService : IPaymentService
             PurchaseId = purchase.Id,
             PaymentStatus = purchase.PaymentStatus,
             IsPaid = true,
-            Message = verified.Message
+            Message = "Payment confirmed."
         };
     }
 
@@ -1377,7 +1388,7 @@ internal sealed class PaymentService : IPaymentService
                 || !callbackUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             && string.IsNullOrWhiteSpace(_geidea.CallbackUrlOverride))
         {
-            throw new InvalidOperationException(
+            throw PaymentNotStarted(PaymentMethods.Geidea,
                 "Geidea requires a public HTTPS callback URL. Set Geidea:CallbackUrlOverride in appsettings (e.g. ngrok URL) for local testing.");
         }
 
@@ -1395,7 +1406,7 @@ internal sealed class PaymentService : IPaymentService
         });
 
         if (!response.Success || string.IsNullOrEmpty(response.TransactionId))
-            throw new InvalidOperationException(response.Message ?? "Failed to create Geidea payment session.");
+            throw PaymentNotStarted(PaymentMethods.Geidea, response.Message);
 
         purchase.SessionId = response.TransactionId;
         purchase.PaymentIntentId = PaymentMethods.Geidea;
@@ -1483,7 +1494,7 @@ internal sealed class PaymentService : IPaymentService
 
         var response = await helper.CreateCheckoutAsync(tamaraRequest);
         if (!response.Success || string.IsNullOrEmpty(response.CheckoutUrl))
-            throw new InvalidOperationException(response.Message ?? "Failed to create Tamara checkout.");
+            throw PaymentNotStarted(PaymentMethods.Tamara, response.Message);
 
         purchase.SessionId = response.OrderId ?? response.CheckoutId;
         purchase.PaymentIntentId = PaymentMethods.Tamara;
@@ -1543,7 +1554,9 @@ internal sealed class PaymentService : IPaymentService
         });
 
         if (!response.Success || string.IsNullOrEmpty(response.PaymentUrl))
-            throw new InvalidOperationException(response.Message ?? "Failed to create Tabby payment.");
+            throw string.Equals(response.Status, "rejected", StringComparison.OrdinalIgnoreCase)
+                ? new InvalidOperationException(response.Message) // Tabby's own reason, meant for the customer.
+                : PaymentNotStarted(PaymentMethods.Tabby, response.Message);
 
         purchase.SessionId = response.TransactionId;
         purchase.PaymentIntentId = PaymentMethods.Tabby;

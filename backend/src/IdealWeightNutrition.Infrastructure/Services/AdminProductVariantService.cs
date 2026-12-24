@@ -390,26 +390,14 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
         if (string.IsNullOrEmpty(extension) || !AllowedExtensions.Contains(extension))
             throw new InvalidOperationException("Unsupported image type. Use JPG, PNG, WEBP, or GIF.");
 
-        _storage.EnsureProductVariantsDirectoryExists();
-        TryDeletePhysicalFile(variant.ImageUrl);
-
-        var storedName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-        var physicalPath = Path.Combine(_storage.GetProductVariantsDirectory(), storedName);
-
-        await using (var output = File.Create(physicalPath))
-        {
-            await fileStream.CopyToAsync(output, cancellationToken);
-        }
-
-        if (new FileInfo(physicalPath).Length > MaxUploadBytes)
-        {
-            File.Delete(physicalPath);
-            throw new InvalidOperationException("Image must be 5 MB or smaller.");
-        }
+        var storedName = await UploadedMedia.SaveImageAsync(
+            fileStream, _storage.GetProductVariantsDirectory(), MaxUploadBytes, "Image must be 5 MB or smaller.", cancellationToken);
 
         var imageUrl = @"\Images\Products\Variants\" + storedName;
+        var previousUrl = variant.ImageUrl;
         variant.ImageUrl = imageUrl;
         await _db.SaveChangesAsync(cancellationToken);
+        TryDeletePhysicalFile(previousUrl);
 
         return new AdminImageUploadResultDto { ImageUrl = imageUrl };
     }
@@ -478,7 +466,9 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
 
         var path = Path.Combine(_storage.GetProductVariantsDirectory(), fileName);
         if (File.Exists(path))
-            File.Delete(path);
+        {
+            try { File.Delete(path); } catch { /* best effort */ }
+        }
     }
 
     private static List<List<ProductOptionValue>> Cartesian(IReadOnlyList<List<ProductOptionValue>> sets)

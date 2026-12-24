@@ -157,9 +157,9 @@ internal sealed class CheckoutService : ICheckoutService
             throw new InvalidOperationException("Please enter a valid email address.");
 
         var hasPreviousOrder = await HasPreviousOrderAsync(normalized, cancellationToken);
-        var accountExists = await _db.Users
-            .AsNoTracking()
-            .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalized, cancellationToken);
+        var accountExists = await _otp.IsEmailVerifiedAsync(normalized, OtpPurpose.Checkout, cancellationToken)
+            && await _db.Users.AsNoTracking()
+                .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalized, cancellationToken);
 
         return new CheckoutEmailStatusResponse
         {
@@ -230,12 +230,15 @@ internal sealed class CheckoutService : ICheckoutService
             throw new InvalidOperationException(method.UnavailableReason ?? "This payment method is not available.");
     }
 
-    public Task<CompletePaymentResponse> CompletePaymentAsync(
+    public async Task<CompletePaymentResponse?> CompletePaymentAsync(
         int orderId,
         string? userId,
         string? guestCartId,
+        CompletePaymentRequest proof,
         CancellationToken cancellationToken = default) =>
-        _payments.CompleteAsync(orderId, userId, guestCartId, cancellationToken);
+        await _placedOrders.MaySeePaymentAsync(orderId, userId, proof, cancellationToken)
+            ? await _payments.CompleteAsync(orderId, userId, guestCartId, cancellationToken)
+            : null;
 
     /// <summary>Takes the code off the cart, so the customer can go on at the normal price.</summary>
     private async Task<InvalidOperationException> RemoveUsedUpPromoAsync(
@@ -306,9 +309,9 @@ internal sealed class CheckoutService : ICheckoutService
             }
         }
 
-        // Linking to an account always needs proof of the email; a plain guest order skips it for repeat emails.
+        // Anything with an account needs proof of the email; a plain guest order skips it for repeat emails.
         var otpRequired = isGuest
-            && (request.LinkToExistingAccount || !await HasPreviousOrderAsync(email, cancellationToken));
+            && (request.LinkToExistingAccount || request.CreateAccountForGuest || !await HasPreviousOrderAsync(email, cancellationToken));
         if (otpRequired)
         {
             var verified = await _otp.IsEmailVerifiedAsync(email, OtpPurpose.Checkout, cancellationToken);
@@ -522,7 +525,7 @@ internal sealed class CheckoutService : ICheckoutService
                 await _inventory.ReleaseReservedStockAsync(order.Id, CancellationToken.None);
                 await _promoCodes.ReleaseUsageAsync(PromoUse.ForOrder(order.Id), CancellationToken.None);
                 await _placedOrders.ForgetAsync(order.Id, CancellationToken.None);
-                throw new InvalidOperationException(ex.Message);
+                throw new InvalidOperationException(ex.IsForCaller() ? ex.Message : CallerErrors.PaymentNotStarted);
             }
         }
         else

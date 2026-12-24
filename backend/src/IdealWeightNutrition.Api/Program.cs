@@ -3,12 +3,12 @@ using System.Text;
 using FastEndpoints;
 using IdealWeightNutrition.Api;
 using IdealWeightNutrition.Api.Authorization;
+using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Api.Hubs;
 using IdealWeightNutrition.Application.Abstractions;
 using FastEndpoints.Swagger;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Storage;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -20,7 +20,6 @@ using Microsoft.Extensions.Options;
 using IdealWeightNutrition.Infrastructure.Security;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.ResponseCompression;
-using Microsoft.AspNetCore.Diagnostics;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -202,15 +201,12 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    // IIS/ANCM is not on loopback-with-known-proxy in every host (shared hosting); trust its headers.
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
-});
+builder.Services.AddTrustedProxies(builder.Configuration);
 
 var app = builder.Build();
+
+// The API's own documentation lists every admin address, so it is off outside development.
+var showSwagger = app.Configuration.GetValue("Swagger:Enabled", app.Environment.IsDevelopment());
 
 // Schema checks and seeding cost several remote round trips on every cold start.
 // Production turns this off once the schema exists (Database:InitializeOnStartup).
@@ -225,27 +221,7 @@ else
 
 app.UseForwardedHeaders();
 
-app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
-{
-    var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-    if (exception is OtpSendException otpError)
-    {
-        // Fallback only: OTP endpoints catch this themselves (see OtpSendErrorResponse).
-        await IdealWeightNutrition.Api.Http.OtpSendErrorResponse.WriteResponseAsync(otpError, context, context.RequestAborted);
-        return;
-    }
-
-    var isBadRequest = exception is InvalidOperationException;
-    var status = isBadRequest ? StatusCodes.Status400BadRequest : StatusCodes.Status500InternalServerError;
-    context.Response.StatusCode = status;
-    var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
-    {
-        Status = status,
-        Title = isBadRequest ? exception!.Message : "An unexpected error occurred. Please try again later.",
-        Detail = isBadRequest ? exception!.Message : null
-    };
-    await context.Response.WriteAsJsonAsync(problem, (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json");
-}));
+app.UseApiExceptionHandler();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -261,6 +237,15 @@ app.Use(async (context, next) =>
     {
         context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
     }
+
+    if (path.StartsWithSegments("/api"))
+    {
+        // Answers are data, never pages: a browser must not run or frame them.
+        context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    }
+
     await next();
 });
 
@@ -293,13 +278,17 @@ app.MapGet("/robots.txt", (ISeoService seo) =>
 
 app.MapExternalAuthEndpoints();
 
-if (app.Environment.IsDevelopment())
+if (showSwagger)
 {
     app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 }
 
 app.UseFastEndpoints(config => config.Endpoints.RoutePrefix = "api");
-app.UseSwaggerGen();
+if (showSwagger)
+{
+    app.UseSwaggerGen();
+}
+
 app.MapHub<NotificationHub>("/hubs/notifications").RequireAuthorization();
 
 app.Lifetime.ApplicationStarted.Register(() =>
@@ -308,7 +297,8 @@ app.Lifetime.ApplicationStarted.Register(() =>
         ?? app.Urls.FirstOrDefault()
         ?? "https://localhost:7128";
     var baseUrl = swaggerBase.TrimEnd('/');
-    app.Logger.LogInformation("Swagger UI: {Url}/swagger", baseUrl);
+    if (showSwagger)
+        app.Logger.LogInformation("Swagger UI: {Url}/swagger", baseUrl);
     app.Logger.LogInformation("Health check: {Url}/api/health", baseUrl);
     app.Logger.LogInformation("Sitemap: {Url}/sitemap.xml", baseUrl);
 

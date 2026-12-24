@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FastEndpoints;
+using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Auth;
 
@@ -15,6 +16,7 @@ public sealed class LogoutEndpoint : Endpoint<RefreshTokenRequest>
     {
         Post("auth/logout");
         AllowAnonymous(); // The refresh token is the proof; the access token may already have expired.
+        Options(o => o.RequireRateLimiting(RateLimitPolicies.Sessions));
         Summary(s => s.Summary = "Revoke the current refresh token.");
     }
 

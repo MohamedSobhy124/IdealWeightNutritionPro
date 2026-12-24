@@ -11,14 +11,15 @@ public sealed class NotificationHub : Hub
 
     public override async Task OnConnectedAsync()
     {
-        if (Context.User?.IsInRole(Roles.Admin) == true)
-            await Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup);
-
+        await JoinAdminGroup();
         await base.OnConnectedAsync();
     }
 
+    /// <summary>Every signed-in page calls this; for anyone but an administrator it does nothing.</summary>
     public Task JoinAdminGroup() =>
-        Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup);
+        Context.User?.IsInRole(Roles.Admin) == true
+            ? Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup)
+            : Task.CompletedTask;
 
     public Task LeaveAdminGroup() =>
         Groups.RemoveFromGroupAsync(Context.ConnectionId, AdminGroup);

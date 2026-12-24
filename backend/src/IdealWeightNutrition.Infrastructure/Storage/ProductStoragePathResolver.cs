@@ -23,19 +23,8 @@ internal sealed class ProductStoragePathResolver
         return Path.Combine(_wwwRoot.Path, "Images", "Products");
     }
 
-    public void EnsureProductsDirectoryExists()
-    {
-        var dir = GetProductsDirectory();
-        Directory.CreateDirectory(dir);
-    }
-
     public string GetProductVariantsDirectory()
     {
         return Path.Combine(GetProductsDirectory(), "Variants");
-    }
-
-    public void EnsureProductVariantsDirectoryExists()
-    {
-        Directory.CreateDirectory(GetProductVariantsDirectory());
     }
 }

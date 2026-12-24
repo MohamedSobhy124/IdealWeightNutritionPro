@@ -231,7 +231,7 @@ internal sealed class ReviewService : IReviewService
             return new FeaturedReviewDto
             {
                 Id = r.Id,
-                UserName = user?.Name ?? user?.UserName ?? "Customer",
+                UserName = PublicName(user?.Name, "Customer"),
                 Location = FormatUserLocation(user?.City, user?.State),
                 Rating = r.Rating,
                 Comment = r.Comment,
@@ -311,6 +311,10 @@ internal sealed class ReviewService : IReviewService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>The user name is the email address, so visitors only ever see the name the customer gave.</summary>
+    internal static string PublicName(string? name, string fallback) =>
+        string.IsNullOrWhiteSpace(name) || name.Contains('@') ? fallback : name.Trim();
+
     private static string? FormatUserLocation(string? city, string? state)
     {
         if (string.IsNullOrWhiteSpace(city))
@@ -339,7 +343,7 @@ internal sealed class ReviewService : IReviewService
             return new ProductReviewDto
             {
                 Id = r.Id,
-                UserName = user?.Name ?? user?.UserName ?? "Anonymous",
+                UserName = PublicName(user?.Name, "Anonymous"),
                 Rating = r.Rating,
                 Comment = r.Comment,
                 CreatedAt = r.CreatedAt,
