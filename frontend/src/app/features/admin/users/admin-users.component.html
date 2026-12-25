@@ -7,20 +7,26 @@
   </div>
 </ui-page-header>
 
-@if (error()) {
-  <ui-alert class="mb-4 block" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-data-table
   [columns]="cols"
-  [rows]="$any(visible())"
+  [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
   [tabs]="tabs()"
   [activeTab]="view()"
   (tabChange)="onTab($event)"
-  [searchable]="true"
-  [searchPlaceholder]="t('search')"
-  [pageSize]="20"
+  [serverSearch]="true"
+  [initialSearch]="search"
+  (searchChange)="onSearch($event)"
+  [initialSort]="sort()"
+  (sortChange)="onSort($event)"
+  [serverTotal]="totalCount()"
+  [serverPage]="page()"
+  [pageSize]="pageSize()"
+  (pageChange)="onPage($event)"
+  (pageSizeChange)="onPageSize($event)"
+  [searchPlaceholder]="t('searchUsersPlaceholder')"
   [emptyTitle]="t('noUsers')"
   [ofLabel]="t('of')"
 
@@ -32,7 +38,7 @@
   </ng-template>
 
   <ng-template uiCell="role" let-row>
-    {{ primaryRole($any(row)) }}
+    {{ roleText($any(row).roles[0]) }}
   </ng-template>
 
   <ng-template uiCell="isActive" let-row>
@@ -49,7 +55,7 @@
   </ng-template>
 </ui-data-table>
 
-<ui-modal [open]="showForm()" [heading]="editingId() ? t('editUser') : t('newUser')" size="md" (closed)="cancelForm()">
+<ui-modal [open]="panel.open()" [heading]="editingId() ? t('editUser') : t('newUser')" size="md" (closed)="panel.cancel()">
   <form class="space-y-4" (ngSubmit)="submit()">
     @if (message()) {
       <ui-alert class="block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
@@ -70,8 +76,8 @@
     </ui-form-field>
     <ui-form-field [label]="t('userRole')" [required]="true">
       <select class="ui-select" [(ngModel)]="role" name="role" required>
-        @for (r of roleOptions(); track r) {
-          <option [value]="r">{{ r }}</option>
+        @for (r of roles(); track r) {
+          <option [value]="r">{{ roleText(r) }}</option>
         }
       </select>
     </ui-form-field>
@@ -86,7 +92,7 @@
       </ui-form-field>
     }
     <div class="flex justify-end gap-2 pt-2">
-      <button type="button" class="ui-btn-secondary" (click)="cancelForm()">{{ t('cancel') }}</button>
+      <button type="button" class="ui-btn-secondary" (click)="panel.cancel()">{{ t('cancel') }}</button>
       <button type="submit" class="ui-btn-primary" [disabled]="saving()">
         @if (editingId()) {
           {{ saving() ? t('saving') : t('save') }}

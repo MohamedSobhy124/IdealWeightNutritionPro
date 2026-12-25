@@ -630,6 +630,8 @@ export const UI = {
   statusFailed: { en: 'Failed', ar: 'فشل' },
   statusDelayedPayment: { en: 'Approved for later payment', ar: 'موافق للدفع لاحقاً' },
   statusActive: { en: 'Active', ar: 'نشط' },
+  statusExpired: { en: 'Expired', ar: 'منتهٍ' },
+  statusSuspended: { en: 'Suspended', ar: 'موقوف' },
   signIn: { en: 'Sign in', ar: 'تسجيل الدخول' },
   createAccount: { en: 'Create an account', ar: 'إنشاء حساب' },
   registerTitle: { en: 'Register', ar: 'التسجيل' },

@@ -10,7 +10,7 @@
     <ui-skeleton height="12rem" />
   </div>
 } @else if (error()) {
-  <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" />
+  <ui-load-error [title]="error()!" (retry)="load()" />
 } @else if (purchase()) {
   @if (purchase(); as p) {
     @if (p.paymentUnconfirmedSince) {
@@ -19,7 +19,7 @@
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <ui-badge [variant]="statusVariant(p.paymentStatus)">{{ labelStatus(p.paymentStatus) }}</ui-badge>
       <ui-badge [variant]="statusVariant(p.serviceStatus)">{{ labelStatus(p.serviceStatus) }}</ui-badge>
-      <span class="text-sm text-ink-400">{{ p.purchaseDate | date: 'medium' }}</span>
+      <span class="text-sm text-ink-400">{{ p.purchaseDate | iwnDate: 'dateTime' }}</span>
       <span class="text-sm font-semibold text-ink-900">{{ p.totalAmount | iwnCurrency }}</span>
     </div>
 
@@ -92,17 +92,23 @@
         </ui-card>
 
         <ui-card [heading]="t('actions')">
-          @if (actionMessage()) {
-            <p class="mb-3 text-sm" [class.text-danger]="actionError()" [class.text-success-fg]="!actionError()">
-              {{ actionMessage() }}
-            </p>
+          @if (saveError()) {
+            <ui-alert class="mb-3 block" variant="danger" [message]="saveError()" />
           }
           <div class="space-y-3">
-            <ui-form-field [label]="t('payment')">
-              <input class="ui-input" [(ngModel)]="paymentStatus" name="paymentStatus" />
+            <ui-form-field [label]="t('paymentStatus')">
+              <select class="ui-select" [(ngModel)]="paymentStatus" name="paymentStatus">
+                @for (status of paymentChoices(); track status) {
+                  <option [value]="status">{{ labelStatus(status) }}</option>
+                }
+              </select>
             </ui-form-field>
             <ui-form-field [label]="t('status')">
-              <input class="ui-input" [(ngModel)]="serviceStatus" name="serviceStatus" />
+              <select class="ui-select" [(ngModel)]="serviceStatus" name="serviceStatus">
+                @for (status of serviceChoices(); track status) {
+                  <option [value]="status">{{ labelStatus(status) }}</option>
+                }
+              </select>
             </ui-form-field>
             <ui-form-field [label]="t('amountPaid')">
               <input type="number" min="0" step="0.01" class="ui-input" [(ngModel)]="amountPaid" name="amountPaid" />

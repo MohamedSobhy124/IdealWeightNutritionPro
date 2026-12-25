@@ -132,6 +132,15 @@ internal sealed class AdminCatalogueService : IAdminCatalogueService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task RestoreCategoryAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var category = await _db.Categories.FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
+            ?? throw new InvalidOperationException("Category not found.");
+
+        category.IsDeleted = false;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AdminBrandDto>> ListBrandsAsync(
         bool includeDeleted,
         CancellationToken cancellationToken = default)
@@ -197,6 +206,15 @@ internal sealed class AdminCatalogueService : IAdminCatalogueService
             throw new InvalidOperationException("Cannot delete a brand that has active products.");
 
         brand.IsDeleted = true;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RestoreBrandAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var brand = await _db.Brands.FirstOrDefaultAsync(b => b.Id == id, cancellationToken)
+            ?? throw new InvalidOperationException("Brand not found.");
+
+        brand.IsDeleted = false;
         await _db.SaveChangesAsync(cancellationToken);
     }
 

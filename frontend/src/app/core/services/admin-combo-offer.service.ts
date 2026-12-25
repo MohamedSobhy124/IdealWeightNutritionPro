@@ -16,8 +16,9 @@ export class AdminComboOfferService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiBaseUrl;
 
-  list() {
+  list(includeDeleted = false) {
     return this.http.get<AdminComboOfferListItem[]>(`${this.baseUrl}/admin/combo-offers`, {
+      params: { includeDeleted },
       withCredentials: true,
     });
   }
@@ -48,6 +49,10 @@ export class AdminComboOfferService {
 
   delete(id: number) {
     return this.http.delete(`${this.baseUrl}/admin/combo-offers/${id}`, { withCredentials: true });
+  }
+
+  restore(id: number) {
+    return this.http.post<void>(`${this.baseUrl}/admin/combo-offers/${id}/restore`, {}, { withCredentials: true });
   }
 
   addItem(comboOfferId: number, request: AddAdminComboOfferItemRequest) {

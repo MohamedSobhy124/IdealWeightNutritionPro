@@ -11,6 +11,8 @@ public sealed class ListAdminProductsRequest
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 50;
     public string? Search { get; init; }
+    public string? Sort { get; init; }
+    public string? Dir { get; init; }
     public string Filter { get; init; } = "active";
     public bool IncludeDeleted { get; init; }
 }
@@ -35,6 +37,8 @@ public sealed class ListAdminProductsEndpoint : Endpoint<ListAdminProductsReques
             req.Search,
             req.Filter,
             req.IncludeDeleted,
+            req.Sort,
+            req.Dir,
             ct);
         await Send.OkAsync(result, ct);
     }

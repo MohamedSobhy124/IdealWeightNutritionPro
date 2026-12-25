@@ -14,6 +14,8 @@ public sealed class AdminComboOfferListItemDto
     public required DateTime EndDate { get; init; }
     public required bool IsActive { get; init; }
     public required bool IsDeleted { get; init; }
+    /// <summary>"live", "scheduled", "ended" or "off", by the shop's clock (UAE time).</summary>
+    public required string State { get; init; }
     public required int ItemCount { get; init; }
     public required int DisplayOrder { get; init; }
 }
@@ -24,6 +26,9 @@ public sealed class AdminComboOfferItemDto
     public required int ProductId { get; init; }
     public int? ProductVariantId { get; init; }
     public required string ProductTitle { get; init; }
+    /// <summary>"Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product.</summary>
+    public string? VariantName { get; init; }
+    public string? VariantNameAr { get; init; }
     public required int Quantity { get; init; }
     public required bool IsRequired { get; init; }
     public required int DisplayOrder { get; init; }
@@ -43,6 +48,8 @@ public sealed class AdminComboOfferDetailDto
     public required DateTime EndDate { get; init; }
     public required bool IsActive { get; init; }
     public required bool IsDeleted { get; init; }
+    /// <summary>"live", "scheduled", "ended" or "off", by the shop's clock (UAE time).</summary>
+    public required string State { get; init; }
     public required int MinimumQuantity { get; init; }
     public int? MaximumQuantity { get; init; }
     public required int DisplayOrder { get; init; }
@@ -68,7 +75,6 @@ public sealed class UpsertAdminComboOfferRequest
     public int DisplayOrder { get; init; }
     public bool AllowFreeDelivery { get; init; }
     public double FreeDeliveryMinimumAmount { get; init; }
-    public bool NotifySubscribers { get; init; }
 }
 
 public sealed class AddAdminComboOfferItemRequest

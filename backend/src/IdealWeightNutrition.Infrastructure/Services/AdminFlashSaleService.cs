@@ -13,14 +13,12 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
     private readonly AppDbContext _db;
     private readonly IDateTimeProvider _clock;
     private readonly LegacyImageStorage _images;
-    private readonly IEmailService _email;
 
-    public AdminFlashSaleService(AppDbContext db, IDateTimeProvider clock, LegacyImageStorage images, IEmailService email)
+    public AdminFlashSaleService(AppDbContext db, IDateTimeProvider clock, LegacyImageStorage images)
     {
         _db = db;
         _clock = clock;
         _images = images;
-        _email = email;
     }
 
     public async Task<IReadOnlyList<AdminFlashSaleListItemDto>> ListAsync(
@@ -31,6 +29,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
         if (!includeDeleted)
             query = query.Where(f => !f.IsDeleted);
 
+        var now = _clock.Now;
         return await query
             .OrderByDescending(f => f.StartDate)
             .Select(f => new AdminFlashSaleListItemDto
@@ -43,6 +42,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
                 EndDate = f.EndDate,
                 IsActive = f.IsActive,
                 IsDeleted = f.IsDeleted,
+                State = CampaignDates.State(f.IsActive, f.StartDate, f.EndDate, now),
                 ItemCount = f.Items.Count(i => !i.IsDeleted)
             })
             .ToListAsync(cancellationToken);
@@ -81,8 +81,6 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
 
         _db.FlashSales.Add(sale);
         await _db.SaveChangesAsync(cancellationToken);
-        if (request.NotifySubscribers)
-            await NotifySubscribersAsync($"New flash sale: {sale.Name}", $"<p>A new flash sale is live: <strong>{sale.Name}</strong>.</p>", cancellationToken);
         return await MapDetailAsync(sale, cancellationToken);
     }
 
@@ -127,6 +125,15 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
 
         sale.IsDeleted = true;
         sale.IsActive = false;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RestoreAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var sale = await _db.FlashSales.FirstOrDefaultAsync(f => f.Id == id && f.IsDeleted, cancellationToken)
+            ?? throw new InvalidOperationException("Flash sale not found.");
+
+        sale.IsDeleted = false;
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -187,7 +194,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
         var product = await _db.Products.AsNoTracking()
             .FirstAsync(p => p.Id == request.ProductId, cancellationToken);
 
-        return MapItem(item, product.Title);
+        return MapItem(item, product.Title, await VariantNamesAsync([item.ProductVariantId], cancellationToken));
     }
 
     public async Task RemoveItemAsync(int itemId, CancellationToken cancellationToken = default)
@@ -237,6 +244,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
             : await _db.Products.AsNoTracking()
                 .Where(p => productIds.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id, p => p.Title, cancellationToken);
+        var variants = await VariantNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
 
         return new AdminFlashSaleDetailDto
         {
@@ -250,36 +258,35 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
             EndDate = sale.EndDate,
             IsActive = sale.IsActive,
             IsDeleted = sale.IsDeleted,
+            State = CampaignDates.State(sale.IsActive, sale.StartDate, sale.EndDate, _clock.Now),
             CreatedDate = sale.CreatedDate,
             Items = items
                 .OrderBy(i => i.AddedDate)
-                .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}")))
+                .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}"), variants))
                 .ToList()
         };
     }
 
-    private static AdminFlashSaleItemDto MapItem(FlashSaleItem item, string productTitle) => new()
+    private Task<Dictionary<int, (string? En, string? Ar)>> VariantNamesAsync(
+        IEnumerable<int?> ids, CancellationToken cancellationToken) =>
+        OrderLineNames.LoadVariantNamesAsync(
+            _db, ids.OfType<int>().Where(id => id > 0).Distinct().ToList(), cancellationToken);
+
+    private static AdminFlashSaleItemDto MapItem(
+        FlashSaleItem item,
+        string productTitle,
+        Dictionary<int, (string? En, string? Ar)> variants) => new()
     {
         Id = item.Id,
         ProductId = item.ProductId,
         ProductVariantId = item.ProductVariantId,
         ProductTitle = productTitle,
+        VariantName = variants.GetValueOrDefault(item.ProductVariantId ?? 0).En,
+        VariantNameAr = variants.GetValueOrDefault(item.ProductVariantId ?? 0).Ar,
         FlashSalePrice = item.FlashSalePrice,
         FlashSaleQuantity = item.FlashSaleQuantity,
         FlashSaleQuantityCreated = item.FlashSaleQuantityCreated,
         AddedDate = item.AddedDate,
         IsDeleted = item.IsDeleted
     };
-
-    private async Task NotifySubscribersAsync(string subject, string body, CancellationToken cancellationToken)
-    {
-        var emails = await _db.NewsletterSubscriptions.AsNoTracking()
-            .Where(s => s.IsActive)
-            .Select(s => s.Email)
-            .ToListAsync(cancellationToken);
-        foreach (var email in emails.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            try { await _email.SendAsync(email, subject, body, cancellationToken); } catch { }
-        }
-    }
 }

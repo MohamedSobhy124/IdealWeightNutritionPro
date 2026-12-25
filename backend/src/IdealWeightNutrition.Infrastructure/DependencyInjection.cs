@@ -91,6 +91,9 @@ public static class DependencyInjection
         services.AddScoped<IAdminCatalogueService, AdminCatalogueService>();
         services.AddScoped<IAdminFlashSaleService, AdminFlashSaleService>();
         services.AddScoped<IAdminComboOfferService, AdminComboOfferService>();
+        services.AddSingleton<AnnouncementQueue>();
+        services.AddScoped<ICampaignAnnouncementService, CampaignAnnouncementService>();
+        services.AddScoped<AnnouncementSender>();
         services.AddScoped<IAdminDeliveryService, AdminDeliveryService>();
         services.AddScoped<IAdminBlogService, AdminBlogService>();
         services.AddScoped<IAdminServiceSubscriptionService, AdminServiceSubscriptionService>();
@@ -130,6 +133,7 @@ public static class DependencyInjection
         services.AddHostedService<PaymentVerificationBackgroundService>();
         services.AddHostedService<LowStockDigestBackgroundService>();
         services.AddHostedService<StockNotificationFulfillmentBackgroundService>();
+        services.AddHostedService<AnnouncementBackgroundService>();
 
         // Distributed cache holds OTPs, send cooldowns and one-time Google login codes, so it must
         // survive app-pool recycles. Redis if configured, else SQL Server (Cache:Provider = "SqlServer",

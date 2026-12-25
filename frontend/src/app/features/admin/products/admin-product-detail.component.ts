@@ -11,6 +11,7 @@ import {
   AdminProductImage,
   AdminProductOption,
   AdminProductVariant,
+  UpdateAdminProductVariantRequest,
 } from '../../../core/models/admin-product.models';
 import { AdminCatalogueService } from '../../../core/services/admin-catalogue.service';
 import { AdminProductService } from '../../../core/services/admin-product.service';
@@ -21,7 +22,7 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
   UiBadgeComponent,
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiErrorSummaryComponent,
   UiFormBarComponent,
   UiFormFieldComponent,
@@ -32,8 +33,7 @@ import {
 } from '../../../shared/ui';
 import { AdminProductContentFieldsComponent } from './admin-product-content-fields.component';
 import { previewSlug, SLUG_MAX_LENGTH, stockEdit, TITLE_AR_MAX_LENGTH } from './product-form.utils';
-import { apiErrorMessage } from '../../../core/utils/api-error';
-
+import { isNotFound } from '../../../core/utils/load-failure';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +44,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiSkeletonComponent,
     UiBadgeComponent,
     UiErrorSummaryComponent,
@@ -64,7 +64,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   private readonly confirmDialog = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
   private readonly router = inject(Router);
-
 
   readonly product = signal<AdminProductDetail | null>(null);
   readonly variants = signal<AdminProductVariant[]>([]);
@@ -94,6 +93,12 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   /** JSON of the main form fields as last loaded/saved; compared to detect unsaved edits. */
   private savedSnapshot = '';
 
+  /** Units for sale: a product with variants has only what its variants hold. */
+  readonly stockTotal = computed(() => {
+    const product = this.product();
+    if (product?.productType !== 'Variable') return product?.stockQuantity ?? 0;
+    return product.variants.reduce((sum, variant) => sum + variant.stockQuantity, 0);
+  });
 
   title = '';
   titleAr = '';
@@ -113,14 +118,12 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   isDeleted = false;
   expiryDate = '';
 
-
   newOptionName = '';
   newOptionNameAr = '';
   newOptionOrder = 0;
   newValueText: Record<number, string> = {};
   newValueTextAr: Record<number, string> = {};
   newValueOrder: Record<number, number> = {};
-
 
   // ---- Form layout, dirty state, validation -----------------------------
   readonly sections = computed<UiFormSection[]>(() => {
@@ -135,7 +138,9 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       list.push({ id: 'pd-variant-setup', label: this.t('sectionVariantSetup') });
     } else {
       list.push({ id: 'pd-options', label: this.t('productOptions') });
-      if (this.variants().length) list.push({ id: 'pd-variants', label: this.t('variants') });
+      if (this.variants().length) {
+        list.push({ id: 'pd-variants', label: this.t('variants'), errors: errors.filter((e) => e.fieldId?.startsWith('v-')).length });
+      }
     }
     list.push({ id: 'pd-images', label: this.t('images') });
     return list;
@@ -149,14 +154,39 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   private formSnapshot(): string {
     return JSON.stringify([
       this.title, this.titleAr, this.slug, this.categoryId, this.brandId, this.content,
-      this.price, this.listPrice, this.storeCost, this.stockQuantity !== this.product()?.stockQuantity, this.minimumStockAlert,
+      this.price, this.listPrice, this.storeCost, !this.isVariable() && this.stockQuantity !== this.product()?.stockQuantity, this.minimumStockAlert,
       this.isNew, this.isTrending, this.allowFreeDelivery, this.freeDeliveryMinimumAmount, this.isDeleted, this.expiryDate,
     ]);
   }
 
   hasUnsavedChanges(): boolean {
     this.contentTick();
-    return !!this.product() && !this.saving() && this.formSnapshot() !== this.savedSnapshot;
+    return !!this.product() && !this.saving() && (this.formSnapshot() !== this.savedSnapshot || this.changedVariants().length > 0);
+  }
+
+  /** Rows edited since they were loaded or saved. */
+  private changedVariants(): AdminProductVariant[] {
+    return this.variants().filter((variant) => this.isVariantChanged(variant));
+  }
+
+  isVariantChanged(variant: AdminProductVariant): boolean {
+    const row = (v: AdminProductVariant) =>
+      JSON.stringify([v.price, v.listPrice || 0, v.stockQuantity, v.minimumStockAlert, v.expiryDate || '']);
+    const loaded = this.loadedVariant(variant.id);
+    return !!loaded && row(loaded) !== row(variant);
+  }
+
+  /** One edited row for the API. The API keeps the old list price when none is sent, so a cleared one is 0. */
+  private variantRequest(variant: AdminProductVariant): UpdateAdminProductVariantRequest {
+    return {
+      id: variant.id,
+      price: variant.price,
+      listPrice: variant.listPrice || 0,
+      ...stockEdit(this.loadedVariant(variant.id)?.stockQuantity, variant.stockQuantity),
+      minimumStockAlert: variant.minimumStockAlert,
+      sku: variant.sku,
+      expiryDate: variant.expiryDate || undefined,
+    };
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -182,6 +212,20 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     if (this.allowFreeDelivery && bad(this.freeDeliveryMinimumAmount)) {
       errors.push({ fieldId: 'pd-free-min', message: this.t('freeDeliveryMinimumInvalid') });
     }
+    for (const variant of this.changedVariants()) errors.push(...this.variantErrors(variant));
+    return errors;
+  }
+
+  private variantErrors(variant: AdminProductVariant): UiFormError[] {
+    const bad = (n: unknown) => n == null || n === '' || Number.isNaN(Number(n)) || Number(n) < 0;
+    const error = (field: string, key: AdminUiKey): UiFormError => ({
+      fieldId: `v-${field}-${variant.id}`,
+      message: `${this.variantShortLabel(variant)}: ${this.t(key)}`,
+    });
+    const errors: UiFormError[] = [];
+    if (bad(variant.price)) errors.push(error('price', 'priceRequired'));
+    if (bad(variant.stockQuantity)) errors.push(error('stock', 'stockRequired'));
+    if (bad(variant.minimumStockAlert)) errors.push(error('min', 'minStockRequired'));
     return errors;
   }
 
@@ -197,6 +241,11 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
   }
 
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -205,7 +254,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       this.loading.set(false);
       return;
     }
-
 
     this.loadProduct(id);
     this.adminCatalogue.listCategories(true).subscribe({ next: (list) => this.allCategories.set(list) });
@@ -235,7 +283,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     return previewSlug(this.title);
   }
 
-
   loadProduct(id: number): void {
     this.productsApi.get(id).subscribe({
       next: (product) => {
@@ -245,15 +292,51 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         }
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set(this.t('productNotFound'));
+      error: (err) => {
+        this.error.set(this.t(isNotFound(err) ? 'productNotFound' : 'loadRecordError'));
         this.loading.set(false);
       },
     });
   }
 
+  /** Fills empty fields and cuts dates to what a date box holds, so an untouched row equals the loaded one. */
+  private forEditing(variants: AdminProductVariant[]): AdminProductVariant[] {
+    return variants
+      .filter((v) => !v.isDeleted)
+      .map((v) => ({
+        ...v,
+        minimumStockAlert: v.minimumStockAlert ?? 5,
+        expiryDate: v.expiryDate ? v.expiryDate.slice(0, 10) : undefined,
+      }));
+  }
 
-  applyProduct(product: AdminProductDetail): void {
+  /** Reads type, variants and options again after they changed on the server. Edits not saved yet stay. */
+  private refreshVariants(productId: number, done: () => void): void {
+    this.productsApi.get(productId).subscribe({
+      next: (fresh) => {
+        const edited = new Map(this.changedVariants().map((v) => [v.id, { now: v, loaded: this.loadedVariant(v.id)! }]));
+        const variants = this.forEditing(fresh.variants);
+        this.variants.set(variants.map((v) => edited.get(v.id)?.now ?? { ...v }));
+        this.product.update((current) =>
+          current && {
+            ...current,
+            productType: fresh.productType,
+            stockQuantity: fresh.stockQuantity,
+            variants: variants.map((v) => edited.get(v.id)?.loaded ?? v),
+          },
+        );
+        this.loadOptions(productId);
+        done();
+      },
+      error: (err) => {
+        this.toast.failure(err, this.t('loadRecordError'));
+        done();
+      },
+    });
+  }
+
+  applyProduct(loaded: AdminProductDetail): void {
+    const product = { ...loaded, variants: this.forEditing(loaded.variants) };
     this.product.set(product);
     this.title = product.title;
     this.titleAr = product.titleAr ?? '';
@@ -281,18 +364,11 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     this.freeDeliveryMinimumAmount = product.freeDeliveryMinimumAmount ?? 0;
     this.isDeleted = product.isDeleted;
     this.expiryDate = product.expiryDate ? product.expiryDate.slice(0, 10) : '';
-    this.variants.set(
-      product.variants.map((v) => ({
-        ...v,
-        minimumStockAlert: v.minimumStockAlert ?? 5,
-        expiryDate: v.expiryDate ? v.expiryDate.slice(0, 10) : undefined,
-      }))
-    );
+    this.variants.set(product.variants.map((v) => ({ ...v })));
     this.options.set(product.options ?? []);
     this.images.set(product.images ?? []);
     this.savedSnapshot = this.formSnapshot();
   }
-
 
   loadOptions(productId: number): void {
     this.productsApi.getOptions(productId).subscribe({
@@ -300,36 +376,33 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
-
   isVariable(): boolean {
     return this.product()?.productType === 'Variable';
   }
 
-
-  convertToVariable(): void {
+  async convertToVariable(): Promise<void> {
     const p = this.product();
     if (!p) return;
-
+    const ok = await this.confirmDialog.ask({
+      title: this.t('confirmConvert'),
+      message: this.t('confirmConvertMsg'),
+      confirmLabel: this.t('convertToVariable'),
+      icon: 'call_split',
+    });
+    if (!ok) return;
 
     this.converting.set(true);
     this.productsApi.setProductType(p.id, { productType: 'Variable' }).subscribe({
       next: () => {
-        this.productsApi.get(p.id).subscribe({
-          next: (updated) => {
-            this.applyProduct(updated);
-            this.loadOptions(p.id);
-            this.toast.success(this.t('productTypeConverted'));
-            this.converting.set(false);
-          },
-        });
+        this.toast.success(this.t('productTypeConverted'));
+        this.refreshVariants(p.id, () => this.converting.set(false));
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+        this.toast.failure(err, this.t('actionFailed'));
         this.converting.set(false);
       },
     });
   }
-
 
   addOption(): void {
     const p = this.product();
@@ -337,7 +410,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       this.toast.error(this.t('optionRequiredFields'));
       return;
     }
-
 
     this.optionBusy.set(true);
     this.productsApi
@@ -356,12 +428,11 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.optionBusy.set(false);
         },
         error: (err) => {
-          this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+          this.toast.failure(err, this.t('actionFailed'));
           this.optionBusy.set(false);
         },
       });
   }
-
 
   async removeOption(optionId: number): Promise<void> {
     const p = this.product();
@@ -370,20 +441,18 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     const message = `${name} (${option?.values.length ?? 0} ${this.t('values')}). ${this.t('deleteOptionHint')}`;
     if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOption'), message, this.t('delete')))) return;
 
-
     this.optionBusy.set(true);
     this.productsApi.deleteOption(p.id, optionId).subscribe({
       next: () => {
-        this.loadOptions(p.id);
-        this.optionBusy.set(false);
+        // The server also removes the variants that used it.
+        this.refreshVariants(p.id, () => this.optionBusy.set(false));
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+        this.toast.failure(err, this.t('actionFailed'));
         this.optionBusy.set(false);
       },
     });
   }
-
 
   addOptionValue(option: AdminProductOption): void {
     const p = this.product();
@@ -393,7 +462,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       this.toast.error(this.t('optionValueRequiredFields'));
       return;
     }
-
 
     this.optionBusy.set(true);
     this.productsApi
@@ -411,12 +479,11 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.optionBusy.set(false);
         },
         error: (err) => {
-          this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+          this.toast.failure(err, this.t('actionFailed'));
           this.optionBusy.set(false);
         },
       });
   }
-
 
   async removeOptionValue(valueId: number): Promise<void> {
     const p = this.product();
@@ -426,93 +493,89 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       : this.t('deleteOptionValueHint');
     if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOptionValue'), message, this.t('delete')))) return;
 
-
     this.optionBusy.set(true);
     this.productsApi.deleteOptionValue(p.id, valueId).subscribe({
       next: () => {
-        this.loadOptions(p.id);
-        this.optionBusy.set(false);
+        // The server also removes the variants that used it.
+        this.refreshVariants(p.id, () => this.optionBusy.set(false));
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+        this.toast.failure(err, this.t('actionFailed'));
         this.optionBusy.set(false);
       },
     });
   }
-
 
   generateVariants(): void {
     const p = this.product();
     if (!p) return;
 
-
     this.generating.set(true);
     this.productsApi.generateVariants(p.id).subscribe({
       next: (res) => {
-        this.toast.success(res.message);
-        this.productsApi.get(p.id).subscribe({
-          next: (updated) => {
-            this.applyProduct(updated);
-            this.generating.set(false);
-          },
-        });
+        const text = this.t(res.created > 0 ? 'variantsGenerated' : 'variantsUpToDate');
+        this.toast.success(text.replace('{created}', String(res.created)).replace('{skipped}', String(res.skipped)));
+        this.refreshVariants(p.id, () => this.generating.set(false));
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+        this.toast.failure(err, this.t('actionFailed'));
         this.generating.set(false);
       },
     });
   }
 
-
   saveVariant(variant: AdminProductVariant): void {
     const p = this.product();
     if (!p) return;
-
+    const errors = this.variantErrors(variant);
+    this.formErrors.set(errors);
+    if (errors.length) return;
 
     this.variantBusyId.set(variant.id);
     this.productsApi
-      .updateVariant(p.id, variant.id, {
-        price: variant.price,
-        listPrice: variant.listPrice,
-        ...stockEdit(this.loadedVariant(variant.id)?.stockQuantity, variant.stockQuantity),
-        minimumStockAlert: variant.minimumStockAlert,
-        sku: variant.sku,
-        expiryDate: variant.expiryDate || undefined,
-      })
+      .updateVariant(p.id, variant.id, this.variantRequest(variant))
       .subscribe({
         next: (saved) => {
-          this.setVariantStock(saved.id, saved.stockQuantity);
+          this.setVariant(this.forEditing([saved])[0]);
           this.toast.success(this.t('variantSaved'));
           this.variantBusyId.set(null);
         },
         error: (err) => {
           this.variantBusyId.set(null);
           if (err?.status === 409) {
-            this.showCurrentStock(p.id, variant.id);
+            this.showCurrentStock(p.id);
             return;
           }
-          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
+          this.toast.failure(err, this.t('saveFailed'));
         },
       });
   }
 
   /** Units were sold or returned since the page was opened: show the real count, keep every other edit. */
-  private showCurrentStock(productId: number, variantId?: number): void {
+  private showCurrentStock(productId: number): void {
     this.productsApi.get(productId).subscribe({
       next: (fresh) => {
-        const count = variantId ? fresh.variants.find((v) => v.id === variantId)?.stockQuantity ?? 0 : fresh.stockQuantity;
-        const message = this.t('stockChanged').replace('{count}', String(count));
-        if (variantId) {
-          this.setVariantStock(variantId, count);
+        const message = (count: number) => this.t('stockChanged').replace('{count}', String(count));
+        const errors: UiFormError[] = [];
+        if (this.isVariable()) {
+          for (const { id, stockQuantity } of this.forEditing(fresh.variants)) {
+            const loaded = this.loadedVariant(id);
+            const row = this.variants().find((v) => v.id === id);
+            if (!loaded || !row || loaded.stockQuantity === stockQuantity) continue;
+            if (row.stockQuantity !== loaded.stockQuantity) {
+              errors.push({ fieldId: `v-stock-${id}`, message: `${this.variantShortLabel(row)}: ${message(stockQuantity)}` });
+            }
+            this.setVariant({ ...row, stockQuantity }, { ...loaded, stockQuantity });
+          }
         } else {
-          this.product.update((current) => (current ? { ...current, stockQuantity: count } : current));
-          this.stockQuantity = count;
-          this.formErrors.set([{ fieldId: 'pd-stock', message }]);
+          this.product.update((current) => (current ? { ...current, stockQuantity: fresh.stockQuantity } : current));
+          this.stockQuantity = fresh.stockQuantity;
+          errors.push({ fieldId: 'pd-stock', message: message(fresh.stockQuantity) });
         }
-        this.toast.error(message);
+        this.formErrors.set(errors);
+        this.toast.error(errors[0]?.message ?? this.t('saveFailed'));
       },
-      error: (err) => this.toast.error(apiErrorMessage(err, this.t('saveFailed'))),
+      error: (err) => this.toast.failure(err, this.t('saveFailed')),
     });
   }
 
@@ -520,16 +583,13 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     return this.product()?.variants.find((v) => v.id === id);
   }
 
-  private setVariantStock(id: number, stockQuantity: number): void {
-    const apply = (list: AdminProductVariant[]) => list.map((v) => (v.id === id ? { ...v, stockQuantity } : v));
-    this.variants.update(apply);
-    this.product.update((current) => {
-      if (!current) return current;
-      const variants = apply(current.variants);
-      return { ...current, variants, stockQuantity: variants.reduce((sum, v) => sum + v.stockQuantity, 0) };
-    });
+  /** Puts a row back in the table, and what was loaded for it when that is different. */
+  private setVariant(row: AdminProductVariant, loaded: AdminProductVariant = row): void {
+    const put = (list: AdminProductVariant[], variant: AdminProductVariant) =>
+      list.map((v) => (v.id === variant.id ? { ...v, ...variant } : v));
+    this.variants.update((list) => put(list, row));
+    this.product.update((current) => current && { ...current, variants: put(current.variants, loaded) });
   }
-
 
   onVariantImageSelected(event: Event, variant: AdminProductVariant): void {
     const p = this.product();
@@ -548,23 +608,20 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         input.value = '';
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('uploadFailed')));
+        this.toast.failure(err, this.t('uploadFailed'));
         this.variantImageUploadingId.set(null);
         input.value = '';
       },
     });
   }
 
-
   optionLabel(option: AdminProductOption): string {
     return this.locale.pick(option.name, option.nameAr);
   }
 
-
   optionValueLabel(value: { value: string; valueAr: string }): string {
     return this.locale.pick(value.value, value.valueAr);
   }
-
 
   /**
    * Variant name in the current language, without option names.
@@ -600,7 +657,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     return variant.sku ? `SKU ${variant.sku}` : `Variant #${variant.id}`;
   }
 
-
   save(): void {
     const p = this.product();
     if (!p) return;
@@ -608,7 +664,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     this.formErrors.set(errors);
     if (errors.length) return;
     this.saving.set(true);
-
 
     this.productsApi
       .update(p.id, {
@@ -630,7 +685,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         price: this.price,
         listPrice: this.listPrice,
         storeCost: this.storeCost,
-        ...stockEdit(p.stockQuantity, this.stockQuantity),
+        ...(this.isVariable() ? { variants: this.changedVariants().map((v) => this.variantRequest(v)) } : stockEdit(p.stockQuantity, this.stockQuantity)),
         minimumStockAlert: this.minimumStockAlert,
         isNew: this.isNew,
         isTrending: this.isTrending,
@@ -651,18 +706,16 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
             this.showCurrentStock(p.id);
             return;
           }
-          this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
+          this.toast.failure(err, this.t('saveFailed'));
         },
       });
   }
-
 
   onImageSelected(event: Event): void {
     const p = this.product();
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!p || !file) return;
-
 
     this.uploading.set(true);
     this.productsApi.uploadImage(p.id, file).subscribe({
@@ -675,7 +728,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         input.value = '';
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('uploadFailed')));
+        this.toast.failure(err, this.t('uploadFailed'));
         this.uploading.set(false);
         input.value = '';
       },
@@ -694,7 +747,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         input.value = '';
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('uploadFailed')));
+        this.toast.failure(err, this.t('uploadFailed'));
         this.infoImageUploading.set(false);
         input.value = '';
       },
@@ -708,27 +761,25 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
         this.toast.success(this.t('saved'));
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('saveFailed')));
+        this.toast.failure(err, this.t('saveFailed'));
       },
     });
   }
-
 
   async removeImage(imageId: number): Promise<void> {
     const p = this.product();
     if (!p || !(await this.confirmDialog.danger(this.t('confirmRemoveImage'), undefined, this.t('remove')))) return;
 
-
     this.productsApi.deleteImage(p.id, imageId).subscribe({
       next: () => {
         this.images.update((list) => list.filter((i) => i.id !== imageId));
         this.productsApi.get(p.id).subscribe({
-          next: (updated) => this.product.set(updated),
+          next: (updated) =>
+            this.product.update((current) => current && { ...current, imageUrl: updated.imageUrl, images: updated.images }),
         });
       },
-      error: (err) => this.toast.error(apiErrorMessage(err, this.t('actionFailed'))),
+      error: (err) => this.toast.failure(err, this.t('actionFailed')),
     });
   }
 }
-
 

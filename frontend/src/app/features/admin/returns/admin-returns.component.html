@@ -1,8 +1,4 @@
-<ui-page-header [title]="t('returnsTitle')" [subtitle]="items().length + ' ' + t('returnsTitle')" />
-
-@if (error()) {
-  <ui-alert class="mb-4" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
+<ui-page-header [title]="t('returnsTitle')" [subtitle]="error() ? null : items().length + ' ' + t('returnsTitle')" />
 
 <ui-data-table
   rowLinkBase="/admin/returns"
@@ -10,6 +6,8 @@
   [columns]="cols"
   [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
   [searchable]="true"
   [exportable]="isAdmin()"
   [pageSize]="20"
@@ -49,6 +47,6 @@
   </ng-template>
 
   <ng-template uiCell="requestDate" let-row>
-    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).requestDate | date: 'd MMM y' }}</bdi>
+    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).requestDate | iwnDate }}</bdi>
   </ng-template>
 </ui-data-table>

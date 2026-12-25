@@ -1,3 +1,5 @@
+import type { CampaignState } from '../utils/campaign-status';
+
 export interface AdminFlashSaleListItem {
   id: number;
   name: string;
@@ -8,6 +10,8 @@ export interface AdminFlashSaleListItem {
   endDate: string;
   itemCount: number;
   isActive: boolean;
+  isDeleted?: boolean;
+  state: CampaignState;
 }
 
 export interface AdminFlashSaleItem {
@@ -15,6 +19,9 @@ export interface AdminFlashSaleItem {
   productId: number;
   productVariantId?: number;
   productTitle: string;
+  /** "Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product. */
+  variantName?: string;
+  variantNameAr?: string;
   flashSalePrice: number;
   flashSaleQuantity: number;
 }
@@ -29,6 +36,8 @@ export interface AdminFlashSaleDetail {
   startDate: string;
   endDate: string;
   isActive: boolean;
+  isDeleted?: boolean;
+  state: CampaignState;
   items: AdminFlashSaleItem[];
 }
 
@@ -41,7 +50,6 @@ export interface UpsertAdminFlashSaleRequest {
   startDate: string;
   endDate: string;
   isActive: boolean;
-  notifySubscribers?: boolean;
 }
 
 export interface AddAdminFlashSaleItemRequest {

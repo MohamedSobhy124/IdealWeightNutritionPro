@@ -15,17 +15,18 @@ import {
   UiFilterBarComponent,
   UiPageHeaderComponent,
   type UiTableColumn,
-  UiAlertComponent,
   UiActionMenuComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { LatestRequest } from '../../../core/utils/list-query';
+import { UI, UiKey } from '../../../core/i18n/ui-text';
+import { serviceTypeLabel } from '../../../core/utils/status-label';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
     UiActionMenuComponent,
-    UiAlertComponent,
     RouterLink,
     IwnCurrencyPipe,
     UiPageHeaderComponent,
@@ -49,6 +50,8 @@ export class AdminServicesComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly services = signal<AdminServiceListItem[]>([]);
   readonly showInactive = signal(true);
+  readonly busyId = signal<number | null>(null);
+  private readonly latest = new LatestRequest();
 
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
@@ -71,16 +74,21 @@ export class AdminServicesComponent implements OnInit {
 
   load(): void {
     this.loading.set(true);
-    this.servicesApi.list(this.showInactive()).subscribe({
+    this.error.set(null);
+    this.latest.run(this.servicesApi.list(this.showInactive()), {
       next: (items) => {
         this.services.set(items);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set(this.t('loadServicesError'));
+      error: (err: unknown) => {
+        this.error.set(apiErrorMessage(err, this.t('loadServicesError')));
         this.loading.set(false);
       },
     });
+  }
+
+  typeLabel(type: string): string {
+    return serviceTypeLabel(type, (key: UiKey) => this.locale.pick(UI[key].en, UI[key].ar));
   }
 
   toggleShowInactive(): void {
@@ -88,8 +96,19 @@ export class AdminServicesComponent implements OnInit {
     this.load();
   }
 
-  toggleActive(id: number): void {
-    this.servicesApi.toggle(id).subscribe({ next: () => this.load() });
+  toggleActive(service: AdminServiceListItem): void {
+    this.busyId.set(service.id);
+    this.servicesApi.toggle(service.id).subscribe({
+      next: () => {
+        this.toast.success(this.t(service.isActive ? 'turnedOff' : 'turnedOn'));
+        this.busyId.set(null);
+        this.load();
+      },
+      error: (err) => {
+        this.toast.failure(err, this.t('actionFailed'));
+        this.busyId.set(null);
+      },
+    });
   }
 
   async deleteService(id: number): Promise<void> {
@@ -99,7 +118,7 @@ export class AdminServicesComponent implements OnInit {
         this.toast.success(this.t('deletedToast'));
         this.load();
       },
-      error: (err) => this.toast.error(apiErrorMessage(err, this.t('deleteFailed'))),
+      error: (err) => this.toast.failure(err, this.t('deleteFailed')),
     });
   }
 

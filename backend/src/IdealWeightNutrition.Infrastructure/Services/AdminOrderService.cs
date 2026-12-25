@@ -63,8 +63,15 @@ internal sealed class AdminOrderService : IAdminOrderService
         var filtered = BuildQuery(query);
         var total = await filtered.CountAsync(cancellationToken);
 
-        var items = await filtered
-            .OrderByDescending(o => o.OrderDate)
+        var descending = ListOrder.Descending(query.Dir);
+        var sorted = query.Sort?.ToLowerInvariant() switch
+        {
+            "id" => filtered.By(o => o.Id, descending),
+            "ordertotal" => filtered.By(o => o.OrderTotal, descending).ThenByDescending(o => o.Id),
+            _ => filtered.OrderByDescending(o => o.OrderDate).ThenByDescending(o => o.Id)
+        };
+
+        var items = await sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(o => new AdminOrderListItemDto

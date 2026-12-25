@@ -24,6 +24,8 @@ const STATUS_KEYS: Record<string, UiKey> = {
   ApprovedForDelayedPayment: 'statusDelayedPayment',
   Authorized: 'statusAuthorized',
   Active: 'statusActive',
+  Expired: 'statusExpired',
+  Suspended: 'statusSuspended',
 };
 
 export function serviceTypeLabel(type: string | null | undefined, t: (key: UiKey) => string): string {

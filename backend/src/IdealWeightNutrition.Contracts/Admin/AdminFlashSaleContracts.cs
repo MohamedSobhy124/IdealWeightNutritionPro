@@ -10,6 +10,8 @@ public sealed class AdminFlashSaleListItemDto
     public required DateTime EndDate { get; init; }
     public required bool IsActive { get; init; }
     public required bool IsDeleted { get; init; }
+    /// <summary>"live", "scheduled", "ended" or "off", by the shop's clock (UAE time).</summary>
+    public required string State { get; init; }
     public required int ItemCount { get; init; }
 }
 
@@ -19,6 +21,9 @@ public sealed class AdminFlashSaleItemDto
     public required int ProductId { get; init; }
     public int? ProductVariantId { get; init; }
     public required string ProductTitle { get; init; }
+    /// <summary>"Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product.</summary>
+    public string? VariantName { get; init; }
+    public string? VariantNameAr { get; init; }
     public required decimal FlashSalePrice { get; init; }
     public required int FlashSaleQuantity { get; init; }
     public required int FlashSaleQuantityCreated { get; init; }
@@ -38,6 +43,8 @@ public sealed class AdminFlashSaleDetailDto
     public required DateTime EndDate { get; init; }
     public required bool IsActive { get; init; }
     public required bool IsDeleted { get; init; }
+    /// <summary>"live", "scheduled", "ended" or "off", by the shop's clock (UAE time).</summary>
+    public required string State { get; init; }
     public required DateTime CreatedDate { get; init; }
     public required IReadOnlyList<AdminFlashSaleItemDto> Items { get; init; }
 }
@@ -52,7 +59,6 @@ public sealed class UpsertAdminFlashSaleRequest
     public DateTime StartDate { get; init; }
     public DateTime EndDate { get; init; }
     public bool IsActive { get; init; } = true;
-    public bool NotifySubscribers { get; init; }
 }
 
 public sealed class AddAdminFlashSaleItemRequest

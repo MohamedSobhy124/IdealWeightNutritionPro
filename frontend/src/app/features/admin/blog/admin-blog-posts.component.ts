@@ -1,8 +1,9 @@
-import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { AdminBlogPostListItem } from '../../../core/models/admin-blog.models';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
+import { apiErrorMessage } from '../../../core/utils/api-error';
 import { AdminBlogService } from '../../../core/services/admin-blog.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
@@ -13,7 +14,7 @@ import {
   UiDataTableComponent,
   UiPageHeaderComponent,
   type UiTableColumn,
-  UiAlertComponent,
+  type UiTableTab,
   UiActionMenuComponent,
 } from '../../../shared/ui';
 
@@ -22,9 +23,8 @@ import {
   standalone: true,
   imports: [
     UiActionMenuComponent,
-    UiAlertComponent,
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     UiPageHeaderComponent,
     UiDataTableComponent,
     UiCellDirective,
@@ -42,8 +42,23 @@ export class AdminBlogPostsComponent implements OnInit {
   readonly items = signal<AdminBlogPostListItem[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly message = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
+  readonly view = signal<'visible' | 'hidden'>('visible');
+
+  readonly tabs = computed<UiTableTab[]>(() => {
+    this.locale.isArabic();
+    const hidden = this.items().filter((post) => post.isDeleted).length;
+    return [
+      { value: 'visible', label: this.t('blogTabVisible'), count: this.items().length - hidden },
+      { value: 'hidden', label: this.t('blogTabHidden'), count: hidden },
+    ];
+  });
+
+  readonly visible = computed(() => this.items().filter((post) => post.isDeleted === (this.view() === 'hidden')));
+
+  onTab(value: string): void {
+    this.view.set(value === 'hidden' ? 'hidden' : 'visible');
+  }
 
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
@@ -71,13 +86,13 @@ export class AdminBlogPostsComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.blogApi.list().subscribe({
+    this.blogApi.list(true).subscribe({
       next: (items) => {
         this.items.set(items);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set(this.t('loadBlogPostsError'));
+      error: (err: unknown) => {
+        this.error.set(apiErrorMessage(err, this.t('loadBlogPostsError')));
         this.loading.set(false);
       },
     });
@@ -86,13 +101,13 @@ export class AdminBlogPostsComponent implements OnInit {
   async remove(item: AdminBlogPostListItem): Promise<void> {
     const confirmed = await this.confirmDialog.ask({
       title: this.t('confirmDeleteBlogPost'),
+      message: `${this.displayTitle(item)}. ${this.t('blogHideHint')}`,
       confirmLabel: this.t('confirmAction'),
       danger: true,
       icon: 'visibility_off',
     });
     if (!confirmed) return;
     this.busyId.set(item.id);
-    this.message.set(null);
     this.blogApi.delete(item.id).subscribe({
       next: () => {
         this.items.update((list) =>
@@ -101,8 +116,8 @@ export class AdminBlogPostsComponent implements OnInit {
         this.toast.success(this.t('updated'));
         this.busyId.set(null);
       },
-      error: () => {
-        this.message.set(this.t('actionFailed'));
+      error: (err: unknown) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });
@@ -110,7 +125,6 @@ export class AdminBlogPostsComponent implements OnInit {
 
   restore(item: AdminBlogPostListItem): void {
     this.busyId.set(item.id);
-    this.message.set(null);
     this.blogApi.restore(item.id).subscribe({
       next: () => {
         this.items.update((list) =>
@@ -119,8 +133,8 @@ export class AdminBlogPostsComponent implements OnInit {
         this.toast.success(this.t('updated'));
         this.busyId.set(null);
       },
-      error: () => {
-        this.message.set(this.t('actionFailed'));
+      error: (err: unknown) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });

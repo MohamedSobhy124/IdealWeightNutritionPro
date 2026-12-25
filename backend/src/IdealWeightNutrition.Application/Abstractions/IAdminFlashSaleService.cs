@@ -23,6 +23,9 @@ public interface IAdminFlashSaleService
 
     Task SoftDeleteAsync(int id, CancellationToken cancellationToken = default);
 
+    /// <summary>Brings a deleted sale back, switched off so staff can look at it first.</summary>
+    Task RestoreAsync(int id, CancellationToken cancellationToken = default);
+
     Task<AdminFlashSaleItemDto> AddItemAsync(
         int flashSaleId,
         AddAdminFlashSaleItemRequest request,

@@ -1,3 +1,5 @@
+import { ListQuery } from '../utils/list-query';
+
 export interface AdminServicePurchaseListItem {
   id: number;
   serviceSubscriptionId: number;
@@ -33,14 +35,11 @@ export interface AdminServicePurchaseListResponse {
   pageSize: number;
 }
 
-export interface AdminServicePurchaseQuery {
+export interface AdminServicePurchaseQuery extends ListQuery {
   paymentStatus?: string;
   serviceStatus?: string;
   dateFrom?: string;
   dateTo?: string;
-  search?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 export interface AdminServicePurchaseStatistics {

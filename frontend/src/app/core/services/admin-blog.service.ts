@@ -12,8 +12,9 @@ export class AdminBlogService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiBaseUrl;
 
-  list() {
+  list(includeDeleted = false) {
     return this.http.get<AdminBlogPostListItem[]>(`${this.baseUrl}/admin/blog-posts`, {
+      params: { includeDeleted },
       withCredentials: true,
     });
   }

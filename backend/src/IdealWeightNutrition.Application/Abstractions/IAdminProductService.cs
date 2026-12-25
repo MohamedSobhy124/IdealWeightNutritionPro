@@ -10,6 +10,8 @@ public interface IAdminProductService
         string? search = null,
         string filter = "active",
         bool includeDeleted = false,
+        string? sort = null,
+        string? dir = null,
         CancellationToken cancellationToken = default);
 
     Task<AdminProductDetailDto?> GetProductAsync(int productId, CancellationToken cancellationToken = default);

@@ -17,6 +17,7 @@ import {
   NewsletterUnsubscribeResponse,
 
 } from '../models/newsletter.models';
+import { ListQuery, PagedList, listParams } from '../utils/list-query';
 
 
 
@@ -74,11 +75,11 @@ export class NewsletterService {
 
 
 
-  listAdmin(status = 'all') {
+  listAdmin(status = 'all', query: ListQuery = {}) {
 
-    return this.http.get<NewsletterSubscription[]>(`${this.baseUrl}/admin/newsletter`, {
+    return this.http.get<PagedList<NewsletterSubscription>>(`${this.baseUrl}/admin/newsletter`, {
 
-      params: { status },
+      params: listParams(query, { status }),
 
       withCredentials: true,
 

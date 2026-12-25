@@ -76,13 +76,13 @@ public sealed class DeleteAdminCompanyEndpoint : EndpointWithoutRequest
     }
 }
 
-public sealed class ListAdminUsersEndpoint : EndpointWithoutRequest<IReadOnlyList<AdminUserListItemDto>>
+public sealed class ListAdminUsersEndpoint : Endpoint<AdminUserQuery, AdminUserListResponse>
 {
     private readonly IAdminUserService _users;
     public ListAdminUsersEndpoint(IAdminUserService users) => _users = users;
     public override void Configure() { Get("admin/users"); Policies(AuthPolicies.Admin); }
-    public override async Task HandleAsync(CancellationToken ct) =>
-        await Send.OkAsync(await _users.ListAsync(ct), ct);
+    public override async Task HandleAsync(AdminUserQuery req, CancellationToken ct) =>
+        await Send.OkAsync(await _users.ListAsync(req, ct), ct);
 }
 
 public sealed class CreateAdminUserEndpoint : Endpoint<CreateAdminUserRequest, CreateAdminUserResponse>

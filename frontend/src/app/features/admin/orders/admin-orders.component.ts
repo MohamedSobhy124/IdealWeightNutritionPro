@@ -1,20 +1,20 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { AdminOrderListItem, AdminOrderStatistics } from '../../../core/models/admin-order.models';
 import { AdminOrderService } from '../../../core/services/admin-order.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
+import { ListQuery } from '../../../core/utils/list-query';
 import { statusLabel } from '../../../core/utils/status-label';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
   statusVariant,
   UiActionMenuComponent,
-  UiAlertComponent,
   UiBadgeComponent,
   UiCellDirective,
   UiDataTableComponent,
@@ -25,6 +25,7 @@ import {
   type UiTableFilterChip,
   type UiTableTab,
 } from '../../../shared/ui';
+import { PagedListPage } from '../paged-list-page';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 
 /** Status tabs: API filter value ('' = all) and the statistics field that counts it. The API groups the rarer statuses. */
@@ -45,7 +46,7 @@ const STATUS_TABS: { value: string; label: AdminUiKey; stat: keyof AdminOrderSta
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     FormsModule,
     UiPageHeaderComponent,
@@ -53,27 +54,18 @@ const STATUS_TABS: { value: string; label: AdminUiKey; stat: keyof AdminOrderSta
     UiCellDirective,
     UiBadgeComponent,
     UiActionMenuComponent,
-    UiAlertComponent,
   ],
   templateUrl: './admin-orders.component.html',
   styleUrl: './admin-orders.component.css',
 })
-export class AdminOrdersComponent implements OnInit {
+export class AdminOrdersComponent extends PagedListPage<AdminOrderListItem> implements OnInit {
   private readonly ordersApi = inject(AdminOrderService);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(UiToastService);
   readonly locale = inject(LocaleService);
 
   readonly isAdmin = computed(() => this.auth.profile()?.roles.includes('Admin') ?? false);
-  readonly orders = signal<AdminOrderListItem[]>([]);
   readonly stats = signal<AdminOrderStatistics | null>(null);
-  readonly totalCount = signal(0);
-  readonly page = signal(1);
-  readonly pageSize = signal(50);
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
   readonly exporting = signal(false);
   readonly exportingProfits = signal(false);
   readonly filtersOpen = signal(false);
@@ -81,7 +73,6 @@ export class AdminOrdersComponent implements OnInit {
   readonly status = signal('');
   /** Applied (not draft) secondary filters. */
   readonly applied = signal({ paymentStatus: '', paymentMethod: '', dateFrom: '', dateTo: '' });
-  search = '';
 
   // Draft values bound to the filter panel; copied to `applied` on Apply.
   paymentStatus = '';
@@ -149,10 +140,18 @@ export class AdminOrdersComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.auth.profile()) this.auth.loadProfile().subscribe();
-    const params = this.route.snapshot.queryParamMap;
-    const st = params.get('status');
-    if (st && STATUS_TABS.some((x) => x.value === st)) this.status.set(st);
-    this.search = params.get('q') ?? '';
+    this.pageSize.set(50);
+    this.restore(['id', 'orderTotal']);
+    const params = this.url.params;
+    const value = (key: string) => params.get(key) ?? '';
+    const st = value('status');
+    if (STATUS_TABS.some((x) => x.value === st)) this.status.set(st);
+    this.applied.set({
+      paymentStatus: value('paymentStatus'),
+      paymentMethod: value('paymentMethod'),
+      dateFrom: value('dateFrom'),
+      dateTo: value('dateTo'),
+    });
     this.loadStats();
     this.load();
   }
@@ -161,46 +160,32 @@ export class AdminOrdersComponent implements OnInit {
     this.ordersApi.getStatistics().subscribe({ next: (stats) => this.stats.set(stats), error: () => this.stats.set(null) });
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
+  /** The filters that are on, as the list and its export both take them. */
+  private filters() {
     const a = this.applied();
-    this.ordersApi
-      .listOrders({
-        status: this.status() || undefined,
-        paymentStatus: a.paymentStatus || undefined,
-        paymentMethod: a.paymentMethod || undefined,
-        dateFrom: a.dateFrom || undefined,
-        dateTo: a.dateTo || undefined,
-        search: this.search || undefined,
-        page: this.page(),
-        pageSize: this.pageSize(),
-      })
-      .subscribe({
-        next: (res) => {
-          this.orders.set(res.items);
-          this.totalCount.set(res.totalCount);
-          this.page.set(res.page);
-          this.pageSize.set(res.pageSize);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          this.error.set(apiErrorMessage(err, this.t('loadOrdersError')));
-          this.loading.set(false);
-        },
-      });
+    return {
+      status: this.status() || undefined,
+      paymentStatus: a.paymentStatus || undefined,
+      paymentMethod: a.paymentMethod || undefined,
+      dateFrom: a.dateFrom || undefined,
+      dateTo: a.dateTo || undefined,
+    };
+  }
+
+  protected fetch(query: ListQuery) {
+    return this.ordersApi.listOrders({ ...this.filters(), ...query });
+  }
+
+  protected loadErrorText(): string {
+    return this.t('loadOrdersError');
+  }
+
+  protected urlFilters(): Params {
+    return { status: this.status(), ...this.applied() };
   }
 
   onTab(value: string): void {
     this.status.set(value);
-    this.syncUrl();
-    this.reload();
-  }
-
-  onSearch(term: string): void {
-    if (term === this.search) return;
-    this.search = term;
-    this.syncUrl();
     this.reload();
   }
 
@@ -235,38 +220,14 @@ export class AdminOrdersComponent implements OnInit {
     this.reload();
   }
 
-  private reload(): void {
-    this.page.set(1);
-    this.load();
-  }
-
-  goToPage(page: number): void {
-    this.page.set(page);
-    this.load();
-  }
-
-  changePageSize(size: number): void {
-    this.pageSize.set(size);
-    this.page.set(1);
-    this.load();
-  }
-
   onHeaderAction(id: string): void {
     if (id === 'profits') this.exportProductProfits();
   }
 
   exportCsv(): void {
     this.exporting.set(true);
-    const a = this.applied();
     this.ordersApi
-      .exportCsv({
-        status: this.status() || undefined,
-        paymentStatus: a.paymentStatus || undefined,
-        paymentMethod: a.paymentMethod || undefined,
-        dateFrom: a.dateFrom || undefined,
-        dateTo: a.dateTo || undefined,
-        search: this.search || undefined,
-      })
+      .exportCsv({ ...this.filters(), search: this.search || undefined })
       .subscribe({
         next: (blob) => {
           this.download(blob, `orders-${new Date().toISOString().slice(0, 10)}.csv`);
@@ -305,12 +266,4 @@ export class AdminOrdersComponent implements OnInit {
     URL.revokeObjectURL(url);
   }
 
-  private syncUrl(): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { status: this.status() || null, q: this.search || null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
-  }
 }

@@ -45,6 +45,9 @@ public sealed class AdminServicePurchaseQuery
     public DateTime? DateFrom { get; init; }
     public DateTime? DateTo { get; init; }
     public string? Search { get; init; }
+    /// <summary>"id" or "totalAmount"; anything else lists the newest first.</summary>
+    public string? Sort { get; init; }
+    public string? Dir { get; init; }
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 25;
 }

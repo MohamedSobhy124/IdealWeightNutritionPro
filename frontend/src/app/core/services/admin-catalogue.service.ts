@@ -37,6 +37,10 @@ export class AdminCatalogueService {
     return this.http.delete(`${this.baseUrl}/admin/categories/${id}`, { withCredentials: true });
   }
 
+  restoreCategory(id: number) {
+    return this.http.post<void>(`${this.baseUrl}/admin/categories/${id}/restore`, {}, { withCredentials: true });
+  }
+
   listBrands(includeDeleted = false) {
     const params = new HttpParams().set('includeDeleted', includeDeleted);
     return this.http.get<AdminBrand[]>(`${this.baseUrl}/admin/brands`, {
@@ -59,5 +63,9 @@ export class AdminCatalogueService {
 
   deleteBrand(id: number) {
     return this.http.delete(`${this.baseUrl}/admin/brands/${id}`, { withCredentials: true });
+  }
+
+  restoreBrand(id: number) {
+    return this.http.post<void>(`${this.baseUrl}/admin/brands/${id}/restore`, {}, { withCredentials: true });
   }
 }

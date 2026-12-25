@@ -1,15 +1,23 @@
-<ui-page-header [title]="t('reviewsTitle')" />
-
-@if (error()) {
-  <ui-alert class="mb-4" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
+<ui-page-header [title]="t('reviewsTitle')" [subtitle]="loading() ? '' : totalCount() + ' ' + t('reviewsCount')" />
 
 <ui-data-table
   [columns]="cols"
   [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
+  [serverSearch]="true"
+  [initialSearch]="search"
+  (searchChange)="onSearch($event)"
+  [initialSort]="sort()"
+  (sortChange)="onSort($event)"
+  [serverTotal]="totalCount()"
+  [serverPage]="page()"
+  [pageSize]="pageSize()"
+  (pageChange)="onPage($event)"
+  (pageSizeChange)="onPageSize($event)"
   [selectable]="true"
-  [pageSize]="20"
+  [searchPlaceholder]="t('searchReviewsPlaceholder')"
   [tabs]="tabs()"
   [activeTab]="status()"
   (tabChange)="onTab($event)"
@@ -80,7 +88,7 @@
   </ng-template>
 
   <ng-template uiCell="createdAt" let-row>
-    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).createdAt | date: 'd MMM y' }}</bdi>
+    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).createdAt | iwnDate }}</bdi>
   </ng-template>
 
   <ng-template uiCell="actions" let-row>

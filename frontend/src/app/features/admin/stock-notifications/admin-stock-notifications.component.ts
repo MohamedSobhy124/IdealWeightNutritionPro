@@ -1,12 +1,14 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import {
   AdminStockNotificationListItem,
   AdminStockNotificationService,
 } from '../../../core/services/admin-stock-notification.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
+import { ListQuery } from '../../../core/utils/list-query';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
@@ -14,46 +16,40 @@ import {
   UiCellDirective,
   UiDataTableComponent,
   UiActionMenuComponent,
-  UiAlertComponent,
   UiPageHeaderComponent,
   type UiMenuItem,
   type UiTableColumn,
   type UiTableTab,
 } from '../../../shared/ui';
+import { PagedListPage } from '../paged-list-page';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     UiPageHeaderComponent,
     UiDataTableComponent,
     UiCellDirective,
     UiBadgeComponent,
     UiActionMenuComponent,
-    UiAlertComponent,
   ],
   templateUrl: './admin-stock-notifications.component.html',
   styleUrl: './admin-stock-notifications.component.css',
 })
-export class AdminStockNotificationsComponent implements OnInit {
+export class AdminStockNotificationsComponent extends PagedListPage<AdminStockNotificationListItem> implements OnInit {
   private readonly api = inject(AdminStockNotificationService);
+  private readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
   private readonly confirmDialog = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
 
-  readonly items = signal<AdminStockNotificationListItem[]>([]);
-  readonly totalCount = signal(0);
-  readonly page = signal(1);
-  readonly pageSize = signal(25);
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
+  /** The product pages are for administrators. */
+  readonly isAdmin = computed(() => this.auth.profile()?.roles.includes('Admin') ?? false);
   /** waiting = active and not yet notified; active = all active; all = everything. */
   readonly view = signal<'waiting' | 'active' | 'all'>('waiting');
   readonly deactivatingId = signal<number | null>(null);
-
-  search = '';
 
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
@@ -70,8 +66,8 @@ export class AdminStockNotificationsComponent implements OnInit {
 
   rowMenu(item: AdminStockNotificationListItem): UiMenuItem[] {
     return [
-      { id: 'product', label: this.t('productLabel'), icon: 'inventory_2', link: ['/admin/products', item.productId] },
-      { id: 'deactivate', label: this.t('deactivate'), icon: 'notifications_off', danger: true, dividerBefore: true, hidden: !item.isActive },
+      { id: 'product', label: this.t('productLabel'), icon: 'inventory_2', link: ['/admin/products', item.productId], hidden: !this.isAdmin() },
+      { id: 'deactivate', label: this.t('deactivate'), icon: 'notifications_off', danger: true, dividerBefore: this.isAdmin(), hidden: !item.isActive },
     ];
   }
 
@@ -81,13 +77,7 @@ export class AdminStockNotificationsComponent implements OnInit {
 
   onTab(value: string): void {
     this.view.set(value === 'all' || value === 'active' ? value : 'waiting');
-    this.applyFilters();
-  }
-
-  onSearch(term: string): void {
-    if (term === this.search) return;
-    this.search = term;
-    this.applyFilters();
+    this.reload();
   }
 
   get cols(): UiTableColumn[] {
@@ -102,49 +92,29 @@ export class AdminStockNotificationsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.pageSize.set(25);
+    this.restore([]);
+    const view = this.url.params.get('view');
+    if (view === 'active' || view === 'all') this.view.set(view);
     this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.api
-      .list({
-        activeOnly: this.view() !== 'all',
-        pendingOnly: this.view() === 'waiting',
-        search: this.search || undefined,
-        page: this.page(),
-        pageSize: this.pageSize(),
-      })
-      .subscribe({
-        next: (res) => {
-          this.items.set(res.items);
-          this.totalCount.set(res.totalCount);
-          this.page.set(res.page);
-          this.pageSize.set(res.pageSize);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set(this.t('loadStockNotificationsError'));
-          this.loading.set(false);
-        },
-      });
+  protected fetch(query: ListQuery) {
+    return this.api.list({
+      activeOnly: this.view() !== 'all',
+      pendingOnly: this.view() === 'waiting',
+      search: query.search || undefined,
+      page: query.page,
+      pageSize: query.pageSize,
+    });
   }
 
-  applyFilters(): void {
-    this.page.set(1);
-    this.load();
+  protected loadErrorText(): string {
+    return this.t('loadStockNotificationsError');
   }
 
-  goToPage(page: number): void {
-    this.page.set(page);
-    this.load();
-  }
-
-  changePageSize(size: number): void {
-    this.pageSize.set(size);
-    this.page.set(1);
-    this.load();
+  protected urlFilters(): Params {
+    return { view: this.view() === 'waiting' ? null : this.view() };
   }
 
   async deactivate(item: AdminStockNotificationListItem): Promise<void> {
@@ -164,8 +134,8 @@ export class AdminStockNotificationsComponent implements OnInit {
         this.deactivatingId.set(null);
         this.load();
       },
-      error: () => {
-        this.toast.error(this.t('deactivateStockNotificationError'));
+      error: (err) => {
+        this.toast.failure(err, this.t('deactivateStockNotificationError'));
         this.deactivatingId.set(null);
       },
     });

@@ -15,6 +15,8 @@ export function statusVariant(status: string): UiBadgeVariant {
     x.includes('cancel') ||
     x.includes('fail') ||
     x.includes('reject') ||
+    x.includes('expired') ||
+    x.includes('suspend') ||
     x.includes('refund') ||
     x.includes('deleted') ||
     x.includes('outofstock') ||

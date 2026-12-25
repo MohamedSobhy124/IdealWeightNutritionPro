@@ -135,7 +135,8 @@ import {
 })
 export class UiModalComponent {
   private static seq = 0;
-  private static openCount = 0;
+  /** Open panels, the front one last. */
+  private static readonly stack: UiModalComponent[] = [];
 
   private readonly document = inject(DOCUMENT);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -212,13 +213,16 @@ export class UiModalComponent {
   private setScrollLock(lock: boolean): void {
     if (!this.isBrowser || lock === this.locked) return;
     this.locked = lock;
-    UiModalComponent.openCount += lock ? 1 : -1;
-    this.document.body.style.overflow = UiModalComponent.openCount > 0 ? 'hidden' : '';
+    const stack = UiModalComponent.stack;
+    if (lock) stack.push(this);
+    else stack.splice(stack.indexOf(this), 1);
+    this.document.body.style.overflow = stack.length > 0 ? 'hidden' : '';
   }
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
-    if (!this.open()) return;
+    // A question on top of a side panel closes alone.
+    if (!this.open() || UiModalComponent.stack.at(-1) !== this) return;
     event.preventDefault();
     this.closed.emit();
   }

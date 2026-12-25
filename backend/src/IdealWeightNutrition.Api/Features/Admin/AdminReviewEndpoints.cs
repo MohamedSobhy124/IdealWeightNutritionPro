@@ -5,12 +5,7 @@ using AuthPolicies = IdealWeightNutrition.Domain.Constants.Policies;
 
 namespace IdealWeightNutrition.Api.Features.Admin;
 
-public sealed class ListAdminReviewsRequest
-{
-    public string? Status { get; init; } = "all";
-}
-
-public sealed class ListAdminReviewsEndpoint : Endpoint<ListAdminReviewsRequest, IReadOnlyList<AdminReviewListItemDto>>
+public sealed class ListAdminReviewsEndpoint : Endpoint<AdminReviewQuery, AdminReviewListResponse>
 {
     private readonly IReviewService _reviews;
 
@@ -22,8 +17,8 @@ public sealed class ListAdminReviewsEndpoint : Endpoint<ListAdminReviewsRequest,
         Policies(AuthPolicies.Employee);
     }
 
-    public override async Task HandleAsync(ListAdminReviewsRequest req, CancellationToken ct) =>
-        await Send.OkAsync(await _reviews.ListAdminReviewsAsync(req.Status, ct), ct);
+    public override async Task HandleAsync(AdminReviewQuery req, CancellationToken ct) =>
+        await Send.OkAsync(await _reviews.ListAdminReviewsAsync(req, ct), ct);
 }
 
 public sealed class ToggleAdminReviewApprovalEndpoint : EndpointWithoutRequest

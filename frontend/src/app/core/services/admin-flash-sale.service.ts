@@ -14,8 +14,9 @@ export class AdminFlashSaleService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiBaseUrl;
 
-  list() {
+  list(includeDeleted = false) {
     return this.http.get<AdminFlashSaleListItem[]>(`${this.baseUrl}/admin/flash-sales`, {
+      params: { includeDeleted },
       withCredentials: true,
     });
   }
@@ -46,6 +47,10 @@ export class AdminFlashSaleService {
 
   delete(id: number) {
     return this.http.delete(`${this.baseUrl}/admin/flash-sales/${id}`, { withCredentials: true });
+  }
+
+  restore(id: number) {
+    return this.http.post<void>(`${this.baseUrl}/admin/flash-sales/${id}/restore`, {}, { withCredentials: true });
   }
 
   addItem(flashSaleId: number, request: AddAdminFlashSaleItemRequest) {

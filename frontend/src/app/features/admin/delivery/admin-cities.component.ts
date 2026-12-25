@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
+import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { AdminCity, UpsertAdminCityRequest } from '../../../core/models/admin-delivery.models';
 import { AdminDeliveryService } from '../../../core/services/admin-delivery.service';
@@ -19,6 +20,8 @@ import {
   UiAlertComponent,
   UiActionMenuComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import { FormPanel } from '../form-panel';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,7 +42,7 @@ import {
   templateUrl: './admin-cities.component.html',
   styleUrl: './admin-cities.component.css',
 })
-export class AdminCitiesComponent implements OnInit {
+export class AdminCitiesComponent implements OnInit, HasUnsavedChanges {
   private readonly deliveryApi = inject(AdminDeliveryService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(UiToastService);
@@ -50,7 +53,8 @@ export class AdminCitiesComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
-  readonly showForm = signal(false);
+  private readonly form = viewChild(NgForm);
+  readonly panel = new FormPanel(this.form);
   readonly editingId = signal<number | null>(null);
 
   name = '';
@@ -124,8 +128,8 @@ export class AdminCitiesComponent implements OnInit {
         this.items.set(items);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set(this.t('loadCitiesError'));
+      error: (err) => {
+        this.error.set(apiErrorMessage(err, this.t('loadCitiesError')));
         this.loading.set(false);
       },
     });
@@ -140,7 +144,7 @@ export class AdminCitiesComponent implements OnInit {
     this.deliveryCharge = 0;
     this.isActive = true;
     this.displayOrder = 0;
-    this.showForm.set(true);
+    this.panel.show();
     this.message.set(null);
   }
 
@@ -153,13 +157,12 @@ export class AdminCitiesComponent implements OnInit {
     this.deliveryCharge = item.deliveryCharge;
     this.isActive = item.isActive;
     this.displayOrder = item.displayOrder;
-    this.showForm.set(true);
+    this.panel.show();
     this.message.set(null);
   }
 
-  cancelForm(): void {
-    this.showForm.set(false);
-    this.editingId.set(null);
+  hasUnsavedChanges(): boolean {
+    return this.panel.dirty();
   }
 
   submit(): void {
@@ -189,31 +192,29 @@ export class AdminCitiesComponent implements OnInit {
 
     op.subscribe({
       next: () => {
-        this.showForm.set(false);
-        this.editingId.set(null);
+        this.panel.hide();
         this.busyId.set(null);
         this.toast.success(this.t('saved'));
         this.load();
       },
-      error: () => {
-        this.message.set(this.t('saveFailed'));
+      error: (err) => {
+        this.message.set(apiErrorMessage(err, this.t('saveFailed')));
         this.busyId.set(null);
       },
     });
   }
 
   async remove(item: AdminCity): Promise<void> {
-    if (!(await this.confirmDialog.danger(this.t('confirmDeleteCity'), this.t('actionCannotBeUndone')))) return;
+    if (!(await this.confirmDialog.danger(this.t('confirmDeleteCity'), `${this.cityName(item)}. ${this.t('actionCannotBeUndone')}`))) return;
     this.busyId.set(item.id);
-    this.message.set(null);
     this.deliveryApi.deleteCity(item.id).subscribe({
       next: () => {
-        this.toast.success(this.t('updated'));
+        this.toast.success(this.t('deletedToast'));
         this.busyId.set(null);
         this.load();
       },
-      error: () => {
-        this.message.set(this.t('actionFailed'));
+      error: (err) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });

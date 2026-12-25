@@ -174,48 +174,51 @@
       <app-notification-bell />
 
       <!-- User menu -->
-      <div class="user-menu relative">
-        <button
-          type="button"
-          class="flex items-center gap-1.5 rounded-xl border-0 bg-transparent p-1 pe-1.5 text-inherit transition-colors hover:bg-ink-100"
-          (click)="userMenuOpen.set(!userMenuOpen()); $event.stopPropagation()"
+      <button
+        type="button"
+        class="flex items-center gap-1.5 rounded-xl border-0 bg-transparent p-1 pe-1.5 text-inherit transition-colors hover:bg-ink-100"
+        [cdkMenuTriggerFor]="userMenuPanel"
+        [attr.aria-label]="t('shellUserMenu')"
+        [title]="profile()?.fullName || profile()?.email || ''"
+      >
+        <span
+          class="admin-shell__avatar flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold"
+          aria-hidden="true"
+          >{{ initials() }}</span
         >
-          <span
-            class="admin-shell__avatar flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold"
-            >{{ initials() }}</span
-          >
-          <span class="material-icons !text-[20px] text-ink-400 hidden sm:inline">expand_more</span>
-        </button>
-        @if (userMenuOpen()) {
-          <div
-            class="absolute end-0 top-full mt-2 w-60 overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-elevated animate-slide-up"
-          >
-            <div class="border-b border-ink-200 px-4 py-3">
-              <p class="truncate text-sm font-semibold text-ink-900">
-                {{ profile()?.fullName || profile()?.email }}
-              </p>
-              <p class="truncate text-xs text-ink-400">
-                {{ isAdmin() ? t('shellAdministrator') : t('shellStaff') }}
-              </p>
-            </div>
+        <span class="material-icons !text-[20px] text-ink-400 hidden sm:inline" aria-hidden="true">expand_more</span>
+      </button>
+      <ng-template #userMenuPanel>
+        <div class="mt-2 w-60 overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-elevated animate-slide-up">
+          <div class="border-b border-ink-200 px-4 py-3">
+            <p class="m-0 truncate text-sm font-semibold text-ink-900">
+              {{ profile()?.fullName || profile()?.email }}
+            </p>
+            <p class="m-0 truncate text-xs text-ink-500">
+              {{ isAdmin() ? t('shellAdministrator') : t('shellStaff') }}
+            </p>
+          </div>
+          <div cdkMenu [attr.aria-label]="t('shellUserMenu')">
             <a
+              cdkMenuItem
               routerLink="/account"
-              class="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-700 hover:bg-ink-50"
+              class="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-700 no-underline hover:bg-ink-50 focus-visible:bg-ink-50 focus-visible:outline-none"
             >
-              <span class="material-icons !text-[18px] text-ink-400">person</span>
+              <span class="material-icons !text-[18px] text-ink-400" aria-hidden="true">person</span>
               {{ t('shellMyAccount') }}
             </a>
             <button
               type="button"
-              (click)="logout()"
-              class="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-start text-sm text-danger hover:bg-danger-soft"
+              cdkMenuItem
+              (cdkMenuItemTriggered)="logout()"
+              class="flex w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 py-2.5 text-start text-sm text-danger hover:bg-danger-soft focus-visible:bg-danger-soft focus-visible:outline-none"
             >
-              <span class="material-icons !text-[18px]">logout</span>
+              <span class="material-icons !text-[18px]" aria-hidden="true">logout</span>
               {{ t('shellSignOut') }}
             </button>
           </div>
-        }
-      </div>
+        </div>
+      </ng-template>
     </header>
 
     <!-- Routed content -->

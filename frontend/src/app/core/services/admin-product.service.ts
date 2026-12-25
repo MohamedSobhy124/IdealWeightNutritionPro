@@ -18,20 +18,15 @@ import {
   UpdateAdminProductRequest,
   UpdateAdminProductVariantDetailRequest,
 } from '../models/admin-product.models';
+import { ListQuery, listParams } from '../utils/list-query';
 
 @Injectable({ providedIn: 'root' })
 export class AdminProductService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiBaseUrl;
 
-  list(page = 1, pageSize = 50, search?: string, filter: AdminProductFilter = 'active') {
-    let params = new HttpParams()
-      .set('page', page)
-      .set('pageSize', pageSize)
-      .set('filter', filter);
-    if (search?.trim()) {
-      params = params.set('search', search.trim());
-    }
+  list(query: ListQuery = {}, filter: AdminProductFilter = 'active') {
+    const params = listParams(query, { filter });
     return this.http.get<AdminProductListResponse>(`${this.baseUrl}/admin/products`, {
       params,
       withCredentials: true,

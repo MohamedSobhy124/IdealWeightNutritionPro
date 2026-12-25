@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { Params } from '@angular/router';
+import { tap } from 'rxjs';
+import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { AdminCompany } from '../../../core/models/admin-company.models';
 import { AdminUserListItem } from '../../../core/models/admin-user.models';
@@ -22,6 +25,10 @@ import {
   UiAlertComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { ListQuery } from '../../../core/utils/list-query';
+import { FormPanel } from '../form-panel';
+import { PagedListPage } from '../paged-list-page';
+import { roleLabel } from '../role-label';
 
 /** TEMPORARY: set to true to show "Delete permanently" in the row menu again. */
 const SHOW_HARD_DELETE = false;
@@ -47,19 +54,18 @@ const isCustomerRole = (role: string): boolean => role.toLowerCase() === 'custom
   templateUrl: './admin-users.component.html',
   styleUrl: './admin-users.component.css',
 })
-export class AdminUsersComponent implements OnInit {
+export class AdminUsersComponent extends PagedListPage<AdminUserListItem> implements OnInit, HasUnsavedChanges {
   private readonly usersApi = inject(AdminUserService);
   private readonly companiesApi = inject(AdminCompanyService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(UiToastService);
   private readonly confirmDialog = inject(UiConfirmService);
 
-  readonly items = signal<AdminUserListItem[]>([]);
+  /** The first form on the page: create and edit. */
+  private readonly form = viewChild(NgForm);
+  readonly panel = new FormPanel(this.form);
   readonly companies = signal<AdminCompany[]>([]);
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
-  readonly showForm = signal(false);
   readonly saving = signal(false);
   readonly busyId = signal<string | null>(null);
   /** Id of the user being edited; null while creating. */
@@ -74,38 +80,26 @@ export class AdminUsersComponent implements OnInit {
   name = '';
   password = '';
   phoneNumber = '';
-  role = 'Customer';
+  role = '';
+  /** The role the edited person has now. */
+  private savedRole = '';
   companyId: number | null = null;
 
   /** Role names read from the AspNetRoles table. */
   readonly roles = signal<string[]>([]);
 
-  /** Every role in the table; the active tab only picks which one is preselected for a new user. */
-  readonly roleOptions = computed(() => this.roles());
-
   /** "Admins" = every back-office role (Admin, Employee, Company); "Customers" = shoppers. */
   readonly view = signal<UsersTab>('admins');
+  private readonly counts = signal<{ admins: number; customers: number } | null>(null);
 
-  readonly tabs = computed<UiTableTab[]>(() => {
-    const all = this.items();
-    const customers = all.filter((u) => this.isCustomer(u)).length;
-    return [
-      { value: 'admins', label: this.t('usersTabAdmins'), count: all.length - customers },
-      { value: 'customers', label: this.t('usersTabCustomers'), count: customers },
-    ];
-  });
-
-  readonly visible = computed(() => {
-    const customers = this.view() === 'customers';
-    return this.items().filter((u) => this.isCustomer(u) === customers);
-  });
+  readonly tabs = computed<UiTableTab[]>(() => [
+    { value: 'admins', label: this.t('usersTabAdmins'), count: this.counts()?.admins ?? null },
+    { value: 'customers', label: this.t('usersTabCustomers'), count: this.counts()?.customers ?? null },
+  ]);
 
   onTab(value: string): void {
     this.view.set(value === 'customers' ? 'customers' : 'admins');
-  }
-
-  private isCustomer(user: AdminUserListItem): boolean {
-    return user.roles.length === 0 || user.roles.every(isCustomerRole);
+    this.reload();
   }
 
   t(key: AdminUiKey): string {
@@ -115,7 +109,7 @@ export class AdminUsersComponent implements OnInit {
   get cols(): UiTableColumn[] {
     return [
       { key: 'name', header: this.t('fullName'), sortable: true },
-      { key: 'email', header: this.t('email'), hideOnMobile: true },
+      { key: 'email', header: this.t('email'), sortable: true, hideOnMobile: true },
       { key: 'phoneNumber', header: this.t('phone'), hideOnMobile: true },
       { key: 'role', header: this.t('userRole') },
       { key: 'isActive', header: this.t('status') },
@@ -124,29 +118,34 @@ export class AdminUsersComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.restore(['name', 'email']);
+    if (this.url.params.get('group') === 'customers') this.view.set('customers');
     this.load();
     this.usersApi.roles().subscribe({
       next: (roles) => this.roles.set(roles),
-      error: () => this.toast.error(this.t('actionFailed')),
+      error: (err) => this.toast.failure(err, this.t('actionFailed')),
     });
     this.companiesApi.list().subscribe({
       next: (list) => this.companies.set(list),
     });
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.usersApi.list().subscribe({
-      next: (items) => {
-        this.items.set(items);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set(this.t('loadUsersError'));
-        this.loading.set(false);
-      },
-    });
+  protected fetch(query: ListQuery) {
+    return this.usersApi
+      .list(this.view() === 'customers' ? 'customers' : 'staff', query)
+      .pipe(tap((res) => this.counts.set({ admins: res.staffCount, customers: res.customerCount })));
+  }
+
+  protected loadErrorText(): string {
+    return this.t('loadUsersError');
+  }
+
+  protected urlFilters(): Params {
+    return { group: this.view() === 'customers' ? 'customers' : null };
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.panel.dirty();
   }
 
   rowMenu(user: AdminUserListItem): UiMenuItem[] {
@@ -184,12 +183,12 @@ export class AdminUsersComponent implements OnInit {
     this.busyId.set(user.id);
     this.usersApi.hardDelete(user.id).subscribe({
       next: () => {
-        this.items.update((list) => list.filter((u) => u.id !== user.id));
         this.toast.success(this.t('userDeleted'));
         this.busyId.set(null);
+        this.load();
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });
@@ -201,46 +200,38 @@ export class AdminUsersComponent implements OnInit {
     this.name = '';
     this.password = '';
     this.phoneNumber = '';
-    const options = this.roleOptions();
-    const wantCustomer = this.view() === 'customers';
-    this.role =
-      (wantCustomer
-        ? options.find(isCustomerRole)
-        : (options.find((r) => r.toLowerCase() === 'admin') ?? options.find((r) => !isCustomerRole(r)))) ??
-      options[0] ??
-      '';
+    // The role with the fewest rights: a new Admin is somebody's deliberate choice.
+    const wanted = this.view() === 'customers' ? 'Customer' : 'Employee';
+    this.role = this.roles().find((role) => role === wanted) ?? '';
     this.companyId = null;
     this.message.set(null);
-    this.showForm.set(true);
+    this.panel.show();
   }
 
   openEdit(user: AdminUserListItem): void {
     this.editingId.set(user.id);
+    this.savedRole = user.roles[0] ?? 'Customer';
     this.email = user.email;
     this.name = user.name;
     this.password = '';
     this.phoneNumber = user.phoneNumber ?? '';
-    this.role = user.roles[0] ?? 'Customer';
+    this.role = this.savedRole;
     this.companyId = user.companyId ?? null;
     this.message.set(null);
-    this.showForm.set(true);
-  }
-
-  cancelForm(): void {
-    this.showForm.set(false);
+    this.panel.show();
   }
 
   isCompanyRole(): boolean {
     return this.role === 'Company';
   }
 
-  primaryRole(user: AdminUserListItem): string {
-    return user.roles[0] ?? '—';
+  roleText(role: string | undefined): string {
+    return role ? roleLabel(role, this.locale) : '—';
   }
 
-  submit(): void {
+  async submit(): Promise<void> {
     const editingId = this.editingId();
-    if (!this.email.trim() || !this.name.trim() || (!editingId && !this.password.trim())) {
+    if (!this.email.trim() || !this.name.trim() || !this.role || (!editingId && !this.password.trim())) {
       this.message.set(this.t('userRequiredFields'));
       return;
     }
@@ -248,6 +239,8 @@ export class AdminUsersComponent implements OnInit {
       this.message.set(this.t('companyRequiredForRole'));
       return;
     }
+
+    if (editingId && this.role !== this.savedRole && !(await this.confirmRole())) return;
 
     this.saving.set(true);
     this.message.set(null);
@@ -267,11 +260,11 @@ export class AdminUsersComponent implements OnInit {
 
     if (editingId) {
       this.usersApi.update(editingId, body).subscribe({
-        next: (updated) => {
-          this.items.update((list) => list.map((u) => (u.id === updated.id ? updated : u)));
-          this.showForm.set(false);
+        next: () => {
+          this.panel.hide();
           this.saving.set(false);
           this.toast.success(this.t('userUpdated'));
+          this.load();
         },
         error: onError,
       });
@@ -280,12 +273,26 @@ export class AdminUsersComponent implements OnInit {
 
     this.usersApi.create({ ...body, password: this.password }).subscribe({
       next: (res) => {
-        this.showForm.set(false);
+        this.panel.hide();
         this.saving.set(false);
         this.toast.success(res.message || this.t('userCreated'));
         this.load();
       },
       error: onError,
+    });
+  }
+
+  private confirmRole(): Promise<boolean> {
+    const warning = this.role === 'Admin' ? ` ${this.t('roleAdminWarning')}` : '';
+    return this.confirmDialog.ask({
+      title: this.t('confirmRoleChange'),
+      message:
+        this.t('confirmRoleChangeMsg')
+          .replace('{name}', this.name)
+          .replace('{from}', this.roleText(this.savedRole))
+          .replace('{to}', this.roleText(this.role)) + warning,
+      confirmLabel: this.t('changeRole'),
+      icon: 'manage_accounts',
     });
   }
 
@@ -337,14 +344,12 @@ export class AdminUsersComponent implements OnInit {
     this.busyId.set(user.id);
     this.usersApi.setStatus(user.id, activate).subscribe({
       next: () => {
-        this.items.update((list) =>
-          list.map((u) => (u.id === user.id ? { ...u, isActive: activate } : u))
-        );
         this.toast.success(this.t(activate ? 'userActivated' : 'userDeactivated'));
         this.busyId.set(null);
+        this.load();
       },
       error: (err) => {
-        this.toast.error(apiErrorMessage(err, this.t('actionFailed')));
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });

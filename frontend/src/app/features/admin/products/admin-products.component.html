@@ -12,16 +12,16 @@
   </div>
 </ui-page-header>
 
-@if (loadError()) {
-  <ui-alert class="mb-4" variant="danger" [message]="loadError()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-data-table
   rowLinkBase="/admin/products"
   storageKey="admin-products"
   [columns]="cols"
-  [rows]="$any(products())"
+  [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
+  [initialSort]="sort()"
+  (sortChange)="onSort($event)"
   [selectable]="true"
   [serverSearch]="true"
   [initialSearch]="search"

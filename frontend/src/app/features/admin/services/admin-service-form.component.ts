@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
@@ -22,6 +22,7 @@ import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { isNotFound } from '../../../core/utils/load-failure';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,12 +30,11 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
   imports: [
     UiErrorSummaryComponent,
     UiFormBarComponent,
-    RouterLink,
     FormsModule,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiSkeletonComponent,
   ],
   templateUrl: './admin-service-form.component.html',
@@ -74,6 +74,12 @@ export class AdminServiceFormComponent extends UnsavedChangesForm implements OnI
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
   }
 
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
+
   ngOnInit(): void {
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam && idParam !== 'new') {
@@ -90,8 +96,8 @@ export class AdminServiceFormComponent extends UnsavedChangesForm implements OnI
           this.applyService(service);
           this.loading.set(false);
         },
-        error: () => {
-          this.error.set(this.t('serviceNotFound'));
+        error: (err) => {
+          this.error.set(this.t(isNotFound(err) ? 'serviceNotFound' : 'loadRecordError'));
           this.loading.set(false);
         },
       });

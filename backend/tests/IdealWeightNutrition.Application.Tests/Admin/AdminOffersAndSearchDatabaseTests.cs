@@ -180,10 +180,10 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
         new(db, null!, NoOp<IAdminProductVariantService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create());
 
     private static AdminFlashSaleService FlashSales(AppDbContext db) =>
-        new(db, new Clock(), null!, NoOp<IEmailService>.Create());
+        new(db, new Clock(), null!);
 
     private static AdminComboOfferService Combos(AppDbContext db) =>
-        new(db, null!, NoOp<IEmailService>.Create());
+        new(db, null!, new Clock());
 
     private static AdminOrderService Orders(AppDbContext db) =>
         // Searching uses the database only.

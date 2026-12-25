@@ -1,7 +1,7 @@
 @if (order(); as o) {
   <ui-page-header
     [title]="t('orderNumber') + ' #' + o.id"
-    [subtitle]="(o.orderDate | date: 'd/M/y HH:mm') + ' · ' + o.items.length + ' ' + t('items') + (o.paymentMethod ? ' · ' + o.paymentMethod : '')"
+    [subtitle]="(o.orderDate | iwnDate: 'dateTime') + ' · ' + o.items.length + ' ' + t('items') + (o.paymentMethod ? ' · ' + o.paymentMethod : '')"
     backLink="/admin/orders"
     [backLabel]="t('ordersTitle')"
   >
@@ -41,9 +41,7 @@
   </div>
 } @else if (error()) {
   <div class="ui-card">
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
-      <a routerLink="/admin/orders" class="ui-btn-secondary ui-btn-sm">{{ t('ordersTitle') }}</a>
-    </ui-empty-state>
+    <ui-load-error [title]="error()!" (retry)="retry()" />
   </div>
 } @else if (order()) {
   @if (order(); as o) {
@@ -250,7 +248,7 @@
               </button>
             </dd>
             @if (o.email) {
-              <dt class="text-ink-500">Email</dt>
+              <dt class="text-ink-500">{{ t('email') }}</dt>
               <dd class="m-0 min-w-0 truncate"><a [href]="'mailto:' + o.email" class="text-ink-900 no-underline hover:text-brand-700">{{ o.email }}</a></dd>
             }
           </dl>
@@ -282,7 +280,7 @@
               <dd class="m-0 text-ink-900" dir="ltr">{{ o.trackingNumber || '—' }}</dd>
               @if (o.shippingDate) {
                 <dt class="text-ink-500">{{ t('stepShipped') }}</dt>
-                <dd class="m-0 text-ink-900">{{ o.shippingDate | date: 'd MMM y, HH:mm' }}</dd>
+                <dd class="m-0 text-ink-900">{{ o.shippingDate | iwnDate: 'dateTime' }}</dd>
               }
             </dl>
           } @else {
@@ -351,7 +349,7 @@
                       <ui-badge [variant]="refundStateVariant(refund.status)">{{ refundStateLabel(refund.status) }}</ui-badge>
                     </div>
                     <p class="m-0 mt-0.5 break-words text-xs text-ink-500">
-                      {{ refund.createdAt | date: 'd/M/y HH:mm' }}
+                      {{ refund.createdAt | iwnDate: 'dateTime' }}
                       @if (refund.createdByEmail) { · <bdi>{{ refund.createdByEmail }}</bdi> }
                       @if (refund.gatewayRefundId) { · <bdi>{{ refund.gatewayRefundId }}</bdi> }
                     </p>

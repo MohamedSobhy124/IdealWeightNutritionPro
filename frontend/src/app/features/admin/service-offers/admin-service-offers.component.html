@@ -38,35 +38,24 @@
 
 
 
-@if (message()) {
-
-  <ui-alert class="mb-4 block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
-
-}
-
-
-
-@if (error()) {
-
-  <ui-alert class="mb-4 block" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-
-}
-
-
-
 <ui-data-table
   rowLinkBase="/admin/service-offers"
   storageKey="admin-service-offers"
 
   [columns]="cols"
 
-  [rows]="$any(items())"
+  [rows]="$any(visible())"
 
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
 
   [searchable]="false"
 
   [pageSize]="20"
+  [tabs]="tabs()"
+  [activeTab]="view()"
+  (tabChange)="onTab($event)"
 
   [emptyTitle]="t('noServiceOffers')"
 
@@ -105,7 +94,7 @@
 
     @let item = $any(row);
 
-    {{ item.startDate | date: 'mediumDate' }} – {{ item.endDate | date: 'mediumDate' }}
+    <bdi>{{ item.startDate | iwnDate }} – {{ item.endDate | iwnDate }}</bdi>
 
   </ng-template>
 
@@ -115,11 +104,7 @@
 
     @let item = $any(row);
 
-    <ui-badge [variant]="item.isActive ? 'success' : 'neutral'" [dot]="item.isActive">
-
-      {{ item.isActive ? t('active') : t('inactive') }}
-
-    </ui-badge>
+    <ui-badge [variant]="stateVariant(item)" [dot]="item.state === 'live'">{{ stateLabel(item) }}</ui-badge>
 
   </ng-template>
 
@@ -127,16 +112,7 @@
 
   <ng-template uiCell="actions" let-row>
     @let item = $any(row);
-    <ui-action-menu
-      [label]="t('moreActions')"
-      [disabled]="busyId() === item.id"
-      [items]="[
-        { id: 'edit', label: t('edit'), icon: 'edit', link: ['/admin/service-offers', item.id] },
-        { id: 'toggle', label: item.isActive ? t('turnOff') : t('turnOn'), icon: item.isActive ? 'pause_circle' : 'play_circle' },
-        { id: 'delete', label: t('remove'), icon: 'delete_outline', danger: true, dividerBefore: true }
-      ]"
-      (select)="$event === 'toggle' ? toggle(item) : $event === 'delete' ? remove(item) : null"
-    />
+    <ui-action-menu [label]="t('moreActions')" [items]="rowMenu(item)" [disabled]="busyId() === item.id" (select)="onRowAction($event, item)" />
   </ng-template>
 
 </ui-data-table>

@@ -1,47 +1,45 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Params } from '@angular/router';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { NewsletterSubscription } from '../../../core/models/newsletter.models';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { NewsletterService } from '../../../core/services/newsletter.service';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
+import { ListQuery } from '../../../core/utils/list-query';
 import {
   UiBadgeComponent,
   UiCellDirective,
   UiDataTableComponent,
   UiActionMenuComponent,
-  UiAlertComponent,
   UiPageHeaderComponent,
   type UiMenuItem,
   type UiTableTab,
   type UiTableColumn,
 } from '../../../shared/ui';
+import { PagedListPage } from '../paged-list-page';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
-    DatePipe,
+    IwnDatePipe,
     UiPageHeaderComponent,
     UiDataTableComponent,
     UiCellDirective,
     UiBadgeComponent,
     UiActionMenuComponent,
-    UiAlertComponent,
   ],
   templateUrl: './admin-newsletter.component.html',
   styleUrl: './admin-newsletter.component.css',
 })
-export class AdminNewsletterComponent implements OnInit {
+export class AdminNewsletterComponent extends PagedListPage<NewsletterSubscription> implements OnInit {
   private readonly newsletterApi = inject(NewsletterService);
   readonly locale = inject(LocaleService);
   private readonly confirmDialog = inject(UiConfirmService);
   private readonly toast = inject(UiToastService);
 
-  readonly items = signal<NewsletterSubscription[]>([]);
-  readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
   readonly exporting = signal(false);
   readonly status = signal('all');
@@ -68,7 +66,7 @@ export class AdminNewsletterComponent implements OnInit {
 
   onTab(value: string): void {
     this.status.set(value);
-    this.load();
+    this.reload();
   }
 
   rowMenu(item: NewsletterSubscription): UiMenuItem[] {
@@ -86,36 +84,34 @@ export class AdminNewsletterComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.restore(['email', 'subscribedDate']);
+    const status = this.url.params.get('status');
+    if (status === 'active' || status === 'inactive') this.status.set(status);
     this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.newsletterApi.listAdmin(this.status()).subscribe({
-      next: (items) => {
-        this.items.set(items);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set(this.t('loadNewsletterError'));
-        this.loading.set(false);
-      },
-    });
+  protected fetch(query: ListQuery) {
+    return this.newsletterApi.listAdmin(this.status(), query);
+  }
+
+  protected loadErrorText(): string {
+    return this.t('loadNewsletterError');
+  }
+
+  protected urlFilters(): Params {
+    return { status: this.status() === 'all' ? null : this.status() };
   }
 
   toggle(item: NewsletterSubscription): void {
     this.busyId.set(item.id);
     this.newsletterApi.toggleActive(item.id).subscribe({
       next: () => {
-        this.items.update((list) =>
-          list.map((n) => (n.id === item.id ? { ...n, isActive: !n.isActive } : n))
-        );
         this.toast.success(this.t('updated'));
         this.busyId.set(null);
+        this.load();
       },
-      error: () => {
-        this.toast.error(this.t('actionFailed'));
+      error: (err) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });
@@ -126,12 +122,12 @@ export class AdminNewsletterComponent implements OnInit {
     this.busyId.set(item.id);
     this.newsletterApi.delete(item.id).subscribe({
       next: () => {
-        this.items.update((list) => list.filter((n) => n.id !== item.id));
-        this.toast.success(this.t('updated'));
+        this.toast.success(this.t('deletedToast'));
         this.busyId.set(null);
+        this.load();
       },
-      error: () => {
-        this.toast.error(this.t('actionFailed'));
+      error: (err) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });
@@ -149,8 +145,8 @@ export class AdminNewsletterComponent implements OnInit {
         URL.revokeObjectURL(url);
         this.exporting.set(false);
       },
-      error: () => {
-        this.toast.error(this.t('exportFailed'));
+      error: (err) => {
+        this.toast.failure(err, this.t('exportFailed'));
         this.exporting.set(false);
       },
     });

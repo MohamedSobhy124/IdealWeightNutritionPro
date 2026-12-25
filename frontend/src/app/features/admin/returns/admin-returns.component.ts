@@ -1,7 +1,7 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { statusLabel } from '../../../core/utils/status-label';
@@ -9,9 +9,9 @@ import { ReturnListItem } from '../../../core/models/return.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ReturnService } from '../../../core/services/return.service';
+import { LatestRequest, ListUrl } from '../../../core/utils/list-query';
 import {
   statusVariant,
-  UiAlertComponent,
   UiPageHeaderComponent,
   UiDataTableComponent,
   UiCellDirective,
@@ -26,19 +26,20 @@ import {
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     UiPageHeaderComponent,
     UiDataTableComponent,
     UiCellDirective,
     UiBadgeComponent,
-    UiAlertComponent,
-  ],
+    ],
   templateUrl: './admin-returns.component.html',
   styleUrl: './admin-returns.component.css',
 })
 export class AdminReturnsComponent implements OnInit {
   private readonly returnsApi = inject(ReturnService);
+  private readonly url = new ListUrl();
+  private readonly latest = new LatestRequest();
   private readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
 
@@ -81,17 +82,20 @@ export class AdminReturnsComponent implements OnInit {
 
   onTab(value: string): void {
     this.status.set(value);
+    this.url.write({ status: value === 'all' ? null : value }, 1, null);
     this.load();
   }
 
   ngOnInit(): void {
+    const status = this.url.params.get('status');
+    if (this.tabs().some((tab) => tab.value === status)) this.status.set(status!);
     this.load();
   }
 
   load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.returnsApi.listAdmin(this.status()).subscribe({
+    this.latest.run(this.returnsApi.listAdmin(this.status()), {
       next: (items) => {
         this.items.set(items);
         this.loading.set(false);

@@ -1,8 +1,8 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { AdminOrderAction, AdminOrderAuditLog, AdminOrderDetail, AdminOrderRefund, UpdateOrderDetailsRequest } from '../../../core/models/admin-order.models';
@@ -21,7 +21,7 @@ import {
   UiBadgeComponent,
   UiBadgeVariant,
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiOrderLineComponent,
@@ -33,12 +33,13 @@ import {
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { formatIwnCurrency } from '../../../core/utils/iwn-currency';
 import { unconfirmedPaymentText } from '../../../core/utils/unconfirmed-payment';
+import { translateApiMessageToArabic } from '../../../core/i18n/api-messages';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     FormsModule,
     UiPageHeaderComponent,
@@ -46,12 +47,11 @@ import { unconfirmedPaymentText } from '../../../core/utils/unconfirmed-payment'
     UiCardComponent,
     UiBadgeComponent,
     UiFormFieldComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiSkeletonComponent,
     UiTimelineComponent,
     UiActionMenuComponent,
     UiAlertComponent,
-    RouterLink,
   ],
   templateUrl: './admin-order-detail.component.html',
   styleUrl: './admin-order-detail.component.css',
@@ -121,7 +121,7 @@ export class AdminOrderDetailComponent implements OnInit {
         );
       }
       return {
-        title: entry.action,
+        title: this.locale.pick(entry.action, translateApiMessageToArabic(entry.action) ?? entry.action),
         subtitle: details.join(' · ') || null,
         date: entry.actionDate,
         completed: true,
@@ -138,6 +138,12 @@ export class AdminOrderDetailComponent implements OnInit {
   }
 
   readonly statusVariant: (status: string) => UiBadgeVariant = statusVariant;
+
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

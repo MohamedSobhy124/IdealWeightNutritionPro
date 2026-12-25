@@ -1,20 +1,24 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 import { LocaleService } from '../../../core/services/locale.service';
 import { SEASONAL_THEMES, StorefrontThemeId, StorefrontThemeService } from '../../../core/services/storefront-theme.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
-import { UiPageHeaderComponent, UiSkeletonComponent } from '../../../shared/ui';
+import { UiLoadErrorComponent, UiPageHeaderComponent, UiSkeletonComponent } from '../../../shared/ui';
 
 /** Admin switch for the storefront's seasonal theme (ribbon + accent). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [DatePipe, UiPageHeaderComponent, UiSkeletonComponent],
+  imports: [IwnDatePipe, UiLoadErrorComponent, UiPageHeaderComponent, UiSkeletonComponent],
   template: `
     <ui-page-header [title]="t('seasonThemeTitle')" [subtitle]="t('seasonThemeLead')" />
     @if (loading()) {
       <ui-skeleton height="14rem" />
+    } @else if (error()) {
+      <div class="ui-card">
+        <ui-load-error [title]="error()!" (retry)="load()" />
+      </div>
     } @else {
       <div class="st-grid">
         <button type="button" class="st-opt" [class.is-on]="current() === 'none'" [disabled]="busy()" (click)="choose('none')">
@@ -33,7 +37,7 @@ import { UiPageHeaderComponent, UiSkeletonComponent } from '../../../shared/ui';
         }
       </div>
       @if (updatedAt()) {
-        <p class="mt-4 text-xs text-ink-500">{{ t('seasonThemeUpdated') }} {{ updatedAt() | date: 'medium' }}</p>
+        <p class="mt-4 text-xs text-ink-500">{{ t('seasonThemeUpdated') }} {{ updatedAt() | iwnDate: 'dateTime' }}</p>
       }
     }
   `,
@@ -75,6 +79,7 @@ export class AdminStorefrontThemeComponent implements OnInit {
   readonly current = signal<StorefrontThemeId>('none');
   readonly updatedAt = signal<string | null>(null);
   readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
   readonly busy = signal(false);
 
   t(key: AdminUiKey): string {
@@ -82,13 +87,22 @@ export class AdminStorefrontThemeComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
     this.api.getAdmin().subscribe({
       next: (res) => {
         this.current.set(res.theme);
         this.updatedAt.set(res.updatedAt ?? null);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.error.set(this.t('loadRecordError'));
+        this.loading.set(false);
+      },
     });
   }
 
@@ -102,9 +116,9 @@ export class AdminStorefrontThemeComponent implements OnInit {
         this.busy.set(false);
         this.toast.success(this.t('seasonThemeSaved'));
       },
-      error: () => {
+      error: (err) => {
         this.busy.set(false);
-        this.toast.error(this.t('seasonThemeFailed'));
+        this.toast.failure(err, this.t('seasonThemeFailed'));
       },
     });
   }

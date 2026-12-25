@@ -30,15 +30,20 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
         var page = Math.Max(1, query.Page);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
-        var filtered = await BuildQuery(query)
+        var filtered = BuildQuery(query);
+        var total = await filtered.CountAsync(cancellationToken);
+        var descending = ListOrder.Descending(query.Dir);
+        var sorted = query.Sort?.ToLowerInvariant() switch
+        {
+            "id" => filtered.By(p => p.Id, descending),
+            "totalamount" => filtered.By(p => p.TotalAmount, descending).ThenByDescending(p => p.Id),
+            _ => filtered.OrderByDescending(p => p.PurchaseDate).ThenByDescending(p => p.Id)
+        };
+        var pageItems = await sorted
             .Include(p => p.ServiceSubscription)
-            .ToListAsync(cancellationToken);
-        var total = filtered.Count;
-        var pageItems = filtered
-            .OrderByDescending(p => p.PurchaseDate)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToList();
+            .ToListAsync(cancellationToken);
 
         var items = await MapListAsync(pageItems, cancellationToken);
 
@@ -167,10 +172,10 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
         if (request.AmountPaid is > 0 && request.AmountPaid > purchase.TotalAmount)
             throw new InvalidOperationException("Amount paid cannot exceed total amount.");
 
-        if (!string.IsNullOrWhiteSpace(request.PaymentStatus))
-            purchase.PaymentStatus = request.PaymentStatus.Trim();
-        if (!string.IsNullOrWhiteSpace(request.ServiceStatus))
-            purchase.Status = request.ServiceStatus.Trim();
+        purchase.PaymentStatus = Choose(
+            request.PaymentStatus, purchase.PaymentStatus, PaymentChoices, "Choose a payment status from the list.");
+        purchase.Status = Choose(
+            request.ServiceStatus, purchase.Status, ServiceChoices, "Choose a service status from the list.");
         if (request.AmountPaid is not null)
             purchase.AmountPaid = request.AmountPaid.Value;
 
@@ -185,6 +190,25 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             AmountPaid = (double)purchase.AmountPaid,
             Message = "Service purchase updated."
         };
+    }
+
+    /// <summary>
+    /// What staff may set. The promo code count, the customer's screens and the reports compare these
+    /// words, so a typing mistake would quietly break all three.
+    /// </summary>
+    private static readonly string[] PaymentChoices =
+        [PaymentStatuses.Pending, "Approved", PaymentStatuses.Rejected, PaymentStatuses.Cancelled, PaymentStatuses.Refunded];
+
+    private static readonly string[] ServiceChoices = ["Active", "Expired", "Suspended", "Cancelled"];
+
+    /// <summary>Older purchases may hold another word; it stays until staff choose a new one.</summary>
+    private static string Choose(string? wanted, string current, string[] choices, string message)
+    {
+        var value = wanted?.Trim();
+        if (string.IsNullOrEmpty(value) || value == current)
+            return current;
+        return choices.FirstOrDefault(c => c.Equals(value, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException(message);
     }
 
     /// <summary>A purchase that staff cancel or refund gives its promo code back; one they approve uses it.</summary>

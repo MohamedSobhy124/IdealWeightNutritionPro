@@ -10,6 +10,12 @@ internal static class CampaignDates
     public static DateTime LastMoment(DateTime end) =>
         end.TimeOfDay == TimeSpan.Zero ? end.AddDays(1).AddSeconds(-1) : end;
 
+    /// <summary>Where a campaign stands. <paramref name="now"/> is UAE time, like the dates.</summary>
+    public static string State(bool isActive, DateTime start, DateTime end, DateTime now) =>
+        !isActive ? "off" : end < now ? "ended" : start > now ? "scheduled" : Live;
+
+    public const string Live = "live";
+
     /// <summary>The first and the last day may be the same day.</summary>
     public static void Validate(DateTime start, DateTime end)
     {

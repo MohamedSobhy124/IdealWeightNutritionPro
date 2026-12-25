@@ -1,3 +1,5 @@
+import { PagedList } from '../utils/list-query';
+
 export interface AdminUserListItem {
   id: string;
   email: string;
@@ -7,6 +9,12 @@ export interface AdminUserListItem {
   companyName?: string;
   roles: string[];
   isActive: boolean;
+}
+
+export interface AdminUserList extends PagedList<AdminUserListItem> {
+  /** People found in each group, whichever group is on screen. */
+  staffCount: number;
+  customerCount: number;
 }
 
 export interface CreateAdminUserRequest {

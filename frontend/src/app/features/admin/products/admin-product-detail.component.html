@@ -1,14 +1,14 @@
 @if (product(); as p) {
   <ui-page-header
     [title]="p.title"
-    [subtitle]="'#' + p.id + ' · ' + p.productType + (p.categoryName ? ' · ' + p.categoryName : '') + (p.brandName ? ' · ' + p.brandName : '')"
+    [subtitle]="'#' + p.id + ' · ' + t(p.productType === 'Variable' ? 'productTypeVariable' : 'productTypeSimple') + (p.categoryName ? ' · ' + p.categoryName : '') + (p.brandName ? ' · ' + p.brandName : '')"
     backLink="/admin/products"
     [backLabel]="t('productsTitle')"
   >
     <span header-status class="flex flex-wrap items-center gap-1.5">
       @if (p.isDeleted) {
         <ui-badge variant="neutral">{{ t('hiddenFromStore') }}</ui-badge>
-      } @else if (p.stockQuantity <= 0) {
+      } @else if (stockTotal() <= 0) {
         <ui-badge variant="danger">{{ t('outOfStock') }}</ui-badge>
       } @else {
         <ui-badge variant="success" [dot]="true">{{ t('active') }}</ui-badge>
@@ -33,9 +33,7 @@
   </div>
 } @else if (error()) {
   <div class="ui-card">
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
-      <a routerLink="/admin/products" class="ui-btn-secondary ui-btn-sm">{{ t('productsTitle') }}</a>
-    </ui-empty-state>
+    <ui-load-error [title]="error()!" (retry)="retry()" />
   </div>
 } @else if (product()) {
   @if (product(); as p) {
@@ -250,11 +248,11 @@
                     </div>
                     <label class="flex flex-col gap-1">
                       <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('price') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="0.01" [(ngModel)]="variant.price" [name]="'v-price-' + variant.id" />
+                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="0.01" [(ngModel)]="variant.price" [id]="'v-price-' + variant.id" [name]="'v-price-' + variant.id" />
                     </label>
                     <label class="flex flex-col gap-1">
                       <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('listPrice') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="0.01" [(ngModel)]="variant.listPrice" [name]="'v-list-' + variant.id" />
+                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="0.01" [(ngModel)]="variant.listPrice" [id]="'v-list-' + variant.id" [name]="'v-list-' + variant.id" />
                     </label>
                     <label class="flex flex-col gap-1">
                       <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('stock') }}</span>
@@ -265,22 +263,22 @@
                         min="0"
                         step="1"
                         [(ngModel)]="variant.stockQuantity"
-                        [name]="'v-stock-' + variant.id"
+                        [id]="'v-stock-' + variant.id" [name]="'v-stock-' + variant.id"
                       />
                     </label>
                     <label class="flex flex-col gap-1">
                       <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('minStockAlert') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="1" [(ngModel)]="variant.minimumStockAlert" [name]="'v-min-' + variant.id" />
+                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="1" [(ngModel)]="variant.minimumStockAlert" [id]="'v-min-' + variant.id" [name]="'v-min-' + variant.id" />
                     </label>
                     <label class="col-span-2 flex flex-col gap-1 md:col-span-1">
                       <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('expiryDate') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="date" [(ngModel)]="variant.expiryDate" [name]="'v-exp-' + variant.id" />
+                      <input class="ui-input !min-h-9 !py-1.5" type="date" [(ngModel)]="variant.expiryDate" [id]="'v-exp-' + variant.id" [name]="'v-exp-' + variant.id" />
                     </label>
                     <button
                       type="button"
                       class="ui-btn-secondary ui-btn-sm col-span-2 !min-h-9 md:col-span-1 md:w-[4.5rem]"
                       (click)="saveVariant(variant)"
-                      [disabled]="variantBusyId() === variant.id"
+                      [disabled]="variantBusyId() === variant.id || saving() || !isVariantChanged(variant)"
                     >
                       {{ variantBusyId() === variant.id ? t('saving') : t('save') }}
                     </button>
@@ -387,7 +385,7 @@
             <div class="flex flex-wrap gap-1.5">
               @if (isDeleted) {
                 <ui-badge variant="neutral">{{ t('hiddenFromStore') }}</ui-badge>
-              } @else if (p.stockQuantity <= 0) {
+              } @else if (stockTotal() <= 0) {
                 <ui-badge variant="danger">{{ t('outOfStock') }}</ui-badge>
               } @else {
                 <ui-badge variant="success" [dot]="true">{{ t('active') }}</ui-badge>
@@ -401,13 +399,13 @@
             </div>
             <dl class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-ink-100 pt-3 text-[13px]">
               <dt class="text-ink-500">{{ t('type') }}</dt>
-              <dd class="m-0 text-ink-900">{{ p.productType }}</dd>
+              <dd class="m-0 text-ink-900">{{ t(p.productType === 'Variable' ? 'productTypeVariable' : 'productTypeSimple') }}</dd>
               <dt class="text-ink-500">{{ t('category') }}</dt>
               <dd class="m-0 text-ink-900">{{ p.categoryName || '—' }}</dd>
               <dt class="text-ink-500">{{ t('brandOptional') }}</dt>
               <dd class="m-0 text-ink-900">{{ p.brandName || '—' }}</dd>
               <dt class="text-ink-500">{{ t('stock') }}</dt>
-              <dd class="m-0 font-semibold tabular-nums" [class.text-danger]="p.stockQuantity <= 0" [class.text-ink-900]="p.stockQuantity > 0">{{ p.stockQuantity }}</dd>
+              <dd class="m-0 font-semibold tabular-nums" [class.text-danger]="stockTotal() <= 0" [class.text-ink-900]="stockTotal() > 0">{{ stockTotal() }}</dd>
             </dl>
           </div>
         </section>

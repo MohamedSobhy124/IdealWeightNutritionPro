@@ -149,13 +149,8 @@ export interface SetProductTypeRequest {
   productType: string;
 }
 
-export interface UpdateAdminProductVariantRequest {
+export interface UpdateAdminProductVariantRequest extends UpdateAdminProductVariantDetailRequest {
   id: number;
-  price: number;
-  listPrice?: number;
-  /** Sent only when staff changed it, together with the count they saw. */
-  stockQuantity?: number;
-  expectedStockQuantity?: number;
 }
 
 export interface UpdateAdminProductRequest extends Partial<AdminProductContent> {

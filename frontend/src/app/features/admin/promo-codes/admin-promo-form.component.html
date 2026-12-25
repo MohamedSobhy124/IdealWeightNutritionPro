@@ -12,9 +12,7 @@
   </div>
 } @else if (error()) {
   <div class="ui-card">
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
-      <a routerLink="/admin/promo-codes" class="ui-btn-secondary ui-btn-sm">{{ t('promoCodesTitle') }}</a>
-    </ui-empty-state>
+    <ui-load-error [title]="error()!" (retry)="retry()" />
   </div>
 } @else {
   <form class="admin-form" (ngSubmit)="submit()" novalidate>
@@ -272,7 +270,7 @@
                       —
                     }
                   </td>
-                  <td class="px-3 py-2">{{ u.usedDate | date: 'medium' }}</td>
+                  <td class="px-3 py-2">{{ u.usedDate | iwnDate: 'dateTime' }}</td>
                   <td class="px-3 py-2 text-end tabular-nums">
                     {{ u.discountAmount != null ? (u.discountAmount | iwnCurrency) : '—' }}
                   </td>

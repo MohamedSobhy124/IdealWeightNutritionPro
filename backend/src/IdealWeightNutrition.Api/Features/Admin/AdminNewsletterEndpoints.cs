@@ -5,12 +5,7 @@ using AuthPolicies = IdealWeightNutrition.Domain.Constants.Policies;
 
 namespace IdealWeightNutrition.Api.Features.Admin;
 
-public sealed class ListAdminNewsletterRequest
-{
-    public string? Status { get; init; } = "all";
-}
-
-public sealed class ListAdminNewsletterEndpoint : Endpoint<ListAdminNewsletterRequest, IReadOnlyList<NewsletterSubscriptionDto>>
+public sealed class ListAdminNewsletterEndpoint : Endpoint<AdminNewsletterQuery, NewsletterSubscriptionListResponse>
 {
     private readonly INewsletterService _newsletter;
 
@@ -22,8 +17,8 @@ public sealed class ListAdminNewsletterEndpoint : Endpoint<ListAdminNewsletterRe
         Policies(AuthPolicies.Admin);
     }
 
-    public override async Task HandleAsync(ListAdminNewsletterRequest req, CancellationToken ct) =>
-        await Send.OkAsync(await _newsletter.ListSubscriptionsAsync(req.Status, ct), ct);
+    public override async Task HandleAsync(AdminNewsletterQuery req, CancellationToken ct) =>
+        await Send.OkAsync(await _newsletter.ListSubscriptionsAsync(req, ct), ct);
 }
 
 public sealed class ToggleAdminNewsletterEndpoint : EndpointWithoutRequest

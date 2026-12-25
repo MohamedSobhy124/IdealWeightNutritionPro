@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { AdminCategory, UpsertAdminCategoryRequest } from '../../../core/models/admin-catalogue.models';
 import { AdminCatalogueService } from '../../../core/services/admin-catalogue.service';
@@ -22,6 +24,8 @@ import {
   type UiTableTab,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { LatestRequest } from '../../../core/utils/list-query';
+import { FormPanel } from '../form-panel';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,7 +44,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
   templateUrl: './admin-categories.component.html',
   styleUrl: './admin-categories.component.css',
 })
-export class AdminCategoriesComponent implements OnInit {
+export class AdminCategoriesComponent implements OnInit, HasUnsavedChanges {
   private readonly catalogueApi = inject(AdminCatalogueService);
   private readonly mediaApi = inject(AdminMediaService);
   readonly catalogue = inject(CatalogueService);
@@ -55,10 +59,11 @@ export class AdminCategoriesComponent implements OnInit {
   /** Validation/save problem shown inside the drawer. */
   readonly formError = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
-  readonly showForm = signal(false);
+  private readonly form = viewChild(NgForm);
+  readonly panel = new FormPanel(this.form);
   readonly editingId = signal<number | null>(null);
 
-  includeDeleted = false;
+  private readonly latest = new LatestRequest();
   name = '';
   nameAr = '';
   description = '';
@@ -101,15 +106,15 @@ export class AdminCategoriesComponent implements OnInit {
     this.locale.isArabic();
     return [
       { value: 'active', label: this.t('active') },
+      { value: 'deleted', label: this.t('deleted') },
       { value: 'all', label: this.t('productFilterAll') },
     ];
   });
 
-  readonly activeTab = signal<'active' | 'all'>('active');
+  readonly activeTab = signal<'active' | 'deleted' | 'all'>('active');
 
   onTab(value: string): void {
-    this.activeTab.set(value === 'all' ? 'all' : 'active');
-    this.includeDeleted = value === 'all';
+    this.activeTab.set(value === 'all' || value === 'deleted' ? value : 'active');
     this.load();
   }
 
@@ -117,12 +122,14 @@ export class AdminCategoriesComponent implements OnInit {
     return [
       { id: 'edit', label: this.t('edit'), icon: 'edit' },
       { id: 'delete', label: this.t('remove'), icon: 'delete_outline', danger: true, dividerBefore: true, hidden: item.isDeleted },
+      { id: 'restore', label: this.t('restoreProduct'), icon: 'restore_from_trash', dividerBefore: true, hidden: !item.isDeleted },
     ];
   }
 
   onRowAction(id: string, item: AdminCategory): void {
     if (id === 'edit') this.openEdit(item);
     if (id === 'delete') void this.remove(item);
+    if (id === 'restore') this.run(item, this.catalogueApi.restoreCategory(item.id), 'restoredToast');
   }
 
   ngOnInit(): void {
@@ -132,13 +139,14 @@ export class AdminCategoriesComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.catalogueApi.listCategories(this.includeDeleted).subscribe({
+    const tab = this.activeTab();
+    this.latest.run(this.catalogueApi.listCategories(tab !== 'active'), {
       next: (items) => {
-        this.items.set(items);
+        this.items.set(tab === 'deleted' ? items.filter((item) => item.isDeleted) : items);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set(this.t('loadCategoriesError'));
+      error: (err: unknown) => {
+        this.error.set(apiErrorMessage(err, this.t('loadCategoriesError')));
         this.loading.set(false);
       },
     });
@@ -151,7 +159,7 @@ export class AdminCategoriesComponent implements OnInit {
     this.description = '';
     this.descriptionAr = '';
     this.imageUrl = '';
-    this.showForm.set(true);
+    this.panel.show();
     this.formError.set(null);
   }
 
@@ -162,13 +170,12 @@ export class AdminCategoriesComponent implements OnInit {
     this.description = item.description;
     this.descriptionAr = item.descriptionAr;
     this.imageUrl = item.imageUrl ?? '';
-    this.showForm.set(true);
+    this.panel.show();
     this.formError.set(null);
   }
 
-  cancelForm(): void {
-    this.showForm.set(false);
-    this.editingId.set(null);
+  hasUnsavedChanges(): boolean {
+    return this.panel.dirty();
   }
 
   submit(): void {
@@ -196,14 +203,13 @@ export class AdminCategoriesComponent implements OnInit {
 
     op.subscribe({
       next: () => {
-        this.showForm.set(false);
-        this.editingId.set(null);
+        this.panel.hide();
         this.busyId.set(null);
         this.toast.success(this.t('saved'));
         this.load();
       },
-      error: () => {
-        this.formError.set(this.t('saveFailed'));
+      error: (err) => {
+        this.formError.set(apiErrorMessage(err, this.t('saveFailed')));
         this.busyId.set(null);
       },
     });
@@ -231,17 +237,20 @@ export class AdminCategoriesComponent implements OnInit {
   }
 
   async remove(item: AdminCategory): Promise<void> {
-    if (!(await this.confirmDialog.danger(this.t('confirmDeleteCategory'), this.categoryName(item) + '. ' + this.t('actionCannotBeUndone'), this.t('remove')))) return;
+    if (!(await this.confirmDialog.danger(this.t('confirmDeleteCategory'), this.categoryName(item) + '. ' + this.t('deleteCanRestore'), this.t('remove')))) return;
+    this.run(item, this.catalogueApi.deleteCategory(item.id), 'deletedToast');
+  }
+
+  private run(item: AdminCategory, request: Observable<unknown>, done: AdminUiKey): void {
     this.busyId.set(item.id);
-    this.formError.set(null);
-    this.catalogueApi.deleteCategory(item.id).subscribe({
+    request.subscribe({
       next: () => {
-        this.toast.success(this.t('updated'));
+        this.toast.success(this.t(done));
         this.busyId.set(null);
         this.load();
       },
-      error: () => {
-        this.toast.error(this.t('actionFailed'));
+      error: (err: unknown) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });

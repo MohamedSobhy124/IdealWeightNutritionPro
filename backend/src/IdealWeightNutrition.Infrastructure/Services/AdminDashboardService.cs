@@ -27,6 +27,9 @@ internal sealed class AdminDashboardService : IAdminDashboardService
 
         var now = _clock.Now;
         var readyToProcess = _db.ReadyToProcess();
+        // Products, not variants: the same rows as the list behind the number.
+        var lowStock = AdminProductService.ApplyProductFilter(_db.Products, "lowstock");
+        var outOfStock = AdminProductService.ApplyProductFilter(_db.Products, "outofstock");
 
         // All the scalar counts in ONE round trip (each was its own query before; the database is
         // remote, so round trips dominate). SELECT 1 is just a one-row source for the subqueries.
@@ -52,15 +55,8 @@ internal sealed class AdminDashboardService : IAdminDashboardService
                     r => r.Status == ReturnStatuses.Pending
                          || r.Status == ReturnStatuses.Approved
                          || r.Status == ReturnStatuses.Processing),
-                SimpleOut = _db.Products.Count(p => !p.IsDeleted && p.ProductType == ProductType.Simple
-                    && p.StockQuantity == 0),
-                SimpleLow = _db.Products.Count(p => !p.IsDeleted && p.ProductType == ProductType.Simple
-                    && p.StockQuantity > 0 && p.StockQuantity <= p.MinimumStockAlert),
-                VariantOut = _db.Set<ProductVariant>().Count(v => !v.IsDeleted && v.StockQuantity == 0
-                    && _db.Products.Any(p => p.Id == v.ProductId && !p.IsDeleted && p.ProductType == ProductType.Variable)),
-                VariantLow = _db.Set<ProductVariant>().Count(v => !v.IsDeleted
-                    && v.StockQuantity > 0 && v.StockQuantity <= v.MinimumStockAlert
-                    && _db.Products.Any(p => p.Id == v.ProductId && !p.IsDeleted && p.ProductType == ProductType.Variable)),
+                LowStock = lowStock.Count(),
+                OutOfStock = outOfStock.Count(),
                 ActiveFlashSales = _db.FlashSales.Count(
                     f => !f.IsDeleted && f.IsActive && f.StartDate <= now && f.EndDate >= now),
                 ActiveComboOffers = _db.ComboOffers.Count(
@@ -112,8 +108,8 @@ internal sealed class AdminDashboardService : IAdminDashboardService
             RevenueToday = Math.Round((counts.ReceivedToday ?? 0) - (double)(counts.RefundedToday ?? 0), 2),
             PendingReturns = counts.PendingReturns,
             ActiveReturns = counts.ActiveReturns,
-            LowStockProducts = counts.SimpleLow + counts.VariantLow,
-            OutOfStockProducts = counts.SimpleOut + counts.VariantOut,
+            LowStockProducts = counts.LowStock,
+            OutOfStockProducts = counts.OutOfStock,
             ActiveFlashSales = counts.ActiveFlashSales,
             ActiveComboOffers = counts.ActiveComboOffers,
             PublishedBlogPosts = counts.PublishedBlogPosts,

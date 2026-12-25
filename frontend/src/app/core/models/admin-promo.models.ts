@@ -1,3 +1,5 @@
+import type { CampaignState } from '../utils/campaign-status';
+
 export type DiscountType = 'Percentage' | 'FixedAmount' | 1 | 2;
 
 export interface AdminPromoCodeListItem {
@@ -11,6 +13,7 @@ export interface AdminPromoCodeListItem {
   timesUsed: number;
   usageLimit?: number;
   isActive: boolean;
+  state: CampaignState;
 }
 
 export interface AdminPromoCodeDetail {

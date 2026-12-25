@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 13 were approved on 24 and 25 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 14 were approved on 24 and 25 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -454,6 +454,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** API, Rule.
 
 #### ADM-08. Saving a product discards unsaved variant edits
+
+**Fixed in batch 14.**
+
 - **Where:** product edit. **Proof:** Code.
 - **Evidence:** `ADM/products/admin-product-detail.component.ts:149-160, 575-606`.
 - **Impact:** staff change prices and stock in the grid, press Save, see "Saved", and the changes are gone.
@@ -461,6 +464,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** API (extra variant fields).
 
 #### ADM-09. The users screen shows only 200 people
+
+**Fixed in batch 14.**
+
 - **Where:** users. **Proof:** Code.
 - **Evidence:** `SVC/AdminUserService.cs:25-28`, sorted from Z to A.
 - **Impact:** past 200 accounts, some users (including staff) cannot be found or deactivated.
@@ -531,25 +537,25 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-30 | Contrast, both themes | **Fixed in batch 12.** Light grey text 2.54:1, "Only 2 left" 4.15:1, step labels 2.33:1, brand tag 4.29:1. Target is 4.5:1 | Ran. `ink-400` token and badge colours | Darken the tokens | S | none |
 | CUS-31 | Shop, 320 px, Arabic | **Fixed in batch 13.** The page scrolls sideways by 5 to 32 px | Ran. The exact element was not isolated | Let the toolbar wrap | S | none |
 | CUS-32 | Bought together | **Fixed in batch 13.** If one item fails, the others stay in the cart and a retry duplicates them | Code. `FE/features/catalogue/product-bought-together.component.ts:183-195` | Report what was added | S | none |
-| ADM-10 | Reviews | Employees see it in the menu but always get "no permission" | Ran. `ADM/admin.routes.ts:72-76`; `API/Features/Admin/AdminReviewEndpoints.cs:22` | Give access or hide it | S | Rule |
+| ADM-10 | Reviews | **Fixed with batch 11.** Employees see it in the menu but always get "no permission" | Ran. `ADM/admin.routes.ts:72-76`; `API/Features/Admin/AdminReviewEndpoints.cs:22` | Give access or hide it | S | Rule |
 | ADM-11 | Orders list | **Fixed in batch 8.** The "Approved" payment filter finds nothing; Paid and others are missing; the tab count and rows differ | Code. `ADM/orders/admin-orders.component.ts:34, 90` | Use the real statuses | S | API |
 | ADM-12 | Combo and flash lists | **Fixed in batch 3.** Every combo says "Out of stock" and the item count is "—" | Ran. `ADM/combo-offers/admin-combo-offers.component.html:49-51` | Match the field names | S | API |
 | ADM-13 | Flash sale, combo edit | **Fixed in batch 3.** Removed products come back after reload and cannot be added again | Code. `SVC/AdminFlashSaleService.cs:254-257`; `SVC/AdminComboOfferService.cs:365-368` | Leave out deleted items | S | API |
-| ADM-14 | Flash sale, combo edit | No way to choose a variant | Code. `admin-flash-sale-form.component.ts:274-284` | Add a variant picker | M | none |
-| ADM-15 | Tables | Bulk actions affect only the current page; sorting covers one page; older answers can replace newer ones | Code. `FE/shared/ui/ui-data-table.component.ts:716-732, 791-834` | Clear selection on page change; sort on the server; cancel old requests | M | API |
-| ADM-16 | Reviews, newsletter | Only the first 200 and 500 records are shown, without saying so | Code. `SVC/ReviewService.cs:254`; `SVC/NewsletterService.cs` | Server paging | M | API |
-| ADM-17 | Variants | "Generate" and "Convert" drop unsaved edits; converting sets stock to 0 without warning; the badge shows the parent's stock | Code. `ADM/products/admin-product-detail.component.ts:309-330, 450-458` | Confirm and explain; show the variant total | S | API |
-| ADM-18 | "Notify subscribers" | Sends at once, before products are added and even if the sale is off; there is no unsubscribe link, and failed emails are not recorded | Code. `SVC/AdminFlashSaleService.cs:84-112, 274-284` | A separate "Send announcement" that runs in the background | M | API, DB, Rule |
-| ADM-19 | Load failures | List pages show the error and "none found" together. Dashboard, detail and edit pages have no Retry | Ran | Hide the empty message on error; add Retry | S | none |
-| ADM-20 | Save and delete messages | The server's reason is replaced by "Action failed"; some deletes only hide the record and cannot be undone | Code. `ADM/promo-codes/admin-promo-codes.component.ts:188-191`; `SVC/AdminCatalogueService.cs:122-201` | Show the reason; add Restore | M | API |
-| ADM-21 | Side panels | Closing a half-filled panel gives no warning | Code. `ADM/catalogue/admin-categories.component.html:14-21` | Ask before closing | S | none |
-| ADM-22 | Blog | A hidden post disappears after reload and cannot be restored | Code. `FE/core/services/admin-blog.service.ts` | Add a Hidden tab | S | none |
-| ADM-23 | Services, service offers | On/off gives no message; ended offers still say "Active" | Code. `ADM/services/admin-services.component.ts:72-93` | Messages and correct status | S | none |
-| ADM-24 | Service purchase | Payment status is free text; a typo makes a paid customer unpaid | Code. `SVC/AdminServicePurchaseService.cs:162-167` | Drop-down, server check, confirmation | S | API |
-| ADM-25 | New user | The role starts as Admin and role changes are not confirmed | Code. `ADM/users/admin-users.component.ts:206-223` | Start as Employee; confirm | S | none |
-| ADM-26 | Video banner, theme | Delete has no confirmation; the load error mentions orders; a failed theme load says "none" | Code. `ADM/video-banner/admin-video-banner.component.ts:47-129` | Confirm; correct texts | S | none |
+| ADM-14 | Flash sale, combo edit | **Fixed in batch 14.** No way to choose a variant | Code. `admin-flash-sale-form.component.ts:274-284` | Add a variant picker | M | none |
+| ADM-15 | Tables | **Fixed in batch 14.** Bulk actions affect only the current page; sorting covers one page; older answers can replace newer ones | Code. `FE/shared/ui/ui-data-table.component.ts:716-732, 791-834` | Clear selection on page change; sort on the server; cancel old requests | M | API |
+| ADM-16 | Reviews, newsletter | **Fixed in batch 14.** Only the first 200 and 500 records are shown, without saying so | Code. `SVC/ReviewService.cs:254`; `SVC/NewsletterService.cs` | Server paging | M | API |
+| ADM-17 | Variants | **Fixed in batch 14.** "Generate" and "Convert" drop unsaved edits; converting sets stock to 0 without warning; the badge shows the parent's stock | Code. `ADM/products/admin-product-detail.component.ts:309-330, 450-458` | Confirm and explain; show the variant total | S | API |
+| ADM-18 | "Notify subscribers" | **Fixed in batch 14.** Sends at once, before products are added and even if the sale is off; there is no unsubscribe link, and failed emails are not recorded | Code. `SVC/AdminFlashSaleService.cs:84-112, 274-284` | A separate "Send announcement" that runs in the background | M | API, DB, Rule |
+| ADM-19 | Load failures | **Fixed in batch 14.** List pages show the error and "none found" together. Dashboard, detail and edit pages have no Retry | Ran | Hide the empty message on error; add Retry | S | none |
+| ADM-20 | Save and delete messages | **Fixed in batch 14.** The server's reason is replaced by "Action failed"; some deletes only hide the record and cannot be undone | Code. `ADM/promo-codes/admin-promo-codes.component.ts:188-191`; `SVC/AdminCatalogueService.cs:122-201` | Show the reason; add Restore | M | API |
+| ADM-21 | Side panels | **Fixed in batch 14.** Closing a half-filled panel gives no warning | Code. `ADM/catalogue/admin-categories.component.html:14-21` | Ask before closing | S | none |
+| ADM-22 | Blog | **Fixed in batch 14.** A hidden post disappears after reload and cannot be restored | Code. `FE/core/services/admin-blog.service.ts` | Add a Hidden tab | S | none |
+| ADM-23 | Services, service offers | **Fixed in batch 14.** On/off gives no message; ended offers still say "Active" | Code. `ADM/services/admin-services.component.ts:72-93` | Messages and correct status | S | none |
+| ADM-24 | Service purchase | **Fixed in batch 14.** Payment status is free text; a typo makes a paid customer unpaid | Code. `SVC/AdminServicePurchaseService.cs:162-167` | Drop-down, server check, confirmation | S | API |
+| ADM-25 | New user | **Fixed in batch 14.** The role starts as Admin and role changes are not confirmed | Code. `ADM/users/admin-users.component.ts:206-223` | Start as Employee; confirm | S | none |
+| ADM-26 | Video banner, theme | **Fixed in batch 14.** Delete has no confirmation; the load error mentions orders; a failed theme load says "none" | Code. `ADM/video-banner/admin-video-banner.component.ts:47-129` | Confirm; correct texts | S | none |
 | ADM-27 | Contrast | **Fixed in batch 12.** Menu headings and hints 2.54:1 in light mode; danger-zone text 2.43:1 and step labels 1.31:1 in dark | Ran | Adjust the tokens | S | none |
-| ADM-28 | Stock notifications | Product links send Employees back to Orders | Code. `ADM/stock-notifications/admin-stock-notifications.component.html:34-35` | Plain text for Employees | S | none |
+| ADM-28 | Stock notifications | **Fixed in batch 14.** Product links send Employees back to Orders | Code. `ADM/stock-notifications/admin-stock-notifications.component.html:34-35` | Plain text for Employees | S | none |
 | PRF-02 | Home, shop, wishlist | Home downloads about 7 to 9 MB, shop 3 to 4 MB, wishlist 5 MB | Ran | Resize images, use WebP/AVIF, load lower sections later | M | none |
 | PRF-03 | Cart, checkout, account, sign-in | The page jumps while loading (layout shift often 0.4 to 1.0; target 0.1). Server-rendered product pages are fine; home and shop reach 0.12 to 0.15 | Ran | Reserve space while loading | M | none |
 | PRF-04 | First load | The initial bundle is 1.00 MB against a 500 kB target; four page styles exceed 12 kB | Build output | Split admin and heavy parts; trim CSS | M | none |
@@ -594,11 +600,11 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-44 | Notifications | **Fixed in batch 13.** Customer notifications link to the admin orders page | `SVC/InAppNotificationService.cs:146` | Use the customer page | S | none |
 | CUS-45 | Cart | **Fixed in batch 13.** Deleting an option silently switches the customer's cart to the cheapest variant | `SVC/AdminProductVariantService.cs:133-219` | Remove the line and say so | S | none |
 | CUS-46 | Content | Test products ("ewwe", "weewew"), Arabic text in English campaign fields, missing product image | Seen in the copied data | Clean up in the admin | S | DB (content) |
-| ADM-29 | Arabic admin | Some statuses, roles, audit names and five server messages are in English | `ADM/service-purchases/`, `ADM/users/admin-users.component.html:35, 74`; `API/Features/Admin/AdminCompanyUserEndpoints.cs:115-162` | Translate | S | none |
-| ADM-30 | Dashboard | The service purchase label, returns link and low-stock count do not match; chart colours ignore dark mode | `ADM/dashboard/admin-dashboard.component.ts:94-158` | Correct | S | none |
-| ADM-31 | Navigation | The city areas breadcrumb opens a missing page; Back forgets order filters | `ADM/admin-shell.component.ts:298-314`; `ADM/orders/admin-orders.component.ts:146-154` | Correct | S | none |
-| ADM-32 | Keyboard | The user menu and tabs lack labels and arrow keys | `ADM/admin-shell.component.html` | Add | S | none |
-| ADM-33 | Campaign status | Uses the computer's clock, not UAE time | `FE/core/utils/campaign-status.ts:12-20` | Use the server's status | S | API |
+| ADM-29 | Arabic admin | **Fixed in batch 14.** Some statuses, roles, audit names and five server messages are in English | `ADM/service-purchases/`, `ADM/users/admin-users.component.html:35, 74`; `API/Features/Admin/AdminCompanyUserEndpoints.cs:115-162` | Translate | S | none |
+| ADM-30 | Dashboard | **Fixed in batch 14.** The service purchase label, returns link and low-stock count do not match; chart colours ignore dark mode | `ADM/dashboard/admin-dashboard.component.ts:94-158` | Correct | S | none |
+| ADM-31 | Navigation | **Fixed in batch 14.** The city areas breadcrumb opens a missing page; Back forgets order filters | `ADM/admin-shell.component.ts:298-314`; `ADM/orders/admin-orders.component.ts:146-154` | Correct | S | none |
+| ADM-32 | Keyboard | **Fixed in batch 14.** The user menu and tabs lack labels and arrow keys | `ADM/admin-shell.component.html` | Add | S | none |
+| ADM-33 | Campaign status | **Fixed in batch 14.** Uses the computer's clock, not UAE time | `FE/core/utils/campaign-status.ts:12-20` | Use the server's status | S | API |
 | PRF-08 | Exports, variants | Exports load everything; variant generation has no limit; "regenerate slugs" changes live addresses | `SVC/AdminProductService.cs:315, 808`; `SVC/AdminProductVariantService.cs:292-311` | Limits and a warning | M | none |
 | SEO-03 | Missing product, denied order | No main heading | Ran | Add a heading | S | none |
 | QLT-03 | Large classes | PaymentService 2,229 lines, TamaraHelper 1,446, AdminOrderService 1,171, CartService 1,147; checkout styles 1,022 | Line counts | Split by gateway and task, after tests exist | L | none |
@@ -1030,3 +1036,37 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 - CUS-36: quick view on phones is your choice.
 - Other small controls are 32 to 42 px on phones: product card hearts, "view all" links, form fields and category pills.
 - Combo and flash sale descriptions in Arabic are not in the API. Dates in the admin are for batch 14.
+
+### Batch 14: admin forms and lists (25 December 2026)
+
+| ID | What changed |
+|---|---|
+| ADM-08 | "Save changes" saves edited variant rows together with the product, or nothing at all. Unsaved rows count as unsaved changes. An empty price or stock names the variant. If units were sold meanwhile, nothing is saved and the real count shows. |
+| ADM-09 | Users have pages, search, sorting and separate counts for staff and customers. |
+| ADM-10 | Employees can open and approve reviews. This came with batch 11 and was tried again here. |
+| ADM-14 | Adding a product to a flash sale or combo asks which variant. "All variants" (combos: "No specific variant") is still possible. The item list names the variant. |
+| ADM-15, 16 | Sorting and paging cover the whole list, not one page: orders, products, users, reviews, newsletter, service purchases. A late answer never replaces a newer one. A row that leaves the page leaves the selection. |
+| ADM-17 | "Generate" and "Convert" keep typed text, so there is nothing to ask about. "Convert" first explains that stock then starts at 0. The badge and total count the variants. |
+| ADM-18 | The "Notify subscribers" tick is gone. A saved offer that is live and has products has a "Send announcement" button. It asks first, sends in the background, shows sent and failed counts, and every email has an unsubscribe link. |
+| ADM-19 | A failed load shows one message with "Try again" on lists, dashboard, detail and edit pages. "Not found" shows only when the server says so. |
+| ADM-20 | Messages give the server's reason. Deleted categories, brands, flash sales and combos can be restored; offers come back switched off. |
+| ADM-21 | Side panels ask before they close with typed text. Escape closes only the panel in front. |
+| ADM-22, 23 | Blog has Visible and Hidden tabs. Services say whether they were switched on or off. Service offers show live, scheduled, ended or off. |
+| ADM-24, 25 | Payment and service status are lists, checked by the server; a changed payment status is confirmed. A new user starts as Employee (Customer on that tab) and a role change is confirmed. |
+| ADM-26 | Deleting the banner video or poster asks first. Failed loads say so instead of "none". |
+| ADM-28 | Employees see product names without a link they may not open. |
+| ADM-29 | Roles, statuses, order history names and the remaining server messages are in Arabic. Admin dates follow the language. |
+| ADM-30 | Dashboard labels and links open the matching list. Charts can be read in dark mode. |
+| ADM-31, 32 | The city areas path no longer links to a missing page. Going back keeps filters, sorting and page. The user menu and tabs work with the keyboard. |
+| ADM-33 | Offer status comes from the server, in UAE time. |
+
+**API:** `GET admin/users` now returns pages instead of a plain list. Added: sorting, restore, announcement, `state` on offers and variant names on offer items. Product save accepts more variant fields. `notifySubscribers` is ignored. An unknown payment or service status is refused. Publish the API and the storefront together. **Database, settings:** none.
+
+**Verified:** 188 frontend and 419 backend tests, and the production build. 47 admin pages and states were compared before and after, mostly on desktop, plus Arabic, dark mode and 375 px, against the local test database. No sideways scrolling was measured. Tried in the browser: saving variant price and stock, adding one variant to a flash sale, an announcement to three test addresses, deleting and restoring a flash sale, sorting and going back, the keyboard menu, the confirmations, and reviews and stock alerts as an Employee.
+
+**Not verified:** a real email to subscribers, a list with hundreds of subscribers, and a screen reader.
+
+**Left as it is:**
+- An announcement that a restart interrupts shows "stopped" and does not continue by itself. Failures are counted and logged, not kept per address.
+- The details line in the order history stays in the language the server wrote it in.
+- The returns list still loads all rows at once.

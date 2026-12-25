@@ -18,6 +18,8 @@ public class AdminServiceOfferListItemDto
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
     public required bool IsActive { get; init; }
+    /// <summary>"live", "scheduled", "ended" or "off", by the shop's clock (UAE time).</summary>
+    public required string State { get; init; }
 }
 
 public sealed class AdminServiceOfferDetailDto : AdminServiceOfferListItemDto

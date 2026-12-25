@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
@@ -33,6 +32,8 @@ import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { ServiceSubscriptionService } from '../../../core/services/service-subscription.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { isNotFound } from '../../../core/utils/load-failure';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,13 +43,13 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
     UiErrorSummaryComponent,
     UiFormBarComponent,
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     FormsModule,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiSkeletonComponent,
   ],
   templateUrl: './admin-promo-form.component.html',
@@ -103,6 +104,12 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
   }
 
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
+
   ngOnInit(): void {
     this.combosApi.listActive().subscribe({ next: (items) => this.allCombos.set(items) });
     this.servicesApi.listServices().subscribe({ next: (items) => this.allServices.set(items) });
@@ -124,8 +131,8 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
           this.loadUsages();
           this.loading.set(false);
         },
-        error: () => {
-          this.error.set(this.t('promoCodeNotFound'));
+        error: (err) => {
+          this.error.set(this.t(isNotFound(err) ? 'promoCodeNotFound' : 'loadRecordError'));
           this.loading.set(false);
         },
       });
@@ -189,7 +196,7 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
       this.productResults.set([]);
       return;
     }
-    this.productsApi.list(1, 20, term).subscribe({
+    this.productsApi.list({ search: term, pageSize: 20 }).subscribe({
       next: (res) => {
         const excluded = new Set((this.exclusions()?.products ?? []).map((p) => p.productId));
         this.productResults.set(res.items.filter((p) => !excluded.has(p.id)));

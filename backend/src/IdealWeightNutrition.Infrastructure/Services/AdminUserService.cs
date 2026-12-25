@@ -20,11 +20,44 @@ internal sealed class AdminUserService : IAdminUserService
         _db = db;
     }
 
-    public async Task<IReadOnlyList<AdminUserListItemDto>> ListAsync(CancellationToken cancellationToken = default)
+    public async Task<AdminUserListResponse> ListAsync(AdminUserQuery query, CancellationToken cancellationToken = default)
     {
-        var users = await _db.Users.AsNoTracking()
-            .OrderByDescending(u => u.Email)
-            .Take(200)
+        var page = Math.Max(1, query.Page);
+        var pageSize = Math.Clamp(query.PageSize, 1, 100);
+
+        var found = _db.Users.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var term = query.Search.Trim();
+            found = found.Where(u =>
+                (u.Name != null && u.Name.Contains(term))
+                || (u.Email != null && u.Email.Contains(term))
+                || (u.PhoneNumber != null && u.PhoneNumber.Contains(term)));
+        }
+
+        // Someone with any role besides Customer works in the back office.
+        var staffRoleIds = _db.Roles.Where(r => r.Name != Roles.Customer).Select(r => r.Id);
+        var staff = found.Where(u => _db.UserRoles.Any(ur => ur.UserId == u.Id && staffRoleIds.Contains(ur.RoleId)));
+        var customers = found.Where(u => !_db.UserRoles.Any(ur => ur.UserId == u.Id && staffRoleIds.Contains(ur.RoleId)));
+
+        var staffCount = await staff.CountAsync(cancellationToken);
+        var customerCount = await customers.CountAsync(cancellationToken);
+
+        var (rows, total) = query.Group?.ToLowerInvariant() switch
+        {
+            "staff" => (staff, staffCount),
+            "customers" => (customers, customerCount),
+            _ => (found, staffCount + customerCount)
+        };
+
+        var descending = ListOrder.Descending(query.Dir);
+        var sorted = string.Equals(query.Sort, "email", StringComparison.OrdinalIgnoreCase)
+            ? rows.By(u => u.Email, descending)
+            : rows.By(u => u.Name, descending).ThenBy(u => u.Email);
+        var users = await sorted
+            .ThenBy(u => u.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
 
         var companyIds = users.Where(u => u.CompanyId is > 0).Select(u => u.CompanyId!.Value).Distinct().ToList();
@@ -34,7 +67,7 @@ internal sealed class AdminUserService : IAdminUserService
                 .Where(c => companyIds.Contains(c.Id))
                 .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        // One query for all roles instead of GetRolesAsync per user (up to 200 round trips).
+        // One query for all roles instead of GetRolesAsync per user (one round trip each).
         var userIds = users.Select(u => u.Id).ToList();
         var rolesByUser = (await _db.UserRoles.AsNoTracking()
                 .Where(ur => userIds.Contains(ur.UserId))
@@ -61,7 +94,15 @@ internal sealed class AdminUserService : IAdminUserService
             });
         }
 
-        return items;
+        return new AdminUserListResponse
+        {
+            Items = items,
+            TotalCount = total,
+            Page = page,
+            PageSize = pageSize,
+            StaffCount = staffCount,
+            CustomerCount = customerCount
+        };
     }
 
     public async Task<IReadOnlyList<string>> ListRolesAsync(CancellationToken cancellationToken = default) =>

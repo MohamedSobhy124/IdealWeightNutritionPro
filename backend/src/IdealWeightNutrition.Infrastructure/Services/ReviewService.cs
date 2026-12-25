@@ -240,20 +240,43 @@ internal sealed class ReviewService : IReviewService
         }).ToList();
     }
 
-    public async Task<IReadOnlyList<AdminReviewListItemDto>> ListAdminReviewsAsync(
-        string? status,
+    public async Task<AdminReviewListResponse> ListAdminReviewsAsync(
+        AdminReviewQuery request,
         CancellationToken cancellationToken = default)
     {
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var query = _db.Reviews.AsNoTracking();
 
-        if (string.Equals(status, "pending", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(request.Status, "pending", StringComparison.OrdinalIgnoreCase))
             query = query.Where(r => !r.IsApproved);
-        else if (string.Equals(status, "approved", StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(request.Status, "approved", StringComparison.OrdinalIgnoreCase))
             query = query.Where(r => r.IsApproved);
 
-        var reviews = await query.OrderByDescending(r => r.CreatedAt).Take(200).ToListAsync(cancellationToken);
-        if (reviews.Count == 0)
-            return [];
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var term = request.Search.Trim();
+            query = query.Where(r =>
+                r.Comment.Contains(term)
+                || _db.Users.Any(u => u.Id == r.UserId
+                    && ((u.Name != null && u.Name.Contains(term)) || (u.Email != null && u.Email.Contains(term))))
+                || _db.Products.Any(p => p.Id == r.ProductId && p.Title.Contains(term))
+                || _db.ServiceSubscriptions.Any(s => s.Id == r.ServiceSubscriptionId && s.Title.Contains(term)));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var descending = ListOrder.Descending(request.Dir);
+        var sorted = request.Sort?.ToLowerInvariant() switch
+        {
+            "createdat" => query.By(r => r.CreatedAt, descending),
+            "rating" => query.By(r => r.Rating, descending).ThenByDescending(r => r.CreatedAt),
+            _ => query.OrderByDescending(r => r.CreatedAt)
+        };
+        var reviews = await sorted
+            .ThenByDescending(r => r.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
 
         var productIds = reviews.Where(r => r.ProductId.HasValue).Select(r => r.ProductId!.Value).Distinct().ToList();
         var products = await _db.Products.AsNoTracking()
@@ -270,7 +293,7 @@ internal sealed class ReviewService : IReviewService
             .Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, cancellationToken);
 
-        return reviews.Select(r =>
+        var items = reviews.Select(r =>
         {
             products.TryGetValue(r.ProductId ?? 0, out var product);
             services.TryGetValue(r.ServiceSubscriptionId ?? 0, out var service);
@@ -291,6 +314,8 @@ internal sealed class ReviewService : IReviewService
                 IsVerifiedPurchase = r.IsVerifiedPurchase
             };
         }).ToList();
+
+        return new AdminReviewListResponse { Items = items, TotalCount = total, Page = page, PageSize = pageSize };
     }
 
     public async Task ToggleApprovalAsync(int reviewId, CancellationToken cancellationToken = default)

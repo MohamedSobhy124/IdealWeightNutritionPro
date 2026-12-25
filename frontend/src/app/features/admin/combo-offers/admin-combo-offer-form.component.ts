@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal, viewChild } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UnsavedChangesForm } from '../../../core/guards/unsaved-changes-form';
@@ -16,17 +16,14 @@ import {
 
 } from '../../../core/models/admin-combo-offer.models';
 
-import { AdminProductListItem } from '../../../core/models/admin-product.models';
-
 import { AdminComboOfferService } from '../../../core/services/admin-combo-offer.service';
 import { AdminMediaService } from '../../../core/services/admin-service.service';
-import { AdminProductService } from '../../../core/services/admin-product.service';
 import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
@@ -35,6 +32,10 @@ import {
   UiFormBarComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import type { CampaignState } from '../../../core/utils/campaign-status';
+import { isNotFound } from '../../../core/utils/load-failure';
+import { OfferAnnouncementComponent } from '../offer-announcement.component';
+import { OfferProduct, OfferProductPickerComponent } from '../offer-product-picker.component';
 
 
 
@@ -48,12 +49,13 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
     UiAlertComponent,
     UiErrorSummaryComponent,
     UiFormBarComponent,
-    RouterLink,
+    OfferAnnouncementComponent,
+    OfferProductPickerComponent,
     FormsModule,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiSkeletonComponent,
   ],
 
@@ -67,7 +69,6 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
   private readonly comboApi = inject(AdminComboOfferService);
   private readonly mediaApi = inject(AdminMediaService);
-  private readonly productsApi = inject(AdminProductService);
   readonly catalogue = inject(CatalogueService);
 
   private readonly route = inject(ActivatedRoute);
@@ -95,7 +96,11 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
   readonly items = signal<AdminComboOfferItem[]>([]);
 
-  readonly productResults = signal<AdminProductListItem[]>([]);
+  private readonly picker = viewChild(OfferProductPickerComponent);
+  readonly adding = signal(false);
+
+  /** Where the saved offer stands, by the server's clock. */
+  readonly state = signal<CampaignState | null>(null);
 
   readonly busyItemId = signal<number | null>(null);
   readonly images = signal<AdminComboOfferImage[]>([]);
@@ -106,8 +111,6 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
 
   comboOfferId: number | null = null;
-
-  productSearch = '';
 
   itemQty = 1;
 
@@ -139,9 +142,12 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
   endDate = '';
 
   isActive = true;
-  notifySubscribers = false;
 
 
+
+  variantName(item: AdminComboOfferItem): string {
+    return this.locale.pick(item.variantName ?? '', item.variantNameAr || item.variantName || '');
+  }
 
   t(key: AdminUiKey): string {
 
@@ -150,6 +156,12 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
   }
 
 
+
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
 
   ngOnInit(): void {
 
@@ -180,15 +192,16 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
           this.applyCombo(combo);
 
           this.items.set(combo.items);
+          this.state.set(combo.state);
           this.images.set(combo.images ?? []);
 
           this.loading.set(false);
 
         },
 
-        error: () => {
+        error: (err) => {
 
-          this.error.set(this.t('comboOfferNotFound'));
+          this.error.set(this.t(isNotFound(err) ? 'comboOfferNotFound' : 'loadRecordError'));
 
           this.loading.set(false);
 
@@ -272,31 +285,7 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
 
 
-  searchProducts(): void {
-
-    const term = this.productSearch.trim();
-
-    if (!term) {
-
-      this.productResults.set([]);
-
-      return;
-
-    }
-
-    const existing = new Set(this.items().map((i) => i.productId));
-
-    this.productsApi.list(1, 20, term).subscribe({
-
-      next: (res) => this.productResults.set(res.items.filter((p) => !existing.has(p.id))),
-
-    });
-
-  }
-
-
-
-  addItem(productId: number): void {
+  addItem(product: OfferProduct): void {
 
     if (!this.comboOfferId || this.itemQty < 1) {
 
@@ -308,11 +297,13 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
     }
 
+    this.adding.set(true);
+
     this.comboApi
 
       .addItem(this.comboOfferId, {
 
-        productId,
+        ...product,
 
         quantity: this.itemQty,
 
@@ -330,9 +321,9 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
           this.itemError.set(false);
 
-          this.productSearch = '';
+          this.adding.set(false);
 
-          this.productResults.set([]);
+          this.picker()?.clear();
 
           this.itemQty = 1;
 
@@ -341,6 +332,8 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
         },
 
         error: (err) => {
+
+          this.adding.set(false);
 
           this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
 
@@ -370,9 +363,9 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
       },
 
-      error: () => {
+      error: (err) => {
 
-        this.itemMessage.set(this.t('actionFailed'));
+        this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
 
         this.itemError.set(true);
 
@@ -486,7 +479,6 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
       displayOrder: this.displayOrder || 0,
       allowFreeDelivery: this.allowFreeDelivery,
       freeDeliveryMinimumAmount: this.allowFreeDelivery ? Number(this.freeDeliveryMinimumAmount) : 0,
-      notifySubscribers: this.notifySubscribers,
 
       isActive: this.isActive,
 
@@ -516,6 +508,7 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
         this.submitting.set(false);
         this.markSaved();
+        this.state.set(combo.state);
         this.toast.success(this.t('saved'));
 
         if (!this.isEdit()) {

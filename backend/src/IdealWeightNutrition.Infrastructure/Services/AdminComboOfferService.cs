@@ -12,13 +12,13 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
 {
     private readonly AppDbContext _db;
     private readonly LegacyImageStorage _images;
-    private readonly IEmailService _email;
+    private readonly IDateTimeProvider _clock;
 
-    public AdminComboOfferService(AppDbContext db, LegacyImageStorage images, IEmailService email)
+    public AdminComboOfferService(AppDbContext db, LegacyImageStorage images, IDateTimeProvider clock)
     {
         _db = db;
         _images = images;
-        _email = email;
+        _clock = clock;
     }
 
     public async Task<IReadOnlyList<AdminComboOfferListItemDto>> ListAsync(
@@ -37,6 +37,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
 
         // The same stock and price rules as the shop, so both always agree.
         var products = await ComboOfferService.LoadProductsAsync(_db, combos, cancellationToken);
+        var now = _clock.Now;
         return combos.Select(c =>
         {
             var original = ComboOfferService.CalculateOriginalPrice(c, products);
@@ -54,6 +55,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
                 EndDate = c.EndDate,
                 IsActive = c.IsActive,
                 IsDeleted = c.IsDeleted,
+                State = CampaignDates.State(c.IsActive, c.StartDate, c.EndDate, now),
                 ItemCount = c.Items.Count,
                 DisplayOrder = c.DisplayOrder
             };
@@ -98,8 +100,6 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
 
         _db.ComboOffers.Add(combo);
         await _db.SaveChangesAsync(cancellationToken);
-        if (request.NotifySubscribers)
-            await NotifySubscribersAsync($"New combo offer: {combo.Name}", $"<p>A new combo offer is live: <strong>{combo.Name}</strong>.</p>", cancellationToken);
         return await MapDetailAsync(combo, cancellationToken);
     }
 
@@ -151,6 +151,15 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
 
         combo.IsDeleted = true;
         combo.IsActive = false;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RestoreAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var combo = await _db.ComboOffers.FirstOrDefaultAsync(c => c.Id == id && c.IsDeleted, cancellationToken)
+            ?? throw new InvalidOperationException("Combo offer not found.");
+
+        combo.IsDeleted = false;
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -211,7 +220,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         var product = await _db.Products.AsNoTracking()
             .FirstAsync(p => p.Id == request.ProductId, cancellationToken);
 
-        return MapItem(item, product.Title);
+        return MapItem(item, product.Title, await VariantNamesAsync([item.ProductVariantId], cancellationToken));
     }
 
     public async Task RemoveItemAsync(int itemId, CancellationToken cancellationToken = default)
@@ -247,7 +256,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             .Where(p => p.Id == item.ProductId)
             .Select(p => p.Title)
             .FirstOrDefaultAsync(cancellationToken) ?? $"Product #{item.ProductId}";
-        return MapItem(item, title);
+        return MapItem(item, title, await VariantNamesAsync([item.ProductVariantId], cancellationToken));
     }
 
     public async Task<AdminComboOfferImageDto> AddImageAsync(
@@ -354,6 +363,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             : await _db.Products.AsNoTracking()
                 .Where(p => productIds.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id, p => p.Title, cancellationToken);
+        var variants = await VariantNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
 
         return new AdminComboOfferDetailDto
         {
@@ -368,6 +378,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             EndDate = combo.EndDate,
             IsActive = combo.IsActive,
             IsDeleted = combo.IsDeleted,
+            State = CampaignDates.State(combo.IsActive, combo.StartDate, combo.EndDate, _clock.Now),
             MinimumQuantity = combo.MinimumQuantity,
             MaximumQuantity = combo.MaximumQuantity,
             DisplayOrder = combo.DisplayOrder,
@@ -375,7 +386,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             FreeDeliveryMinimumAmount = combo.FreeDeliveryMinimumAmount,
             Items = items
                 .OrderBy(i => i.DisplayOrder)
-                .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}")))
+                .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}"), variants))
                 .ToList(),
             Images = combo.Images
                 .OrderBy(i => i.DisplayOrder)
@@ -385,27 +396,25 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         };
     }
 
-    private static AdminComboOfferItemDto MapItem(ComboOfferItem item, string productTitle) => new()
+    private Task<Dictionary<int, (string? En, string? Ar)>> VariantNamesAsync(
+        IEnumerable<int?> ids, CancellationToken cancellationToken) =>
+        OrderLineNames.LoadVariantNamesAsync(
+            _db, ids.OfType<int>().Where(id => id > 0).Distinct().ToList(), cancellationToken);
+
+    private static AdminComboOfferItemDto MapItem(
+        ComboOfferItem item,
+        string productTitle,
+        Dictionary<int, (string? En, string? Ar)> variants) => new()
     {
         Id = item.Id,
         ProductId = item.ProductId,
         ProductVariantId = item.ProductVariantId,
         ProductTitle = productTitle,
+        VariantName = variants.GetValueOrDefault(item.ProductVariantId ?? 0).En,
+        VariantNameAr = variants.GetValueOrDefault(item.ProductVariantId ?? 0).Ar,
         Quantity = item.Quantity,
         IsRequired = item.IsRequired,
         DisplayOrder = item.DisplayOrder,
         IsDeleted = item.IsDeleted
     };
-
-    private async Task NotifySubscribersAsync(string subject, string body, CancellationToken cancellationToken)
-    {
-        var emails = await _db.NewsletterSubscriptions.AsNoTracking()
-            .Where(s => s.IsActive)
-            .Select(s => s.Email)
-            .ToListAsync(cancellationToken);
-        foreach (var email in emails.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            try { await _email.SendAsync(email, subject, body, cancellationToken); } catch { }
-        }
-    }
 }

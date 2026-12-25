@@ -7,16 +7,14 @@
   </div>
 </ui-page-header>
 
-@if (error()) {
-  <ui-alert class="mb-4" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-data-table
   rowLinkBase="/admin/flash-sales"
   storageKey="admin-flash-sales"
   [columns]="cols"
   [rows]="$any(visible())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
   [searchable]="true"
   [exportable]="false"
   [pageSize]="20"
@@ -54,12 +52,12 @@
 
   <ng-template uiCell="dates" let-row>
     @let item = $any(row);
-    <span class="block whitespace-nowrap text-ink-700"><bdi>{{ item.startDate | date: 'd MMM' }} – {{ item.endDate | date: 'd MMM y' }}</bdi></span>
+    <span class="block whitespace-nowrap text-ink-700"><bdi>{{ item.startDate | iwnDate }} – {{ item.endDate | iwnDate }}</bdi></span>
   </ng-template>
 
   <ng-template uiCell="status" let-row>
     @let item = $any(row);
-    <ui-badge [variant]="stateVariant(item)" [dot]="state(item) === 'live'">{{ stateLabel(item) }}</ui-badge>
+    <ui-badge [variant]="stateVariant(item)" [dot]="!item.isDeleted && item.state === 'live'">{{ stateLabel(item) }}</ui-badge>
   </ng-template>
 
   <ng-template uiCell="actions" let-row>

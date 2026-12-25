@@ -18,8 +18,11 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LocaleService } from '../../core/services/locale.service';
+import { ListSort } from '../../core/utils/list-query';
+import { nextTabIndex } from '../../core/utils/tab-keys';
 import { UiCellDirective } from './ui-cell.directive';
 import { UiEmptyStateComponent } from './ui-empty-state.component';
+import { UiLoadErrorComponent } from './ui-load-error.component';
 import { UiSkeletonComponent } from './ui-skeleton.component';
 
 export interface UiTableColumn {
@@ -89,7 +92,7 @@ type LabelKey = keyof typeof LABELS;
 @Component({
   selector: 'ui-data-table',
   standalone: true,
-  imports: [FormsModule, NgTemplateOutlet, UiSkeletonComponent, UiEmptyStateComponent],
+  imports: [FormsModule, NgTemplateOutlet, UiSkeletonComponent, UiEmptyStateComponent, UiLoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ui-card overflow-hidden">
@@ -99,6 +102,7 @@ type LabelKey = keyof typeof LABELS;
           class="flex gap-1 overflow-x-auto border-b border-ink-100 px-2 sm:px-3"
           role="tablist"
           [attr.aria-label]="tabsLabel() || label('tabsLabel')"
+          (keydown)="onTabKey($event)"
         >
           @for (tab of tabs(); track tab.value) {
             <button
@@ -110,6 +114,7 @@ type LabelKey = keyof typeof LABELS;
               [class.border-transparent]="tab.value !== activeTab()"
               [class.text-ink-500]="tab.value !== activeTab()"
               [attr.aria-selected]="tab.value === activeTab()"
+              [attr.tabindex]="tab.value === focusableTab() ? 0 : -1"
               (click)="selectTab(tab.value)"
             >
               {{ tab.label }}
@@ -401,8 +406,10 @@ type LabelKey = keyof typeof LABELS;
         }
       </ul>
 
-      <!-- Empty state -->
-      @if (!loading() && pagedRows().length === 0) {
+      <!-- Could not load, or nothing to show -->
+      @if (!loading() && error()) {
+        <ui-load-error [title]="error()" (retry)="retry.emit()" />
+      } @else if (!loading() && pagedRows().length === 0) {
         <ui-empty-state
           [icon]="isFiltered() ? 'search_off' : emptyIcon()"
           [title]="isFiltered() ? label('noResultsTitle') : label('emptyTitle')"
@@ -417,7 +424,7 @@ type LabelKey = keyof typeof LABELS;
       }
 
       <!-- Pagination -->
-      @if (!loading() && showPager()) {
+      @if (!loading() && !error() && showPager()) {
         <div class="flex flex-col items-center justify-between gap-3 border-t border-ink-200 px-4 py-3 sm:flex-row">
           <div class="flex items-center gap-3 text-sm text-ink-500">
             <span class="tabular-nums">{{ rangeStart() }}–{{ rangeEnd() }} {{ label('ofLabel') }} {{ total() }}</span>
@@ -479,6 +486,8 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
   readonly columns = input.required<UiTableColumn[]>();
   readonly rows = input.required<readonly T[]>();
   readonly loading = input(false);
+  /** Why the rows could not be loaded. Shown in their place, with a button that emits `retry`. */
+  readonly error = input<string | null>(null);
   readonly rowId = input<(row: T) => string | number>((row) => row['id'] as string | number);
 
   readonly searchable = input(true);
@@ -501,6 +510,8 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
   readonly serverTotal = input<number | null>(null);
   /** Server paging: current 1-based page. */
   readonly serverPage = input(1);
+  /** Server paging: sorting restored from the address. A click on a header emits `sortChange`. */
+  readonly initialSort = input<ListSort | null>(null);
 
   // Labels. Defaults follow the active locale; pass a value to override.
   readonly emptyIcon = input('inbox');
@@ -531,6 +542,9 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
 
   readonly selectionChange = output<T[]>();
   readonly rowClick = output<T>();
+  readonly retry = output<void>();
+  /** Server paging only: the server sorts all pages. Null returns to the normal order. */
+  readonly sortChange = output<ListSort | null>();
   readonly pageChange = output<number>();
   readonly pageSizeChange = output<number>();
   readonly tabChange = output<string>();
@@ -542,8 +556,8 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
 
   protected readonly search = linkedSignal(() => this.initialSearch());
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
-  protected readonly sortKey = signal<string | null>(null);
-  protected readonly sortDir = signal<SortDir>(null);
+  protected readonly sortKey = linkedSignal<string | null>(() => this.initialSort()?.key ?? null);
+  protected readonly sortDir = linkedSignal<SortDir>(() => this.initialSort()?.dir ?? null);
   protected readonly clientPage = signal(1);
   protected readonly size = linkedSignal(() => this.pageSize());
   protected readonly columnMenuOpen = signal(false);
@@ -580,6 +594,16 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
       this.sortKey();
       this.sortDir();
       untracked(() => this.clientPage.set(1));
+    });
+    // Bulk actions only reach rows that are loaded, so a row that left the list leaves the selection too.
+    effect(() => {
+      const loaded = new Set(this.rows().map((row) => this.rowKey(row)));
+      untracked(() => {
+        const selected = this.selectedIds();
+        if (selected.size === 0) return;
+        this.selectedIds.set(new Set([...selected].filter((id) => loaded.has(id))));
+        this.emitSelection();
+      });
     });
   }
 
@@ -684,8 +708,25 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
     this.tabChange.emit(value);
   }
 
+  /** The tab that Tab stops at; the arrow keys move between the others. */
+  protected readonly focusableTab = computed(() => {
+    const tabs = this.tabs();
+    return tabs.some((tab) => tab.value === this.activeTab()) ? this.activeTab() : (tabs[0]?.value ?? null);
+  });
+
+  protected onTabKey(event: KeyboardEvent): void {
+    const tabs = this.tabs();
+    const current = tabs.findIndex((tab) => tab.value === this.focusableTab());
+    const next = nextTabIndex(event.key, current, tabs.length, this.locale.isArabic());
+    if (next === null) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+    this.selectTab(tabs[next].value);
+  }
+
   protected onSearchInput(value: string): void {
     this.search.set(value);
+    if (this.isServer()) this.clearSelection();
     if (this.searchTimer) clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => this.searchChange.emit(value.trim()), this.searchDebounce());
   }
@@ -717,7 +758,8 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
     }
     const key = this.sortKey();
     const dir = this.sortDir();
-    if (key && dir) {
+    // With server paging the rows arrive sorted; sorting one page here would mix up the order of the pages.
+    if (key && dir && !this.isServer()) {
       data.sort((a, b) => {
         const av = this.cellValue(a, key);
         const bv = this.cellValue(b, key);
@@ -744,6 +786,7 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
   );
 
   protected readonly pagedRows = computed(() => {
+    if (this.error()) return [];
     if (this.isServer()) return this.filteredRows();
     const start = (this.page() - 1) * this.size();
     return this.filteredRows().slice(start, start + this.size());
@@ -753,14 +796,13 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
   protected readonly rangeEnd = computed(() => Math.min(this.page() * this.size(), this.total()));
 
   protected toggleSort(key: string): void {
-    if (this.sortKey() !== key) {
-      this.sortKey.set(key);
-      this.sortDir.set('asc');
-      return;
-    }
-    const next: SortDir = this.sortDir() === 'asc' ? 'desc' : this.sortDir() === 'desc' ? null : 'asc';
+    const current = this.sortKey() === key ? this.sortDir() : null;
+    const next: SortDir = current === null ? 'asc' : current === 'asc' ? 'desc' : null;
+    this.sortKey.set(next && key);
     this.sortDir.set(next);
-    if (next === null) this.sortKey.set(null);
+    if (!this.isServer()) return;
+    this.clearSelection();
+    this.sortChange.emit(next && { key, dir: next });
   }
 
   protected ariaSort(key: string): 'ascending' | 'descending' | null {
@@ -771,6 +813,7 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
   protected setPage(page: number): void {
     const next = Math.min(Math.max(1, page), this.totalPages());
     if (this.isServer()) {
+      this.clearSelection();
       this.pageChange.emit(next);
     } else {
       this.clientPage.set(next);
@@ -780,6 +823,7 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
   protected setPageSize(size: number): void {
     this.size.set(size);
     this.clientPage.set(1);
+    if (this.isServer()) this.clearSelection();
     this.pageSizeChange.emit(size);
   }
 
@@ -824,6 +868,7 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
   }
 
   clearSelection(): void {
+    if (this.selectedIds().size === 0) return;
     this.selectedIds.set(new Set());
     this.emitSelection();
   }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UnsavedChangesForm } from '../../../core/guards/unsaved-changes-form';
@@ -12,7 +12,7 @@ import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiErrorSummaryComponent,
   UiFormBarComponent,
   UiFormFieldComponent,
@@ -28,12 +28,11 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
-    RouterLink,
     FormsModule,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiSkeletonComponent,
     UiErrorSummaryComponent,
     UiFormBarComponent,
@@ -91,6 +90,12 @@ export class AdminProductCreateComponent extends UnsavedChangesForm implements O
 
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
+  }
+
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
   }
 
   ngOnInit(): void {

@@ -9,8 +9,8 @@ public interface INewsletterService
         string? source,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<NewsletterSubscriptionDto>> ListSubscriptionsAsync(
-        string? status,
+    Task<NewsletterSubscriptionListResponse> ListSubscriptionsAsync(
+        AdminNewsletterQuery query,
         CancellationToken cancellationToken = default);
 
     Task ToggleActiveAsync(int id, CancellationToken cancellationToken = default);

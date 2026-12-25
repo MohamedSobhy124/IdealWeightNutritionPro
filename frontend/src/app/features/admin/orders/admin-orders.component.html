@@ -10,16 +10,16 @@
   </div>
 </ui-page-header>
 
-@if (error()) {
-  <ui-alert class="mb-4" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-data-table
   rowLinkBase="/admin/orders"
   storageKey="admin-orders"
   [columns]="cols"
-  [rows]="$any(orders())"
+  [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
+  [initialSort]="sort()"
+  (sortChange)="onSort($event)"
   [serverSearch]="true"
   [initialSearch]="search"
   [searchPlaceholder]="t('orderSearchPlaceholder')"
@@ -40,8 +40,8 @@
   (searchChange)="onSearch($event)"
   (filterRemove)="removeFilter($event)"
   (filtersClear)="clearFilters()"
-  (pageChange)="goToPage($event)"
-  (pageSizeChange)="changePageSize($event)"
+  (pageChange)="onPage($event)"
+  (pageSizeChange)="onPageSize($event)"
 >
   <div table-toolbar>
     <button
@@ -103,7 +103,7 @@
   <ng-template uiCell="id" let-row>
     @let r = $any(row);
     <a [routerLink]="['/admin/orders', r.id]" class="font-semibold text-ink-900 no-underline hover:text-brand-700">#{{ r.id }}</a>
-    <span class="mt-0.5 block whitespace-nowrap text-xs text-ink-500"><bdi>{{ r.orderDate | date: 'd MMM, HH:mm' }}</bdi></span>
+    <span class="mt-0.5 block whitespace-nowrap text-xs text-ink-500"><bdi>{{ r.orderDate | iwnDate: 'dateTime' }}</bdi></span>
   </ng-template>
 
   <ng-template uiCell="customerName" let-row>

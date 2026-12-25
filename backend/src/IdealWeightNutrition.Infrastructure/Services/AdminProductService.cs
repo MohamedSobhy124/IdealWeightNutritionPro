@@ -42,6 +42,8 @@ internal sealed class AdminProductService : IAdminProductService
         string? search = null,
         string filter = "active",
         bool includeDeleted = false,
+        string? sort = null,
+        string? dir = null,
         CancellationToken cancellationToken = default)
     {
         page = Math.Max(1, page);
@@ -54,8 +56,20 @@ internal sealed class AdminProductService : IAdminProductService
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var items = await query
-            .OrderByDescending(p => p.Id)
+        var descending = ListOrder.Descending(dir);
+        var sorted = sort?.ToLowerInvariant() switch
+        {
+            "title" => query.By(p => p.Title, descending).ThenByDescending(p => p.Id),
+            "price" => query.By(p => p.Price, descending).ThenByDescending(p => p.Id),
+            "stockquantity" => query.By(
+                p => p.ProductType == ProductType.Variable
+                    ? p.Variants.Where(v => !v.IsDeleted).Sum(v => v.StockQuantity)
+                    : p.StockQuantity,
+                descending).ThenByDescending(p => p.Id),
+            _ => query.OrderByDescending(p => p.Id)
+        };
+
+        var items = await sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(p => new
@@ -244,14 +258,18 @@ internal sealed class AdminProductService : IAdminProductService
                     throw new InvalidOperationException("Variant price cannot be negative.");
                 if (variantUpdate.StockQuantity < 0)
                     throw new InvalidOperationException("Variant stock cannot be negative.");
+                if (variantUpdate.MinimumStockAlert < 0)
+                    throw new InvalidOperationException("Minimum stock alert cannot be negative.");
 
-                var variant = product.Variants.FirstOrDefault(v => v.Id == variantUpdate.Id && !v.IsDeleted);
-                if (variant is null)
-                    continue;
+                var variant = product.Variants.FirstOrDefault(v => v.Id == variantUpdate.Id && !v.IsDeleted)
+                    ?? throw new InvalidOperationException("Variant not found.");
 
                 variant.Price = (decimal)variantUpdate.Price;
                 variant.StockQuantity = StockChangedException.Resolve(
                     variant.StockQuantity, variantUpdate.StockQuantity, variantUpdate.ExpectedStockQuantity);
+                variant.MinimumStockAlert = variantUpdate.MinimumStockAlert;
+                variant.Sku = NullIfBlank(variantUpdate.Sku);
+                variant.ExpiryDate = variantUpdate.ExpiryDate;
                 if (variantUpdate.ListPrice is >= 0)
                     variant.ListPrice = (decimal)variantUpdate.ListPrice.Value;
             }
@@ -725,7 +743,8 @@ internal sealed class AdminProductService : IAdminProductService
         };
     }
 
-    private static IQueryable<Product> ApplyProductFilter(IQueryable<Product> query, string filter)
+    /// <summary>The dashboard counts with this too, so its numbers match the list they open.</summary>
+    internal static IQueryable<Product> ApplyProductFilter(IQueryable<Product> query, string filter)
     {
         if (string.IsNullOrWhiteSpace(filter) || filter.Equals("all", StringComparison.OrdinalIgnoreCase))
             return query;

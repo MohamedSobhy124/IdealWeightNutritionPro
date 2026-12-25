@@ -18,6 +18,8 @@ public sealed class AdminPromoCodeListItemDto
     public required int TimesUsed { get; init; }
     public int? UsageLimit { get; init; }
     public required bool IsActive { get; init; }
+    /// <summary>"live", "scheduled", "ended" or "off", by the shop's clock (UAE time).</summary>
+    public required string State { get; init; }
 }
 
 public sealed class AdminPromoCodeDetailDto

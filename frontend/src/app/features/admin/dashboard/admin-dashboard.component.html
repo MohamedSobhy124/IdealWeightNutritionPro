@@ -158,7 +158,7 @@
       <ng-template uiCell="id" let-row>
         @let r = $any(row);
         <a [routerLink]="['/admin/orders', r.id]" class="font-semibold text-ink-900 no-underline hover:text-brand-700">#{{ r.id }}</a>
-        <span class="block whitespace-nowrap text-xs text-ink-400"><bdi>{{ r.orderDate | date: 'd MMM, HH:mm' }}</bdi></span>
+        <span class="block whitespace-nowrap text-xs text-ink-400"><bdi>{{ r.orderDate | iwnDate: 'dateTime' }}</bdi></span>
       </ng-template>
 
       <ng-template uiCell="customerName" let-row>
@@ -179,7 +179,9 @@
     </ui-data-table>
   </section>
 } @else if (error()) {
-  <ui-alert variant="danger" [message]="error()" />
+  <div class="ui-card">
+    <ui-load-error [title]="error()!" (retry)="load()" />
+  </div>
 } @else {
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
     @for (s of [1, 2, 3, 4]; track s) {

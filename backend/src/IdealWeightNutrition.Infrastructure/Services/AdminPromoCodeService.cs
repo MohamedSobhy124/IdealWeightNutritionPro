@@ -17,8 +17,10 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
         _clock = clock;
     }
 
-    public async Task<IReadOnlyList<AdminPromoCodeListItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-        await _db.PromoCodes
+    public async Task<IReadOnlyList<AdminPromoCodeListItemDto>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        var now = _clock.Now;
+        return await _db.PromoCodes
             .AsNoTracking()
             .OrderByDescending(p => p.CreatedDate)
             .Select(p => new AdminPromoCodeListItemDto
@@ -32,9 +34,11 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
                 EndDate = p.EndDate,
                 TimesUsed = p.TimesUsed,
                 UsageLimit = p.UsageLimit,
-                IsActive = p.IsActive
+                IsActive = p.IsActive,
+                State = CampaignDates.State(p.IsActive, p.StartDate, p.EndDate, now)
             })
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<AdminPromoCodeDetailDto?> GetAsync(int id, CancellationToken cancellationToken = default)
     {

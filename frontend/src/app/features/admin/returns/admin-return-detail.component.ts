@@ -1,8 +1,8 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { ReturnRequest } from '../../../core/models/return.models';
@@ -16,7 +16,7 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
   statusVariant,
   UiBadgeComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiBadgeVariant,
   UiCardComponent,
   UiFormFieldComponent,
@@ -26,12 +26,13 @@ import {
   UiTimelineComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { isNotFound } from '../../../core/utils/load-failure';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     FormsModule,
     RouterLink,
@@ -42,7 +43,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
     UiFormFieldComponent,
     UiSkeletonComponent,
     UiTimelineComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
   ],
   templateUrl: './admin-return-detail.component.html',
   styleUrl: './admin-return-detail.component.css',
@@ -61,7 +62,7 @@ export class AdminReturnDetailComponent implements OnInit {
   readonly item = signal<ReturnRequest | null>(null);
   readonly loading = signal(true);
   readonly busy = signal(false);
-  readonly loadFailed = signal(false);
+  readonly error = signal<string | null>(null);
   readonly rejectOpen = signal(false);
 
   rejectionReason = '';
@@ -91,9 +92,16 @@ export class AdminReturnDetailComponent implements OnInit {
     return r.status !== 'Completed' && r.status !== 'Rejected' && r.status !== 'Cancelled';
   }
 
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!id) {
+      this.error.set(this.t('returnNotFound'));
       this.loading.set(false);
       return;
     }
@@ -102,8 +110,8 @@ export class AdminReturnDetailComponent implements OnInit {
         this.show(item);
         this.loading.set(false);
       },
-      error: () => {
-        this.loadFailed.set(true);
+      error: (err) => {
+        this.error.set(this.t(isNotFound(err) ? 'returnNotFound' : 'loadRecordError'));
         this.loading.set(false);
       },
     });

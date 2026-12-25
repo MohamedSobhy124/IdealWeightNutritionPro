@@ -19,6 +19,8 @@ public interface IAdminCatalogueService
 
     Task DeleteCategoryAsync(int id, CancellationToken cancellationToken = default);
 
+    Task RestoreCategoryAsync(int id, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<AdminBrandDto>> ListBrandsAsync(
         bool includeDeleted,
         CancellationToken cancellationToken = default);
@@ -33,6 +35,8 @@ public interface IAdminCatalogueService
         CancellationToken cancellationToken = default);
 
     Task DeleteBrandAsync(int id, CancellationToken cancellationToken = default);
+
+    Task RestoreBrandAsync(int id, CancellationToken cancellationToken = default);
 
     Task<AdminImageUploadResultDto> UploadCategoryImageAsync(
         int id,

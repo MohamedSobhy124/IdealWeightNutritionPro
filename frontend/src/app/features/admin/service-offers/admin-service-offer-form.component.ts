@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UnsavedChangesForm } from '../../../core/guards/unsaved-changes-form';
 import { AdminPromoCodeListItem } from '../../../core/models/admin-promo.models';
@@ -13,7 +13,7 @@ import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
@@ -21,6 +21,7 @@ import {
   UiFormBarComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { isNotFound } from '../../../core/utils/load-failure';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,12 +29,11 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
   imports: [
     UiErrorSummaryComponent,
     UiFormBarComponent,
-    RouterLink,
     FormsModule,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiSkeletonComponent,
   ],
   templateUrl: './admin-service-offer-form.component.html',
@@ -73,6 +73,12 @@ export class AdminServiceOfferFormComponent extends UnsavedChangesForm implement
     return this.locale.pick(s.title, s.titleAr ?? s.title);
   }
 
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
+
   ngOnInit(): void {
     this.servicesApi.list(true).subscribe({
       next: (items) => this.services.set(items),
@@ -99,8 +105,8 @@ export class AdminServiceOfferFormComponent extends UnsavedChangesForm implement
           this.applyOffer(offer);
           this.loading.set(false);
         },
-        error: () => {
-          this.error.set(this.t('serviceOfferNotFound'));
+        error: (err) => {
+          this.error.set(this.t(isNotFound(err) ? 'serviceOfferNotFound' : 'loadRecordError'));
           this.loading.set(false);
         },
       });

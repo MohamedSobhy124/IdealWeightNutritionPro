@@ -16,35 +16,24 @@
 
 
 
-@if (message()) {
-
-  <ui-alert class="mb-4 block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
-
-}
-
-
-
-@if (error()) {
-
-  <ui-alert class="mb-4 block" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-
-}
-
-
-
 <ui-data-table
   rowLinkBase="/admin/blog"
   storageKey="admin-blog-posts"
 
   [columns]="cols"
 
-  [rows]="$any(items())"
+  [rows]="$any(visible())"
 
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
 
   [searchable]="false"
 
   [pageSize]="20"
+  [tabs]="tabs()"
+  [activeTab]="view()"
+  (tabChange)="onTab($event)"
 
   [emptyTitle]="t('noBlogPosts')"
 
@@ -91,7 +80,7 @@
 
   <ng-template uiCell="publishedDate" let-row>
 
-    {{ $any(row).publishedDate | date: 'mediumDate' }}
+    {{ $any(row).publishedDate | iwnDate }}
 
   </ng-template>
 
@@ -103,7 +92,7 @@
 
     <ui-badge [variant]="item.isDeleted ? 'neutral' : 'success'" [dot]="!item.isDeleted">
 
-      {{ item.isDeleted ? t('deleted') : t('active') }}
+      {{ item.isDeleted ? t('blogTabHidden') : t('blogTabVisible') }}
 
     </ui-badge>
 

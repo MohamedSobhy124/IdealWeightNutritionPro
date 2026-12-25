@@ -8,6 +8,7 @@ import {
   ProductReviewSummary,
   SubmitProductReviewRequest,
 } from '../models/review.models';
+import { ListQuery, PagedList, listParams } from '../utils/list-query';
 
 @Injectable({ providedIn: 'root' })
 export class ReviewService {
@@ -48,9 +49,9 @@ export class ReviewService {
     });
   }
 
-  listAdmin(status = 'all') {
-    return this.http.get<AdminReviewListItem[]>(`${this.baseUrl}/admin/reviews`, {
-      params: { status },
+  listAdmin(status = 'all', query: ListQuery = {}) {
+    return this.http.get<PagedList<AdminReviewListItem>>(`${this.baseUrl}/admin/reviews`, {
+      params: listParams(query, { status }),
       withCredentials: true,
     });
   }

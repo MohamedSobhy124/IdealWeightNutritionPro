@@ -1,13 +1,11 @@
 <ui-page-header [title]="t('stockNotificationsTitle')" />
 
-@if (error()) {
-  <ui-alert class="mb-4" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-data-table
   [columns]="cols"
   [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
   [serverSearch]="true"
   [initialSearch]="search"
   [searchPlaceholder]="t('stockNotificationSearchPlaceholder')"
@@ -25,14 +23,18 @@
   [nextPageLabel]="t('nextPage')"
   (tabChange)="onTab($event)"
   (searchChange)="onSearch($event)"
-  (pageChange)="goToPage($event)"
-  (pageSizeChange)="changePageSize($event)"
+  (pageChange)="onPage($event)"
+  (pageSizeChange)="onPageSize($event)"
 >
   <ng-template uiCell="product" let-row>
 
     @let item = $any(row);
 
-    <a [routerLink]="['/admin/products', item.productId]" class="font-semibold text-ink-900 no-underline hover:text-brand-700">{{ item.productTitle }}</a>
+    @if (isAdmin()) {
+      <a [routerLink]="['/admin/products', item.productId]" class="font-semibold text-ink-900 no-underline hover:text-brand-700">{{ item.productTitle }}</a>
+    } @else {
+      <span class="font-semibold text-ink-900">{{ item.productTitle }}</span>
+    }
 
     @if (item.variantSku) {
 
@@ -62,7 +64,7 @@
 
   <ng-template uiCell="createdDate" let-row>
 
-    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).createdDate | date: 'd MMM y' }}</bdi>
+    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).createdDate | iwnDate }}</bdi>
 
   </ng-template>
 

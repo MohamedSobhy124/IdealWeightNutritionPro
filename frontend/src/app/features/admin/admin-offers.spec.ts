@@ -8,7 +8,7 @@ import { AdminComboOffersComponent } from './combo-offers/admin-combo-offers.com
 import { AdminFlashSaleFormComponent } from './flash-sales/admin-flash-sale-form.component';
 import { AdminFlashSalesComponent } from './flash-sales/admin-flash-sales.component';
 
-const dates = { startDate: '2026-12-01T00:00:00', endDate: '2099-01-01T00:00:00', isActive: true };
+const dates = { startDate: '2026-12-01T00:00:00', endDate: '2099-01-01T00:00:00', isActive: true, state: 'live' };
 
 /** The replies below use the field names the API really sends. */
 describe('Admin offers', () => {
@@ -43,7 +43,7 @@ describe('Admin offers', () => {
     http.expectOne(url).flush({ id: 7, name: 'Sale', nameAr: 'Sale', imageUrl: '', ...dates, items: [item(1, 'Whey', 41)] });
     component.itemPrice = 10;
     component.itemQty = 37;
-    component.addItem(2);
+    component.addItem({ productId: 2 });
     http.expectOne(`${url}/items`).flush(item(2, 'Creatine', 37));
 
     const page = text();
@@ -55,18 +55,18 @@ describe('Admin offers', () => {
     const combo = (id: number, inStock: boolean) => ({
       id, name: `Combo ${id}`, imageUrl: '', comboPrice: 80, originalPrice: 100, savingsPercent: 20, itemCount: 63, inStock, ...dates,
     });
-    http.expectOne(`${environment.apiBaseUrl}/admin/combo-offers`).flush([combo(1, true)]);
+    http.expectOne((r) => r.url === `${environment.apiBaseUrl}/admin/combo-offers`).flush([combo(1, true)]);
     expect(text()).toContain('63');
     expect(text()).not.toContain(component.t('outOfStock'));
 
     component.load();
-    http.expectOne(`${environment.apiBaseUrl}/admin/combo-offers`).flush([combo(1, false)]);
+    http.expectOne((r) => r.url === `${environment.apiBaseUrl}/admin/combo-offers`).flush([combo(1, false)]);
     expect(text()).toContain(component.t('outOfStock'));
   });
 
   it('shows how many products a flash sale has', () => {
     const { text } = open(AdminFlashSalesComponent);
-    http.expectOne(`${environment.apiBaseUrl}/admin/flash-sales`).flush([{ id: 1, name: 'Sale', imageUrl: '', itemCount: 63, ...dates }]);
+    http.expectOne((r) => r.url === `${environment.apiBaseUrl}/admin/flash-sales`).flush([{ id: 1, name: 'Sale', imageUrl: '', itemCount: 63, ...dates }]);
     expect(text()).toContain('63');
   });
 });

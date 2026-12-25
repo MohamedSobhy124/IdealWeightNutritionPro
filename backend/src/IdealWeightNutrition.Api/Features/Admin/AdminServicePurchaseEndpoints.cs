@@ -12,6 +12,8 @@ public sealed class ListAdminServicePurchasesRequest
     public DateTime? DateFrom { get; init; }
     public DateTime? DateTo { get; init; }
     public string? Search { get; init; }
+    public string? Sort { get; init; }
+    public string? Dir { get; init; }
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 25;
 }
@@ -38,6 +40,8 @@ public sealed class ListAdminServicePurchasesEndpoint : Endpoint<ListAdminServic
         DateFrom = req.DateFrom,
         DateTo = req.DateTo,
         Search = req.Search,
+        Sort = req.Sort,
+        Dir = req.Dir,
         Page = req.Page,
         PageSize = req.PageSize
     };

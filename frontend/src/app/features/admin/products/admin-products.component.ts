@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Params, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
@@ -8,11 +8,11 @@ import { AdminProductFilter, AdminProductListItem, AdminProductStatistics } from
 import { AdminProductService } from '../../../core/services/admin-product.service';
 import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
+import { ListQuery } from '../../../core/utils/list-query';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
   UiActionMenuComponent,
-  UiAlertComponent,
   UiBadgeComponent,
   UiCellDirective,
   UiDataTableComponent,
@@ -21,6 +21,7 @@ import {
   type UiTableColumn,
   type UiTableTab,
 } from '../../../shared/ui';
+import { PagedListPage } from '../paged-list-page';
 
 /** Tab order, left to right. Counts come from `statistics()` where available. */
 const PRODUCT_FILTERS: AdminProductFilter[] = [
@@ -58,15 +59,13 @@ const FILTER_LABELS: Record<AdminProductFilter, AdminUiKey> = {
     UiCellDirective,
     UiBadgeComponent,
     UiActionMenuComponent,
-    UiAlertComponent,
   ],
   templateUrl: './admin-products.component.html',
   styleUrl: './admin-products.component.css',
 })
-export class AdminProductsComponent implements OnInit {
+export class AdminProductsComponent extends PagedListPage<AdminProductListItem> implements OnInit {
   readonly catalogue = inject(CatalogueService);
   private readonly productsApi = inject(AdminProductService);
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly locale = inject(LocaleService);
   private readonly confirmDialog = inject(UiConfirmService);
@@ -74,20 +73,12 @@ export class AdminProductsComponent implements OnInit {
 
   private readonly table = viewChild(UiDataTableComponent);
 
-  readonly products = signal<AdminProductListItem[]>([]);
-  readonly totalCount = signal(0);
-  readonly page = signal(1);
-  readonly pageSize = signal(20);
   readonly stats = signal<AdminProductStatistics | null>(null);
   readonly busy = signal(false);
-  readonly loading = signal(true);
   readonly exporting = signal(false);
   readonly regeneratingSlugs = signal(false);
-  readonly loadError = signal<string | null>(null);
   readonly selected = signal<AdminProductListItem[]>([]);
   readonly filter = signal<AdminProductFilter>('active');
-
-  search = '';
 
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
@@ -144,10 +135,9 @@ export class AdminProductsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const params = this.route.snapshot.queryParamMap;
-    const filterParam = params.get('filter') as AdminProductFilter | null;
+    this.restore(['title', 'price', 'stockQuantity']);
+    const filterParam = this.url.params.get('filter') as AdminProductFilter | null;
     if (filterParam && PRODUCT_FILTERS.includes(filterParam)) this.filter.set(filterParam);
-    this.search = params.get('q') ?? '';
     this.loadStats();
     this.load();
   }
@@ -156,34 +146,21 @@ export class AdminProductsComponent implements OnInit {
     this.productsApi.statistics().subscribe({ next: (s) => this.stats.set(s), error: () => this.stats.set(null) });
   }
 
+  protected fetch(query: ListQuery) {
+    return this.productsApi.list(query, this.filter());
+  }
+
+  protected loadErrorText(): string {
+    return this.t('loadProductsError');
+  }
+
+  protected urlFilters(): Params {
+    return { filter: this.filter() === 'active' ? null : this.filter() };
+  }
+
   onTab(value: string): void {
     this.filter.set(value as AdminProductFilter);
-    this.syncUrl();
     this.reload();
-  }
-
-  onSearch(term: string): void {
-    if (term === this.search) return;
-    this.search = term;
-    this.syncUrl();
-    this.reload();
-  }
-
-  /** Resets to the first page (search/filter changed). */
-  reload(): void {
-    this.page.set(1);
-    this.load();
-  }
-
-  onPage(page: number): void {
-    this.page.set(page);
-    this.load();
-  }
-
-  onPageSize(size: number): void {
-    this.pageSize.set(size);
-    this.page.set(1);
-    this.load();
   }
 
   onHeaderAction(id: string): void {
@@ -213,8 +190,8 @@ export class AdminProductsComponent implements OnInit {
         this.busy.set(false);
         this.refresh();
       },
-      error: () => {
-        this.toast.error(this.t('actionFailed'));
+      error: (err) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busy.set(false);
       },
     });
@@ -252,22 +229,6 @@ export class AdminProductsComponent implements OnInit {
   private refresh(): void {
     this.loadStats();
     this.load();
-  }
-
-  load(): void {
-    this.loading.set(true);
-    this.loadError.set(null);
-    this.productsApi.list(this.page(), this.pageSize(), this.search, this.filter()).subscribe({
-      next: (res) => {
-        this.products.set(res.items);
-        this.totalCount.set(res.totalCount);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loadError.set(this.t('loadProductsError'));
-        this.loading.set(false);
-      },
-    });
   }
 
   exportCsv(): void {
@@ -309,19 +270,11 @@ export class AdminProductsComponent implements OnInit {
         }
         this.regeneratingSlugs.set(false);
       },
-      error: () => {
-        this.toast.error(this.t('actionFailed'));
+      error: (err) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.regeneratingSlugs.set(false);
       },
     });
   }
 
-  private syncUrl(): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { filter: this.filter() === 'active' ? null : this.filter(), q: this.search || null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
-  }
 }

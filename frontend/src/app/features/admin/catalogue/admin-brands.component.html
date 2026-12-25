@@ -7,17 +7,13 @@
   </div>
 </ui-page-header>
 
-@if (error()) {
-  <ui-alert class="mb-4" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-modal
-  [open]="showForm()"
+  [open]="panel.open()"
   variant="drawer"
   size="lg"
   [heading]="editingId() ? t('editBrand') : t('newBrand')"
   [closeLabel]="t('shellClose')"
-  (closed)="cancelForm()"
+  (closed)="panel.cancel()"
 >
   <form id="brand-form" (ngSubmit)="submit()" novalidate>
     @if (formError()) {
@@ -64,7 +60,7 @@
     </div>
   </form>
   <div modal-footer class="flex shrink-0 justify-end gap-2 border-t border-ink-200 px-5 py-4">
-    <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="cancelForm()">{{ t('cancel') }}</button>
+    <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="panel.cancel()">{{ t('cancel') }}</button>
     <button type="submit" form="brand-form" class="ui-btn-primary ui-btn-sm" [disabled]="busyId() !== null">
       <span class="material-icons !text-[18px]" aria-hidden="true">check</span>
       {{ busyId() !== null ? t('saving') : t('save') }}
@@ -76,6 +72,8 @@
   [columns]="cols"
   [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
   [clickableRows]="true"
   (rowClick)="openEdit($any($event))"
   [exportable]="true"

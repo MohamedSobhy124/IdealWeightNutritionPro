@@ -23,6 +23,9 @@ public interface IAdminComboOfferService
 
     Task SoftDeleteAsync(int id, CancellationToken cancellationToken = default);
 
+    /// <summary>Brings a deleted combo back, switched off so staff can look at it first.</summary>
+    Task RestoreAsync(int id, CancellationToken cancellationToken = default);
+
     Task<AdminComboOfferItemDto> AddItemAsync(
         int comboOfferId,
         AddAdminComboOfferItemRequest request,

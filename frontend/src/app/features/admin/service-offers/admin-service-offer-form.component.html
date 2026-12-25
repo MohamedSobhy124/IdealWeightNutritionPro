@@ -12,9 +12,7 @@
   </div>
 } @else if (error()) {
   <div class="ui-card">
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
-      <a routerLink="/admin/service-offers" class="ui-btn-secondary ui-btn-sm">{{ t('serviceOffersTitle') }}</a>
-    </ui-empty-state>
+    <ui-load-error [title]="error()!" (retry)="retry()" />
   </div>
 } @else {
   <form class="admin-form" (ngSubmit)="submit()" novalidate>

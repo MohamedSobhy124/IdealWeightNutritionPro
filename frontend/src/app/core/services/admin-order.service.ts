@@ -13,6 +13,7 @@ import {
   UpdateOrderDetailsRequest,
   UpdateOrderLineRequest,
 } from '../models/admin-order.models';
+import { listParams } from '../utils/list-query';
 
 @Injectable({ providedIn: 'root' })
 export class AdminOrderService {
@@ -21,17 +22,8 @@ export class AdminOrderService {
   private readonly httpOptions = { withCredentials: true };
 
   listOrders(query: AdminOrderQuery = {}) {
-    let params = new HttpParams()
-      .set('page', String(query.page ?? 1))
-      .set('pageSize', String(query.pageSize ?? 50));
-
-    if (query.status) params = params.set('status', query.status);
-    if (query.paymentStatus) params = params.set('paymentStatus', query.paymentStatus);
-    if (query.paymentMethod) params = params.set('paymentMethod', query.paymentMethod);
-    if (query.dateFrom) params = params.set('dateFrom', query.dateFrom);
-    if (query.dateTo) params = params.set('dateTo', query.dateTo);
-    if (query.search?.trim()) params = params.set('search', query.search.trim());
-
+    const { status, paymentStatus, paymentMethod, dateFrom, dateTo } = query;
+    const params = listParams(query, { status, paymentStatus, paymentMethod, dateFrom, dateTo });
     return this.http.get<AdminOrderListResponse>(`${this.baseUrl}/admin/orders`, {
       ...this.httpOptions,
       params,

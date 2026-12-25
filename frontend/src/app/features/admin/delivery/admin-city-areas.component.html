@@ -14,17 +14,13 @@
 
 
 
-@if (message() && !showForm()) {
-  <ui-alert class="mb-4 block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
-}
-
 <ui-modal
-  [open]="showForm()"
+  [open]="panel.open()"
   variant="drawer"
   size="lg"
   [heading]="editingId() ? t('editRemoteArea') : t('newRemoteArea')"
   [closeLabel]="t('shellClose')"
-  (closed)="cancelForm()"
+  (closed)="panel.cancel()"
 >
   <form id="area-form" (ngSubmit)="submit()">
     @if (message()) {
@@ -51,17 +47,9 @@
   </form>
   <div modal-footer class="flex shrink-0 gap-2 border-t border-ink-200 px-5 py-4">
     <button type="submit" form="area-form" class="ui-btn-primary ui-btn-sm" [disabled]="busyId() !== null">{{ t('save') }}</button>
-    <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="cancelForm()">{{ t('cancel') }}</button>
+    <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="panel.cancel()">{{ t('cancel') }}</button>
   </div>
 </ui-modal>
-
-
-
-@if (error()) {
-
-  <ui-alert class="mb-4 block" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-
-}
 
 
 
@@ -72,6 +60,8 @@
   [rows]="$any(items())"
 
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
 
   [clickableRows]="true"
   (rowClick)="openEdit($any($event))"

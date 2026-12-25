@@ -1,3 +1,5 @@
+import type { CampaignState } from '../utils/campaign-status';
+
 export interface AdminComboOfferListItem {
   id: number;
   name: string;
@@ -12,6 +14,8 @@ export interface AdminComboOfferListItem {
   itemCount: number;
   inStock: boolean;
   isActive: boolean;
+  isDeleted?: boolean;
+  state: CampaignState;
 }
 
 export interface AdminComboOfferItem {
@@ -19,6 +23,9 @@ export interface AdminComboOfferItem {
   productId: number;
   productVariantId?: number;
   productTitle: string;
+  /** "Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product. */
+  variantName?: string;
+  variantNameAr?: string;
   quantity: number;
   isRequired: boolean;
   displayOrder: number;
@@ -53,6 +60,8 @@ export interface AdminComboOfferDetail {
   allowFreeDelivery?: boolean;
   freeDeliveryMinimumAmount?: number;
   isActive: boolean;
+  isDeleted?: boolean;
+  state: CampaignState;
   items: AdminComboOfferItem[];
   images: AdminComboOfferImage[];
 }
@@ -71,7 +80,6 @@ export interface UpsertAdminComboOfferRequest {
   displayOrder?: number;
   allowFreeDelivery?: boolean;
   freeDeliveryMinimumAmount?: number;
-  notifySubscribers?: boolean;
   isActive: boolean;
 }
 

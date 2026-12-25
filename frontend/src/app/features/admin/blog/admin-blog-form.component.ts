@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UnsavedChangesForm } from '../../../core/guards/unsaved-changes-form';
 import { UpsertAdminBlogPostRequest } from '../../../core/models/admin-blog.models';
@@ -12,7 +12,7 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { RichTextEditorComponent } from '../../../shared/components/rich-text-editor/rich-text-editor.component';
 import {
   UiCardComponent,
-  UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
@@ -20,6 +20,7 @@ import {
   UiFormBarComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { isNotFound } from '../../../core/utils/load-failure';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,14 +28,13 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
   imports: [
     UiErrorSummaryComponent,
     UiFormBarComponent,
-    RouterLink,
     FormsModule,
     RichTextEditorComponent,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
     UiSkeletonComponent,
-    UiEmptyStateComponent,
+    UiLoadErrorComponent,
   ],
 
   templateUrl: './admin-blog-form.component.html',
@@ -114,6 +114,12 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
 
 
 
+  retry(): void {
+    this.error.set(null);
+    this.loading.set(true);
+    this.ngOnInit();
+  }
+
   ngOnInit(): void {
 
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -146,9 +152,9 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
 
         },
 
-        error: () => {
+        error: (err) => {
 
-          this.error.set(this.t('blogPostNotFound'));
+          this.error.set(this.t(isNotFound(err) ? 'blogPostNotFound' : 'loadRecordError'));
 
           this.loading.set(false);
 

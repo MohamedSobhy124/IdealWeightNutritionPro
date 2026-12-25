@@ -93,7 +93,7 @@ internal static class OrderLineNames
     }
 
     /// <summary>"Flavour: Chocolate / Size: 2 kg". A variant without options falls back to its SKU.</summary>
-    private static async Task<Dictionary<int, (string? En, string? Ar)>> LoadVariantNamesAsync(
+    internal static async Task<Dictionary<int, (string? En, string? Ar)>> LoadVariantNamesAsync(
         AppDbContext db,
         List<int> variantIds,
         CancellationToken cancellationToken)

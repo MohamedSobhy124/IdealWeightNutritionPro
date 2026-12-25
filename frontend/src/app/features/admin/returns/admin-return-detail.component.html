@@ -1,7 +1,7 @@
 @if (item(); as r) {
   <ui-page-header
     [title]="t('returnNumber') + ' #' + r.id"
-    [subtitle]="t('orderNumber') + ' #' + r.orderId + ' · ' + (r.requestDate | date: 'd/M/y HH:mm')"
+    [subtitle]="t('orderNumber') + ' #' + r.orderId + ' · ' + (r.requestDate | iwnDate: 'dateTime')"
     backLink="/admin/returns"
     [backLabel]="t('returnsTitle')"
   >
@@ -39,11 +39,9 @@
     <ui-skeleton height="2rem" width="40%" />
     <ui-skeleton height="8rem" />
   </div>
-} @else if (loadFailed() || !item()) {
+} @else if (error()) {
   <div class="ui-card">
-    <ui-empty-state icon="error_outline" [title]="t('loadReturnsError')" [danger]="true">
-      <a routerLink="/admin/returns" class="ui-btn-secondary ui-btn-sm">{{ t('returnsTitle') }}</a>
-    </ui-empty-state>
+    <ui-load-error [title]="error()!" (retry)="retry()" />
   </div>
 } @else {
   @if (item(); as r) {

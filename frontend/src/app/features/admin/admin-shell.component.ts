@@ -1,4 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -65,6 +66,9 @@ interface PaletteItem {
     NotificationBellComponent,
     UiThemeToggleComponent,
     A11yModule,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
   ],
   templateUrl: './admin-shell.component.html',
   styleUrl: './admin-shell.component.css',
@@ -83,7 +87,7 @@ export class AdminShellComponent implements OnInit {
 
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
-  readonly userMenuOpen = signal(false);
+  private readonly userMenu = viewChild(CdkMenuTrigger);
   readonly currentUrl = signal('/admin/dashboard');
   readonly paletteOpen = signal(false);
   readonly paletteQuery = signal('');
@@ -305,6 +309,8 @@ export class AdminShellComponent implements OnInit {
     let link = '/admin';
     segments.forEach((segment, index) => {
       link += `/${segment}`;
+      // A city has no page of its own, only its areas.
+      if (/^\d+$/.test(segment) && index < segments.length - 1) return;
       crumbs.push({
         label: index === 0 ? this.navLabel(link) ?? segment : this.segmentLabel(segment),
         link: index === segments.length - 1 ? null : link,
@@ -340,7 +346,7 @@ export class AdminShellComponent implements OnInit {
         this.rememberVisit((e as NavigationEnd).urlAfterRedirects);
         this.loadCounts();
         this.mobileOpen.set(false);
-        this.userMenuOpen.set(false);
+        this.userMenu()?.close();
         this.paletteOpen.set(false);
       });
 
@@ -383,7 +389,7 @@ export class AdminShellComponent implements OnInit {
     this.paletteQuery.set('');
     this.paletteIndex.set(0);
     this.paletteOpen.set(true);
-    this.userMenuOpen.set(false);
+    this.userMenu()?.close();
   }
 
   closePalette(): void {
@@ -436,14 +442,6 @@ export class AdminShellComponent implements OnInit {
     }
     if (event.key === 'Escape' && this.paletteOpen()) {
       this.closePalette();
-    } else if (event.key === 'Escape' && this.userMenuOpen()) {
-      this.userMenuOpen.set(false);
     }
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-    if (!target.closest('.user-menu')) this.userMenuOpen.set(false);
   }
 }

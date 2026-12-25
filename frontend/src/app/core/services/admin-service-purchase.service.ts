@@ -9,6 +9,7 @@ import {
   AdminServicePurchaseStatistics,
   UpdateAdminServicePurchaseRequest,
 } from '../models/admin-service-purchase.models';
+import { listParams } from '../utils/list-query';
 
 @Injectable({ providedIn: 'root' })
 export class AdminServicePurchaseService {
@@ -16,15 +17,8 @@ export class AdminServicePurchaseService {
   private readonly baseUrl = environment.apiBaseUrl;
 
   list(query: AdminServicePurchaseQuery = {}) {
-    let params = new HttpParams()
-      .set('page', String(query.page ?? 1))
-      .set('pageSize', String(query.pageSize ?? 25));
-
-    if (query.paymentStatus) params = params.set('paymentStatus', query.paymentStatus);
-    if (query.serviceStatus) params = params.set('serviceStatus', query.serviceStatus);
-    if (query.dateFrom) params = params.set('dateFrom', query.dateFrom);
-    if (query.dateTo) params = params.set('dateTo', query.dateTo);
-    if (query.search?.trim()) params = params.set('search', query.search.trim());
+    const { paymentStatus, serviceStatus, dateFrom, dateTo } = query;
+    const params = listParams(query, { paymentStatus, serviceStatus, dateFrom, dateTo });
 
     return this.http.get<AdminServicePurchaseListResponse>(`${this.baseUrl}/admin/service-purchases`, {
       params,

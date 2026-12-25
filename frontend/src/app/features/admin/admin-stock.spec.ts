@@ -71,7 +71,7 @@ describe('Admin product stock', () => {
     const untouched = save();
     expect('stockQuantity' in untouched.request.body).toBeFalse();
     untouched.flush(variant(1, 3));
-    expect(component.product()!.stockQuantity).toBe(7);
+    expect(component.stockTotal()).toBe(7);
 
     component.variants()[0].stockQuantity = 8;
     const edited = save();

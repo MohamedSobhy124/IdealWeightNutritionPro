@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { AdminCompany, UpsertAdminCompanyRequest } from '../../../core/models/admin-company.models';
 import { AdminCompanyService } from '../../../core/services/admin-company.service';
@@ -17,6 +18,7 @@ import {
   UiActionMenuComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { FormPanel } from '../form-panel';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +36,7 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
   templateUrl: './admin-companies.component.html',
   styleUrl: './admin-companies.component.css',
 })
-export class AdminCompaniesComponent implements OnInit {
+export class AdminCompaniesComponent implements OnInit, HasUnsavedChanges {
   private readonly companiesApi = inject(AdminCompanyService);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(UiToastService);
@@ -45,7 +47,8 @@ export class AdminCompaniesComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
-  readonly showForm = signal(false);
+  private readonly form = viewChild(NgForm);
+  readonly panel = new FormPanel(this.form);
   readonly editingId = signal<number | null>(null);
 
   name = '';
@@ -97,8 +100,8 @@ export class AdminCompaniesComponent implements OnInit {
         this.items.set(items);
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set(this.t('loadCompaniesError'));
+      error: (err) => {
+        this.error.set(apiErrorMessage(err, this.t('loadCompaniesError')));
         this.loading.set(false);
       },
     });
@@ -112,7 +115,7 @@ export class AdminCompaniesComponent implements OnInit {
     this.state = '';
     this.postalCode = '';
     this.phoneNumber = '';
-    this.showForm.set(true);
+    this.panel.show();
     this.message.set(null);
   }
 
@@ -124,13 +127,12 @@ export class AdminCompaniesComponent implements OnInit {
     this.state = item.state;
     this.postalCode = item.postalCode;
     this.phoneNumber = item.phoneNumber;
-    this.showForm.set(true);
+    this.panel.show();
     this.message.set(null);
   }
 
-  cancelForm(): void {
-    this.showForm.set(false);
-    this.editingId.set(null);
+  hasUnsavedChanges(): boolean {
+    return this.panel.dirty();
   }
 
   buildRequest(): UpsertAdminCompanyRequest {
@@ -161,8 +163,7 @@ export class AdminCompaniesComponent implements OnInit {
 
     op.subscribe({
       next: () => {
-        this.showForm.set(false);
-        this.editingId.set(null);
+        this.panel.hide();
         this.busyId.set(null);
         this.toast.success(this.t('saved'));
         this.load();
@@ -175,17 +176,16 @@ export class AdminCompaniesComponent implements OnInit {
   }
 
   async remove(item: AdminCompany): Promise<void> {
-    if (!(await this.confirmDialog.danger(this.t('confirmDeleteCompany'), this.t('actionCannotBeUndone')))) return;
+    if (!(await this.confirmDialog.danger(this.t('confirmDeleteCompany'), `${item.name}. ${this.t('actionCannotBeUndone')}`))) return;
     this.busyId.set(item.id);
-    this.message.set(null);
     this.companiesApi.delete(item.id).subscribe({
       next: () => {
-        this.toast.success(this.t('updated'));
+        this.toast.success(this.t('deletedToast'));
         this.busyId.set(null);
         this.load();
       },
       error: (err) => {
-        this.message.set(apiErrorMessage(err, this.t('actionFailed')));
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });

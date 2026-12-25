@@ -1,3 +1,4 @@
+import { ListQuery } from '../utils/list-query';
 import { OrderLine } from './order.models';
 
 export interface AdminOrderListItem {
@@ -12,15 +13,12 @@ export interface AdminOrderListItem {
   isGuestOrder: boolean;
 }
 
-export interface AdminOrderQuery {
+export interface AdminOrderQuery extends ListQuery {
   status?: string;
   paymentStatus?: string;
   paymentMethod?: string;
   dateFrom?: string;
   dateTo?: string;
-  search?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 export interface AdminOrderListResponse {

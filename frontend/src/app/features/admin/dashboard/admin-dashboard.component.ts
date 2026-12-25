@@ -1,18 +1,19 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChartData } from 'chart.js';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { AdminDashboard } from '../../../core/models/admin-dashboard.models';
 import { AdminDashboardService } from '../../../core/services/admin-dashboard.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import { statusLabel } from '../../../core/utils/status-label';
 import {
   statusVariant,
-  UiAlertComponent,
+  UiLoadErrorComponent,
   UiBadgeComponent,
   UiBadgeVariant,
   UiCardComponent,
@@ -38,9 +39,9 @@ interface AttentionTile {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
-    UiAlertComponent,
+    UiLoadErrorComponent,
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     UiPageHeaderComponent,
     UiStatCardComponent,
@@ -57,6 +58,7 @@ export class AdminDashboardComponent implements OnInit {
   private readonly dashboardApi = inject(AdminDashboardService);
   private readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
+  private readonly theme = inject(ThemeService);
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -93,7 +95,9 @@ export class AdminDashboardComponent implements OnInit {
             ? [d.ordersPending, d.ordersApproved, d.ordersProcessing, d.ordersShipped, d.ordersDelivered, d.ordersCancelled, d.ordersReturned]
             : [],
           // Chart.js needs HEX (not CSS vars). Nutrition brand chart palette.
-          backgroundColor: ['#B45309', '#7A5AF8', '#175CD3', '#6BBA98', '#0B6A56', '#B42318', '#98A2B3'],
+          backgroundColor: this.theme.isDark()
+            ? ['#F5A524', '#A48AFB', '#53A6F5', '#A9E3CB', '#2FA37E', '#F97066', '#8A94A3']
+            : ['#B45309', '#7A5AF8', '#175CD3', '#6BBA98', '#0B6A56', '#B42318', '#98A2B3'],
           borderWidth: 0,
         },
       ],
@@ -107,7 +111,7 @@ export class AdminDashboardComponent implements OnInit {
         this.t('pendingReturns'),
         this.t('lowStockProducts'),
         this.t('pendingStockNotifications'),
-        this.t('servicePurchasesTotal'),
+        this.t('servicePurchasesUnpaid'),
       ],
       datasets: [
         {
@@ -115,7 +119,7 @@ export class AdminDashboardComponent implements OnInit {
           data: d
             ? [d.pendingReturns, d.lowStockProducts, d.pendingStockNotifications, d.servicePurchasesPending]
             : [],
-          backgroundColor: 'rgb(11 106 86 / 0.85)',
+          backgroundColor: this.theme.isDark() ? 'rgb(47 163 126 / 0.9)' : 'rgb(11 106 86 / 0.85)',
           borderRadius: 8,
           maxBarThickness: 48,
         },
@@ -130,7 +134,7 @@ export class AdminDashboardComponent implements OnInit {
 
   readonly barOptions = {
     plugins: { legend: { display: false } },
-    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+    scales: { x: {}, y: { beginAtZero: true, ticks: { precision: 0 } } },
   };
 
   t(key: AdminUiKey): string {
@@ -157,19 +161,25 @@ export class AdminDashboardComponent implements OnInit {
   attention(d: AdminDashboard): AttentionTile[] {
     const items: AttentionTile[] = [
       { label: this.t('readyToProcess'), sub: this.t('navOrders'), value: d.ordersReadyToProcess, icon: 'pending_actions', tone: 'warning', link: '/admin/orders', params: { status: 'ReadyToProcess' } },
-      { label: this.t('pendingReturns'), sub: this.t('navReturns'), value: d.pendingReturns, icon: 'assignment_return', tone: 'info', link: '/admin/returns', params: null },
+      { label: this.t('pendingReturns'), sub: this.t('navReturns'), value: d.pendingReturns, icon: 'assignment_return', tone: 'info', link: '/admin/returns', params: { status: 'Pending' } },
       { label: this.t('pendingStockNotifications'), sub: this.t('navStockNotifications'), value: d.pendingStockNotifications, icon: 'notifications_active', tone: 'brand', link: '/admin/stock-notifications', params: null },
     ];
     if (this.isAdmin()) {
       items.push(
         { label: this.t('lowStockProducts'), sub: d.outOfStockProducts + ' ' + this.t('outOfStockProducts'), value: d.lowStockProducts, icon: 'inventory', tone: 'danger', link: '/admin/products', params: { filter: 'lowstock' } },
-        { label: this.t('servicePurchasesTotal'), sub: this.t('filterPending'), value: d.servicePurchasesPending, icon: 'shopping_bag', tone: 'neutral', link: '/admin/service-purchases', params: null },
+        { label: this.t('servicePurchasesUnpaid'), sub: this.t('servicePurchasesTotal'), value: d.servicePurchasesPending, icon: 'shopping_bag', tone: 'neutral', link: '/admin/service-purchases', params: { paymentStatus: 'Pending' } },
       );
     }
     return items;
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
     this.dashboardApi.getDashboard().subscribe({
       next: (dashboard) => {
         this.data.set(dashboard);

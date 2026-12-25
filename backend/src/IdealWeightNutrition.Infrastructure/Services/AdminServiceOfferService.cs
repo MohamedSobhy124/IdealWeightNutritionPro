@@ -54,6 +54,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
             StartDate = item.StartDate,
             EndDate = item.EndDate,
             IsActive = item.IsActive,
+            State = item.State,
             CreatedDate = offer.CreatedDate
         };
     }
@@ -146,6 +147,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
                 .Where(p => promoIds.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id, p => p.Code, cancellationToken);
 
+        var now = _clock.Now;
         return offers.Select(o => new AdminServiceOfferListItemDto
         {
             Id = o.Id,
@@ -157,7 +159,8 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
             DiscountValue = (double)o.DiscountValue,
             StartDate = o.StartDate,
             EndDate = o.EndDate,
-            IsActive = o.IsActive
+            IsActive = o.IsActive,
+            State = CampaignDates.State(o.IsActive, o.StartDate, o.EndDate, now)
         }).ToList();
     }
 

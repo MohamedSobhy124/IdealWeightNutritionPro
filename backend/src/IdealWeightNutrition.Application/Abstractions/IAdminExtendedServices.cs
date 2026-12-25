@@ -13,7 +13,7 @@ public interface IAdminCompanyService
 
 public interface IAdminUserService
 {
-    Task<IReadOnlyList<AdminUserListItemDto>> ListAsync(CancellationToken cancellationToken = default);
+    Task<AdminUserListResponse> ListAsync(AdminUserQuery query, CancellationToken cancellationToken = default);
     /// <summary>Role names from the AspNetRoles table.</summary>
     Task<IReadOnlyList<string>> ListRolesAsync(CancellationToken cancellationToken = default);
     Task<CreateAdminUserResponse> CreateAsync(CreateAdminUserRequest request, CancellationToken cancellationToken = default);

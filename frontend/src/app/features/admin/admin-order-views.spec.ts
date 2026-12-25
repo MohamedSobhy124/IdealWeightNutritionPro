@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { environment } from '../../../environments/environment';
 import { AdminDashboard } from '../../core/models/admin-dashboard.models';
 import { AdminOrderStatistics } from '../../core/models/admin-order.models';
+import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { UiOrderLineComponent } from '../../shared/ui';
 import { AdminDashboardComponent } from './dashboard/admin-dashboard.component';
@@ -99,5 +100,10 @@ describe('What staff see in orders', () => {
     const tile = page.attention({ ordersReadyToProcess: 61, ordersPending: 13 } as AdminDashboard)[0];
     expect(tile.value).toBe(61);
     expect(tile.params).toEqual({ status: 'ReadyToProcess' });
+
+    TestBed.inject(AuthService)['profileSignal'].set({ roles: ['Admin'] } as never);
+    const params = page.attention({} as AdminDashboard).map((t) => [t.link, t.params]);
+    expect(params).toContain(['/admin/returns', { status: 'Pending' }]);
+    expect(params).toContain(['/admin/service-purchases', { paymentStatus: 'Pending' }]);
   });
 });

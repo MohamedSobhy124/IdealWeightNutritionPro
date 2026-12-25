@@ -105,12 +105,14 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'categories',
         canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./catalogue/admin-categories.component').then((m) => m.AdminCategoriesComponent),
       },
       {
         path: 'brands',
         canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./catalogue/admin-brands.component').then((m) => m.AdminBrandsComponent),
       },
@@ -157,12 +159,14 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'cities',
         canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./delivery/admin-cities.component').then((m) => m.AdminCitiesComponent),
       },
       {
         path: 'cities/:id/areas',
         canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./delivery/admin-city-areas.component').then((m) => m.AdminCityAreasComponent),
       },
@@ -243,12 +247,14 @@ export const ADMIN_ROUTES: Routes = [
       {
         path: 'companies',
         canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./companies/admin-companies.component').then((m) => m.AdminCompaniesComponent),
       },
       {
         path: 'users',
         canActivate: [adminOnlyGuard],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./users/admin-users.component').then((m) => m.AdminUsersComponent),
       },

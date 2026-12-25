@@ -28,21 +28,22 @@
   </div>
 }
 
-@if (message()) {
-  <ui-alert class="mb-4 block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
-}
-@if (error()) {
-  <ui-alert class="mb-4 block" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-data-table
   rowLinkBase="/admin/service-purchases"
   storageKey="admin-service-purchases"
   [columns]="cols"
   [rows]="$any(items())"
   [loading]="loading()"
+  [error]="error()"
+  (retry)="load()"
   [searchable]="false"
+  [initialSort]="sort()"
+  (sortChange)="onSort($event)"
+  [serverTotal]="totalCount()"
+  [serverPage]="page()"
   [pageSize]="pageSize()"
+  (pageChange)="onPage($event)"
+  (pageSizeChange)="onPageSize($event)"
   [emptyTitle]="t('noServicePurchases')"
   [ofLabel]="t('of')"
 
@@ -54,36 +55,36 @@
       <ui-filter-bar>
         <label class="flex flex-col gap-1">
           <span class="ui-label">{{ t('paymentStatus') }}</span>
-          <select class="ui-select" [(ngModel)]="paymentStatus" name="paymentStatus">
+          <select class="ui-select" [(ngModel)]="form.paymentStatus" name="paymentStatus">
             <option value="">{{ t('filterAll') }}</option>
-            @for (status of paymentStatusOptions.slice(1); track status) {
-              <option [value]="status">{{ status }}</option>
+            @for (status of paymentStatusOptions; track status) {
+              <option [value]="status">{{ statusText(status) }}</option>
             }
           </select>
         </label>
         <label class="flex flex-col gap-1">
           <span class="ui-label">{{ t('serviceStatus') }}</span>
-          <select class="ui-select" [(ngModel)]="serviceStatus" name="serviceStatus">
+          <select class="ui-select" [(ngModel)]="form.serviceStatus" name="serviceStatus">
             <option value="">{{ t('filterAll') }}</option>
-            @for (status of serviceStatusOptions.slice(1); track status) {
-              <option [value]="status">{{ status }}</option>
+            @for (status of serviceStatusOptions; track status) {
+              <option [value]="status">{{ statusText(status) }}</option>
             }
           </select>
         </label>
         <label class="flex flex-col gap-1">
           <span class="ui-label">{{ t('dateFrom') }}</span>
-          <input class="ui-input" type="date" [(ngModel)]="dateFrom" name="dateFrom" />
+          <input class="ui-input" type="date" [(ngModel)]="form.dateFrom" name="dateFrom" />
         </label>
         <label class="flex flex-col gap-1">
           <span class="ui-label">{{ t('dateTo') }}</span>
-          <input class="ui-input" type="date" [(ngModel)]="dateTo" name="dateTo" />
+          <input class="ui-input" type="date" [(ngModel)]="form.dateTo" name="dateTo" />
         </label>
         <label class="flex min-w-[12rem] flex-col gap-1">
           <span class="ui-label">{{ t('search') }}</span>
           <input
             class="ui-input"
             type="search"
-            [(ngModel)]="search"
+            [(ngModel)]="form.search"
             name="search"
             [placeholder]="t('servicePurchaseSearchPlaceholder')"
           />
@@ -122,18 +123,18 @@
 
   <ng-template uiCell="paymentStatus" let-row>
     <ui-badge [variant]="statusVariant($any(row).paymentStatus)" [dot]="true">
-      {{ $any(row).paymentStatus }}
+      {{ statusText($any(row).paymentStatus) }}
     </ui-badge>
   </ng-template>
 
   <ng-template uiCell="serviceStatus" let-row>
     <ui-badge [variant]="statusVariant($any(row).serviceStatus)">
-      {{ $any(row).serviceStatus }}
+      {{ statusText($any(row).serviceStatus) }}
     </ui-badge>
   </ng-template>
 
   <ng-template uiCell="purchaseDate" let-row>
-    {{ $any(row).purchaseDate | date: 'medium' }}
+    {{ $any(row).purchaseDate | iwnDate: 'dateTime' }}
   </ng-template>
 
   <ng-template uiCell="actions" let-row>
@@ -142,16 +143,3 @@
     </a>
   </ng-template>
 </ui-data-table>
-
-@if (!loading() && totalCount() > pageSize()) {
-  <ui-pagination
-    class="mt-4 block"
-    [page]="page()"
-    [pageSize]="pageSize()"
-    [totalCount]="totalCount()"
-    [ofLabel]="t('of')"
-    [prevLabel]="t('prevPage')"
-    [nextLabel]="t('nextPage')"
-    (pageChange)="goToPage($event)"
-  />
-}

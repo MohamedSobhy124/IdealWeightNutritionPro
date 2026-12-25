@@ -33,8 +33,7 @@ internal sealed partial class NewsletterService(
 
     private readonly AppDbContext _db = db;
     private readonly IDateTimeProvider _clock = clock;
-    private readonly ITimeLimitedDataProtector _links =
-        dataProtection.CreateProtector("IWN.NewsletterUnsubscribe.v1").ToTimeLimitedDataProtector();
+    private readonly ITimeLimitedDataProtector _links = NewsletterLinks.Protector(dataProtection);
 
     public async Task<NewsletterSubscribeResponse> SubscribeAsync(
         string email,
@@ -75,20 +74,37 @@ internal sealed partial class NewsletterService(
         return new NewsletterSubscribeResponse { Message = Thanks };
     }
 
-    public async Task<IReadOnlyList<NewsletterSubscriptionDto>> ListSubscriptionsAsync(
-        string? status,
+    public async Task<NewsletterSubscriptionListResponse> ListSubscriptionsAsync(
+        AdminNewsletterQuery request,
         CancellationToken cancellationToken = default)
     {
+        var page = Math.Max(1, request.Page);
+        var pageSize = Math.Clamp(request.PageSize, 1, 100);
         var query = _db.NewsletterSubscriptions.AsNoTracking();
 
-        if (string.Equals(status, "active", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(request.Status, "active", StringComparison.OrdinalIgnoreCase))
             query = query.Where(n => n.IsActive);
-        else if (string.Equals(status, "inactive", StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(request.Status, "inactive", StringComparison.OrdinalIgnoreCase))
             query = query.Where(n => !n.IsActive);
 
-        return await query
-            .OrderByDescending(n => n.SubscribedDate)
-            .Take(500)
+        if (!string.IsNullOrWhiteSpace(request.Search))
+        {
+            var term = request.Search.Trim();
+            query = query.Where(n => n.Email.Contains(term) || (n.Source != null && n.Source.Contains(term)));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+        var descending = ListOrder.Descending(request.Dir);
+        var sorted = request.Sort?.ToLowerInvariant() switch
+        {
+            "email" => query.By(n => n.Email, descending),
+            "subscribeddate" => query.By(n => n.SubscribedDate, descending),
+            _ => query.OrderByDescending(n => n.SubscribedDate)
+        };
+        var items = await sorted
+            .ThenByDescending(n => n.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(n => new NewsletterSubscriptionDto
             {
                 Id = n.Id,
@@ -99,6 +115,8 @@ internal sealed partial class NewsletterService(
                 Source = n.Source
             })
             .ToListAsync(cancellationToken);
+
+        return new NewsletterSubscriptionListResponse { Items = items, TotalCount = total, Page = page, PageSize = pageSize };
     }
 
     public async Task ToggleActiveAsync(int id, CancellationToken cancellationToken = default)
@@ -190,7 +208,7 @@ internal sealed partial class NewsletterService(
                 .AnyAsync(n => n.Email == normalized && n.IsActive, cancellationToken)
             && await MaySendLinkAsync(normalized, cancellationToken))
         {
-            var link = $"{urls.Value.FrontendBaseUrl.TrimEnd('/')}/newsletter/unsubscribe?token={Uri.EscapeDataString(_links.Protect(normalized, LinkLifetime))}";
+            var link = NewsletterLinks.Unsubscribe(_links, urls.Value, normalized, LinkLifetime);
             var body = $"""
                 <p>We received a request to stop our newsletter for this email address.</p>
                 <p><a href="{link}">Unsubscribe</a></p>

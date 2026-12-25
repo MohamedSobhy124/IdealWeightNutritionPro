@@ -1,4 +1,4 @@
-<ui-page-header [title]="t('newsletterTitle')" [subtitle]="items().length + ' ' + t('newsletterTitle')">
+<ui-page-header [title]="t('newsletterTitle')" [subtitle]="loading() ? '' : totalCount() + ' ' + t('newsletterTitle')">
   <div header-actions>
     <button type="button" class="ui-btn-primary ui-btn-sm" (click)="exportCsv()" [disabled]="exporting()">
       <span class="material-icons !text-[18px]" aria-hidden="true">download</span>
@@ -7,16 +7,23 @@
   </div>
 </ui-page-header>
 
-@if (error()) {
-  <ui-alert class="mb-4" variant="danger" [message]="error()" [retryable]="true" (retry)="load()" />
-}
-
 <ui-data-table
   [columns]="cols"
   [rows]="$any(items())"
   [loading]="loading()"
-  [searchable]="true"
-  [pageSize]="20"
+  [error]="error()"
+  (retry)="load()"
+  [serverSearch]="true"
+  [initialSearch]="search"
+  (searchChange)="onSearch($event)"
+  [initialSort]="sort()"
+  (sortChange)="onSort($event)"
+  [serverTotal]="totalCount()"
+  [serverPage]="page()"
+  [pageSize]="pageSize()"
+  (pageChange)="onPage($event)"
+  (pageSizeChange)="onPageSize($event)"
+  [searchPlaceholder]="t('searchSubscribersPlaceholder')"
   [tabs]="tabs()"
   [activeTab]="status()"
   (tabChange)="onTab($event)"
@@ -32,7 +39,7 @@
   </ng-template>
 
   <ng-template uiCell="subscribedDate" let-row>
-    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).subscribedDate | date: 'd MMM y' }}</bdi>
+    <bdi class="whitespace-nowrap text-ink-600">{{ $any(row).subscribedDate | iwnDate }}</bdi>
   </ng-template>
 
   <ng-template uiCell="source" let-row>

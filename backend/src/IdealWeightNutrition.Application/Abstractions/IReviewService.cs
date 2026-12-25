@@ -32,8 +32,8 @@ public interface IReviewService
         int count = 6,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<AdminReviewListItemDto>> ListAdminReviewsAsync(
-        string? status,
+    Task<AdminReviewListResponse> ListAdminReviewsAsync(
+        AdminReviewQuery query,
         CancellationToken cancellationToken = default);
 
     Task ToggleApprovalAsync(int reviewId, CancellationToken cancellationToken = default);

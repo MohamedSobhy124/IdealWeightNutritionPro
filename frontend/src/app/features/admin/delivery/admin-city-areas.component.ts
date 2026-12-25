@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
+import { HasUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
 import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
 import {
   AdminCity,
@@ -23,6 +24,8 @@ import {
   UiAlertComponent,
   UiActionMenuComponent,
 } from '../../../shared/ui';
+import { apiErrorMessage } from '../../../core/utils/api-error';
+import { FormPanel } from '../form-panel';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,7 +45,7 @@ import {
   templateUrl: './admin-city-areas.component.html',
   styleUrl: './admin-city-areas.component.css',
 })
-export class AdminCityAreasComponent implements OnInit {
+export class AdminCityAreasComponent implements OnInit, HasUnsavedChanges {
   private readonly deliveryApi = inject(AdminDeliveryService);
   private readonly route = inject(ActivatedRoute);
   readonly locale = inject(LocaleService);
@@ -55,7 +58,8 @@ export class AdminCityAreasComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
-  readonly showForm = signal(false);
+  private readonly form = viewChild(NgForm);
+  readonly panel = new FormPanel(this.form);
   readonly editingId = signal<number | null>(null);
 
   cityId: number | null = null;
@@ -126,14 +130,14 @@ export class AdminCityAreasComponent implements OnInit {
             this.items.set(areas);
             this.loading.set(false);
           },
-          error: () => {
-            this.error.set(this.t('loadRemoteAreasError'));
+          error: (err) => {
+            this.error.set(apiErrorMessage(err, this.t('loadRemoteAreasError')));
             this.loading.set(false);
           },
         });
       },
-      error: () => {
-        this.error.set(this.t('loadCitiesError'));
+      error: (err) => {
+        this.error.set(apiErrorMessage(err, this.t('loadCitiesError')));
         this.loading.set(false);
       },
     });
@@ -146,7 +150,7 @@ export class AdminCityAreasComponent implements OnInit {
     this.deliveryCharge = 0;
     this.isActive = true;
     this.displayOrder = 0;
-    this.showForm.set(true);
+    this.panel.show();
     this.message.set(null);
   }
 
@@ -157,13 +161,12 @@ export class AdminCityAreasComponent implements OnInit {
     this.deliveryCharge = item.deliveryCharge;
     this.isActive = item.isActive;
     this.displayOrder = item.displayOrder;
-    this.showForm.set(true);
+    this.panel.show();
     this.message.set(null);
   }
 
-  cancelForm(): void {
-    this.showForm.set(false);
-    this.editingId.set(null);
+  hasUnsavedChanges(): boolean {
+    return this.panel.dirty();
   }
 
   submit(): void {
@@ -191,31 +194,29 @@ export class AdminCityAreasComponent implements OnInit {
 
     op.subscribe({
       next: () => {
-        this.showForm.set(false);
-        this.editingId.set(null);
+        this.panel.hide();
         this.busyId.set(null);
         this.toast.success(this.t('saved'));
         this.load();
       },
-      error: () => {
-        this.message.set(this.t('saveFailed'));
+      error: (err) => {
+        this.message.set(apiErrorMessage(err, this.t('saveFailed')));
         this.busyId.set(null);
       },
     });
   }
 
   async remove(item: AdminRemoteArea): Promise<void> {
-    if (!(await this.confirmDialog.danger(this.t('confirmDeleteRemoteArea')))) return;
+    if (!(await this.confirmDialog.danger(this.t('confirmDeleteRemoteArea'), `${this.areaName(item)}. ${this.t('actionCannotBeUndone')}`))) return;
     this.busyId.set(item.id);
-    this.message.set(null);
     this.deliveryApi.deleteRemoteArea(item.id).subscribe({
       next: () => {
-        this.toast.success(this.t('updated'));
+        this.toast.success(this.t('deletedToast'));
         this.busyId.set(null);
         this.load();
       },
-      error: () => {
-        this.message.set(this.t('actionFailed'));
+      error: (err) => {
+        this.toast.failure(err, this.t('actionFailed'));
         this.busyId.set(null);
       },
     });
