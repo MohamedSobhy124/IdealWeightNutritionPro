@@ -101,15 +101,22 @@ internal sealed class AdminOrderService : IAdminOrderService
         AdminOrderQuery query,
         CancellationToken cancellationToken = default)
     {
-        var orders = await BuildQuery(query)
+        // Only the columns of the file, one row at a time.
+        var orders = BuildQuery(query)
             .OrderByDescending(o => o.Id)
-            .ToListAsync(cancellationToken);
+            .Select(o => new
+            {
+                o.Id, o.Name, o.Email, o.PhoneNumber, o.OrderDate, o.PaymentMethod,
+                o.OrderSubtotal, o.OrderTotal, o.OrderStatus, o.PaymentStatus
+            })
+            .AsAsyncEnumerable()
+            .WithCancellation(cancellationToken);
 
         var csv = new StringBuilder();
         csv.AppendLine(
             "Order ID,Customer Name,Email,Phone,Order Date,Payment Method,Total Without VAT,VAT Amount,Total Inc VAT,Total(include delivery),Order Status,Payment Status");
 
-        foreach (var order in orders)
+        await foreach (var order in orders)
         {
             var subtotal = order.OrderSubtotal ?? 0;
             var vatAmount = CalculateVat(order.OrderSubtotal, order.OrderTotal);
@@ -154,13 +161,13 @@ internal sealed class AdminOrderService : IAdminOrderService
         if (dateTo is not null)
             ordersQuery = ordersQuery.Where(o => o.OrderDate < dateTo.Value.Date.AddDays(1));
 
-        var orderIds = await ordersQuery.Select(o => o.Id).ToListAsync(cancellationToken);
+        var orderIds = ordersQuery.Select(o => o.Id);
 
         var csv = new StringBuilder();
         csv.AppendLine(
             "Product ID,Product Title (EN),Product Title (AR),Store Cost,Total Quantity Sold,Total Revenue,Total Cost,Total Profit,Average Selling Price,Profit Per Unit,Profit %,Number of Orders");
 
-        if (orderIds.Count == 0)
+        if (!await orderIds.AnyAsync(cancellationToken))
             return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
 
         var details = await _db.OrderDetails.AsNoTracking()
@@ -235,7 +242,7 @@ internal sealed class AdminOrderService : IAdminOrderService
         csv.AppendLine($"Total Revenue,{productProfits.Sum(p => p.TotalRevenue).ToString("F2", CultureInfo.InvariantCulture)}");
         csv.AppendLine($"Total Cost,{productProfits.Sum(p => p.TotalCost).ToString("F2", CultureInfo.InvariantCulture)}");
         csv.AppendLine($"Total Profit,{productProfits.Sum(p => p.TotalProfit).ToString("F2", CultureInfo.InvariantCulture)}");
-        csv.AppendLine($"Total Orders,{orderIds.Count}");
+        csv.AppendLine($"Total Orders,{await orderIds.CountAsync(cancellationToken)}");
 
         return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
     }

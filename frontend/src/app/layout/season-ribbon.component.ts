@@ -9,6 +9,7 @@ import { StorefrontThemeService } from '../core/services/storefront-theme.servic
   standalone: true,
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.dismissed]': 'dismissed()' },
   template: `
     @if (theme.active(); as s) {
       @if (!dismissed()) {
@@ -27,6 +28,7 @@ import { StorefrontThemeService } from '../core/services/storefront-theme.servic
   `,
   styles: `
     :host { display: block; }
+    :host-context([data-season]):not(.dismissed) { min-height: 2.1rem; }
     .sr {
       --sr-bg: linear-gradient(90deg, #1e1b4b, #4c1d95 50%, #1e1b4b);
       --sr-fg: #fef3c7;

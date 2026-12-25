@@ -288,9 +288,39 @@
 }
 
 
-/* Placeholder for sections that load as they scroll into view. */
+/* Room for sections that load as they scroll into view: as high as the section, so nothing below jumps. */
 .home-defer-ph {
-  min-height: 14rem;
+  min-height: 14.5rem;
+}
+.home-defer-ph--cards {
+  min-height: 22rem;
+}
+.home-defer-ph--goals {
+  min-height: 34rem;
+}
+@media (min-width: 768px) {
+  .home-defer-ph {
+    min-height: 12rem;
+  }
+  .home-defer-ph--cards {
+    min-height: 23rem;
+  }
+  .home-defer-ph--goals {
+    min-height: 35.25rem;
+  }
+}
+@media (min-width: 1280px) {
+  .home-defer-ph--goals {
+    min-height: 37.5rem;
+  }
+}
+@media (min-width: 1600px) {
+  .home-defer-ph--cards {
+    min-height: 25.5rem;
+  }
+  .home-defer-ph--goals {
+    min-height: 42.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

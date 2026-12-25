@@ -1,4 +1,5 @@
 using FastEndpoints;
+using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Content;
 using AuthPolicies = IdealWeightNutrition.Domain.Constants.Policies;
@@ -15,7 +16,7 @@ public sealed class GetStorefrontThemeEndpoint : EndpointWithoutRequest<Storefro
     {
         Get("content/storefront-theme");
         AllowAnonymous();
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1))));
+        Options(x => x.KeepShopAnswer(minutes: 1));
     }
 
     public override async Task HandleAsync(CancellationToken ct) =>

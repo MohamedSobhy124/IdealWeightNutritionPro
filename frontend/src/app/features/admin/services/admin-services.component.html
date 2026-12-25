@@ -63,7 +63,7 @@
 
     @if (service.imageUrl) {
 
-      <img [src]="catalogue.resolveImageUrl(service.imageUrl)" [alt]="title(service)" class="h-12 w-12 rounded-lg object-cover" />
+      <img [src]="catalogue.resolveImageUrl(service.imageUrl, 80)" [alt]="title(service)" class="h-12 w-12 rounded-lg object-cover" />
 
     }
 

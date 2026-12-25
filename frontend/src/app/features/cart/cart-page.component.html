@@ -93,7 +93,7 @@
           @for (item of items(); track item.lineId; let i = $index) {
             <li class="cart-line" [style.animation-delay.ms]="40 * i">
               <a [routerLink]="lineLink(item)" class="cart-line__media" tabindex="-1" aria-hidden="true">
-                <img [src]="catalogue.resolveImageUrl(item.imageUrl)" [alt]="lineTitle(item)" loading="lazy" />
+                <img [src]="catalogue.resolveImageUrl(item.imageUrl, 120)" [alt]="lineTitle(item)" loading="lazy" />
               </a>
 
               <div class="cart-line__body">

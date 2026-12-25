@@ -423,6 +423,10 @@ const PATTERNS_AR: { pattern: RegExp; ar: (m: RegExpMatchArray) => string }[] = 
   { pattern: /^Arabic title must be (\d+) characters or less\.?$/i, ar: (m) => `يجب ألا يتجاوز العنوان بالعربية ${m[1]} حرفًا.` },
   { pattern: /^Slug must be (\d+) characters or less\.?$/i, ar: (m) => `يجب ألا يتجاوز الرابط المختصر ${m[1]} حرفًا.` },
   { pattern: /^Option '(.+)' has no values\.?$/i, ar: (m) => `الخيار '${m[1]}' لا يحتوي على قيم.` },
+  {
+    pattern: /^These options make (\d+) variants\. The limit is (\d+)\. Remove some values first\.?$/i,
+    ar: (m) => `هذه الخيارات تنتج ${m[1]} متغيرًا، والحد الأقصى ${m[2]}. احذف بعض القيم أولًا.`,
+  },
   { pattern: /^Order line (\d+) not found\.?$/i, ar: (m) => `عنصر الطلب ${m[1]} غير موجود.` },
   { pattern: /^(\w+) user created successfully\.?$/i, ar: (m) => `تم إنشاء مستخدم (${m[1]}) بنجاح.` },
   {

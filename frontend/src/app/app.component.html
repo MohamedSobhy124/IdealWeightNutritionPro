@@ -3,7 +3,9 @@
   <app-season-ribbon />
   <app-flash-sale-banner />
   <app-customer-header />
-  <app-customer-drawer />
+  @defer (when shell.mobileMenuOpen(); prefetch on idle) {
+    <app-customer-drawer />
+  }
 }
 
 <div [class]="isAdminRoute() ? 'min-h-screen bg-ink-50' : 'app-storefront flex min-h-screen flex-col'">
@@ -20,7 +22,9 @@
   @if (!isAdminRoute()) {
     <app-customer-footer />
     <app-customer-bottom-nav />
-    <app-contact-floating />
+    @defer (on idle) {
+      <app-contact-floating />
+    }
     @defer (on idle) {
       <app-cart-drawer />
     }

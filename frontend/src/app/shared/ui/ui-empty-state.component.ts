@@ -28,7 +28,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
           <span class="absolute -bottom-1 -start-1.5 h-2 w-2 rounded-full bg-citrus"></span>
         }
       </div>
-      <h3 class="text-base font-semibold text-ink-900">{{ title() }}</h3>
+      @if (mainHeading()) {
+        <h1 class="text-lg font-semibold text-ink-900">{{ title() }}</h1>
+      } @else {
+        <h3 class="text-base font-semibold text-ink-900">{{ title() }}</h3>
+      }
       @if (message()) {
         <p class="mt-1 max-w-sm text-sm text-ink-500">{{ message() }}</p>
       }
@@ -43,4 +47,6 @@ export class UiEmptyStateComponent {
   readonly title = input.required<string>();
   readonly message = input<string | null>(null);
   readonly danger = input(false);
+  /** When this message is the whole page, its title is the page's heading. */
+  readonly mainHeading = input(false);
 }

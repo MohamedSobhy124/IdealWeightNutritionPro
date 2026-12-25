@@ -38,7 +38,7 @@
         <div class="flex items-center gap-4">
           <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-200 bg-stage text-ink-300">
             @if (imageUrl) {
-              <img class="h-full w-full object-cover" [src]="catalogue.resolveImageUrl(imageUrl)" alt="" />
+              <img class="h-full w-full object-cover" [src]="catalogue.resolveImageUrl(imageUrl, 80)" alt="" />
             } @else {
               <span class="material-icons !text-[28px]" aria-hidden="true">image</span>
             }
@@ -99,7 +99,7 @@
     <div class="flex items-center gap-3" [class.opacity-60]="item.isDeleted">
       <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-ink-100 bg-stage text-ink-300">
         @if (item.imageUrl) {
-          <img class="h-full w-full object-cover" [src]="catalogue.resolveImageUrl(item.imageUrl)" alt="" loading="lazy" />
+          <img class="h-full w-full object-cover" [src]="catalogue.resolveImageUrl(item.imageUrl, 80)" alt="" loading="lazy" />
         } @else {
           <span class="material-icons !text-[18px]" aria-hidden="true">image</span>
         }

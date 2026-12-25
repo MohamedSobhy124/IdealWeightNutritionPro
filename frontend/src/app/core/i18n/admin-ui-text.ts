@@ -484,8 +484,8 @@ export const ADMIN_UI = {
   exportProducts: { en: 'Export CSV', ar: 'تصدير CSV' },
   regenerateSlugs: { en: 'Regenerate slugs', ar: 'إعادة توليد الروابط' },
   confirmRegenerateSlugs: {
-    en: 'Regenerate URL slugs for all products from their English titles?',
-    ar: 'إعادة توليد روابط المنتجات من العناوين الإنجليزية لجميع المنتجات؟',
+    en: 'Every product whose English title no longer matches its link gets a new address. The old address then stops working: links that customers saved or shared, ads and Google results lead to a "not found" page. Continue?',
+    ar: 'كل منتج لم يعد عنوانه الإنجليزي مطابقًا لرابطه سيحصل على رابط جديد، ويتوقف الرابط القديم عن العمل: الروابط التي حفظها العملاء أو شاركوها والإعلانات ونتائج Google ستفتح صفحة «غير موجود». هل تريد المتابعة؟',
   },
   orderSearchPlaceholder: { en: 'ID, customer, email, phone…', ar: 'المعرّف، العميل، البريد، الهاتف…' },
   paymentMethod: { en: 'Payment method', ar: 'طريقة الدفع' },

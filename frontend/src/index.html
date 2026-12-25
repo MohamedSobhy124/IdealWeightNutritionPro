@@ -23,10 +23,16 @@
       try {
         // ?culture= (indexable English alternate) wins over the stored preference.
         var q = /[?&]culture=(en|ar)(?:&|$)/.exec(location.search);
-        var locale = q ? q[1] : localStorage.getItem('iwn-locale');
-        var lang = locale === 'en' ? 'en' : locale === 'ar' ? 'ar' : document.documentElement.lang;
-        document.documentElement.lang = lang;
-        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        var stored = localStorage.getItem('iwn-locale');
+        var root = document.documentElement;
+        // A returning English reader on a page that came in Arabic: go to its English address.
+        if (!q && stored === 'en' && root.getAttribute('data-rendered') === 'ar') {
+          location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'culture=en' + location.hash);
+        }
+        var locale = q ? q[1] : stored;
+        var lang = locale === 'en' ? 'en' : locale === 'ar' ? 'ar' : root.lang;
+        root.lang = lang;
+        root.dir = lang === 'ar' ? 'rtl' : 'ltr';
       } catch (e) {}
     })();
   </script>
@@ -37,6 +43,9 @@
         var s = localStorage.getItem(k);
         var dark = s === 'dark' || (s === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) document.documentElement.classList.add('dark');
+        // The season of the last visit, so its ribbon has room before the answer is here.
+        var season = localStorage.getItem('iwn-season');
+        if (season) document.documentElement.setAttribute('data-season', season);
       } catch (e) {}
     })();
   </script>

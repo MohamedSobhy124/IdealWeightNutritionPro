@@ -1,4 +1,5 @@
 using FastEndpoints;
+using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Catalogue;
 using IdealWeightNutrition.Contracts.Common;
@@ -16,7 +17,7 @@ public sealed class ListProductsEndpoint : Endpoint<ProductQueryRequest, PagedRe
         Get("products");
         AllowAnonymous();
         // Anonymous reads only (the default policy skips requests with Authorization).
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 1));
         Summary(s => s.Summary = "List products with search, filter, sort, and pagination.");
     }
 
@@ -38,7 +39,7 @@ public sealed class GetProductBySlugEndpoint : EndpointWithoutRequest<ProductDet
         Get("products/{slug}");
         AllowAnonymous();
         // Anonymous reads only (the default policy skips requests with Authorization).
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 1));
         Summary(s => s.Summary = "Get product details by SEO slug (or numeric id fallback).");
     }
 
@@ -66,7 +67,7 @@ public sealed class ListCategoriesEndpoint : EndpointWithoutRequest<IReadOnlyLis
     {
         Get("categories");
         AllowAnonymous();
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(5)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 5));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -86,7 +87,7 @@ public sealed class ListBrandsEndpoint : EndpointWithoutRequest<IReadOnlyList<Br
     {
         Get("brands");
         AllowAnonymous();
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(5)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 5));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -112,7 +113,7 @@ public sealed class ListDiscountedProductsEndpoint : Endpoint<ListDiscountedProd
         Get("catalogue/discounted-products");
         AllowAnonymous();
         // Anonymous reads only (the default policy skips requests with Authorization).
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 1));
         Summary(s => s.Summary = "List products on sale (list price above current price), ordered by discount %.");
     }
 
@@ -139,7 +140,7 @@ public sealed class ListBoughtTogetherEndpoint : Endpoint<ListBoughtTogetherRequ
     {
         Get("catalogue/products/{productId:int}/bought-together");
         AllowAnonymous();
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(10)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 10));
         Summary(s => s.Summary = "Products most often ordered together with this one (real orders, in stock only).");
     }
 
@@ -167,7 +168,7 @@ public sealed class GetCategoryProductSectionsEndpoint : Endpoint<GetCategoryPro
         Get("catalogue/category-sections");
         AllowAnonymous();
         // Anonymous reads only (the default policy skips requests with Authorization).
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 1));
         Summary(s => s.Summary = "Homepage category tabs: top categories each with a few in-stock products.");
     }
 

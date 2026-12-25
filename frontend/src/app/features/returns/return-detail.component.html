@@ -5,9 +5,9 @@
     <ui-skeleton height="6rem" class="rounded-2xl" />
     <ui-skeleton height="10rem" class="rounded-2xl" />
   } @else if (failed()) {
-    <ui-load-error (retry)="load()" />
+    <ui-load-error [mainHeading]="true" (retry)="load()" />
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
+    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" [mainHeading]="true">
       @if (auth.isAuthenticated()) {
         <a routerLink="/account/returns" class="ui-btn-secondary">{{ t('myReturns') }}</a>
       } @else {

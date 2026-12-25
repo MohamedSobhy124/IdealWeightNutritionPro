@@ -14,7 +14,15 @@ import {
 import { RouterLink } from '@angular/router';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { LocaleService } from '../../core/services/locale.service';
+import { pictureSet } from '../../core/utils/picture-size';
 import { FlashSaleCountdownComponent } from '../promotions/flash-sale-countdown.component';
+
+/** Data saver is on, or the connection is too slow for a video. The photo stays. */
+function savesData(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const connection = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!connection && (!!connection.saveData || /^(slow-2g|2g|3g)$/.test(connection.effectiveType ?? ''));
+}
 
 export interface HomeHeroMedia {
   /** Admin video banner URL, when one is uploaded. */
@@ -74,7 +82,11 @@ export class HomeHeroComponent {
     this.isBrowser && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   protected readonly userPaused = signal(false);
   protected readonly hovering = signal(false);
-  protected readonly showVideo = computed(() => !!this.media().video && !this.reducedMotion);
+  protected readonly showVideo = computed(() => !!this.media().video && !this.reducedMotion && !savesData());
+  protected readonly mediaSizes = computed(() => pictureSet(this.media().image));
+  /** The video is megabytes, so it waits until the page itself is there and its banner is showing. */
+  protected readonly videoTime = computed(() => this.pageLoaded() && this.slides()[this.active()]?.kind === 'brand');
+  private readonly pageLoaded = signal(false);
 
   protected readonly slides = computed<BannerSlide[]>(() => [
     ...this.promos().map((p, i) => ({ ...p, id: `${p.kind}-${i}` })),
@@ -100,6 +112,10 @@ export class HomeHeroComponent {
   constructor() {
     if (!this.isBrowser) return;
     const destroyRef = inject(DestroyRef);
+
+    const onLoad = () => this.pageLoaded.set(true);
+    if (document.readyState === 'complete') onLoad();
+    else window.addEventListener('load', onLoad, { once: true });
 
     effect(() => {
       if (this.active() >= this.slides().length) this.active.set(0);
@@ -134,6 +150,7 @@ export class HomeHeroComponent {
     destroyRef.onDestroy(() => {
       this.clearTimer();
       io?.disconnect();
+      window.removeEventListener('load', onLoad);
       document.removeEventListener('visibilitychange', onVisibility);
     });
   }

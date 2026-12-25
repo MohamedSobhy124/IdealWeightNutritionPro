@@ -20,7 +20,7 @@
         </div>
       </ui-card>
     } @else {
-    <ui-empty-state icon="lock" [title]="t('orderAccessTitle')" [message]="t('orderAccessGuest')">
+    <ui-empty-state [mainHeading]="true" icon="lock" [title]="t('orderAccessTitle')" [message]="t('orderAccessGuest')">
       @if (!auth.isAuthenticated()) {
         <p class="text-sm text-ink-600">{{ t('orderAccessSignIn') }}</p>
       }
@@ -33,7 +33,7 @@
     </ui-empty-state>
     }
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
+    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" [mainHeading]="true">
       <a routerLink="/track" class="ui-btn-secondary">{{ t('trackOrder') }}</a>
     </ui-empty-state>
   } @else if (order()) {

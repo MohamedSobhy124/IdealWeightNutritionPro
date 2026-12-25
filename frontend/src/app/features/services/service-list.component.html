@@ -91,7 +91,7 @@
         <article class="svc-card">
           <a class="svc-card__media" [routerLink]="['/services', service.id + '']" tabindex="-1" aria-hidden="true">
             @if (service.imageUrl) {
-              <img [src]="catalogue.resolveImageUrl(service.imageUrl)" alt="" loading="lazy" width="480" height="360" />
+              <img [src]="catalogue.resolveImageUrl(service.imageUrl, 480)" alt="" loading="lazy" width="480" height="360" />
             } @else {
               <span class="material-icons svc-card__placeholder">self_improvement</span>
             }

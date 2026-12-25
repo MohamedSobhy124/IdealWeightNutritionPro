@@ -1,4 +1,5 @@
 using FastEndpoints;
+using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Services;
 
@@ -15,7 +16,7 @@ public sealed class ListServiceSubscriptionsEndpoint : EndpointWithoutRequest<IR
         Get("services");
         AllowAnonymous();
         // Anonymous reads only (the default policy skips requests with Authorization).
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 1));
     }
 
     public override async Task HandleAsync(CancellationToken ct)

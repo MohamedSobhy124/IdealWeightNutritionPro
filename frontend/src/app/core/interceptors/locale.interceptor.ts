@@ -1,7 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, map, throwError } from 'rxjs';
-import { translateApiMessageToArabic } from '../i18n/api-messages';
+import { Observable, catchError, from, map, of, switchMap, throwError } from 'rxjs';
 import { LocaleService } from '../services/locale.service';
 
 /** Response fields that carry human-readable text from the API. */
@@ -20,39 +19,61 @@ export const localeInterceptor: HttpInterceptorFn = (req, next) => {
       },
     })
   ).pipe(
-    map((event) => {
-      if (!(event instanceof HttpResponse) || !locale.isArabic()) return event;
-      const body = translateMessages(event.body);
-      return body === event.body ? event : event.clone({ body });
+    switchMap((event) => {
+      if (!(event instanceof HttpResponse) || !locale.isArabic()) return of(event);
+      return inArabic(event.body).pipe(map((body) => (body === event.body ? event : event.clone({ body }))));
     }),
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || !locale.isArabic()) return throwError(() => error);
-      const body = translateMessages(error.error);
-      if (body === error.error) return throwError(() => error);
-      return throwError(
-        () =>
-          new HttpErrorResponse({
-            error: body,
-            headers: error.headers,
-            status: error.status,
-            statusText: error.statusText,
-            url: error.url ?? undefined,
-          })
+      return inArabic(error.error).pipe(
+        switchMap((body) =>
+          throwError(() =>
+            body === error.error
+              ? error
+              : new HttpErrorResponse({
+                  error: body,
+                  headers: error.headers,
+                  status: error.status,
+                  statusText: error.statusText,
+                  url: error.url ?? undefined,
+                })
+          )
+        )
       );
     })
   );
 };
 
-/** Copy of `body` with its message fields in Arabic; the same object when nothing changed. */
-function translateMessages(body: unknown): unknown {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+type Translate = (message: string) => string | null;
+
+/**
+ * The Arabic sentences are a large file that most visits never need, so it is fetched with the first
+ * reply that has a message. If that fails, the message stays in English: better than no message.
+ */
+function inArabic(body: unknown): Observable<unknown> {
+  if (!hasMessage(body)) return of(body);
+  return from(
+    import('../i18n/api-messages').then(
+      (file) => translateMessages(body, file.translateApiMessageToArabic),
+      () => body
+    )
+  );
+}
+
+function hasMessage(body: unknown): body is Record<string, unknown> {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
   const source = body as Record<string, unknown>;
+  return !!source['errors'] || MESSAGE_FIELDS.some((field) => !!source[field] && typeof source[field] === 'string');
+}
+
+/** Copy of `body` with its message fields in Arabic; the same object when nothing changed. */
+function translateMessages(source: Record<string, unknown>, translate: Translate): Record<string, unknown> {
   let changed = false;
   const copy: Record<string, unknown> = { ...source };
 
   const tr = (value: unknown): unknown => {
     if (typeof value !== 'string') return value;
-    const ar = translateApiMessageToArabic(value);
+    const ar = translate(value);
     if (ar === null) return value;
     changed = true;
     return ar;
@@ -75,5 +96,5 @@ function translateMessages(body: unknown): unknown {
     );
   }
 
-  return changed ? copy : body;
+  return changed ? copy : source;
 }

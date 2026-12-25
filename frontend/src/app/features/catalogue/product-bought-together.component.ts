@@ -53,12 +53,12 @@ export interface BoughtTogetherMain {
               <li class="fbt__item" [class.is-off]="!isPicked(item)">
                 @if (needsChoice(item)) {
                   <a class="fbt__pick" [routerLink]="['/product', item.slug]">
-                    <span class="fbt__img"><img [src]="catalogue.resolveImageUrl(item.imageUrl)" alt="" width="96" height="96" loading="lazy" /></span>
+                    <span class="fbt__img"><img [src]="catalogue.resolveImageUrl(item.imageUrl, 96)" alt="" width="96" height="96" loading="lazy" /></span>
                   </a>
                 } @else {
                   <label class="fbt__pick">
                     <input type="checkbox" [checked]="isPicked(item)" (change)="toggle(item)" [attr.aria-label]="name(item)" />
-                    <span class="fbt__img"><img [src]="catalogue.resolveImageUrl(item.imageUrl)" alt="" width="96" height="96" loading="lazy" /></span>
+                    <span class="fbt__img"><img [src]="catalogue.resolveImageUrl(item.imageUrl, 96)" alt="" width="96" height="96" loading="lazy" /></span>
                   </label>
                 }
                 <a class="fbt__name" [routerLink]="['/product', item.slug]">{{ name(item) }}</a>

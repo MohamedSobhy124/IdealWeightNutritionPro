@@ -71,6 +71,7 @@ export class BlogDetailComponent implements OnInit {
     this.failed.set(false);
     if (!slug) {
       this.error.set(this.t('articleNotFound'));
+      this.seo.applyPage({ title: this.t('articleNotFound'), missing: true });
       this.loading.set(false);
       return EMPTY;
     }
@@ -89,7 +90,7 @@ export class BlogDetailComponent implements OnInit {
   private showFailure(error: unknown): Observable<never> {
     if (isNotFound(error)) {
       this.error.set(this.t('articleNotFound'));
-      this.seo.applyPage({ title: this.t('articleNotFound'), noindex: true });
+      this.seo.applyPage({ title: this.t('articleNotFound'), missing: true });
     } else {
       this.failed.set(true);
     }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { UI, UiKey } from '../../core/i18n/ui-text';
+import { PAGE_STATUS } from '../../core/seo/page-status';
 import { LocaleService } from '../../core/services/locale.service';
 import { StorefrontNavService } from '../../core/services/storefront-nav.service';
 
@@ -128,6 +129,7 @@ export class NotFoundComponent implements OnInit {
   private readonly locale = inject(LocaleService);
   private readonly nav = inject(StorefrontNavService);
   private readonly router = inject(Router);
+  private readonly status = inject(PAGE_STATUS, { optional: true });
 
   protected readonly chips = computed(() =>
     this.nav
@@ -137,6 +139,7 @@ export class NotFoundComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    if (this.status) this.status.code = 404;
     this.nav.ensureLoaded();
   }
 

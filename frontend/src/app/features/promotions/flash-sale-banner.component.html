@@ -1,6 +1,6 @@
 @if (sale(); as s) {
   <aside class="flash-sale-banner" role="region" [attr.aria-label]="t('flashSales')">
-    <div class="container flex min-h-9 items-center gap-2 py-1.5 text-xs sm:gap-3 sm:text-sm">
+    <div class="container flex h-10 items-center gap-2 text-xs sm:gap-3 sm:text-sm">
       <span class="flash-sale-banner__bolt material-icons shrink-0 !text-[18px]" aria-hidden="true">bolt</span>
       <span class="truncate font-semibold">{{ saleName(s) }}</span>
       <span class="flash-sale-banner__muted hidden shrink-0 sm:inline">{{ t('saleEndsIn') }}</span>

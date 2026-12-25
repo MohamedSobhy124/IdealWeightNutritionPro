@@ -23,9 +23,9 @@
       >
         @if (slide.kind === 'brand') {
           <div class="bn__media" aria-hidden="true">
-            <img [src]="media().image" alt="" width="1600" height="700" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
+            <img [src]="media().image" [attr.srcset]="mediaSizes()" sizes="100vw" alt="" width="1600" height="700" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
             @if (showVideo()) {
-              @defer (on idle) {
+              @defer (when videoTime()) {
                 <video autoplay muted [muted]="true" loop playsinline preload="metadata" (loadeddata)="applyPlayback()">
                   <source [src]="media().video!" type="video/mp4" />
                 </video>

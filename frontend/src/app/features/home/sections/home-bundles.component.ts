@@ -34,7 +34,7 @@ import { LocaleService } from '../../../core/services/locale.service';
               <a class="bc" [routerLink]="['/combos', combo.id]">
                 <span class="bc__media">
                   @if (combo.imageUrl) {
-                    <img [src]="catalogue.resolveImageUrl(combo.imageUrl)" alt="" width="160" height="160" loading="lazy" />
+                    <img [src]="catalogue.resolveImageUrl(combo.imageUrl, 160)" alt="" width="160" height="160" loading="lazy" />
                   } @else {
                     <span class="material-icons" aria-hidden="true">inventory_2</span>
                   }

@@ -12,9 +12,9 @@
       }
     </div>
   } @else if (failed()) {
-    <ui-load-error (retry)="record.retry()" />
+    <ui-load-error [mainHeading]="true" (retry)="record.retry()" />
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
+    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" [mainHeading]="true">
       <a routerLink="/flash-sales" class="ui-btn-secondary ui-btn-sm">{{ t('allFlashSales') }}</a>
     </ui-empty-state>
   } @else if (sale()) {

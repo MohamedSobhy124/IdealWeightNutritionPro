@@ -1,6 +1,17 @@
 :host {
   display: block;
   min-width: 0;
+  /* As high as the product cards here, so they take the place of the loading boxes without a jump. */
+  --gl-card: 25.5rem;
+}
+@media (min-width: 768px) {
+  :host { --gl-card: 26.25rem; }
+}
+@media (min-width: 1280px) {
+  :host { --gl-card: 28.5rem; }
+}
+@media (min-width: 1600px) {
+  :host { --gl-card: 33.75rem; }
 }
 
 /* Shop by goal: compact chip tabs + one live product rail. */

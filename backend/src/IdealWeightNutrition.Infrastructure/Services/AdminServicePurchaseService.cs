@@ -149,13 +149,19 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
 
     public async Task<AdminServicePurchaseStatisticsDto> GetStatisticsAsync(CancellationToken cancellationToken = default)
     {
-        var purchases = await _db.ServicePurchases.AsNoTracking().ToListAsync(cancellationToken);
+        var counts = await _db.ServicePurchases.AsNoTracking()
+            .GroupBy(p => p.PaymentStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        int Count(string status) =>
+            counts.Where(c => string.Equals(c.Status, status, StringComparison.OrdinalIgnoreCase)).Sum(c => c.Count);
+
         return new AdminServicePurchaseStatisticsDto
         {
-            All = purchases.Count,
-            Pending = purchases.Count(p => string.Equals(p.PaymentStatus, "Pending", StringComparison.OrdinalIgnoreCase)),
-            Approved = purchases.Count(p => string.Equals(p.PaymentStatus, "Approved", StringComparison.OrdinalIgnoreCase)),
-            Rejected = purchases.Count(p => string.Equals(p.PaymentStatus, "Rejected", StringComparison.OrdinalIgnoreCase))
+            All = counts.Sum(c => c.Count),
+            Pending = Count(PaymentStatuses.Pending),
+            Approved = Count("Approved"),
+            Rejected = Count(PaymentStatuses.Rejected)
         };
     }
 

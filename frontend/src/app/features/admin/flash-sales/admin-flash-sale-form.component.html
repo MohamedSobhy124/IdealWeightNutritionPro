@@ -41,7 +41,7 @@
       </ui-form-field>
       @if (isEdit() && flashSaleId) {
         @if (imageUrl) {
-          <img class="mt-3 h-32 w-32 rounded-xl object-cover" [src]="catalogue.resolveImageUrl(imageUrl)" [alt]="name" />
+          <img class="mt-3 h-32 w-32 rounded-xl object-cover" [src]="catalogue.resolveImageUrl(imageUrl, 128)" [alt]="name" />
         }
         <p class="ui-help mt-2">{{ t('imageUploadHint') }}</p>
         <label class="ui-label mt-3 block">

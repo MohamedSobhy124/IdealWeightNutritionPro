@@ -14,8 +14,8 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class CatalogueService : ICatalogueService
 {
-    private const string CategoriesCacheKey = "catalogue:categories";
-    private const string BrandsCacheKey = "catalogue:brands";
+    internal const string CategoriesCacheKey = "catalogue:categories";
+    internal const string BrandsCacheKey = "catalogue:brands";
 
     private readonly AppDbContext _db;
     private readonly IDistributedCache _cache;

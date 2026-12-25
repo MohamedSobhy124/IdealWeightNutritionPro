@@ -30,7 +30,7 @@ import { LocaleService } from '../../../core/services/locale.service';
               <a class="bp" [routerLink]="['/blog', post.slug]" [attr.data-tone]="['berry', 'sky', 'sun', 'violet'][i % 4]">
                 <span class="bp__media" aria-hidden="true">
                   @if (post.imageUrl) {
-                    <img [src]="catalogue.resolveImageUrl(post.imageUrl)" alt="" width="480" height="270" loading="lazy" />
+                    <img [src]="catalogue.resolveImageUrl(post.imageUrl, 480)" alt="" width="480" height="270" loading="lazy" />
                   } @else {
                     <span class="material-icons">article</span>
                   }

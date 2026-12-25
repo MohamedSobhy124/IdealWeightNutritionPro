@@ -10,9 +10,9 @@
       </div>
     </div>
   } @else if (failed()) {
-    <ui-load-error (retry)="record.retry()" />
+    <ui-load-error [mainHeading]="true" (retry)="record.retry()" />
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
+    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" [mainHeading]="true">
       <a routerLink="/combos" class="ui-btn-secondary">{{ t('allComboOffers') }}</a>
     </ui-empty-state>
   } @else if (combo()) {
@@ -24,7 +24,7 @@
           @if (c.imageUrl) {
             <div class="aspect-square overflow-hidden bg-stage sm:aspect-auto sm:min-h-[320px]">
               <img
-                [src]="catalogue.resolveImageUrl(activeImage() ?? c.imageUrl)"
+                [src]="catalogue.resolveImageUrl(activeImage() ?? c.imageUrl, 480)"
                 [alt]="comboName(c)"
                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none"
               />
@@ -43,7 +43,7 @@
                   [class.border-brand-600]="(activeImage() ?? c.imageUrl) === img.imageUrl"
                   (click)="activeImage.set(img.imageUrl)"
                 >
-                  <img [src]="catalogue.resolveImageUrl(img.imageUrl)" [alt]="img.imageInfo || comboName(c)" class="h-full w-full object-cover" />
+                  <img [src]="catalogue.resolveImageUrl(img.imageUrl, 80)" [alt]="img.imageInfo || comboName(c)" class="h-full w-full object-cover" />
                 </button>
               }
             </div>

@@ -12,6 +12,8 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class StockNotificationFulfillmentService : IStockNotificationFulfillmentService
 {
+    private const int BatchSize = 200;
+
     private readonly AppDbContext _db;
     private readonly IEmailService _email;
     private readonly IDateTimeProvider _clock;
@@ -55,20 +57,29 @@ internal sealed class StockNotificationFulfillmentService : IStockNotificationFu
         if (productVariantId is > 0)
             query = query.Where(s => s.ProductVariantId == productVariantId);
 
-        var pending = await query
+        // Only what can be bought now, asked of the database: older requests for something that is still
+        // sold out must not fill the batch and keep newer ones waiting for ever.
+        var ready = await query
+            .Where(s => _db.Products.Any(p => p.Id == s.ProductId && !p.IsDeleted
+                && (s.ProductVariantId > 0
+                    ? _db.Set<ProductVariant>().Any(v => v.Id == s.ProductVariantId && !v.IsDeleted && v.StockQuantity > 0)
+                    : p.ProductType == ProductType.Variable
+                        ? p.Variants.Any(v => !v.IsDeleted && v.StockQuantity > 0)
+                        : p.StockQuantity > 0)))
             .OrderBy(s => s.CreatedDate)
-            .Take(200)
+            .ThenBy(s => s.Id)
+            .Take(BatchSize)
             .ToListAsync(cancellationToken);
 
-        if (pending.Count == 0)
+        if (ready.Count == 0)
             return 0;
 
-        var productIds = pending.Select(s => s.ProductId).Distinct().ToList();
+        var productIds = ready.Select(s => s.ProductId).Distinct().ToList();
         var products = await _db.Products.AsNoTracking()
-            .Where(p => productIds.Contains(p.Id) && !p.IsDeleted)
+            .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, cancellationToken);
 
-        var variantIds = pending
+        var variantIds = ready
             .Where(s => s.ProductVariantId is > 0)
             .Select(s => s.ProductVariantId!.Value)
             .Distinct()
@@ -77,73 +88,38 @@ internal sealed class StockNotificationFulfillmentService : IStockNotificationFu
         var variants = variantIds.Count == 0
             ? new Dictionary<int, ProductVariant>()
             : await _db.Set<ProductVariant>().AsNoTracking()
-                .Where(v => variantIds.Contains(v.Id) && !v.IsDeleted)
+                .Where(v => variantIds.Contains(v.Id))
                 .ToDictionaryAsync(v => v.Id, cancellationToken);
 
-        var variableProductIds = products.Values
-            .Where(p => p.ProductType == ProductType.Variable)
-            .Select(p => p.Id)
-            .ToList();
-
-        var variableStock = variableProductIds.Count == 0
-            ? new Dictionary<int, bool>()
-            : await _db.Set<ProductVariant>().AsNoTracking()
-                .Where(v => variableProductIds.Contains(v.ProductId) && !v.IsDeleted)
-                .GroupBy(v => v.ProductId)
-                .Select(g => new { ProductId = g.Key, InStock = g.Any(v => v.StockQuantity > 0) })
-                .ToDictionaryAsync(x => x.ProductId, x => x.InStock, cancellationToken);
-
         var sent = 0;
-        foreach (var notification in pending)
+        foreach (var notification in ready)
         {
-            if (!products.TryGetValue(notification.ProductId, out var product))
-                continue;
-
-            if (!IsInStock(notification, product, variants, variableStock))
-                continue;
-
             try
             {
-                await SendCustomerEmailAsync(notification, product, variants, cancellationToken);
-                notification.IsNotified = true;
-                notification.NotifiedDate = _clock.Now;
-                notification.ModifiedDate = _clock.Now;
-                sent++;
+                await SendCustomerEmailAsync(notification, products[notification.ProductId], variants, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
                 _logger.LogWarning(
                     ex,
                     "Failed to send back-in-stock email for stock notification #{NotificationId}",
                     notification.Id);
+                continue;
             }
-        }
 
-        if (sent > 0)
-            await _db.SaveChangesAsync(cancellationToken);
+            notification.IsNotified = true;
+            notification.NotifiedDate = _clock.Now;
+            notification.ModifiedDate = _clock.Now;
+            // Saved one by one, also when the server is stopping: the email is out, and a restart in the
+            // middle of the batch must not send it again.
+            await _db.SaveChangesAsync(CancellationToken.None);
+            sent++;
+        }
 
         if (sent > 0)
             _logger.LogInformation("Sent {Count} back-in-stock customer notification(s).", sent);
 
         return sent;
-    }
-
-    private static bool IsInStock(
-        StockNotification notification,
-        Product product,
-        IReadOnlyDictionary<int, ProductVariant> variants,
-        IReadOnlyDictionary<int, bool> variableStock)
-    {
-        if (notification.ProductVariantId is > 0)
-        {
-            return variants.TryGetValue(notification.ProductVariantId.Value, out var variant)
-                && variant.StockQuantity > 0;
-        }
-
-        if (product.ProductType == ProductType.Variable)
-            return variableStock.TryGetValue(product.Id, out var inStock) && inStock;
-
-        return product.StockQuantity > 0;
     }
 
     private async Task SendCustomerEmailAsync(

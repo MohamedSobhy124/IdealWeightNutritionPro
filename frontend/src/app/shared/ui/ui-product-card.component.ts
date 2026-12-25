@@ -471,6 +471,14 @@ export class UiProductCardComponent {
   /** Skip the hover zoom when the source is too small to scale cleanly. */
   protected markSharpImage(event: Event): void {
     const img = event.target as HTMLImageElement | null;
-    if (img && img.naturalWidth >= 200) img.classList.add('product-card__img--zoom');
+    if (!img) return;
+    // With several sizes on offer, naturalWidth is the width of the place on the page. The file itself,
+    // already in the browser's cache, knows how many pixels there are.
+    const file = new Image();
+    file.onload = () => {
+      const asked = Number(/[?&]w=(\d+)/.exec(file.src)?.[1] ?? 200);
+      if (file.naturalWidth >= Math.min(200, asked)) img.classList.add('product-card__img--zoom');
+    };
+    file.src = img.currentSrc || img.src;
   }
 }

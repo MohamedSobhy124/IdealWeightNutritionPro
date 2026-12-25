@@ -22,7 +22,7 @@
     }
 
     <a routerLink="/" class="app-brand flex shrink-0 items-center gap-2.5 no-underline" [attr.aria-label]="t('brandName')">
-      <img src="/images/logo.png" alt="" width="40" height="40" class="h-9 w-9 object-contain sm:h-10 sm:w-10" />
+      <img src="/logo-small.webp" alt="" width="40" height="40" class="h-9 w-9 object-contain sm:h-10 sm:w-10" />
       <span class="app-brand__word hidden sm:flex sm:flex-col">
         <span class="app-brand__name">{{ t('brandName') }}</span>
         <span class="app-brand__tag">{{ locale.isArabic() ? 'للتغذية' : 'Nutrition' }}</span>
@@ -55,7 +55,11 @@
             <span class="app-header__badge">{{ wishlist.count() }}</span>
           }
         </a>
-        <app-notification-bell />
+        @defer (on immediate) {
+          <app-notification-bell />
+        } @placeholder {
+          <span class="ui-btn-icon" aria-hidden="true"></span>
+        }
       }
 
       <button

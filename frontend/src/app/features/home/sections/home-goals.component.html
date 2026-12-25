@@ -38,7 +38,7 @@
         @if (loadingKey() === goal.key) {
           <div class="product-carousel" aria-hidden="true">
             @for (i of [1, 2, 3, 4]; track i) {
-              <ui-skeleton height="17rem" class="product-carousel__item" />
+              <ui-skeleton height="var(--gl-card)" class="product-carousel__item" />
             }
           </div>
         } @else if (productsFor(goal.key).length > 0 && cardTemplate()) {

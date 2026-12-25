@@ -231,7 +231,7 @@
                         [attr.title]="t('uploadImage')"
                       >
                         @if (variant.imageUrl) {
-                          <img [src]="catalogue.resolveImageUrl(variant.imageUrl)" alt="" class="h-full w-full object-cover" />
+                          <img [src]="catalogue.resolveImageUrl(variant.imageUrl, 240)" alt="" class="h-full w-full object-cover" />
                         } @else {
                           <span class="material-icons !text-[18px]" aria-hidden="true">{{ variantImageUploadingId() === variant.id ? 'hourglass_top' : 'add_photo_alternate' }}</span>
                         }
@@ -313,7 +313,7 @@
                   [class.border-2]="first"
                   [class.border-ink-200]="!first"
                 >
-                  <img [src]="catalogue.resolveImageUrl(image.imageUrl)" alt="" class="max-h-full max-w-full object-contain p-2 mix-blend-multiply dark:mix-blend-normal" />
+                  <img [src]="catalogue.resolveImageUrl(image.imageUrl, 240)" alt="" class="max-h-full max-w-full object-contain p-2 mix-blend-multiply dark:mix-blend-normal" />
                   @if (first) {
                     <span class="absolute start-2 top-2 rounded-md bg-brand-solid px-1.5 py-0.5 text-[10px] font-bold text-white">{{ t('mainImage') }}</span>
                   }
@@ -366,7 +366,7 @@
         <section class="ui-card overflow-hidden">
           <div class="relative flex h-48 w-full items-center justify-center border-b border-ink-100 bg-surface">
             @if (images().length || p.imageUrl) {
-              <img [src]="catalogue.resolveImageUrl(images().length ? images()[0].imageUrl : p.imageUrl)" alt="" class="max-h-full max-w-full object-contain p-4 mix-blend-multiply dark:mix-blend-normal" />
+              <img [src]="catalogue.resolveImageUrl(images().length ? images()[0].imageUrl : p.imageUrl, 240)" alt="" class="max-h-full max-w-full object-contain p-4 mix-blend-multiply dark:mix-blend-normal" />
             } @else {
               <div class="flex h-full items-center justify-center text-ink-300">
                 <span class="material-icons !text-[48px]" aria-hidden="true">image</span>

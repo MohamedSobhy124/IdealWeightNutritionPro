@@ -114,7 +114,7 @@
             [title]="productTitle(p)"
             [slug]="p.slug"
             [brand]="p.brandName || null"
-            [imageUrl]="catalogue.resolveImageUrl(p.imageUrl)"
+            [imageUrl]="catalogue.resolveImageUrl(p.imageUrl, 320)"
             [price]="pricing.price"
             [listPrice]="pricing.listPrice"
             [flashSale]="pricing.isFlashSale"
@@ -143,7 +143,7 @@
           <article class="off-card">
             <a class="off-card__media" [routerLink]="['/flash-sales', sale.id]" tabindex="-1" aria-hidden="true">
               @if (sale.imageUrl) {
-                <img [src]="catalogue.resolveImageUrl(sale.imageUrl)" alt="" loading="lazy" />
+                <img [src]="catalogue.resolveImageUrl(sale.imageUrl, 320)" alt="" loading="lazy" />
               } @else {
                 <span class="material-icons off-card__placeholder">bolt</span>
               }
@@ -184,7 +184,7 @@
           <article class="off-card">
             <a class="off-card__media" [routerLink]="['/combos', combo.id]" tabindex="-1" aria-hidden="true">
               @if (combo.imageUrl) {
-                <img [src]="catalogue.resolveImageUrl(combo.imageUrl)" alt="" loading="lazy" />
+                <img [src]="catalogue.resolveImageUrl(combo.imageUrl, 320)" alt="" loading="lazy" />
               } @else {
                 <span class="material-icons off-card__placeholder">inventory_2</span>
               }

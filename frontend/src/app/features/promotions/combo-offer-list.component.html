@@ -19,7 +19,7 @@
         <article class="promo-card ui-card ui-hover-lift group overflow-hidden">
           @if (combo.imageUrl) {
             <a [routerLink]="['/combos', combo.id]" class="promo-card__media block bg-stage">
-              <img [src]="catalogue.resolveImageUrl(combo.imageUrl)" [alt]="comboName(combo)" loading="lazy" />
+              <img [src]="catalogue.resolveImageUrl(combo.imageUrl, 320)" [alt]="comboName(combo)" loading="lazy" />
             </a>
           }
           <div class="promo-card__body">

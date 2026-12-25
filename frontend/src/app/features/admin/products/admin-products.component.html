@@ -66,7 +66,7 @@
     @let p = $any(row);
     <div class="flex items-center gap-3" [class.opacity-60]="p.isDeleted">
       <img
-        [src]="catalogue.resolveImageUrl(p.imageUrl)"
+        [src]="catalogue.resolveImageUrl(p.imageUrl, 80)"
         [alt]="''"
         class="h-10 w-10 shrink-0 rounded-[10px] border border-ink-100 bg-stage object-cover"
         loading="lazy"

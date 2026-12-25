@@ -80,7 +80,7 @@
           @for (image of images(); track image.id) {
             <figure class="m-0">
               <img
-                [src]="catalogue.resolveImageUrl(image.imageUrl)"
+                [src]="catalogue.resolveImageUrl(image.imageUrl, 240)"
                 [alt]="title"
                 class="h-28 w-28 rounded-xl object-cover"
               />

@@ -127,10 +127,12 @@
   }
 
   <!-- 9. Shop by goal -->
-  @defer (on viewport) {
-    <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
+  @if (goals().length > 1) {
+    @defer (on viewport) {
+      <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
+    } @placeholder {
+      <div class="home-defer-ph home-defer-ph--goals" aria-hidden="true"></div>
+    }
   }
 
   <!-- Newsletter bar (mid-page, away from the footer's own form) -->
@@ -142,24 +144,30 @@
   }
 
   <!-- Wellness services -->
-  @defer (on viewport) {
-    <app-home-services [services]="services()" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
+  @if (services().length > 0) {
+    @defer (on viewport) {
+      <app-home-services [services]="services()" />
+    } @placeholder {
+      <div class="home-defer-ph home-defer-ph--cards" aria-hidden="true"></div>
+    }
   }
 
   <!-- 11. Reviews strip -->
-  @defer (on viewport) {
-    <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
+  @if (loadingReviews() || displayReviews().length > 0) {
+    @defer (on viewport) {
+      <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
+    } @placeholder {
+      <div class="home-defer-ph" aria-hidden="true"></div>
+    }
   }
 
   <!-- Blog -->
-  @defer (on viewport) {
-    <app-home-blog [posts]="blogPosts()" />
-  } @placeholder {
-    <div class="home-defer-ph" aria-hidden="true"></div>
+  @if (blogPosts().length > 0) {
+    @defer (on viewport) {
+      <app-home-blog [posts]="blogPosts()" />
+    } @placeholder {
+      <div class="home-defer-ph home-defer-ph--cards" aria-hidden="true"></div>
+    }
   }
 
   <!-- 12. Discover: our stores -->

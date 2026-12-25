@@ -99,6 +99,7 @@ export class ServiceDetailComponent implements OnInit {
     this.failed.set(false);
     if (!id) {
       this.error.set(this.t('serviceNotFound'));
+      this.seo.applyPage({ title: this.t('serviceNotFound'), missing: true });
       this.loading.set(false);
       return EMPTY;
     }
@@ -118,7 +119,7 @@ export class ServiceDetailComponent implements OnInit {
   private showFailure(error: unknown): Observable<never> {
     if (isNotFound(error)) {
       this.error.set(this.t('serviceNotFound'));
-      this.seo.applyPage({ title: this.t('serviceNotFound'), noindex: true });
+      this.seo.applyPage({ title: this.t('serviceNotFound'), missing: true });
     } else {
       this.failed.set(true);
     }

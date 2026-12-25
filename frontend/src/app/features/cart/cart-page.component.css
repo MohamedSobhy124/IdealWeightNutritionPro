@@ -562,14 +562,6 @@
   border-radius: 999px;
 }
 
-.cart-cta {
-  width: 100%;
-  min-height: 3.5rem;
-  margin-top: 1.25rem;
-  font-weight: 700;
-  box-shadow: 0 10px 24px rgb(var(--rgb-brand-solid) / 0.28);
-}
-
 .cart-trust {
   display: grid;
   gap: 0.55rem;
@@ -701,14 +693,6 @@
   overflow-wrap: anywhere;
 }
 
-.cart-bar__btn {
-  flex: 1;
-  min-width: 0;
-  min-height: 3rem;
-  padding-inline: 1rem;
-  font-weight: 700;
-}
-
 @media (max-width: 479px) {
   .cart-steps__item + .cart-steps__item::before {
     width: 0.75rem;
@@ -729,60 +713,9 @@
   background: rgb(var(--rgb-surface-muted));
 }
 
-/* Free delivery progress (same look as the checkout summary) */
 .cart-row--free dd {
   color: rgb(var(--rgb-success-fg));
   font-weight: 700;
-}
-
-.cart-free {
-  display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
-  margin: 0.25rem 0 1rem;
-  padding: 0.65rem 0.8rem;
-  border-radius: 0.9rem;
-  background: rgb(var(--rgb-success-soft));
-  color: rgb(var(--rgb-success-fg));
-}
-
-.cart-free__icon {
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-
-.cart-free__body {
-  flex: 1;
-  min-width: 0;
-}
-
-.cart-free__text {
-  margin: 0;
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.cart-free__bar {
-  margin-top: 0.45rem;
-  height: 0.4rem;
-  border-radius: 999px;
-  background: rgb(var(--rgb-success-fg) / 0.18);
-  overflow: hidden;
-}
-
-.cart-free__fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--grad-spark);
-  box-shadow: 0 0 12px rgb(var(--rgb-lime) / 0.6);
-  transition: width 0.3s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cart-free__fill {
-    transition: none;
-  }
 }
 
 

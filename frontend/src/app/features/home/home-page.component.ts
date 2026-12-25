@@ -229,10 +229,10 @@ export class HomePageComponent implements OnInit, OnDestroy {
     const now = Date.now();
     const promos: HomeHeroPromo[] = [];
     for (const sale of this.flashSales().filter((s) => new Date(s.endDate).getTime() > now).slice(0, 2)) {
-      promos.push({ kind: 'flash', title: this.flashName(sale), link: ['/flash-sales', sale.id], image: sale.imageUrl ? this.catalogue.resolveImageUrl(sale.imageUrl) : null, endDate: sale.endDate });
+      promos.push({ kind: 'flash', title: this.flashName(sale), link: ['/flash-sales', sale.id], image: sale.imageUrl ? this.catalogue.resolveImageUrl(sale.imageUrl, 360) : null, endDate: sale.endDate });
     }
     for (const combo of this.combos().slice(0, 2)) {
-      promos.push({ kind: 'combo', title: this.comboName(combo), link: ['/combos', combo.id], image: combo.imageUrl ? this.catalogue.resolveImageUrl(combo.imageUrl) : null, savings: Math.round(combo.savingsPercent ?? 0) });
+      promos.push({ kind: 'combo', title: this.comboName(combo), link: ['/combos', combo.id], image: combo.imageUrl ? this.catalogue.resolveImageUrl(combo.imageUrl, 360) : null, savings: Math.round(combo.savingsPercent ?? 0) });
     }
     return promos;
   });
@@ -242,7 +242,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
     this.bestSellers()
       .filter((p) => p.inStock && p.imageUrl)
       .slice(0, 3)
-      .map((p) => ({ image: this.catalogue.resolveImageUrl(p.imageUrl), link: ['/product', p.slug] })),
+      .map((p) => ({ image: this.catalogue.resolveImageUrl(p.imageUrl, 200), link: ['/product', p.slug] })),
   );
 
   /** Best real discount among the products on sale now (whole %, rounded down). */
@@ -318,7 +318,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   /** First product picture of a list, for the collection cards. */
   collectionImage(products: ProductListItem[]): string | null {
     const url = products.find((p) => p.imageUrl)?.imageUrl;
-    return url ? this.catalogue.resolveImageUrl(url) : null;
+    return url ? this.catalogue.resolveImageUrl(url, 160) : null;
   }
 
   /** This product's own cart line (not a combo line), used for the card's quantity stepper. */

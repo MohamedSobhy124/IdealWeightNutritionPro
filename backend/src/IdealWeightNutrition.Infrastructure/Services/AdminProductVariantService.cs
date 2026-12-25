@@ -15,6 +15,7 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
     };
 
     private const long MaxUploadBytes = 5 * 1024 * 1024;
+    private const int MaxCombinations = 200;
 
     private readonly AppDbContext _db;
     private readonly IDateTimeProvider _clock;
@@ -260,6 +261,12 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             return values;
         }).ToList();
 
+        // Counted first: a few options with many values would make more rows than anyone can fill in.
+        var wanted = valuesByOption.Aggregate(1L, (total, values) => Math.Min(total * values.Count, int.MaxValue));
+        if (wanted > MaxCombinations)
+            throw new InvalidOperationException(
+                $"These options make {wanted} variants. The limit is {MaxCombinations}. Remove some values first.");
+
         var combinations = Cartesian(valuesByOption);
         var existingVariants = await _db.Set<ProductVariant>()
             .Where(v => v.ProductId == productId && !v.IsDeleted)
@@ -281,7 +288,7 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             .ToHashSet(StringComparer.Ordinal);
 
         product.ProductType = ProductType.Variable;
-        var created = 0;
+        var added = new List<(ProductVariant Variant, List<ProductOptionValue> Values)>();
         var skipped = 0;
         var basePrice = (decimal)product.Price;
 
@@ -304,8 +311,15 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
                 IsDeleted = false
             };
             _db.Set<ProductVariant>().Add(variant);
-            await _db.SaveChangesAsync(cancellationToken);
+            added.Add((variant, combo));
+            existingKeys.Add(key);
+        }
 
+        // All or nothing: a variant without its values cannot be chosen in the shop.
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
+        foreach (var (variant, combo) in added)
+        {
             foreach (var value in combo)
             {
                 _db.ProductVariantOptionValues.Add(new ProductVariantOptionValue
@@ -314,12 +328,11 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
                     ProductOptionValueId = value.Id
                 });
             }
-
-            existingKeys.Add(key);
-            created++;
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        var created = added.Count;
 
         return new GenerateVariantsResponse
         {

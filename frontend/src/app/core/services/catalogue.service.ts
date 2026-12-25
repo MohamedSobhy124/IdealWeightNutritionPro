@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { pictureAtLeast } from '../utils/picture-size';
 import { environment } from '../../../environments/environment';
 import {
   Brand,
@@ -67,7 +68,12 @@ export class CatalogueService {
     });
   }
 
-  resolveImageUrl(url: string): string {
+  /**
+   * Full address of a stored picture. With `shownAt` (its width on the page in CSS pixels) a smaller
+   * copy that is still sharp on phone screens. Leave it out for zooming, sharing and search engines.
+   */
+  resolveImageUrl(url: string, shownAt?: number): string {
+    if (shownAt) return pictureAtLeast(this.resolveImageUrl(url), shownAt * 2);
     if (!url) return '';
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     const base = environment.legacyAssetsBaseUrl?.replace(/\/$/, '') ?? '';

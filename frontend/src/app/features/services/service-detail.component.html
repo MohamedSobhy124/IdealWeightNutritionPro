@@ -11,9 +11,9 @@
       </div>
     </div>
   } @else if (failed()) {
-    <ui-load-error (retry)="record.retry()" />
+    <ui-load-error [mainHeading]="true" (retry)="record.retry()" />
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
+    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" [mainHeading]="true">
       <a routerLink="/services" class="ui-btn-secondary">{{ t('allServices') }}</a>
     </ui-empty-state>
   } @else if (service()) {
@@ -28,7 +28,7 @@
                 <div #gallery class="service-gallery" (scroll)="onGalleryScroll($event)">
                   @for (url of s.imageUrls; track url; let i = $index) {
                     <div class="service-gallery__slide" [attr.data-gallery-index]="i">
-                      <img [src]="catalogue.resolveImageUrl(url)" [alt]="title()" class="h-full w-full object-cover" />
+                      <img [src]="catalogue.resolveImageUrl(url, 640)" [alt]="title()" class="h-full w-full object-cover" />
                     </div>
                   }
                 </div>
@@ -43,7 +43,7 @@
                       [class.border-transparent]="activeImage() !== url"
                       (click)="chooseImage(url)"
                     >
-                      <img [src]="catalogue.resolveImageUrl(url)" [alt]="title()" class="h-20 w-20 object-cover" />
+                      <img [src]="catalogue.resolveImageUrl(url, 80)" [alt]="title()" class="h-20 w-20 object-cover" />
                     </button>
                   }
                 </div>

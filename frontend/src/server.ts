@@ -3,6 +3,7 @@ import { CommonEngine, isMainModule } from '@angular/ssr/node';
 import express from 'express';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PAGE_STATUS } from './app/core/seo/page-status';
 import bootstrap from './main.server';
 import { resolveLegacyRedirect } from './legacy-redirects';
 import { SECURITY_HEADERS, useSharedEventReplay } from './security-headers';
@@ -74,6 +75,8 @@ app.get(
  */
 app.get('**', (req, res, next) => {
   const { protocol, originalUrl, baseUrl, headers } = req;
+  // The page sets 404 when it finds nothing at this address, 503 when it could not load.
+  const status = { code: 200 };
 
   commonEngine
     .render({
@@ -81,9 +84,15 @@ app.get('**', (req, res, next) => {
       documentFilePath: indexHtml,
       url: `${protocol}://${headers.host}${originalUrl}`,
       publicPath: browserDistFolder,
-      providers: [{ provide: APP_BASE_HREF, useValue: baseUrl }],
+      providers: [
+        { provide: APP_BASE_HREF, useValue: baseUrl },
+        { provide: PAGE_STATUS, useValue: status },
+      ],
     })
-    .then((html) => res.send(useSharedEventReplay(html)))
+    .then((html) => {
+      if (status.code === 503) res.set('Retry-After', '60');
+      res.status(status.code).send(useSharedEventReplay(html));
+    })
     .catch((err) => next(err));
 });
 

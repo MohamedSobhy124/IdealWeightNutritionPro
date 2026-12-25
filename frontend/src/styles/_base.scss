@@ -34,6 +34,12 @@ html[dir='rtl'] .material-icons {
   direction: rtl;
 }
 
+/* Until the icon font is here, an icon is its long name ("local_shipping") and pushes text aside. */
+.material-icons {
+  width: 1em;
+  height: 1em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

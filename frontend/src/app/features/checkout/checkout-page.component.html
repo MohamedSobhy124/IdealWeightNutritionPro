@@ -27,7 +27,7 @@
             <li class="co-item">
               <span class="co-item__thumb">
                 @if (item.imageUrl) {
-                  <img [src]="catalogue.resolveImageUrl(item.imageUrl)" [alt]="itemTitle(item)" loading="lazy" decoding="async" />
+                  <img [src]="catalogue.resolveImageUrl(item.imageUrl, 80)" [alt]="itemTitle(item)" loading="lazy" decoding="async" />
                 } @else {
                   <span class="material-icons" aria-hidden="true">inventory_2</span>
                 }

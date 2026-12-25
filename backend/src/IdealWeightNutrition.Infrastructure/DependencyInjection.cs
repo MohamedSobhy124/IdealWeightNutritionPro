@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Domain.Identity;
+using IdealWeightNutrition.Infrastructure.Caching;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
@@ -39,6 +40,8 @@ public static class DependencyInjection
         services.AddSingleton<ProductStoragePathResolver>();
         services.AddSingleton<LegacyImageStorage>();
         services.AddSingleton<VideoBannerStorage>();
+        services.AddSingleton<SmallPictures>();
+        services.AddScoped<IShopCache, ShopCache>();
 
         var connectionString = configuration.GetConnectionString("DefaultConnection");
         if (!string.IsNullOrWhiteSpace(connectionString))

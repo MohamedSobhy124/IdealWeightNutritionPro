@@ -60,7 +60,7 @@
           @if (imageUrl) {
             <img
               class="max-h-48 w-full rounded-xl border border-ink-200 object-cover"
-              [src]="catalogue.resolveImageUrl(imageUrl)"
+              [src]="catalogue.resolveImageUrl(imageUrl, 480)"
               [alt]="title"
             />
           }

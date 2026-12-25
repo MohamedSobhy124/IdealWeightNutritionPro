@@ -212,7 +212,7 @@ export class CustomerSearchSuggestComponent {
       kind: 'product',
       label: pick(p.title, p.titleAr),
       sub: p.brandName ?? p.categoryName ?? undefined,
-      image: p.imageUrl ? this.catalogue.resolveImageUrl(p.imageUrl) : '',
+      image: p.imageUrl ? this.catalogue.resolveImageUrl(p.imageUrl, 44) : '',
       price: p.price,
       listPrice: p.listPrice,
       commands: ['/product', p.slug],

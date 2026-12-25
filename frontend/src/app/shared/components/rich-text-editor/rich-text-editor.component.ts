@@ -6,6 +6,7 @@ import {
   OnDestroy,
   ViewChild,
   AfterViewInit,
+  ViewEncapsulation,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import Quill from 'quill';
@@ -15,6 +16,9 @@ import Quill from 'quill';
   standalone: true,
   template: `<div #host class="rich-text-host"></div>`,
   styleUrl: './rich-text-editor.component.css',
+  // The editor builds its own elements, so its styles cannot be scoped to this component.
+  encapsulation: ViewEncapsulation.None,
+  host: { class: 'rich-text' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,

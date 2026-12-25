@@ -39,6 +39,6 @@ export class StorefrontNavService {
   }
 
   imageUrl(url?: string | null): string {
-    return url ? this.catalogue.resolveImageUrl(url) : '';
+    return url ? this.catalogue.resolveImageUrl(url, 56) : '';
   }
 }

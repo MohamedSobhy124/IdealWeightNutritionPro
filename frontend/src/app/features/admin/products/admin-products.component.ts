@@ -255,7 +255,8 @@ export class AdminProductsComponent extends PagedListPage<AdminProductListItem> 
       title: this.t('confirmTitle'),
       message: this.t('confirmRegenerateSlugs'),
       confirmLabel: this.t('regenerateSlugs'),
-      icon: 'autorenew',
+      icon: 'warning_amber',
+      danger: true,
     });
     if (!confirmed) return;
 

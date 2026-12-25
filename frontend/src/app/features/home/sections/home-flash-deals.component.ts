@@ -70,7 +70,7 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
               @for (item of items(); track item.id) {
                 <a class="fc" role="listitem" [routerLink]="['/product', item.slug]">
                   <span class="fc__media">
-                    <img [src]="catalogue.resolveImageUrl(item.imageUrl)" [alt]="item.title" width="240" height="240" loading="lazy" />
+                    <img [src]="catalogue.resolveImageUrl(item.imageUrl, 240)" [alt]="item.title" width="240" height="240" loading="lazy" />
                     @if (item.discountPercent > 0) {
                       <span class="fc__off">-{{ round(item.discountPercent) }}%</span>
                     }

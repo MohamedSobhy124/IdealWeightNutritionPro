@@ -18,9 +18,9 @@
     </div>
   </div>
 } @else if (failed()) {
-  <ui-load-error (retry)="record.retry()" />
+  <ui-load-error [mainHeading]="true" (retry)="record.retry()" />
 } @else if (error()) {
-  <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
+  <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" [mainHeading]="true">
     <a routerLink="/shop" class="ui-btn-secondary">{{ t('backToShop') }}</a>
   </ui-empty-state>
 } @else {
@@ -42,7 +42,7 @@
               @for (img of displayImages(); track img; let i = $index) {
                 <div class="product-gallery__slide" [attr.data-gallery-index]="i">
                   <img
-                    [src]="catalogue.resolveImageUrl(img)"
+                    [src]="catalogue.resolveImageUrl(img, 480)"
                     [alt]="i === 0 ? productTitle(p) : productTitle(p) + ' – ' + (i + 1)"
                     [attr.loading]="i === 0 ? 'eager' : 'lazy'"
                     [attr.fetchpriority]="i === 0 ? 'high' : null"
@@ -74,7 +74,7 @@
                   [attr.aria-current]="activeImage() === img ? 'true' : null"
                   (click)="chooseImage(img)"
                 >
-                  <img [src]="catalogue.resolveImageUrl(img)" [alt]="productTitle(p)" loading="lazy" decoding="async" />
+                  <img [src]="catalogue.resolveImageUrl(img, 80)" [alt]="productTitle(p)" loading="lazy" decoding="async" />
                 </button>
               }
             </div>

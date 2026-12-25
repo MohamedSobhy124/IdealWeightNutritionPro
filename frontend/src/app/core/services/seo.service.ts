@@ -1,10 +1,11 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Injectable } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { UI, UiKey } from '../i18n/ui-text';
 import { CatalogueService } from './catalogue.service';
 import { LocaleService } from './locale.service';
 import { environment } from '../../../environments/environment';
+import { PAGE_STATUS } from '../seo/page-status';
 import { breadcrumbSchema, Crumb, JsonLd } from '../seo/structured-data';
 
 export interface SeoPage {
@@ -19,6 +20,8 @@ export interface SeoPage {
   type?: 'website' | 'product' | 'article';
   /** Force `noindex,follow` (e.g. filtered / searched listings). */
   noindex?: boolean;
+  /** This address has nothing: a 404 where the server can send one, and never in search results. */
+  missing?: boolean;
 }
 
 /** Structured-data ids that survive navigation (site-wide entities). */
@@ -36,6 +39,8 @@ export class SeoService {
   private readonly locale = inject(LocaleService);
   private readonly catalogue = inject(CatalogueService);
   private readonly router = inject(Router);
+  private readonly status = inject(PAGE_STATUS, { optional: true });
+  private readonly onServer = !isPlatformBrowser(inject(PLATFORM_ID));
 
   private lastRouteKeys: { title: UiKey; description?: UiKey } | null = null;
   private lastDynamic: SeoPage | null = null;
@@ -61,6 +66,7 @@ export class SeoService {
   }
 
   applyPage(page: SeoPage): void {
+    if (page.missing && this.status) this.status.code = 404;
     this.lastDynamic = page;
     this.lastRouteKeys = null;
     this.render({
@@ -73,7 +79,7 @@ export class SeoService {
       imageAlt: page.imageAlt,
       path: page.path,
       type: page.type,
-      noindex: page.noindex,
+      noindex: page.noindex || page.missing,
     });
   }
 
@@ -185,6 +191,13 @@ export class SeoService {
     this.document.title = fullTitle;
     this.setMeta('description', description);
     this.setMeta('robots', indexable ? 'index,follow,max-image-preview:large' : 'noindex,follow');
+
+    if (this.onServer) {
+      // index.html sends returning English visitors from a public Arabic page to the English one.
+      const root = this.document.documentElement;
+      if (indexable) root.setAttribute('data-rendered', locale);
+      else root.removeAttribute('data-rendered');
+    }
 
     // Canonical + hreflang (self-referencing per language; Arabic is x-default).
     const arUrl = this.absoluteUrl(options.path ?? this.currentPath());

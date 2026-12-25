@@ -93,7 +93,7 @@ import { UiLoadErrorComponent } from '../../shared/ui';
                   <li class="cd__line" [class.is-busy]="busyLine() === item.lineId" [style.animation-delay.ms]="40 * i">
                     <a [routerLink]="link(item)" (click)="close()" class="cd__thumb">
                       @if (item.imageUrl) {
-                        <img [src]="catalogue.resolveImageUrl(item.imageUrl)" [alt]="title(item)" loading="lazy" width="84" height="84" />
+                        <img [src]="catalogue.resolveImageUrl(item.imageUrl, 84)" [alt]="title(item)" loading="lazy" width="84" height="84" />
                       }
                     </a>
                     <div class="cd__info">

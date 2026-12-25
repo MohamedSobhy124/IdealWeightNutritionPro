@@ -56,7 +56,7 @@ export class AppComponent implements OnInit {
   readonly locale = inject(LocaleService);
 
   /** Eager: overlay dismissal and the back button must track navigation on /admin too. */
-  private readonly shell = inject(CustomerShellState);
+  readonly shell = inject(CustomerShellState);
 
   readonly isAdminRoute = signal(this.detectAdminRoute());
 
@@ -89,8 +89,9 @@ export class AppComponent implements OnInit {
     });
 
     effect(() => {
-      this.locale.locale();
+      const locale = this.locale.locale();
       untracked(() => {
+        this.dropOldCulture(locale);
         this.seo.refresh();
         this.applySiteSchema();
       });
@@ -155,6 +156,13 @@ export class AppComponent implements OnInit {
     if (culture === 'ar' || culture === 'en') {
       this.locale.setLocale(culture);
     }
+  }
+
+  /** After switching the language, `?culture=en` would bring the old one back on the next reload. */
+  private dropOldCulture(locale: string): void {
+    const culture = this.router.parseUrl(this.router.url).queryParams['culture'];
+    if (!isPlatformBrowser(this.platformId) || !culture || culture === locale) return;
+    void this.router.navigate([], { queryParams: { culture: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   private applyRouteSeo(): void {

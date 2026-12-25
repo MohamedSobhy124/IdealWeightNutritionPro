@@ -663,28 +663,29 @@ internal sealed class AdminProductService : IAdminProductService
         string? search = null,
         CancellationToken cancellationToken = default)
     {
-        var query = _db.Products
-            .AsNoTracking()
-            .Include(p => p.Category)
-            .AsQueryable();
+        var query = ApplyProductSearch(ApplyProductFilter(_db.Products.AsNoTracking(), filter), search);
 
-        query = ApplyProductFilter(query, filter);
-        query = ApplyProductSearch(query, search);
-
-        var products = await query
+        // Only the columns of the file, one row at a time: the descriptions alone are megabytes.
+        var products = query
             .OrderByDescending(p => p.Id)
-            .ToListAsync(cancellationToken);
+            .Select(p => new
+            {
+                p.Id, p.Title, p.TitleAr, Category = p.Category == null ? null : p.Category.Name,
+                p.Price, p.ListPrice, p.StoreCost, p.StockQuantity, p.IsNew, p.IsTrending, p.IsDeleted, p.CreatedDate
+            })
+            .AsAsyncEnumerable()
+            .WithCancellation(cancellationToken);
 
         var csv = new StringBuilder();
         csv.AppendLine(
             "Product ID,Title (EN),Title (AR),Category,Price,List Price,Store Cost,Profit,Profit %,Stock Quantity,Is New,Is Trending,Is Deleted,Created Date");
 
-        foreach (var product in products)
+        await foreach (var product in products)
         {
             var storeCost = product.StoreCost ?? 0;
             var profit = CalculateExportProfit(product.Price, product.StoreCost);
             var profitPercentage = CalculateExportProfitPercentage(product.Price, product.StoreCost);
-            var category = product.Category?.Name ?? string.Empty;
+            var category = product.Category ?? string.Empty;
 
             csv.Append(product.Id).Append(',')
                 .Append(CsvText.Cell(product.Title)).Append(',')

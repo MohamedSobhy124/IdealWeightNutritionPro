@@ -7,6 +7,7 @@ using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Api.Hubs;
 using IdealWeightNutrition.Application.Abstractions;
 using FastEndpoints.Swagger;
+using IdealWeightNutrition.Infrastructure.Caching;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -83,7 +84,7 @@ builder.Services.AddHsts(options =>
 builder.Services.AddProblemDetails();
 builder.Services.AddOutputCache(options =>
 {
-    options.AddPolicy("PublicRead", policy => policy.Expire(TimeSpan.FromMinutes(5)));
+    options.AddPolicy("PublicRead", policy => policy.Tag(ShopCache.Tag).Expire(TimeSpan.FromMinutes(5)));
 });
 
 builder.Services.AddModernizedPlatform(builder.Configuration);
@@ -261,11 +262,11 @@ app.UseSerilogRequestLogging();
 app.UseCors("Spa");
 // Media first: images/videos must not use up the per-IP API rate limit.
 app.UseLegacyMediaStaticFiles();
-app.UseRateLimiter();
+app.UseKeptAnswersThenLimits();
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseOutputCache();
+app.UseFreshShopAfterAdminSaves();
 
 app.MapGet("/sitemap.xml", async (ISeoService seo, CancellationToken ct) =>
 {

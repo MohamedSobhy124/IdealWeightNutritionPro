@@ -62,5 +62,12 @@ export class StorefrontThemeService {
     const root = this.document.documentElement;
     if (info) root.setAttribute('data-season', info.id);
     else root.removeAttribute('data-season');
+    try {
+      // Read by index.html on the next visit.
+      if (info) localStorage.setItem('iwn-season', info.id);
+      else localStorage.removeItem('iwn-season');
+    } catch {
+      /* storage unavailable (private mode) */
+    }
   }
 }

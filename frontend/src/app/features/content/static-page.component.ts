@@ -52,8 +52,8 @@ export class StaticPageComponent {
       const slug = this.slug();
       if (!slug) return;
       if (!p) {
-        // Unknown /page/<slug>: soft 404 on static hosting, so keep it out of the index.
-        this.seo.applyPage({ title: this.t('seoNotFoundTitle'), noindex: true });
+        // Unknown /page/<slug>.
+        this.seo.applyPage({ title: this.t('seoNotFoundTitle'), missing: true });
         return;
       }
       this.seo.applyPage({

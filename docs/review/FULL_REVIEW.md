@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 14 were approved on 24 and 25 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 15 were approved on 24 and 25 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -556,14 +556,14 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | ADM-26 | Video banner, theme | **Fixed in batch 14.** Delete has no confirmation; the load error mentions orders; a failed theme load says "none" | Code. `ADM/video-banner/admin-video-banner.component.ts:47-129` | Confirm; correct texts | S | none |
 | ADM-27 | Contrast | **Fixed in batch 12.** Menu headings and hints 2.54:1 in light mode; danger-zone text 2.43:1 and step labels 1.31:1 in dark | Ran | Adjust the tokens | S | none |
 | ADM-28 | Stock notifications | **Fixed in batch 14.** Product links send Employees back to Orders | Code. `ADM/stock-notifications/admin-stock-notifications.component.html:34-35` | Plain text for Employees | S | none |
-| PRF-02 | Home, shop, wishlist | Home downloads about 7 to 9 MB, shop 3 to 4 MB, wishlist 5 MB | Ran | Resize images, use WebP/AVIF, load lower sections later | M | none |
-| PRF-03 | Cart, checkout, account, sign-in | The page jumps while loading (layout shift often 0.4 to 1.0; target 0.1). Server-rendered product pages are fine; home and shop reach 0.12 to 0.15 | Ran | Reserve space while loading | M | none |
-| PRF-04 | First load | The initial bundle is 1.00 MB against a 500 kB target; four page styles exceed 12 kB | Build output | Split admin and heavy parts; trim CSS | M | none |
-| PRF-05 | Catalogue | Price, stock, brand and category edits appear minutes late | Code. `SVC/CatalogueService.cs:205-269` | Clear the cache on save | M | none |
-| PRF-06 | Service purchases | The list and statistics load the whole table | Code. `SVC/AdminServicePurchaseService.cs:27-35, 139-179` | Page in the database | M | none |
-| PRF-07 | Back-in-stock emails | If the oldest 200 requests are still out of stock, newer ones are never reached | Code. `SVC/StockNotificationFulfillmentService.cs:58-123` | Filter by stock first; save after each email | S | none |
-| SEO-01 | Missing pages | Missing products, posts and pages answer 200 instead of 404 (they are marked noindex) | Ran. `frontend/src/server.ts:68-80` | Send 404 on Node; static hosting is limited | M | none |
-| SEO-02 | English visitors | Returning English visitors first see Arabic text in the wrong direction | Code. `frontend/src/index.html` | Send them to the English address | M | none |
+| PRF-02 | Home, shop, wishlist | **Fixed in batch 15.** Home downloads about 7 to 9 MB, shop 3 to 4 MB, wishlist 5 MB | Ran | Resize images, use WebP/AVIF, load lower sections later | M | none |
+| PRF-03 | Cart, checkout, account, sign-in | **Fixed in batch 15.** The page jumps while loading (layout shift often 0.4 to 1.0; target 0.1). Server-rendered product pages are fine; home and shop reach 0.12 to 0.15 | Ran | Reserve space while loading | M | none |
+| PRF-04 | First load | **Partly fixed in batch 15.** The initial bundle is 1.00 MB against a 500 kB target; four page styles exceed 12 kB | Build output | Split admin and heavy parts; trim CSS | M | none |
+| PRF-05 | Catalogue | **Fixed in batch 15.** Price, stock, brand and category edits appear minutes late | Code. `SVC/CatalogueService.cs:205-269` | Clear the cache on save | M | none |
+| PRF-06 | Service purchases | **Fixed in batch 15.** The list and statistics load the whole table | Code. `SVC/AdminServicePurchaseService.cs:27-35, 139-179` | Page in the database | M | none |
+| PRF-07 | Back-in-stock emails | **Fixed in batch 15.** If the oldest 200 requests are still out of stock, newer ones are never reached | Code. `SVC/StockNotificationFulfillmentService.cs:58-123` | Filter by stock first; save after each email | S | none |
+| SEO-01 | Missing pages | **Fixed in batch 15 for Node hosting.** Missing products, posts and pages answer 200 instead of 404 (they are marked noindex) | Ran. `frontend/src/server.ts:68-80` | Send 404 on Node; static hosting is limited | M | none |
+| SEO-02 | English visitors | **Fixed in batch 15.** Returning English visitors first see Arabic text in the wrong direction | Code. `frontend/src/index.html` | Send them to the English address | M | none |
 | QLT-01 | Validation | Only four request validators exist, all for sign-in | Code. `backend/src/IdealWeightNutrition.Application/Features/Auth/Validators/AuthValidators.cs` | Add validators, starting with checkout | M | API |
 | QLT-02 | Tests | Most money and stock flows have no tests (section 5) | Ran | Add with each fix | M | none |
 
@@ -605,8 +605,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | ADM-31 | Navigation | **Fixed in batch 14.** The city areas breadcrumb opens a missing page; Back forgets order filters | `ADM/admin-shell.component.ts:298-314`; `ADM/orders/admin-orders.component.ts:146-154` | Correct | S | none |
 | ADM-32 | Keyboard | **Fixed in batch 14.** The user menu and tabs lack labels and arrow keys | `ADM/admin-shell.component.html` | Add | S | none |
 | ADM-33 | Campaign status | **Fixed in batch 14.** Uses the computer's clock, not UAE time | `FE/core/utils/campaign-status.ts:12-20` | Use the server's status | S | API |
-| PRF-08 | Exports, variants | Exports load everything; variant generation has no limit; "regenerate slugs" changes live addresses | `SVC/AdminProductService.cs:315, 808`; `SVC/AdminProductVariantService.cs:292-311` | Limits and a warning | M | none |
-| SEO-03 | Missing product, denied order | No main heading | Ran | Add a heading | S | none |
+| PRF-08 | Exports, variants | **Fixed in batch 15.** Exports load everything; variant generation has no limit; "regenerate slugs" changes live addresses | `SVC/AdminProductService.cs:315, 808`; `SVC/AdminProductVariantService.cs:292-311` | Limits and a warning | M | none |
+| SEO-03 | Missing product, denied order | **Fixed in batch 15.** No main heading | Ran | Add a heading | S | none |
 | QLT-03 | Large classes | PaymentService 2,229 lines, TamaraHelper 1,446, AdminOrderService 1,171, CartService 1,147; checkout styles 1,022 | Line counts | Split by gateway and task, after tests exist | L | none |
 | QLT-04 | Error format | Four different formats | Endpoints | Use one | M | API |
 | QLT-05 | Gateway calls | New connection per call; cannot be cancelled | `SVC/PaymentService.cs:1262` | Shared clients | M | none |
@@ -943,7 +943,7 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 | ID | What changed |
 |---|---|
 | SEC-02 | Only administrators can refund, settle an unclear refund, complete a return, force-cancel, force-complete, change a price and export orders or returns. Employees can now see, approve and hide reviews, which their menu already offered but the API refused; only administrators delete them. The screens show employees only what they may do, and say who does the rest. A test lists every address an employee may use, so a new one has to be opened on purpose. |
-| SEC-06 | The customer's address is taken only from servers we trust: this computer, private networks and those named in `TrustedProxies`. Shoppers behind the Node server are counted separately. |
+| SEC-06 | The customer's address is taken only from servers we trust: this computer, private networks and those named in `TrustedProxies`. Calls that a shopper's browser makes through the Node server are counted per shopper. (The calls that server makes itself while it builds pages were not; batch 15 corrects that.) |
 | SEC-07 | Only sentences written for customers reach them. Anything else becomes a general sentence with a reference number; the details are in the log under that number. |
 | SEC-08, SEC-20 | Uploads are checked by content, not by name, and replace the old file only once accepted. Only the shop's own pictures can be deleted. |
 | SEC-09 | One safe cell for every export, in the API and in the tables. Phone numbers and plain numbers stay as they are. |
@@ -1070,3 +1070,49 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 - An announcement that a restart interrupts shows "stopped" and does not continue by itself. Failures are counted and logged, not kept per address.
 - The details line in the order history stays in the language the server wrote it in.
 - The returns list still loads all rows at once.
+
+### Batch 15: speed and search (25 December 2026)
+
+| ID | What changed |
+|---|---|
+| PRF-02 | The API makes smaller WebP copies of shop pictures when the shop asks for them, and keeps them. Every screen asks for the width it shows; zoom, sharing and search engines still get the original. 38 test pictures went from 6.1 MB to 0.8 MB. The home video waits until the page is loaded and its banner shows. With data saver or a slow connection it is not loaded at all. |
+| PRF-03 | Pages keep room for what is still loading. The footer starts below the first screen, icons keep their size before their font arrives, and the product breadcrumb stays on one line. |
+| PRF-04 | The first download went from 1.04 MB to 815 kB (195 kB compressed), its styles from 201 to 128 kB. An unused component theme is gone. The editor styles, the phone menu, the contact buttons, the bell and the Arabic server messages load when they are needed. The build now warns at 900 kB and stops at 1.1 MB. |
+| PRF-05 | After any save in the admin, the shop shows the change at once. |
+| PRF-06 | The statistics are counted in the database. The list got its pages in batch 14. |
+| PRF-07 | Only requests for something that is in stock are read, 200 at a time. Each email is noted right after it is sent, so a restart cannot send it twice. |
+| PRF-08 | Product and order exports read only the columns of the file, row by row. "Generate" refuses more than 200 variants with a clear sentence, and creates all of them or none. "Regenerate" for product links first explains that old links stop working. |
+| SEO-01 | On Node hosting, a missing product, post, offer, service or page answers 404. |
+| SEO-02 | On Node hosting, a returning English visitor goes to the English address (`?culture=en`) before anything shows. Static hosting never had this problem. |
+| SEO-03 | A missing product and an order that is not yours have a main heading. So have pages that could not load. |
+
+**Found while testing, fixed too:** on Node hosting, the shop's server builds the pages of all visitors from one address. About 25 page views a minute used up the request limit of that address. After that, pages went out saying "We could not load this", with the status "OK" for search engines. In a test with 90 page views in a minute, 47 were like that. Now answers that the API still has in memory do not count towards the limit, and 180 of 180 pages were fine. A page that really cannot load answers 503, so search engines come back later.
+
+**Measured** on a slow connection (150 ms, 1,250 KB/s), Arabic, static hosting. "Jump" adds up every movement while loading and scrolling; the target is 0.1. The test servers do not compress files, so a server that does sends less, before and after.
+
+| Screen | Desktop, first view | Jump | Phone, first view | Jump |
+|---|---|---|---|---|
+| Home | 5,366 to 2,352 KB | 0.813 to 0.001 | 5,780 to 2,285 KB | 0.731 to 0.002 |
+| Shop | 4,797 to 1,697 KB | 0.720 to 0.002 | 3,663 to 1,626 KB | 0.793 to 0 |
+| Product | 3,966 to 1,806 KB | 0.581 to 0 | 2,828 to 1,764 KB | 0.768 to 0 |
+| Cart | 2,820 to 1,633 KB | 0.329 to 0.002 | - | - |
+| Checkout | 2,844 to 1,651 KB | 0.434 to 0 | - | - |
+| Account | 2,647 to 1,607 KB | 0.739 to 0.035 | - | - |
+| Sign in | 2,665 to 1,614 KB | 0.476 to 0 | - | 0.732 to 0 |
+
+On Node hosting the main part of the home page shows after 0.4 s instead of 2.0 s on desktop, and the shop after 0.6 s instead of 1.6 s (test computer).
+
+**API:** picture addresses take an optional `?w=` (160, 320, 480, 640, 960 or 1280). Without it nothing changes. **Database, settings:** none. **Folder:** copies are kept in `App_Data/pictures`, next to the season file; it can be emptied at any time. Publish the API first or together with the storefront: an older API ignores `?w=` and browsers would keep the large picture.
+
+**Verified:** 447 backend tests (192 on a real test database), 202 frontend tests, the production build and its security policy check. 33 screens and states were compared before and after, and Home and Product at seven widths from 320 to 1920 px on both kinds of hosting. Tried in the browser: the video, the phone menu, the bell, the contact buttons, the cart drawer, quick view, zoom, switching the language, the season ribbon, the editor and the link warning. On the test API, changes to a brand, a category, a price and the season showed in the shop at once.
+
+**Not verified:** the live server and its real speed, real phones and Safari, how search engines react, the season ribbon on Node hosting, and the time an export of many thousands of rows takes.
+
+**One mistake:** a test build used the live address, and its server tried 66 read requests to the live API. None got through and nothing was written. The test build script now refuses that address.
+
+**Left as it is:**
+- The first download is still above 500 kB. What remains is mostly Angular itself and the site's texts (144 kB); splitting the texts by screen is a larger change. The styles of cart, checkout, product and shop are still 13 to 19 kB each.
+- Static hosting (SmarterASP) cannot send 404: a missing page says so and is marked "do not index", but answers 200.
+- See-through, rotated and animated pictures are sent in full size.
+- Old product links are not redirected after "Regenerate"; the warning says so.
+- When Google Tag Manager is switched on: English visitors who land on an Arabic address are sent on once, so the source of that visit can be lost.

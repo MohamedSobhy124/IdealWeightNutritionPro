@@ -69,6 +69,7 @@ export class ComboOfferDetailComponent implements OnInit {
     this.failed.set(false);
     if (!id) {
       this.error.set(this.t('comboNotFound'));
+      this.seo.applyPage({ title: this.t('comboNotFound'), missing: true });
       this.loading.set(false);
       return EMPTY;
     }
@@ -94,7 +95,7 @@ export class ComboOfferDetailComponent implements OnInit {
   private showFailure(error: unknown): Observable<never> {
     if (isNotFound(error)) {
       this.error.set(this.t('comboNotFound'));
-      this.seo.applyPage({ title: this.t('comboNotFound'), noindex: true });
+      this.seo.applyPage({ title: this.t('comboNotFound'), missing: true });
     } else {
       this.failed.set(true);
     }

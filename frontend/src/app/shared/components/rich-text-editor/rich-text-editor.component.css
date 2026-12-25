@@ -1,14 +1,16 @@
-.rich-text-host {
+@import 'quill/dist/quill.snow.css';
+
+.rich-text .rich-text-host {
   background: var(--surface);
   border-radius: 6px;
 }
 
-:host ::ng-deep .ql-toolbar {
+.rich-text .ql-toolbar {
   border-top-left-radius: 6px;
   border-top-right-radius: 6px;
 }
 
-:host ::ng-deep .ql-container {
+.rich-text .ql-container {
   min-height: 180px;
   border-bottom-left-radius: 6px;
   border-bottom-right-radius: 6px;
@@ -16,67 +18,67 @@
 }
 
 /* Quill places list markers for left-to-right text only. */
-:host ::ng-deep .ql-editor[dir='rtl'] :is(ol, li) {
+.rich-text .ql-editor[dir='rtl'] :is(ol, li) {
   padding-left: 0;
   padding-right: 1.5em;
 }
 
-:host ::ng-deep .ql-editor[dir='rtl'] li.ql-indent-1 {
+.rich-text .ql-editor[dir='rtl'] li.ql-indent-1 {
   padding-left: 0;
   padding-right: 4.5em;
 }
 
-:host ::ng-deep .ql-editor[dir='rtl'] li > .ql-ui::before {
+.rich-text .ql-editor[dir='rtl'] li > .ql-ui::before {
   margin-left: 0.3em;
   margin-right: -1.5em;
   text-align: left;
 }
 
 /* Quill's own colours are fixed greys and blue, which vanish in dark mode. */
-:host ::ng-deep :is(.ql-toolbar, .ql-container).ql-snow {
+.rich-text :is(.ql-toolbar, .ql-container).ql-snow {
   border-color: var(--border);
 }
 
-:host ::ng-deep .ql-snow :is(.ql-picker, .ql-toolbar button) {
+.rich-text .ql-snow :is(.ql-picker, .ql-toolbar button) {
   color: rgb(var(--rgb-ink-600));
 }
 
-:host ::ng-deep .ql-snow .ql-stroke {
+.rich-text .ql-snow .ql-stroke {
   stroke: rgb(var(--rgb-ink-600));
 }
 
-:host ::ng-deep .ql-snow :is(.ql-fill, .ql-stroke.ql-fill) {
+.rich-text .ql-snow :is(.ql-fill, .ql-stroke.ql-fill) {
   fill: rgb(var(--rgb-ink-600));
 }
 
-:host ::ng-deep .ql-snow.ql-toolbar :is(button:hover, button:focus-visible, button.ql-active, .ql-picker-label:hover, .ql-picker-label.ql-active, .ql-picker-item:hover, .ql-picker-item.ql-selected) {
+.rich-text .ql-snow.ql-toolbar :is(button:hover, button:focus-visible, button.ql-active, .ql-picker-label:hover, .ql-picker-label.ql-active, .ql-picker-item:hover, .ql-picker-item.ql-selected) {
   color: rgb(var(--rgb-brand-700));
 }
 
-:host ::ng-deep .ql-snow.ql-toolbar :is(button:hover, button:focus-visible, button.ql-active, .ql-picker-label:hover, .ql-picker-label.ql-active) .ql-stroke {
+.rich-text .ql-snow.ql-toolbar :is(button:hover, button:focus-visible, button.ql-active, .ql-picker-label:hover, .ql-picker-label.ql-active) .ql-stroke {
   stroke: rgb(var(--rgb-brand-700));
 }
 
-:host ::ng-deep .ql-snow.ql-toolbar :is(button:hover, button:focus-visible, button.ql-active) .ql-fill {
+.rich-text .ql-snow.ql-toolbar :is(button:hover, button:focus-visible, button.ql-active) .ql-fill {
   fill: rgb(var(--rgb-brand-700));
 }
 
-:host ::ng-deep .ql-snow :is(.ql-picker-options, .ql-tooltip) {
+.rich-text .ql-snow :is(.ql-picker-options, .ql-tooltip) {
   border-color: var(--border);
   background: var(--surface-raised);
   color: var(--text);
 }
 
-:host ::ng-deep .ql-snow .ql-tooltip input[type='text'] {
+.rich-text .ql-snow .ql-tooltip input[type='text'] {
   border-color: var(--border-strong);
   background: var(--surface);
   color: var(--text);
 }
 
-:host ::ng-deep .ql-snow :is(.ql-editor, .ql-tooltip) a {
+.rich-text .ql-snow :is(.ql-editor, .ql-tooltip) a {
   color: rgb(var(--rgb-brand-600));
 }
 
-:host ::ng-deep .ql-editor.ql-blank::before {
+.rich-text .ql-editor.ql-blank::before {
   color: rgb(var(--rgb-ink-500));
 }

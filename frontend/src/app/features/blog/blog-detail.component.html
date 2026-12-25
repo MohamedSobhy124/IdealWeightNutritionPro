@@ -8,9 +8,9 @@
       <ui-skeleton height="12rem" />
     </div>
   } @else if (failed()) {
-    <ui-load-error (retry)="record.retry()" />
+    <ui-load-error [mainHeading]="true" (retry)="record.retry()" />
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
+    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" [mainHeading]="true">
       <a routerLink="/blog" class="ui-btn-secondary">{{ t('allArticles') }}</a>
     </ui-empty-state>
   } @else if (post()) {
@@ -21,7 +21,7 @@
         @if (p.imageUrl) {
           <div class="group overflow-hidden rounded-2xl bg-ink-100 shadow-card">
             <img
-              [src]="catalogue.resolveImageUrl(p.imageUrl)"
+              [src]="catalogue.resolveImageUrl(p.imageUrl, 640)"
               [alt]="displayTitle(p)"
               class="max-h-[420px] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transform-none"
             />
@@ -47,7 +47,7 @@
                 <ui-article-card
                   [title]="displayTitle(related)"
                   [link]="['/blog', related.slug]"
-                  [imageUrl]="related.imageUrl ? catalogue.resolveImageUrl(related.imageUrl) : null"
+                  [imageUrl]="related.imageUrl ? catalogue.resolveImageUrl(related.imageUrl, 640) : null"
                   [excerpt]="displayExcerpt(related)"
                   [category]="displayCategorySummary(related)"
                   [date]="related.readTime + ' ' + t('minRead')"

@@ -1,4 +1,5 @@
 using FastEndpoints;
+using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Promotions;
 
@@ -15,7 +16,7 @@ public sealed class ListFlashSalesEndpoint : EndpointWithoutRequest<IReadOnlyLis
         Get("flash-sales");
         AllowAnonymous();
         // Anonymous reads only (the default policy skips requests with Authorization).
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 1));
     }
 
     public override async Task HandleAsync(CancellationToken ct)
@@ -64,7 +65,7 @@ public sealed class ListFlashSaleProductPricesEndpoint : EndpointWithoutRequest<
         Get("flash-sales/product-prices");
         AllowAnonymous();
         // Anonymous reads only (the default policy skips requests with Authorization).
-        Options(x => x.CacheOutput(p => p.Expire(TimeSpan.FromMinutes(1)).SetVaryByQuery("*")));
+        Options(x => x.KeepShopAnswer(minutes: 1));
         Summary(s => s.Summary = "Active flash-sale prices keyed by product (and optional variant).");
     }
 

@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { PAGE_STATUS } from '../seo/page-status';
 import { LocaleService } from './locale.service';
 import { SeoService } from './seo.service';
 
@@ -94,5 +95,42 @@ describe('SeoService', () => {
     seo.clearPageStructuredData();
     expect(doc.head.querySelector('script[data-seo-id="product"]')).toBeNull();
     expect(doc.head.querySelector('script[data-seo-id="organization"]')).not.toBeNull();
+  });
+});
+
+describe('SeoService on the server', () => {
+  const root = document.documentElement;
+  let status: { code: number };
+  let seo: SeoService;
+
+  beforeEach(() => {
+    status = { code: 200 };
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: PAGE_STATUS, useValue: status },
+      ],
+    });
+    seo = TestBed.inject(SeoService);
+  });
+
+  afterEach(() => root.removeAttribute('data-rendered'));
+
+  it('answers 404 for a page that does not exist, and only for that', () => {
+    seo.applyPage({ title: 'Filtered', noindex: true });
+    expect(status.code).toBe(200);
+    seo.applyPage({ title: 'Product not found', missing: true });
+    expect(status.code).toBe(404);
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex,follow');
+  });
+
+  it('names the language of public pages only, so account pages are never loaded twice', () => {
+    seo.applyPage({ title: 'Whey' });
+    expect(root.getAttribute('data-rendered')).toBe('ar');
+    seo.setRouteIndexable(false);
+    seo.applyPage({ title: 'My orders' });
+    expect(root.hasAttribute('data-rendered')).toBeFalse();
   });
 });
