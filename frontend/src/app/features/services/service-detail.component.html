@@ -10,6 +10,8 @@
         <ui-skeleton height="3rem" width="50%" />
       </div>
     </div>
+  } @else if (failed()) {
+    <ui-load-error (retry)="record.retry()" />
   } @else if (error()) {
     <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
       <a routerLink="/services" class="ui-btn-secondary">{{ t('allServices') }}</a>
@@ -82,7 +84,7 @@
                       <span class="material-icons text-[18px] text-citrus">local_offer</span>
                       <span>
                         {{ t('offerOff').replace('{amount}', offer.discountType === 'Percentage' ? offer.discountValue + '%' : (offer.discountValue | iwnCurrency)) }}
-                        · {{ t('offerUntil').replace('{date}', (offer.endDate | date: 'mediumDate') ?? '') }}
+                        · {{ t('offerUntil').replace('{date}', (offer.endDate | iwnDate) ?? '') }}
                       </span>
                     </li>
                   }

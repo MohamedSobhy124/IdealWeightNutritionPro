@@ -23,6 +23,8 @@ public sealed class ComboOfferLineItemDto
     public required int ProductId { get; init; }
     public int? ProductVariantId { get; init; }
     public required string Title { get; init; }
+    /// <summary>The Arabic name, when the product has one.</summary>
+    public string? TitleAr { get; init; }
     public required string Slug { get; init; }
     public required int Quantity { get; init; }
     public required bool IsRequired { get; init; }

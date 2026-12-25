@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { concatMap, from, last } from 'rxjs';
+import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ProductListItem } from '../../core/models/catalogue.models';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { isVariableProduct } from '../../core/utils/product-quick-add';
-import { apiErrorMessage } from '../../core/utils/api-error';
 import { UiPriceComponent } from '../../shared/ui';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
 
@@ -171,30 +170,59 @@ export class ProductBoughtTogetherComponent {
     return this.locale.pick(item.title, item.titleAr || item.title);
   }
 
+  /** Ids already put in the cart by a try that did not get everything in. */
+  private readonly inCart = new Set<number>();
+  private forProduct = 0;
+
   addAll(): void {
     const main = this.main();
     if (!main.addable || this.busy()) return;
-    const requests = [
-      { productId: main.id, quantity: 1, productVariantId: main.variantId ?? undefined },
-      ...this.picked().map((i) => ({ productId: i.id, quantity: 1, productVariantId: i.displayVariantId ?? undefined })),
+    if (this.forProduct !== main.id) {
+      this.forProduct = main.id;
+      this.inCart.clear();
+    }
+    const lines = [
+      { id: main.id, name: main.title, variantId: main.variantId },
+      ...this.picked().map((item) => ({ id: item.id, name: this.name(item), variantId: item.displayVariantId })),
     ];
-    const count = requests.length;
+    // After a partly failed try, only what is missing is sent again.
+    const waiting = lines.filter((line) => !this.inCart.has(line.id));
     this.busy.set(true);
-    // One request at a time (the cart is one server document); only the last one announces the add.
-    from(requests)
+    // One request at a time: the cart is one server document.
+    from(waiting)
       .pipe(
-        concatMap((req, index) =>
-          this.cart.addItem(req, index === count - 1 ? { successMessage: this.t('fbtAdded').replace('{n}', String(count)) } : { silent: true }),
-        ),
-        last(),
+        concatMap((line, index) => {
+          const everything = index === waiting.length - 1 && waiting.slice(0, index).every((l) => this.inCart.has(l.id));
+          return this.cart
+            .addItem(
+              { productId: line.id, quantity: 1, productVariantId: line.variantId ?? undefined },
+              everything ? { successMessage: this.t('fbtAdded').replace('{n}', String(waiting.length)) } : { silent: true },
+            )
+            .pipe(
+              map(() => {
+                this.inCart.add(line.id);
+                return null;
+              }),
+              catchError((error: unknown) => of({ line, error })),
+            );
+        }),
+        toArray(),
       )
-      .subscribe({
-        next: () => this.busy.set(false),
-        error: (err) => {
-          this.busy.set(false);
-          this.toast.error(apiErrorMessage(err, this.t('addToCartFailed')));
-        },
+      .subscribe((results) => {
+        this.busy.set(false);
+        const failures = results.filter((result) => result !== null);
+        if (failures.length === 0) this.inCart.clear();
+        else if (failures.length === waiting.length) this.cart.announceAddFailed(failures[0].error);
+        else this.announcePartly(failures.map((failure) => failure.line.name));
       });
+  }
+
+  private announcePartly(missed: string[]): void {
+    this.toast.warning(this.t('fbtPartly').replace('{names}', missed.join(this.locale.pick(', ', '، '))), {
+      duration: 10000,
+      actionLabel: this.t('viewCart'),
+      action: () => this.cart.openDrawer(),
+    });
   }
 
   t(key: UiKey): string {

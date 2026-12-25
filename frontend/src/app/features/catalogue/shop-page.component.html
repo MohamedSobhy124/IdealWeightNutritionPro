@@ -143,10 +143,6 @@
             </label>
           </div>
         </div>
-        <div class="shop-filters__group">
-          <h3><span class="material-icons" aria-hidden="true">swap_vert</span>{{ c('sortBy') }}</h3>
-          <ui-sheet-select formControlName="sortBy" [label]="t('sortFeatured')" [placeholder]="t('sortFeatured')" [closeLabel]="t('closeDialog')" [options]="sortOptions()" />
-        </div>
 
         <div class="shop-filters__actions">
           <button class="ui-btn ui-btn-primary w-full" type="submit">
@@ -388,10 +384,6 @@
             </label>
           </div>
         </div>
-      <div class="shop-filters__group">
-        <h3><span class="material-icons" aria-hidden="true">swap_vert</span>{{ c('sortBy') }}</h3>
-        <ui-sheet-select formControlName="sortBy" [label]="t('sortFeatured')" [placeholder]="t('sortFeatured')" [closeLabel]="t('closeDialog')" [options]="sortOptions()" />
-      </div>
       <button type="button" class="ui-btn ui-btn-ghost min-h-11 w-full" (click)="clearMobileFilters()">{{ t('clearFilters') }}</button>
     </form>
   </ui-filter-drawer>

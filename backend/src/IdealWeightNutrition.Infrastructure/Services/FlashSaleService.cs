@@ -123,6 +123,7 @@ internal sealed class FlashSaleService : IFlashSaleService
             ProductId = item.ProductId,
             ProductVariantId = item.ProductVariantId,
             Title = product.Title,
+            TitleAr = string.IsNullOrWhiteSpace(product.TitleAr) ? null : product.TitleAr,
             Slug = product.GetSlug(),
             ImageUrl = image,
             NormalPrice = normalPrice,

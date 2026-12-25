@@ -1,5 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { apiErrorMessage } from '../../core/utils/api-error';
 
 export type UiToastVariant = 'success' | 'error' | 'warning' | 'info';
 
@@ -37,6 +39,15 @@ export class UiToastService {
     return this.show(message, 'error', { duration: 6000, ...options });
   }
 
+  /**
+   * Says why something the customer asked for did not happen. The error interceptor already shows
+   * a toast for a fault on our side, so that is not repeated.
+   */
+  failure(error: unknown, fallback: string): void {
+    if (error instanceof HttpErrorResponse && error.status >= 500) return;
+    this.error(apiErrorMessage(error, fallback));
+  }
+
   warning(message: string, options?: UiToastOptions): number {
     return this.show(message, 'warning', options);
   }
@@ -46,6 +57,9 @@ export class UiToastService {
   }
 
   show(message: string, variant: UiToastVariant = 'info', options: UiToastOptions = {}): number {
+    // The same words again (several requests failing together) take the place of the first.
+    if (!options.action) this.toasts().filter((t) => t.message === message && t.variant === variant && !t.action).forEach((t) => this.dismiss(t.id));
+
     const id = ++this.seq;
     const toast: UiToast = { id, message, variant, actionLabel: options.actionLabel, action: options.action };
     const next = [...this.toasts(), toast];

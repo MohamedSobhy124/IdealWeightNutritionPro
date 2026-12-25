@@ -21,6 +21,7 @@ export interface ReturnItem extends OrderLineInfo {
   orderDetailId: number;
   productId: number;
   productTitle: string;
+  productTitleAr?: string | null;
   quantity: number;
   returnPrice: number;
   itemReason?: string;

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 
 export interface UiTimelineItem {
   title: string;
@@ -14,7 +14,7 @@ export interface UiTimelineItem {
 @Component({
   selector: 'ui-timeline',
   standalone: true,
-  imports: [DatePipe],
+  imports: [IwnDatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (layout() === 'compact') {
@@ -68,7 +68,7 @@ export interface UiTimelineItem {
               <p class="mt-0.5 text-sm text-ink-500">{{ item.subtitle }}</p>
             }
             @if (item.date) {
-              <p class="mt-0.5 text-xs text-ink-600">{{ item.date | date: 'medium' }}</p>
+              <p class="mt-0.5 text-xs text-ink-600">{{ item.date | iwnDate: 'dateTime' }}</p>
             }
           </div>
         </li>

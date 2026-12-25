@@ -11,6 +11,8 @@
         </div>
       }
     </div>
+  } @else if (failed()) {
+    <ui-load-error (retry)="record.retry()" />
   } @else if (error()) {
     <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
       <a routerLink="/flash-sales" class="ui-btn-secondary ui-btn-sm">{{ t('allFlashSales') }}</a>
@@ -51,9 +53,6 @@
               (quickAdd)="addToCart(item)"
             />
             <p class="text-center text-xs text-ink-500">{{ item.availableQuantity }} {{ t('leftInStock') }}</p>
-            @if (cartMessage() && cartMessageItemId() === item.id) {
-              <p class="text-center text-xs text-success">{{ cartMessage() }}</p>
-            }
             <a [routerLink]="['/product', item.slug]" class="ui-btn-ghost ui-btn-sm w-full text-center">{{ t('viewDetails') }}</a>
           </div>
         }

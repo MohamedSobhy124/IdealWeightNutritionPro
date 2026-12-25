@@ -564,3 +564,24 @@
     transform: none;
   }
 }
+
+/* Links big enough for a thumb (44 px); the space between them moves inside. */
+@media (max-width: 1023px) {
+  .ft-contact,
+  .ft-col ul {
+    gap: 0;
+  }
+
+  .ft-contact a,
+  .ft-col li a,
+  .app-footer .ft-link-subtle {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .ft-col__title {
+    margin-bottom: 0.35rem;
+  }
+}

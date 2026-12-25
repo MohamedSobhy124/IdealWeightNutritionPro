@@ -47,8 +47,8 @@ import {
       z-index: 5;
       display: grid;
       place-items: center;
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 2.75rem;
+      height: 2.75rem;
       border: 1px solid rgb(var(--rgb-ink-200) / 0.8);
       border-radius: 999px;
       background: rgb(var(--rgb-surface-raised) / 0.92);
@@ -156,17 +156,47 @@ export class UiModalComponent {
 
   protected readonly headingId = `ui-modal-heading-${++UiModalComponent.seq}`;
   private locked = false;
+  private opener: HTMLElement | null = null;
 
   constructor() {
     afterNextRender(() => {
+      // Moving a focused element makes the browser drop its focus, so a panel that is already open gets it back.
+      const active = this.document.activeElement as HTMLElement | null;
       this.document.body.appendChild(this.host.nativeElement);
+      if (active && this.host.nativeElement.contains(active)) active.focus();
+      else if (this.open()) this.focusPanel();
     });
     effect(() => this.setScrollLock(this.open()));
+    effect(() => (this.open() ? this.rememberOpener() : this.returnFocus()));
     inject(DestroyRef).onDestroy(() => {
       this.setScrollLock(false);
+      this.returnFocus();
       // The host was moved to <body>, so Angular no longer removes it with its parent
       // (e.g. a quick view inside an @if): remove it ourselves or an empty panel stays on screen.
       if (this.isBrowser) this.host.nativeElement.remove();
+    });
+  }
+
+  private focusPanel(): void {
+    const panel = (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('[role="dialog"]');
+    const first = panel?.querySelector<HTMLElement>('[cdkFocusInitial], button:not([disabled]), a[href], input:not([disabled]), select, textarea');
+    first?.focus();
+  }
+
+  private rememberOpener(): void {
+    if (!this.isBrowser) return;
+    const active = this.document.activeElement as HTMLElement | null;
+    if (active && active !== this.document.body && !this.host.nativeElement.contains(active)) this.opener = active;
+  }
+
+  /** Only when the closing left focus nowhere: the page may have moved it on purpose. */
+  private returnFocus(): void {
+    const opener = this.opener;
+    this.opener = null;
+    if (!this.isBrowser || !opener) return;
+    setTimeout(() => {
+      const active = this.document.activeElement;
+      if (opener.isConnected && (!active || active === this.document.body)) opener.focus();
     });
   }
 

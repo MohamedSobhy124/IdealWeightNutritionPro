@@ -17,17 +17,24 @@ export class StorefrontNavService {
   readonly categories = signal<Category[]>([]);
   readonly brands = signal<Brand[]>([]);
   readonly loaded = signal(false);
+  /** The categories could not be loaded; `ensureLoaded` tries again. */
+  readonly failed = signal(false);
 
   ensureLoaded(): void {
     if (this.requested) return;
     this.requested = true;
+    this.failed.set(false);
     forkJoin({
-      categories: this.catalogue.listCategories().pipe(catchError(() => of([] as Category[]))),
+      categories: this.catalogue.listCategories().pipe(catchError(() => of(null))),
       brands: this.catalogue.listBrands().pipe(catchError(() => of([] as Brand[]))),
     }).subscribe(({ categories, brands }) => {
       this.categories.set(categories ?? []);
       this.brands.set((brands ?? []).map((b) => ({ ...b, name: b.name?.trim() ?? '' })));
       this.loaded.set(true);
+      if (categories === null) {
+        this.requested = false;
+        this.failed.set(true);
+      }
     });
   }
 

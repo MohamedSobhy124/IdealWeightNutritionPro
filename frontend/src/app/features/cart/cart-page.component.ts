@@ -2,14 +2,15 @@ import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { forkJoin, from, of } from 'rxjs';
+import { catchError, concatMap, map, switchMap, toArray } from 'rxjs/operators';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { AddCartItemRequest, CartFreeDelivery, CartItem, CartPromo } from '../../core/models/cart.models';
+import { cartLineStock, oneFewer } from '../../core/utils/cart-line-stock';
 import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { UiEmptyStateComponent, UiSkeletonComponent, UiToastService } from '../../shared/ui';
@@ -73,6 +74,10 @@ export class CartPageComponent implements OnInit {
 
   /** View-only: total units in the cart, for the header count. */
   readonly itemCount = computed(() => this.items().reduce((sum, item) => sum + item.quantity, 0));
+  /** Checkout would refuse the cart as it is. */
+  readonly blocked = computed(() => this.items().some((item) => cartLineStock(item) !== 'ok'));
+  readonly lineStock = cartLineStock;
+  readonly oneFewer = oneFewer;
   readonly paymentBadges = ['Visa', 'Mastercard', 'Apple Pay', 'Tabby', 'Tamara'] as const;
 
   copy(key: keyof typeof COPY): string {
@@ -189,8 +194,13 @@ export class CartPageComponent implements OnInit {
         this.applyCart(cart);
         this.updating.set(false);
       },
-      error: () => this.updating.set(false),
+      error: (error) => this.updateFailed(error),
     });
+  }
+
+  private updateFailed(error: unknown): void {
+    this.updating.set(false);
+    this.cartService.announceUpdateFailed(error);
   }
 
   changeQty(item: CartItem, quantity: number): void {
@@ -200,18 +210,22 @@ export class CartPageComponent implements OnInit {
         this.applyCart(cart);
         this.updating.set(false);
       },
-      error: () => this.updating.set(false),
+      error: (error) => this.updateFailed(error),
     });
   }
 
-  remove(item: CartItem): void {
-    const request: AddCartItemRequest = {
+  private addRequest(item: CartItem): AddCartItemRequest {
+    return {
       productId: item.productId,
       quantity: item.quantity,
       productVariantId: item.productVariantId,
       flashSaleItemId: item.flashSaleItemId,
       comboOfferId: item.comboOfferId,
     };
+  }
+
+  remove(item: CartItem): void {
+    const request = this.addRequest(item);
     this.updating.set(true);
     this.cartService.removeItem(item.lineId).subscribe({
       next: (cart) => {
@@ -223,7 +237,7 @@ export class CartPageComponent implements OnInit {
           action: () => this.restore(request),
         });
       },
-      error: () => this.updating.set(false),
+      error: (error) => this.updateFailed(error),
     });
   }
 
@@ -242,13 +256,48 @@ export class CartPageComponent implements OnInit {
   }
 
   clearCart(): void {
+    const items = this.items();
+    const promo = this.appliedPromo()?.code ?? null;
     this.updating.set(true);
     this.cartService.clear().subscribe({
       next: (cart) => {
         this.applyCart(cart);
         this.updating.set(false);
+        this.toast.info(this.t('cartCleared'), {
+          duration: 10000,
+          actionLabel: this.t('undo'),
+          action: () => this.restoreAll(items, promo),
+        });
       },
-      error: () => this.updating.set(false),
+      error: (error) => this.updateFailed(error),
     });
+  }
+
+  /** One line at a time (the cart is one server document), then the promo code. */
+  private restoreAll(items: CartItem[], promo: string | null): void {
+    this.updating.set(true);
+    from(items)
+      .pipe(
+        concatMap((item) =>
+          this.cartService.addItem(this.addRequest(item), { silent: true }).pipe(
+            map(() => null),
+            catchError(() => of(this.lineTitle(item))),
+          ),
+        ),
+        toArray(),
+        switchMap((results) => {
+          const missed = results.filter((name) => name !== null);
+          const usable = promo && missed.length < items.length;
+          return (usable ? this.cartService.applyPromo(promo).pipe(map(() => missed), catchError(() => of([...missed, promo]))) : of(missed));
+        }),
+      )
+      .subscribe((missed) => {
+        const cart = this.cartService.cart();
+        if (cart) this.applyCart(cart);
+        this.updating.set(false);
+        if (missed.length > 0) {
+          this.toast.warning(this.t('cartRestorePartly').replace('{names}', missed.join(this.locale.pick(', ', '، '))), { duration: 10000 });
+        }
+      });
   }
 }

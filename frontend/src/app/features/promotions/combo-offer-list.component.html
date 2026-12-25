@@ -8,7 +8,7 @@
       }
     </div>
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" />
+    <ui-load-error [title]="error()" (retry)="load()" />
   } @else if (combos().length === 0) {
     <ui-empty-state icon="inventory_2" [title]="t('noComboOffers')">
       <a routerLink="/shop" class="ui-btn-primary">{{ t('browseShop') }}</a>
@@ -38,7 +38,7 @@
               {{ t('saleEndsIn') }}
               <app-flash-sale-countdown [endDate]="combo.endDate" />
               <span class="text-citrus-fg">·</span>
-              {{ combo.endDate | date: 'mediumDate' }}
+              {{ combo.endDate | iwnDate }}
               <span class="text-citrus-fg">·</span>
               {{ combo.productCount }} {{ t('productsLabel') }}
               @if (!combo.inStock) {

@@ -45,9 +45,10 @@ export class OauthCallbackComponent implements OnInit {
     this.auth.exchangeExternalCode(code).subscribe({
       next: () => {
         this.cart.load().subscribe();
+        const target = this.auth.takeGoogleReturnUrl() ?? '/account';
         this.auth.loadProfile().subscribe({
-          next: () => this.router.navigate(['/account']),
-          error: () => this.router.navigate(['/account']),
+          next: () => this.router.navigateByUrl(target),
+          error: () => this.router.navigateByUrl(target),
         });
       },
       error: () => this.router.navigate(['/auth/login'], { queryParams: { error: 'google' } }),

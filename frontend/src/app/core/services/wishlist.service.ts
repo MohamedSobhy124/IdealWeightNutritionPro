@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { WishlistResponse, WishlistToggleResponse } from '../models/wishlist.models';
 import { UI } from '../i18n/ui-text';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
+import { AuthService } from './auth.service';
 import { LocaleService } from './locale.service';
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +16,7 @@ export class WishlistService {
   private readonly toast = inject(UiToastService);
   private readonly locale = inject(LocaleService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   private readonly countSignal = signal(0);
   private readonly productIdsSignal = signal<Set<number>>(new Set());
@@ -52,10 +54,21 @@ export class WishlistService {
     return this.http.get<WishlistResponse>(`${this.baseUrl}/wishlist`, { withCredentials: true });
   }
 
+  /** True when signed in. Otherwise says why and opens the sign-in page, which leads back here. */
+  requireSignIn(): boolean {
+    if (this.auth.isAuthenticated()) return true;
+    this.toast.info(this.locale.pick(UI.loginForWishlist.en, UI.loginForWishlist.ar));
+    void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
+    return false;
+  }
+
   toggle(productId: number) {
     return this.http
       .post<WishlistToggleResponse>(`${this.baseUrl}/wishlist/toggle`, { productId }, { withCredentials: true })
       .pipe(
+        tap({
+          error: (error) => this.toast.failure(error, this.locale.pick(UI.wishlistFailed.en, UI.wishlistFailed.ar)),
+        }),
         tap((res) => {
           this.countSignal.set(res.wishlistCount);
           const next = new Set(this.productIdsSignal());

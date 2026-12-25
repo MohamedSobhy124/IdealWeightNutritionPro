@@ -9,12 +9,12 @@ import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { FlashSaleSummary } from '../../core/models/flash-sale.models';
 
-import { UiBadgeComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
+import { UiBadgeComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiPageHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, FlashSaleCountdownComponent, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiBadgeComponent],
+  imports: [RouterLink, FlashSaleCountdownComponent, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiBadgeComponent],
   templateUrl: './flash-sale-list.component.html',
   styleUrl: './flash-sale-list.component.css',
 })
@@ -37,6 +37,12 @@ export class FlashSaleListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
     this.flashSales.listActive().subscribe({
       next: (sales) => {
         this.sales.set(sales);

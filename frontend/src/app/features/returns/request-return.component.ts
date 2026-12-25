@@ -9,11 +9,13 @@ import { OrderService } from '../../core/services/order.service';
 import { ReturnService } from '../../core/services/return.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { canRequestReturn } from '../../core/utils/return-eligibility';
-import { statusLabel } from '../../core/utils/status-label';
+import { isNotFound } from '../../core/utils/load-failure';
+import { returnConditionLabel, statusLabel } from '../../core/utils/status-label';
 import {
   UiBadgeComponent,
   UiEmptyStateComponent,
   UiFormFieldComponent,
+  UiLoadErrorComponent,
   UiOrderLineComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
@@ -27,6 +29,7 @@ type ReturnStepId = 'reason' | 'items' | 'review';
 interface ReturnLineRow {
   orderDetailId: number;
   title: string;
+  titleAr?: string | null;
   /** Variant, or combo name and contents. */
   info: OrderLineInfo;
   unitPrice: number;
@@ -41,7 +44,7 @@ interface ReturnLineRow {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, IwnCurrencyPipe, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiFormFieldComponent, UiBadgeComponent, UiOrderLineComponent],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, IwnCurrencyPipe, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiFormFieldComponent, UiBadgeComponent, UiOrderLineComponent],
   templateUrl: './request-return.component.html',
   styleUrl: './request-return.component.css',
 })
@@ -57,7 +60,9 @@ export class RequestReturnComponent implements OnInit {
   readonly loading = signal(true);
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
+  readonly failed = signal(false);
   readonly order = signal<Order | null>(null);
+  private orderId = 0;
   readonly lines = signal<ReturnLineRow[]>([]);
   /** Guests: secure order token from the order email link (identifies and authorises the order). */
   readonly accessToken = signal<string | null>(null);
@@ -132,8 +137,14 @@ export class RequestReturnComponent implements OnInit {
 
     const token = this.route.snapshot.queryParamMap.get('token');
     this.accessToken.set(token);
+    this.orderId = orderId;
+    this.load();
+  }
 
-    this.orders.getOrder(orderId, token).subscribe({
+  load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
+    this.orders.getOrder(this.orderId, this.accessToken()).subscribe({
       next: (order) => {
         this.order.set(order);
         this.initLines(order.items);
@@ -142,8 +153,9 @@ export class RequestReturnComponent implements OnInit {
         }
         this.loading.set(false);
       },
-      error: () => {
-        this.error.set(this.t('couldNotLoadOrder'));
+      error: (error) => {
+        if (isNotFound(error)) this.error.set(this.t('couldNotLoadOrder'));
+        else this.failed.set(true);
         this.loading.set(false);
       },
     });
@@ -156,6 +168,7 @@ export class RequestReturnComponent implements OnInit {
       rows.push({
         orderDetailId: item.orderDetailId,
         title: item.title,
+        titleAr: item.titleAr,
         info: item,
         unitPrice: item.unitPrice,
         promoDiscount: item.promoDiscount ?? 0,
@@ -169,7 +182,7 @@ export class RequestReturnComponent implements OnInit {
   }
 
   lineName(line: ReturnLineRow): string {
-    return orderLineName(line.title, line.info, this.locale.isArabic());
+    return orderLineName(line.title, line.titleAr, line.info, this.locale.isArabic());
   }
 
   selectedCount(): number {
@@ -225,14 +238,7 @@ export class RequestReturnComponent implements OnInit {
   }
 
   conditionLabel(value: string): string {
-    const keyByValue = {
-      Unopened: 'returnConditionUnopened',
-      Opened: 'returnConditionOpened',
-      Damaged: 'returnConditionDamaged',
-      Defective: 'returnConditionDefective',
-    } as const;
-    const key = keyByValue[value as keyof typeof keyByValue];
-    return key ? this.t(key) : value;
+    return returnConditionLabel(value, (key) => this.t(key));
   }
 
   reasonError(): string | null {

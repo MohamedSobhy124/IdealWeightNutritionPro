@@ -83,6 +83,16 @@ export class CartService {
     });
   }
 
+  /** One failure message for every "add to cart" in the app, with the shop's reason when it gave one. */
+  announceAddFailed(error: unknown): void {
+    this.toast.failure(error, this.locale.pick(UI.addToCartFailed.en, UI.addToCartFailed.ar));
+  }
+
+  /** The same for changing or removing what is in the cart. */
+  announceUpdateFailed(error: unknown): void {
+    this.toast.failure(error, this.locale.pick(UI.cartUpdateFailed.en, UI.cartUpdateFailed.ar));
+  }
+
   updateQuantity(lineId: string, quantity: number) {
     return this.http
       .put<CartResponse>(`${this.baseUrl}/cart/items/${lineId}`, { quantity }, this.httpOptions)

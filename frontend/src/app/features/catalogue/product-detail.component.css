@@ -430,6 +430,12 @@
   box-shadow: 0 0 0 3px rgb(var(--rgb-brand-solid) / 0.12);
 }
 
+.product-option-chip--sold-out {
+  border-style: dashed;
+  color: rgb(var(--rgb-ink-600));
+  text-decoration: line-through;
+}
+
 .product-option-chip:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -504,23 +510,6 @@
 
 .pd-buy .ui-btn-secondary {
   border-radius: 999px;
-}
-
-.pd-added {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0.6rem 0.85rem;
-  border-radius: 1rem;
-  background: rgb(var(--rgb-success-soft));
-  color: rgb(var(--rgb-success-fg));
-  font-size: 0.875rem;
-}
-
-.pd-added .material-icons {
-  font-size: 1.1rem;
 }
 
 /* Trust row (buy box) and delivery tab list */

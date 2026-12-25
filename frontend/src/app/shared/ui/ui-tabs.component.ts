@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { LocaleService } from '../../core/services/locale.service';
+import { nextTabIndex } from '../../core/utils/tab-keys';
 import { UiTabItem } from './ui-tabs.types';
 
 export type { UiTabItem } from './ui-tabs.types';
@@ -39,6 +41,8 @@ export type { UiTabItem } from './ui-tabs.types';
   styles: `:host { display: block; } .bg-surface { background: var(--surface); }`,
 })
 export class UiTabsComponent {
+  private readonly locale = inject(LocaleService);
+
   readonly tabs = input.required<UiTabItem[]>();
   readonly activeId = input.required<string>();
   readonly ariaLabel = input('Tabs');
@@ -60,30 +64,9 @@ export class UiTabsComponent {
 
   protected onListKeydown(event: KeyboardEvent): void {
     const tabs = this.tabs();
-    if (tabs.length === 0) return;
-
-    const currentIndex = tabs.findIndex((tab) => tab.id === this.activeId());
-    if (currentIndex < 0) return;
-
-    let nextIndex: number | null = null;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        nextIndex = (currentIndex + 1) % tabs.length;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-        break;
-      case 'Home':
-        nextIndex = 0;
-        break;
-      case 'End':
-        nextIndex = tabs.length - 1;
-        break;
-      default:
-        return;
-    }
+    const current = tabs.findIndex((tab) => tab.id === this.activeId());
+    const nextIndex = nextTabIndex(event.key, current, tabs.length, this.locale.isArabic());
+    if (nextIndex === null) return;
 
     event.preventDefault();
     const next = tabs[nextIndex];

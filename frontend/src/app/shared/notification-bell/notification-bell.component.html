@@ -91,7 +91,7 @@
                   @if (item.message) {
                     <span class="mt-0.5 block text-xs leading-relaxed text-ink-600 line-clamp-2">{{ item.message }}</span>
                   }
-                  <time class="mt-1.5 block text-[11px] font-medium text-ink-500" [attr.datetime]="item.createdAt" [title]="item.createdAt | date: 'medium'">
+                  <time class="mt-1.5 block text-[11px] font-medium text-ink-500" [attr.datetime]="item.createdAt" [title]="item.createdAt | iwnDate: 'dateTime'">
                     {{ timeAgo(item.createdAt) }}
                   </time>
                 </span>

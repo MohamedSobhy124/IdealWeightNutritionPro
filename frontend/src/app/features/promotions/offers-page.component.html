@@ -94,6 +94,8 @@
         </div>
       }
     </div>
+  } @else if (failed() && totalOffers() === 0) {
+    <ui-load-error (retry)="load()" />
   } @else if (activeTab() === 'discounted') {
     <div role="tabpanel" id="offers-panel-discounted" aria-labelledby="offers-tab-discounted" tabindex="0" class="off-panel">
     @if (discounted().length === 0) {
@@ -211,5 +213,9 @@
       </div>
     }
     </div>
+  }
+
+  @if (failed() && !loading() && totalOffers() > 0) {
+    <ui-load-error (retry)="load()" />
   }
 </section>

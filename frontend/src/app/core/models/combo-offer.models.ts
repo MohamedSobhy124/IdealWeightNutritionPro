@@ -19,6 +19,7 @@ export interface ComboOfferLineItem {
   productId: number;
   productVariantId?: number;
   title: string;
+  titleAr?: string | null;
   slug: string;
   quantity: number;
   isRequired: boolean;

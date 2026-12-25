@@ -30,7 +30,7 @@ export class OrderTrackingComponent implements OnInit {
   readonly sent = signal(false);
 
   readonly form = this.fb.nonNullable.group({
-    orderId: [0, [Validators.required, Validators.min(1)]],
+    orderId: this.fb.control<number | null>(null, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]),
     email: ['', [Validators.required, Validators.email]],
   });
 
@@ -54,7 +54,8 @@ export class OrderTrackingComponent implements OnInit {
   orderIdError(): string | null {
     if (!this.attempted()) return null;
     const control = this.form.controls.orderId;
-    return control.hasError('required') || control.hasError('min') ? this.t('fieldRequired') : null;
+    if (control.hasError('required')) return this.t('fieldRequired');
+    return control.invalid ? this.t('invalidOrder') : null;
   }
 
   emailError(): string | null {
@@ -69,12 +70,13 @@ export class OrderTrackingComponent implements OnInit {
       this.attempted.set(true);
       return;
     }
+    const { orderId, email } = this.form.getRawValue();
+    if (orderId === null) return;
     this.attempted.set(false);
     this.loading.set(true);
     this.error.set(null);
     this.sent.set(false);
 
-    const { orderId, email } = this.form.getRawValue();
     this.orders.resendOrderLink({ orderId, email: email.trim() }).subscribe({
       next: () => {
         this.sent.set(true);
@@ -84,7 +86,10 @@ export class OrderTrackingComponent implements OnInit {
         if (err?.status === 429) {
           this.error.set(this.t('tooManyRequests'));
         } else if (err?.status === 400) {
-          this.attempted.set(true);
+          this.error.set(this.t('trackOrderCheck'));
+        } else if (!err?.status || err.status >= 500) {
+          // Nothing was sent, whichever order it was.
+          this.error.set(this.t('orderLinkNotSent'));
         } else {
           // Same answer as success: never reveal whether the order exists.
           this.sent.set(true);

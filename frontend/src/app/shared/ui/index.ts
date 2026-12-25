@@ -3,6 +3,7 @@ export { UiCardComponent } from './ui-card.component';
 export { UiPageHeaderComponent, type UiBreadcrumb } from './ui-page-header.component';
 export { UiBadgeComponent, type UiBadgeVariant } from './ui-badge.component';
 export { UiEmptyStateComponent } from './ui-empty-state.component';
+export { UiLoadErrorComponent } from './ui-load-error.component';
 export { UiSpinnerComponent } from './ui-spinner.component';
 export { UiSkeletonComponent } from './ui-skeleton.component';
 export { UiStatCardComponent, type UiTrendDirection } from './ui-stat-card.component';

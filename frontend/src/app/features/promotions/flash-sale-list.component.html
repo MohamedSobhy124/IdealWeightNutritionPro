@@ -8,7 +8,7 @@
       }
     </div>
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" />
+    <ui-load-error [title]="error()" (retry)="load()" />
   } @else if (sales().length === 0) {
     <ui-empty-state icon="bolt" [title]="t('noFlashSales')">
       <a routerLink="/shop" class="ui-btn-primary">{{ t('browseShop') }}</a>

@@ -544,6 +544,7 @@ internal sealed class ReturnService : IReturnService
                 OrderDetailId = i.OrderDetailId,
                 ProductId = productId,
                 ProductTitle = name?.Title ?? $"Product #{productId}",
+                ProductTitleAr = name?.TitleAr,
                 VariantName = name?.VariantName,
                 VariantNameAr = name?.VariantNameAr,
                 ComboName = name?.ComboName,

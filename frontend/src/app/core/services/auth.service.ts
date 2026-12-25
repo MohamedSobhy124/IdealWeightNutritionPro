@@ -7,6 +7,7 @@ import { catchError, finalize, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { UI } from '../i18n/ui-text';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
+import { safeReturnUrl } from '../utils/return-url';
 import { CheckoutDraftService } from './checkout-draft.service';
 import { LocaleService } from './locale.service';
 import {
@@ -26,6 +27,7 @@ const REFRESH_TOKEN_KEY = 'iwn_refresh_token';
 const EXPIRES_AT_KEY = 'iwn_expires_at';
 /** Kept while the customer is at Google. */
 const GOOGLE_VERIFIER_KEY = 'iwn.google.verifier';
+const GOOGLE_RETURN_KEY = 'iwn.google.return';
 
 /** Refresh this long before the access token expires so requests never race the deadline. */
 const REFRESH_LEAD_MS = 60_000;
@@ -250,13 +252,24 @@ export class AuthService {
     }
   }
 
-  async loginWithGoogle(): Promise<void> {
+  /** @param returnUrl the page to open after signing in; Google only knows our callback page. */
+  async loginWithGoogle(returnUrl: string | null = null): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
+    if (returnUrl) sessionStorage.setItem(GOOGLE_RETURN_KEY, returnUrl);
+    else sessionStorage.removeItem(GOOGLE_RETURN_KEY);
     const verifier = base64Url(crypto.getRandomValues(new Uint8Array(32)));
     sessionStorage.setItem(GOOGLE_VERIFIER_KEY, verifier);
     const challenge = base64Url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     const query = new URLSearchParams({ returnUrl: `${window.location.origin}/auth/oauth-callback`, challenge });
     this.openPage(`${environment.apiBaseUrl}/auth/external/google?${query}`);
+  }
+
+  /** The page the customer was on before going to Google, once. */
+  takeGoogleReturnUrl(): string | null {
+    if (!isPlatformBrowser(this.platformId)) return null;
+    const target = sessionStorage.getItem(GOOGLE_RETURN_KEY);
+    sessionStorage.removeItem(GOOGLE_RETURN_KEY);
+    return safeReturnUrl(target);
   }
 
   /** Leaves the shop. Separate so a test can watch it. */

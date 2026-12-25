@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
 import { RouterLink } from '@angular/router';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
 import { BlogPostSummary } from '../../../core/models/blog.models';
@@ -10,7 +10,7 @@ import { LocaleService } from '../../../core/services/locale.service';
 @Component({
   selector: 'app-home-blog',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [IwnDatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (posts().length > 0) {
@@ -43,7 +43,7 @@ import { LocaleService } from '../../../core/services/locale.service';
                   <span class="bp__excerpt">{{ pick(post.excerpt, post.excerptAr) }}</span>
                   <span class="bp__meta">
                     <span class="material-icons" aria-hidden="true">schedule</span>
-                    {{ post.publishedDate | date: 'mediumDate' }} · {{ post.readTime }} {{ t('minRead') }}
+                    {{ post.publishedDate | iwnDate }} · {{ post.readTime }} {{ t('minRead') }}
                   </span>
                 </span>
               </a>

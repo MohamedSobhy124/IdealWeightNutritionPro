@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Stock;
+using IdealWeightNutrition.Domain.Catalogue;
 using IdealWeightNutrition.Domain.Engagement;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,18 @@ internal sealed partial class StockNotificationService : IStockNotificationServi
             .FirstOrDefaultAsync(p => p.Id == productId && !p.IsDeleted, cancellationToken)
             ?? throw new InvalidOperationException("Product not found.");
 
-        if (product.StockQuantity > 0)
+        // A variable product can be in stock while the option the customer wants is not.
+        var stock = product.StockQuantity;
+        if (productVariantId is > 0)
+        {
+            stock = await _db.Set<ProductVariant>().AsNoTracking()
+                .Where(v => v.Id == productVariantId && v.ProductId == productId && !v.IsDeleted)
+                .Select(v => (int?)v.StockQuantity)
+                .FirstOrDefaultAsync(cancellationToken)
+                ?? throw new InvalidOperationException("Product option not found.");
+        }
+
+        if (stock > 0)
             throw new InvalidOperationException("This product is currently in stock.");
 
         var normalizedEmail = email?.Trim().ToLowerInvariant();
@@ -51,10 +63,13 @@ internal sealed partial class StockNotificationService : IStockNotificationServi
 
         if (existing is not null)
         {
-            if (existing.IsActive)
+            // Someone who already got the email can ask again the next time it sells out.
+            if (existing.IsActive && !existing.IsNotified)
                 throw new InvalidOperationException("You are already subscribed for this product.");
 
             existing.IsActive = true;
+            existing.IsNotified = false;
+            existing.NotifiedDate = null;
             existing.PhoneNumber = phoneNumber?.Trim();
             existing.ModifiedDate = _clock.Now;
             await _db.SaveChangesAsync(cancellationToken);

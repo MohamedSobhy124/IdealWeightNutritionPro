@@ -1,10 +1,11 @@
 import { FinderLauncherComponent } from '../finder/finder-launcher.component';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { productOptionChips, ProductOptionChips } from '../../core/utils/product-option-chips';
 import { PRICE_BANDS, priceBandLabel } from '../../core/utils/price-bands';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, of, switchMap, tap } from 'rxjs';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -97,6 +98,8 @@ export class ShopPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly loads = new Subject<void>();
   readonly pageSize = 24;
 
   readonly products = signal<ProductListItem[]>([]);
@@ -159,6 +162,9 @@ export class ShopPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Only the latest choice of filters counts: an earlier answer that arrives late is dropped.
+    this.loads.pipe(switchMap(() => this.request()), takeUntilDestroyed(this.destroyRef)).subscribe();
+
     this.flashSalesApi
       .listProductPrices()
       .pipe(catchError(() => of([] as FlashSaleProductPrice[])))
@@ -178,7 +184,7 @@ export class ShopPageComponent implements OnInit {
       error: () => this.brands.set([]),
     });
 
-    this.route.queryParamMap.subscribe((params) => {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const pageParam = Number(params.get('page') ?? '1');
       this.page.set(Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1);
       const next = {
@@ -199,7 +205,7 @@ export class ShopPageComponent implements OnInit {
   toggleWishlist(event: Event, productId: number): void {
     event.preventDefault();
     event.stopPropagation();
-    if (!this.auth.isAuthenticated()) return;
+    if (!this.wishlist.requireSignIn()) return;
     this.wishlistBusyId.set(productId);
     this.wishlist.toggle(productId).subscribe({
       next: () => this.wishlistBusyId.set(null),
@@ -507,17 +513,18 @@ export class ShopPageComponent implements OnInit {
   }
 
   private load(): void {
+    this.loads.next();
+  }
+
+  private request(): Observable<unknown> {
     this.loading.set(true);
     this.error.set(null);
     const { search, categoryId, brandId, sortBy, availability, minPrice, maxPrice } = this.filters.getRawValue();
-    const catId = categoryId ? Number(categoryId) : undefined;
-    const brand = brandId ? Number(brandId) : undefined;
-
-    this.catalogue
+    return this.catalogue
       .listProducts({
         search: search || undefined,
-        categoryId: catId,
-        brandId: brand,
+        categoryId: categoryId ? Number(categoryId) : undefined,
+        brandId: brandId ? Number(brandId) : undefined,
         sortBy: sortBy || undefined,
         availability: availability || undefined,
         minPrice: minPrice ? Number(minPrice) : undefined,
@@ -525,16 +532,17 @@ export class ShopPageComponent implements OnInit {
         page: this.page(),
         pageSize: this.pageSize,
       })
-      .subscribe({
-        next: (result) => {
+      .pipe(
+        tap((result) => {
           this.products.set(result.items);
           this.totalCount.set(result.totalCount);
           this.loading.set(false);
-        },
-        error: () => {
+        }),
+        catchError(() => {
           this.error.set(this.t('productsLoadError'));
           this.loading.set(false);
-        },
-      });
+          return EMPTY;
+        }),
+      );
   }
 }

@@ -1,8 +1,14 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ProductListItem } from '../../core/models/catalogue.models';
+import { FlashSaleProductPrice } from '../../core/models/flash-sale.models';
+import { AuthService } from '../../core/services/auth.service';
+import { FlashSaleService } from '../../core/services/flash-sale.service';
+import { WishlistService } from '../../core/services/wishlist.service';
+import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -10,7 +16,7 @@ import { StorefrontNavService } from '../../core/services/storefront-nav.service
 import { PRICE_BANDS, PriceBand, priceBandLabel, priceBandParams } from '../../core/utils/price-bands';
 import { productQuickAddButtonLabel, quickAddProduct } from '../../core/utils/product-quick-add';
 import { ResolvedShopGoal, resolveShopGoals } from '../../core/utils/shop-goals';
-import { UiProductCardComponent, UiSkeletonComponent } from '../../shared/ui';
+import { UiLoadErrorComponent, UiProductCardComponent, UiSkeletonComponent } from '../../shared/ui';
 
 type Priority = 'trending' | 'new' | 'price_low';
 
@@ -35,7 +41,7 @@ const PRIORITIES: readonly PriorityChoice[] = [
 @Component({
   selector: 'app-finder-page',
   standalone: true,
-  imports: [RouterLink, UiProductCardComponent, UiSkeletonComponent],
+  imports: [RouterLink, UiLoadErrorComponent, UiProductCardComponent, UiSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="fd container">
@@ -65,8 +71,14 @@ const PRIORITIES: readonly PriorityChoice[] = [
                     <span class="fd__opt-lead">{{ t(g.leadKey) }}</span>
                   </button>
                 } @empty {
+                  @if (nav.failed()) {
+                    <ui-load-error class="col-span-full" (retry)="nav.ensureLoaded()" />
+                  } @else if (nav.loaded()) {
+                    <a class="ui-btn-primary col-span-full justify-self-center" routerLink="/shop">{{ t('browseShop') }}</a>
+                  } @else {
                   @for (s of [1, 2, 3, 4]; track s) {
                     <ui-skeleton height="7rem" />
+                  }
                   }
                 }
               </div>
@@ -126,12 +138,15 @@ const PRIORITIES: readonly PriorityChoice[] = [
             <div class="fd__products">
               @for (s of [1, 2, 3, 4]; track s) { <ui-skeleton height="18rem" /> }
             </div>
+          } @else if (failed()) {
+            <ui-load-error (retry)="search()" />
           } @else if (results().length === 0) {
             <p class="fd__empty">{{ t('finderNoResults') }}</p>
           } @else {
             <p class="fd__summary-lead">{{ t('finderResultsLead') }}</p>
             <div class="fd__products">
               @for (p of results(); track p.id) {
+                @let pricing = cardPricing(p);
                 <ui-product-card
                   density="compact"
                   [alwaysShowActions]="true"
@@ -139,13 +154,18 @@ const PRIORITIES: readonly PriorityChoice[] = [
                   [slug]="p.slug"
                   [brand]="p.brandName || null"
                   [imageUrl]="catalogue.resolveImageUrl(p.imageUrl)"
-                  [price]="p.price"
-                  [listPrice]="p.listPrice"
+                  [price]="pricing.price"
+                  [listPrice]="pricing.listPrice"
+                  [flashSale]="pricing.isFlashSale"
+                  [flashLabel]="t('flashSaleBadge')"
                   [inStock]="p.inStock"
                   [isNew]="p.isNew"
                   [rating]="p.averageRating ?? 0"
                   [reviewCount]="p.reviewCount ?? 0"
                   [busy]="busyId() === p.id"
+                  [inWishlist]="wishlist.isInWishlist(p.id)"
+                  [wishlistLabel]="t(wishlist.isInWishlist(p.id) ? 'removeFromWishlist' : 'addToWishlist')"
+                  (toggleWishlist)="toggleWishlist($event, p.id)"
                   [quickAddLabel]="addLabel(p)"
                   (quickAdd)="quickAdd(p)"
                 />
@@ -242,11 +262,14 @@ const PRIORITIES: readonly PriorityChoice[] = [
 })
 export class FinderPageComponent {
   private readonly locale = inject(LocaleService);
-  private readonly nav = inject(StorefrontNavService);
+  protected readonly nav = inject(StorefrontNavService);
   private readonly cart = inject(CartService);
   private readonly router = inject(Router);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   protected readonly catalogue = inject(CatalogueService);
+
+  protected readonly wishlist = inject(WishlistService);
+  private readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
 
   readonly budgets = PRICE_BANDS.filter((b) => b.max);
   readonly priorities = PRIORITIES;
@@ -261,6 +284,7 @@ export class FinderPageComponent {
 
   readonly results = signal<ProductListItem[]>([]);
   readonly loading = signal(false);
+  readonly failed = signal(false);
   readonly busyId = signal<number | null>(null);
 
   readonly shopParams = computed(() => {
@@ -273,7 +297,11 @@ export class FinderPageComponent {
   });
 
   constructor() {
-    if (this.browser) this.nav.ensureLoaded();
+    if (this.browser) {
+      this.nav.ensureLoaded();
+      inject(FlashSaleService).listProductPrices().subscribe({ next: (prices) => this.flashPrices.set(prices), error: () => undefined });
+      if (inject(AuthService).isAuthenticated()) this.wishlist.loadProductIds().subscribe({ error: () => undefined });
+    }
     // ?goal=strength (from the floating finder) answers question 1 for the customer.
     const wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('goal');
     if (wanted) {
@@ -337,10 +365,23 @@ export class FinderPageComponent {
     });
   }
 
-  private search(): void {
+  cardPricing(product: ProductListItem): ProductCardPricing {
+    return resolveProductCardPricing(product, this.flashPrices());
+  }
+
+  toggleWishlist(event: Event, productId: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.wishlist.requireSignIn()) return;
+    this.busyId.set(productId);
+    this.wishlist.toggle(productId).pipe(finalize(() => this.busyId.set(null))).subscribe({ error: () => undefined });
+  }
+
+  search(): void {
     const g = this.goal();
     const b = this.budget();
     this.loading.set(true);
+    this.failed.set(false);
     this.catalogue
       .listProducts({
         categoryId: g?.category.id,
@@ -357,6 +398,7 @@ export class FinderPageComponent {
         },
         error: () => {
           this.results.set([]);
+          this.failed.set(true);
           this.loading.set(false);
         },
       });

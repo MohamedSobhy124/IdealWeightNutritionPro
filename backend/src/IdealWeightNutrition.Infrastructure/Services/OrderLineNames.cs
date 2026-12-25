@@ -11,6 +11,7 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 /// <param name="Contents">The goods in one combo, as the combo is set up now. Empty for a single product.</param>
 internal sealed record OrderLineName(
     string Title,
+    string? TitleAr,
     string Slug,
     string? VariantName,
     string? VariantNameAr,
@@ -60,6 +61,8 @@ internal static class OrderLineNames
             cancellationToken);
 
         string Title(int productId) => products.GetValueOrDefault(productId)?.Title ?? $"Product #{productId}";
+        string? TitleAr(int productId) =>
+            products.GetValueOrDefault(productId)?.TitleAr is { } ar && !string.IsNullOrWhiteSpace(ar) ? ar : null;
         (string? En, string? Ar) Variant(int? variantId) =>
             variantId is > 0 ? variants.GetValueOrDefault(variantId.Value) : default;
 
@@ -69,6 +72,7 @@ internal static class OrderLineNames
             var variant = Variant(d.ProductVariantId);
             return new OrderLineName(
                 Title(d.ProductId),
+                TitleAr(d.ProductId),
                 products.GetValueOrDefault(d.ProductId)?.GetSlug() ?? d.ProductId.ToString(),
                 variant.En,
                 variant.Ar,
@@ -80,6 +84,7 @@ internal static class OrderLineNames
                     {
                         ProductId = i.ProductId,
                         Title = Title(i.ProductId),
+                        TitleAr = TitleAr(i.ProductId),
                         VariantName = Variant(i.ProductVariantId).En,
                         VariantNameAr = Variant(i.ProductVariantId).Ar,
                         Quantity = i.Quantity

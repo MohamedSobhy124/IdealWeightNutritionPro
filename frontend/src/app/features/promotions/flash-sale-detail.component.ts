@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { EMPTY, Observable, catchError, concat, tap } from 'rxjs';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { isNotFound } from '../../core/utils/load-failure';
+import { recordPage } from '../../core/utils/record-page';
 import { SeoService } from '../../core/services/seo.service';
 import { itemListSchema, plainText } from '../../core/seo/structured-data';
 import { shouldRefreshAfterHydration } from '../../core/seo/fresh-data';
@@ -17,7 +20,7 @@ import {
   shouldNavigateToProductForQuickAdd,
 } from '../../core/utils/product-quick-add';
 
-import { UiEmptyStateComponent, UiPageHeaderComponent, UiProductCardComponent, UiSkeletonComponent } from '../../shared/ui';
+import { UiEmptyStateComponent, UiLoadErrorComponent, UiPageHeaderComponent, UiProductCardComponent, UiSkeletonComponent } from '../../shared/ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,13 +31,12 @@ import { UiEmptyStateComponent, UiPageHeaderComponent, UiProductCardComponent, U
     UiPageHeaderComponent,
     UiProductCardComponent,
     UiSkeletonComponent,
-    UiEmptyStateComponent,
+    UiEmptyStateComponent, UiLoadErrorComponent,
   ],
   templateUrl: './flash-sale-detail.component.html',
   styleUrl: './flash-sale-detail.component.css',
 })
 export class FlashSaleDetailComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly flashSales = inject(FlashSaleService);
   private readonly cart = inject(CartService);
@@ -46,9 +48,10 @@ export class FlashSaleDetailComponent implements OnInit {
   readonly sale = signal<FlashSaleDetail | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  /** Not "not found": it could not be loaded this time. */
+  readonly failed = signal(false);
+  protected readonly record = recordPage('id');
   readonly adding = signal(false);
-  readonly cartMessage = signal<string | null>(null);
-  readonly cartMessageItemId = signal<number | null>(null);
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -59,48 +62,63 @@ export class FlashSaleDetailComponent implements OnInit {
   }
 
   itemTitle(item: FlashSaleItem): string {
-    return item.title;
+    return this.locale.pick(item.title, item.titleAr);
   }
 
   ngOnInit(): void {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
+    this.record.follow((key) => this.load(Number(key)));
+  }
+
+  private load(id: number): Observable<unknown> {
+    this.error.set(null);
+    this.failed.set(false);
     if (!id) {
       this.error.set(this.t('flashSaleNotFound'));
       this.loading.set(false);
-      return;
+      return EMPTY;
     }
+    this.loading.set(true);
     const refreshLive = shouldRefreshAfterHydration(this.platformId, this.router);
-    this.flashSales.getActive(id).subscribe({
-      next: (sale) => {
+    const show = this.flashSales.getActive(id).pipe(
+      tap((sale) => {
         this.sale.set(sale);
         this.applySeo(sale);
         this.loading.set(false);
-        if (refreshLive) {
-          this.flashSales.getActive(id, true).subscribe({
-            next: (live) => this.sale.set(live),
-            error: () => undefined,
-          });
-        }
-      },
-      error: () => {
-        this.error.set(this.t('flashSaleNotFound'));
-        this.seo.applyPage({ title: this.t('flashSaleNotFound'), noindex: true });
-        this.loading.set(false);
-      },
-    });
+      }),
+      catchError((error: unknown) => this.showFailure(error)),
+    );
+    if (!refreshLive) return show;
+    const live = this.flashSales.getActive(id, true).pipe(
+      tap((sale) => this.sale.set(sale)),
+      catchError(() => EMPTY),
+    );
+    return concat(show, live);
+  }
+
+  /** Only a record that does not exist may tell search engines so. */
+  private showFailure(error: unknown): Observable<never> {
+    if (isNotFound(error)) {
+      this.error.set(this.t('flashSaleNotFound'));
+      this.seo.applyPage({ title: this.t('flashSaleNotFound'), noindex: true });
+    } else {
+      this.failed.set(true);
+    }
+    this.loading.set(false);
+    return EMPTY;
   }
 
   private applySeo(sale: FlashSaleDetail): void {
     const path = `/flash-sales/${sale.id}`;
     const maxDiscount = Math.round(Math.max(0, ...sale.items.map((item) => item.discountPercent)));
     const names = sale.items.slice(0, 4).map((item) => item.title).join(', ');
+    const namesAr = sale.items.slice(0, 4).map((item) => item.titleAr || item.title).join(', ');
     const upToEn = maxDiscount ? ` – up to ${maxDiscount}% off` : '';
     const upToAr = maxDiscount ? ` – خصم حتى ${maxDiscount}%` : '';
     this.seo.applyPage({
       title: sale.name,
       titleAr: sale.nameAr,
       description: plainText(sale.description, 160) || plainText(`Limited-time flash sale${upToEn}: ${names}.`, 160),
-      descriptionAr: plainText(`عرض خاطف لفترة محدودة${upToAr}: ${names}.`, 160),
+      descriptionAr: plainText(`عرض خاطف لفترة محدودة${upToAr}: ${namesAr}.`, 160),
       imageUrl: sale.imageUrl,
       imageAlt: this.saleName(sale),
       path,
@@ -114,7 +132,7 @@ export class FlashSaleDetailComponent implements OnInit {
       itemListSchema(
         this.saleName(sale),
         sale.items.map((item) => ({
-          name: item.title,
+          name: this.itemTitle(item),
           url: this.seo.localizedUrl(`/product/${item.slug}`),
           image: this.seo.absoluteImageUrl(item.imageUrl),
         }))
@@ -153,18 +171,13 @@ export class FlashSaleDetailComponent implements OnInit {
     }
 
     this.adding.set(true);
-    this.cartMessage.set(null);
 
     quickAddProduct(this.router, this.cart, product, {
       pinnedVariantId: item.productVariantId,
       flashSaleItemId: item.id,
       successMessage: this.t('addedFlashPrice'),
       onAdded: () => this.adding.set(false),
-      onFailed: () => {
-        this.cartMessageItemId.set(item.id);
-        this.cartMessage.set(this.t('addToCartFailed'));
-        this.adding.set(false);
-      },
+      onFailed: () => this.adding.set(false),
     });
   }
 }

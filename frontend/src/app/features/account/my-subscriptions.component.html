@@ -7,6 +7,8 @@
         <ui-skeleton height="280px" class="rounded-2xl" />
       }
     </div>
+  } @else if (failed()) {
+    <ui-load-error (retry)="load()" />
   } @else if (purchases().length === 0) {
     <ui-empty-state icon="medical_services" [title]="t('noSubscriptions')">
       <a routerLink="/services" class="ui-btn-primary">{{ t('browseServices') }}</a>
@@ -32,7 +34,7 @@
               </a>
             </h2>
             <p class="mt-1 text-sm text-ink-500">
-              {{ t('purchaseId') }} #{{ purchase.id }} · {{ purchase.purchaseDate | date: 'mediumDate' }}
+              {{ t('purchaseId') }} #{{ purchase.id }} · {{ purchase.purchaseDate | iwnDate }}
             </p>
             <div class="mt-2 flex flex-wrap gap-1.5">
               <ui-badge variant="brand">{{ typeLabel(purchase.serviceType) }}</ui-badge>

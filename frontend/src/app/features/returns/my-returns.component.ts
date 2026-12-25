@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ReturnListItem } from '../../core/models/return.models';
@@ -9,7 +9,7 @@ import { ReturnService } from '../../core/services/return.service';
 import { statusLabel } from '../../core/utils/status-label';
 import {
   UiBadgeComponent,
-  UiEmptyStateComponent,
+  UiEmptyStateComponent, UiLoadErrorComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
   statusVariant,
@@ -20,11 +20,11 @@ import {
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     UiPageHeaderComponent,
     UiSkeletonComponent,
-    UiEmptyStateComponent,
+    UiEmptyStateComponent, UiLoadErrorComponent,
     UiBadgeComponent,
   ],
   templateUrl: './my-returns.component.html',
@@ -35,6 +35,7 @@ export class MyReturnsComponent implements OnInit {
   readonly locale = inject(LocaleService);
 
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly items = signal<ReturnListItem[]>([]);
   readonly statusVariant = statusVariant;
 
@@ -47,13 +48,19 @@ export class MyReturnsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
     this.returns.listMine().subscribe({
       next: (list) => {
         this.items.set(list);
         this.loading.set(false);
       },
       error: () => {
-        this.items.set([]);
+        this.failed.set(true);
         this.loading.set(false);
       },
     });

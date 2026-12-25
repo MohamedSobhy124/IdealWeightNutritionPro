@@ -7,6 +7,8 @@
         <ui-skeleton height="5rem" class="rounded-2xl" />
       }
     </div>
+  } @else if (failed()) {
+    <ui-load-error (retry)="load()" />
   } @else if (items().length === 0) {
     <ui-empty-state icon="assignment_return" [title]="t('noReturns')" />
   } @else {
@@ -19,7 +21,7 @@
                 {{ t('returnLabel') }} #{{ item.id }}
               </p>
               <p class="mt-0.5 text-sm text-ink-500">
-                {{ t('orderLabel') }} #{{ item.orderId }} · {{ item.requestDate | date: 'mediumDate' }}
+                {{ t('orderLabel') }} #{{ item.orderId }} · {{ item.requestDate | iwnDate }}
               </p>
             </a>
             <div class="flex flex-col items-end gap-1">

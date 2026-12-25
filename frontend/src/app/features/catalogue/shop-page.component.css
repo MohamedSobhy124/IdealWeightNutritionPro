@@ -424,6 +424,24 @@
   font-size: 1rem;
 }
 
+/* On a narrow phone the two controls share the line instead of pushing the page sideways. */
+@media (max-width: 479px) {
+  .shop-toolbar__end {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-inline-start: 0;
+  }
+
+  .shop-toolbar__filters {
+    flex: none;
+  }
+
+  .shop-sort {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
 /* Beats the unlayered base `select { width: 100%; padding… }` rule. */
 .shop-sort .shop-sort__select {
   appearance: none;
@@ -441,6 +459,15 @@
   padding-inline: 0.15rem 2.25rem;
   cursor: pointer;
   outline: none;
+}
+
+@media (max-width: 479px) {
+  .shop-sort .shop-sort__select {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
 }
 
 .shop-sort:focus-within {

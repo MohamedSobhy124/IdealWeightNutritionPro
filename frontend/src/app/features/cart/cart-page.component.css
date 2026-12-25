@@ -909,3 +909,24 @@
   .cart-go__shine { display: none; }
   .cart-fd__fill, .cart-fd__truck, .cart-go, .cart-line { transition: none; }
 }
+
+/* A line that cannot be bought as it is */
+.cart-line__stock--out { background: rgb(var(--rgb-danger-soft)); color: rgb(var(--rgb-danger-fg)); }
+.cart-blocked {
+  display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 0.75rem; padding: 0.75rem 0.9rem; border-radius: 1rem;
+  background: rgb(var(--rgb-warning-soft)); color: rgb(var(--rgb-warning-fg)); font-size: 0.85rem; font-weight: 600;
+}
+.cart-blocked .material-icons { font-size: 18px; }
+button.cart-go { border: 0; font: inherit; text-align: start; }
+button.cart-go:disabled { background: rgb(var(--rgb-ink-200)); color: rgb(var(--rgb-ink-600)); box-shadow: none; cursor: not-allowed; }
+button.cart-go:disabled:hover { filter: none; transform: none; }
+button.cart-go:disabled .cart-go__shine { display: none; }
+button.cart-go:disabled .cart-go__total { background: none; box-shadow: none; }
+
+/* Fingers need 44px; the space around the buttons goes, so the total stays on the same row. */
+@media (max-width: 1023.98px) {
+  .cart-stepper { padding: 0; }
+  .cart-stepper__btn { width: 2.75rem; height: 2.75rem; }
+  .cart-stepper__value { min-width: 1.25rem; }
+  .cart-line__bottom { column-gap: 0.35rem; }
+}

@@ -37,3 +37,15 @@ export function statusLabel(status: string | null | undefined, t: (key: UiKey) =
   const key = STATUS_KEYS[status];
   return key ? t(key) : status;
 }
+
+const RETURN_CONDITION_KEYS: Record<string, UiKey> = {
+  Unopened: 'returnConditionUnopened',
+  Opened: 'returnConditionOpened',
+  Damaged: 'returnConditionDamaged',
+  Defective: 'returnConditionDefective',
+};
+
+export function returnConditionLabel(condition: string, t: (key: UiKey) => string): string {
+  const key = RETURN_CONDITION_KEYS[condition];
+  return key ? t(key) : condition;
+}

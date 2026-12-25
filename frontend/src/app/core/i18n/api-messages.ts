@@ -83,6 +83,7 @@ const EXACT_AR: Record<string, string> = {
   'Wishlist item not found.': 'العنصر غير موجود في المفضلة.',
   'Invalid wishlist item id.': 'معرّف عنصر المفضلة غير صالح.',
   'This product is currently in stock.': 'هذا المنتج متوفر حاليًا.',
+  'Product option not found.': 'خيار المنتج غير موجود.',
   'We will notify you when this product is back in stock.': 'سنُعلمك عند توفر هذا المنتج مجددًا.',
   'You are already subscribed for this product.': 'أنت مشترك بالفعل في تنبيه هذا المنتج.',
   'Stock notification not found.': 'تنبيه التوفر غير موجود.',

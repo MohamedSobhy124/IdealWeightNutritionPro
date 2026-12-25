@@ -126,6 +126,7 @@ internal sealed class WishlistService : IWishlistService
                 Id = x.Id,
                 ProductId = x.p.Id,
                 Title = x.p.Title,
+                TitleAr = string.IsNullOrWhiteSpace(x.p.TitleAr) ? null : x.p.TitleAr,
                 Slug = x.p.GetSlug(),
                 ImageUrl = x.p.ImageUrl,
                 Price = x.p.Price,

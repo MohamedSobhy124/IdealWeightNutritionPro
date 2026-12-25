@@ -68,6 +68,9 @@ export function quickAddProduct(
 
   cart.addItem(request, { successMessage: options?.successMessage }).subscribe({
     next: () => options?.onAdded?.(),
-    error: () => options?.onFailed?.(),
+    error: (error) => {
+      cart.announceAddFailed(error);
+      options?.onFailed?.();
+    },
   });
 }

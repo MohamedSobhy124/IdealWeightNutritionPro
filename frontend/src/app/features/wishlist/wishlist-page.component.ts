@@ -18,18 +18,19 @@ import { CatalogueService } from '../../core/services/catalogue.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { WishlistService } from '../../core/services/wishlist.service';
-import { UiEmptyStateComponent, UiPageHeaderComponent, UiProductCardComponent, UiSkeletonComponent } from '../../shared/ui';
+import { UiEmptyStateComponent, UiLoadErrorComponent, UiPageHeaderComponent, UiProductCardComponent, UiSkeletonComponent, UiToastService } from '../../shared/ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, UiPageHeaderComponent, UiEmptyStateComponent, UiSkeletonComponent, UiProductCardComponent],
+  imports: [RouterLink, UiPageHeaderComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiSkeletonComponent, UiProductCardComponent],
   templateUrl: './wishlist-page.component.html',
   styleUrl: './wishlist-page.component.css',
 })
 export class WishlistPageComponent implements OnInit {
   private readonly wishlistApi = inject(WishlistService);
   private readonly cart = inject(CartService);
+  private readonly toast = inject(UiToastService);
   private readonly router = inject(Router);
   private readonly flashSalesApi = inject(FlashSaleService);
   readonly catalogue = inject(CatalogueService);
@@ -40,14 +41,13 @@ export class WishlistPageComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly busyId = signal<number | null>(null);
-  readonly message = signal<string | null>(null);
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
   }
 
   itemTitle(item: WishlistItem): string {
-    return this.locale.pick(item.title, item.title);
+    return this.locale.pick(item.title, item.titleAr);
   }
 
   cardPricing(item: WishlistItem): ProductCardPricing {
@@ -63,6 +63,12 @@ export class WishlistPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
     forkJoin({
       wishlist: this.wishlistApi.load(),
       flashPrices: this.flashSalesApi
@@ -75,22 +81,7 @@ export class WishlistPageComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set(this.t('wishlistFailed'));
-        this.loading.set(false);
-      },
-    });
-  }
-
-  refresh(): void {
-    this.loading.set(true);
-    this.error.set(null);
-    this.wishlistApi.load().subscribe({
-      next: (res) => {
-        this.items.set(res.items);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set(this.t('wishlistFailed'));
+        this.error.set(this.t('loadFailed'));
         this.loading.set(false);
       },
     });
@@ -98,15 +89,14 @@ export class WishlistPageComponent implements OnInit {
 
   remove(item: WishlistItem): void {
     this.busyId.set(item.id);
-    this.message.set(null);
     this.wishlistApi.remove(item.id).subscribe({
       next: () => {
         this.items.update((list) => list.filter((i) => i.id !== item.id));
         this.wishlistApi.loadProductIds().subscribe();
         this.busyId.set(null);
       },
-      error: () => {
-        this.message.set(this.t('wishlistFailed'));
+      error: (error) => {
+        this.toast.failure(error, this.t('wishlistFailed'));
         this.busyId.set(null);
       },
     });
@@ -140,14 +130,9 @@ export class WishlistPageComponent implements OnInit {
       this.busyId.set(item.id);
     }
 
-    this.message.set(null);
-
     quickAddProduct(this.router, this.cart, product, {
       onAdded: () => this.busyId.set(null),
-      onFailed: () => {
-        this.message.set(this.t('addToCartFailed'));
-        this.busyId.set(null);
-      },
+      onFailed: () => this.busyId.set(null),
     });
   }
 }

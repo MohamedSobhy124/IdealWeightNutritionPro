@@ -38,7 +38,8 @@ export class CustomerBottomNavComponent {
       { labelKey: 'shop', link: '/shop', exact: false, icon: 'grid_view', activeIcon: 'grid_view', badge: 0, ariaLabel: null },
       {
         labelKey: 'wishlist',
-        link: authed ? '/wishlist' : '/auth/login',
+        // Signed out, the page itself asks to sign in and leads back; only Account stands for the sign-in page.
+        link: '/wishlist',
         exact: false,
         icon: 'favorite_border',
         activeIcon: 'favorite',

@@ -14,6 +14,7 @@ export interface FlashSaleItem {
   productId: number;
   productVariantId?: number;
   title: string;
+  titleAr?: string | null;
   slug: string;
   imageUrl: string;
   normalPrice: number;

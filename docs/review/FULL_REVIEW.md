@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 12 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 13 were approved on 24 and 25 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -368,6 +368,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** M. **Changes:** none.
 
 #### CUS-08. Some in-stock variants cannot be selected
+
+**Fixed in batch 13.**
 - **Where:** product page with two or more options. **Proof:** Code.
 - **Evidence:** `FE/features/catalogue/product-detail.component.ts:444-448, 495-507`.
 - **Impact:** if only Chocolate/1 kg and Vanilla/2 kg are in stock, a customer on the first cannot reach the second.
@@ -508,27 +510,27 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-21 | Service purchases | The discount is subtracted twice in VAT and totals; the full amount shows as "paid" while still pending | Code. `SVC/AdminServicePurchaseService.cs:113-115, 267-271`; `SVC/ServiceCheckoutService.cs:209-214` | Use the net total; set the paid amount on payment | S | API |
 | PAY-22 | Reports | VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
 | CUS-11 | Floating call button | **Fixed in batch 3.** It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
-| CUS-12 | Phones, most pages | Call and WhatsApp buttons cover totals, fields and payment choices | Ran ([screenshot](evidence/floating-buttons-cover-checkout.jpg)) | Hide in checkout and account; one smaller button elsewhere | S | none |
+| CUS-12 | Phones, most pages | **Fixed in batch 13.** Call and WhatsApp buttons cover totals, fields and payment choices | Ran ([screenshot](evidence/floating-buttons-cover-checkout.jpg)) | Hide in checkout and account; one smaller button elsewhere | S | none |
 | CUS-13 | Checkout | **Fixed in batch 9.** If delivery cannot be calculated it shows AED 0; fast city changes can apply the wrong areas | Code; AED 0.00 seen during a simulated outage. `FE/features/checkout/checkout-page.component.ts:223-225, 293-323` | Say "not calculated", block the order, cancel old requests | S | none |
 | CUS-14 | Checkout | **Fixed in batch 9.** Refresh clears everything typed. Browser Back leaves checkout instead of going to the previous step | Ran. `FE/features/checkout/checkout-page.component.ts:149-153, 273-290` | Keep a draft; put the step in the address | M | none |
 | CUS-15 | Guest order | **Fixed in batch 9.** A guest whose email is linked to an account gets "no access" right after paying | Code. `SVC/OrderAccessTokenService.cs`; `checkout-page.component.ts:615` | Show the order number and a sign-in link | M | API |
-| CUS-16 | Account lists, offers | When loading fails they say "none yet", so orders appear lost | Ran for orders, subscriptions, returns. `FE/features/account/my-orders.component.ts:123`, `my-subscriptions.component.ts:65`, `FE/features/returns/my-returns.component.ts:55` | Error message with Retry | S | none |
-| CUS-17 | Product, combo, flash, service, blog detail | Any failure says "not found", with no Retry | Code. `FE/features/catalogue/product-detail.component.ts:359-363` | Separate "missing" from "failed" | M | none |
-| CUS-18 | Product page, shop | A slow answer can replace the newer product or filter result | Code. `product-detail.component.ts:305-315`; `shop-page.component.ts:509-517` | Cancel the older request | S | none |
-| CUS-19 | Add to cart, wishlist | Failures are silent or shown with a success tick; wishlist does nothing when signed out | Code. `shop-page.component.ts:202, 222-225`; `product-detail.component.html:221-224` | Show the reason; send guests to sign in | S | none |
-| CUS-20 | Cart page | Update errors are hidden, out-of-stock lines say "limited stock", and Clear has no confirmation | Code. `FE/features/cart/cart-page.component.ts:187-246`, `.html:101-104` | Show reasons, block checkout, add Undo | S | none |
-| CUS-21 | Cart drawer | Combo links open a missing product; a failed load says "empty"; "Subtotal" shows the total | Code. `FE/features/cart/cart-drawer.component.ts:50-56, 83-90, 127` | Correct links and states | S | none |
-| CUS-22 | Guest cart | A combo shows the wrong price until the page reloads | Code. `SVC/CartService.cs:580-587` | Pass the combo reference | S | none |
-| CUS-23 | Order again | Combo lines are added as a single product | Code. `FE/features/account/my-orders.component.ts:60-65` | Support combos or say they were skipped | S | API |
+| CUS-16 | Account lists, offers | **Fixed in batch 13.** When loading fails they say "none yet", so orders appear lost | Ran for orders, subscriptions, returns. `FE/features/account/my-orders.component.ts:123`, `my-subscriptions.component.ts:65`, `FE/features/returns/my-returns.component.ts:55` | Error message with Retry | S | none |
+| CUS-17 | Product, combo, flash, service, blog detail | **Fixed in batch 13.** Any failure says "not found", with no Retry | Code. `FE/features/catalogue/product-detail.component.ts:359-363` | Separate "missing" from "failed" | M | none |
+| CUS-18 | Product page, shop | **Fixed in batch 13.** A slow answer can replace the newer product or filter result | Code. `product-detail.component.ts:305-315`; `shop-page.component.ts:509-517` | Cancel the older request | S | none |
+| CUS-19 | Add to cart, wishlist | **Fixed in batch 13.** Failures are silent or shown with a success tick; wishlist does nothing when signed out | Code. `shop-page.component.ts:202, 222-225`; `product-detail.component.html:221-224` | Show the reason; send guests to sign in | S | none |
+| CUS-20 | Cart page | **Fixed in batch 13.** Update errors are hidden, out-of-stock lines say "limited stock", and Clear has no confirmation | Code. `FE/features/cart/cart-page.component.ts:187-246`, `.html:101-104` | Show reasons, block checkout, add Undo | S | none |
+| CUS-21 | Cart drawer | **Fixed in batch 13.** Combo links open a missing product; a failed load says "empty"; "Subtotal" shows the total | Code. `FE/features/cart/cart-drawer.component.ts:50-56, 83-90, 127` | Correct links and states | S | none |
+| CUS-22 | Guest cart | **Already fixed in batch 7; test added in batch 13.** A combo shows the wrong price until the page reloads | Code. `SVC/CartService.cs:580-587` | Pass the combo reference | S | none |
+| CUS-23 | Order again | **Fixed in batch 13.** Combo lines are added as a single product | Code. `FE/features/account/my-orders.component.ts:60-65` | Support combos or say they were skipped | S | API |
 | CUS-24 | Logout | **Fixed in batch 2.** The previous customer's cart stays visible | Code. `FE/core/services/auth.service.ts:175-226` | Clear the cart | S | none |
-| CUS-25 | Track order | A failed request says "sent"; the number starts as 0 | Code; 0 seen on screen. `FE/features/orders/order-tracking.component.ts:33, 88-91` | Show the error; start empty | S | none |
-| CUS-26 | Sign-up, Google sign-in | The page the shopper came from is lost, so checkout is abandoned | Code. `FE/features/auth/register.component.ts:119`; `auth.service.ts:208-213` | Carry the return page | S | none |
-| CUS-27 | Sign-in and sign-up forms | The button is disabled without a reason; password rules are not fully stated; a changed email stays "verified" | Code. `FE/features/auth/login.component.ts:81`, `register.component.ts:32, 84-90` | Field messages and visible rules | S | none |
-| CUS-28 | Arabic pages | Dates are in English. Product names stay English in wishlist, orders, returns, flash sales and combos | Ran. No Arabic title in `backend/src/IdealWeightNutrition.Contracts/Orders/OrderContracts.cs:9` and similar | One date format helper; add Arabic names | M | API |
-| CUS-29 | Quick view | Keyboard focus stays behind the window, so keyboard and screen-reader users are lost. Other dialogs tested work | Ran. `FE/shared/ui/ui-modal.component.ts`: the window moves itself in the page after taking focus | Move it first, then set focus | S | none |
+| CUS-25 | Track order | **Fixed in batch 13.** A failed request says "sent"; the number starts as 0 | Code; 0 seen on screen. `FE/features/orders/order-tracking.component.ts:33, 88-91` | Show the error; start empty | S | none |
+| CUS-26 | Sign-up, Google sign-in | **Fixed in batch 13.** The page the shopper came from is lost, so checkout is abandoned | Code. `FE/features/auth/register.component.ts:119`; `auth.service.ts:208-213` | Carry the return page | S | none |
+| CUS-27 | Sign-in and sign-up forms | **Fixed in batch 13.** The button is disabled without a reason; password rules are not fully stated; a changed email stays "verified" | Code. `FE/features/auth/login.component.ts:81`, `register.component.ts:32, 84-90` | Field messages and visible rules | S | none |
+| CUS-28 | Arabic pages | **Fixed in batch 13.** Dates are in English. Product names stay English in wishlist, orders, returns, flash sales and combos | Ran. No Arabic title in `backend/src/IdealWeightNutrition.Contracts/Orders/OrderContracts.cs:9` and similar | One date format helper; add Arabic names | M | API |
+| CUS-29 | Quick view | **Fixed in batch 13.** Keyboard focus stays behind the window, so keyboard and screen-reader users are lost. Other dialogs tested work | Ran. `FE/shared/ui/ui-modal.component.ts`: the window moves itself in the page after taking focus | Move it first, then set focus | S | none |
 | CUS-30 | Contrast, both themes | **Fixed in batch 12.** Light grey text 2.54:1, "Only 2 left" 4.15:1, step labels 2.33:1, brand tag 4.29:1. Target is 4.5:1 | Ran. `ink-400` token and badge colours | Darken the tokens | S | none |
-| CUS-31 | Shop, 320 px, Arabic | The page scrolls sideways by 5 to 32 px | Ran. The exact element was not isolated | Let the toolbar wrap | S | none |
-| CUS-32 | Bought together | If one item fails, the others stay in the cart and a retry duplicates them | Code. `FE/features/catalogue/product-bought-together.component.ts:183-195` | Report what was added | S | none |
+| CUS-31 | Shop, 320 px, Arabic | **Fixed in batch 13.** The page scrolls sideways by 5 to 32 px | Ran. The exact element was not isolated | Let the toolbar wrap | S | none |
+| CUS-32 | Bought together | **Fixed in batch 13.** If one item fails, the others stay in the cart and a retry duplicates them | Code. `FE/features/catalogue/product-bought-together.component.ts:183-195` | Report what was added | S | none |
 | ADM-10 | Reviews | Employees see it in the menu but always get "no permission" | Ran. `ADM/admin.routes.ts:72-76`; `API/Features/Admin/AdminReviewEndpoints.cs:22` | Give access or hide it | S | Rule |
 | ADM-11 | Orders list | **Fixed in batch 8.** The "Approved" payment filter finds nothing; Paid and others are missing; the tab count and rows differ | Code. `ADM/orders/admin-orders.component.ts:34, 90` | Use the real statuses | S | API |
 | ADM-12 | Combo and flash lists | **Fixed in batch 3.** Every combo says "Out of stock" and the item count is "—" | Ran. `ADM/combo-offers/admin-combo-offers.component.html:49-51` | Match the field names | S | API |
@@ -578,19 +580,19 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-24 | Order emails | "New Order Received" goes out before payment; a resent link says "confirmed" for cancelled orders | `SVC/CheckoutService.cs:414`; `SVC/OrderService.cs:155` | Send after payment; neutral wording | S | Rule |
 | PAY-25 | Offer prices | Flash and combo prices can be higher than the normal price | `SVC/AdminFlashSaleService.cs:140`; `SVC/AdminComboOfferService.cs:326` | Warn staff | S | Rule |
 | PAY-26 | Service offers | An offer linked to a promo code applies without the code | `SVC/ServiceCheckoutService.cs:314-329` | Confirm the rule | S | Rule |
-| CUS-33 | Touch targets | Several are under 44 px: drawer buttons 30 to 38, dialog close 40, footer links 22 to 32 high | Ran | Enlarge | S | none |
-| CUS-34 | Shop | Two sort controls on desktop | `FE/features/catalogue/shop-page.component.html:148, 185` | Keep one | S | none |
-| CUS-35 | Shop | Price sort uses the parent price, not the price shown | `SVC/CatalogueService.cs:98-99` | Sort by the shown price | S | none |
+| CUS-33 | Touch targets | **Fixed in batch 13.** Several are under 44 px: drawer buttons 30 to 38, dialog close 40, footer links 22 to 32 high | Ran | Enlarge | S | none |
+| CUS-34 | Shop | **Fixed in batch 13.** Two sort controls on desktop | `FE/features/catalogue/shop-page.component.html:148, 185` | Keep one | S | none |
+| CUS-35 | Shop | **Fixed in batch 13.** Price sort uses the parent price, not the price shown | `SVC/CatalogueService.cs:98-99` | Sort by the shown price | S | none |
 | CUS-36 | Quick view | Not offered on phones; may be intended | `FE/shared/ui/ui-product-card.component.ts:63` | Your choice | S | none |
-| CUS-37 | Finder | Endless placeholders if categories fail; ignores flash prices | `FE/features/finder/finder-page.component.ts:67, 142, 358` | Error state | S | none |
-| CUS-38 | Arabic details | Some icons and offer-tab arrows are not mirrored; return condition is in English | `FE/features/promotions/offers-page.component.ts:130`; `FE/features/returns/return-detail.component.html:63` | Mirror; translate | S | none |
+| CUS-37 | Finder | **Fixed in batch 13.** Endless placeholders if categories fail; ignores flash prices | `FE/features/finder/finder-page.component.ts:67, 142, 358` | Error state | S | none |
+| CUS-38 | Arabic details | **Fixed in batch 13.** Some icons and offer-tab arrows are not mirrored; return condition is in English | `FE/features/promotions/offers-page.component.ts:130`; `FE/features/returns/return-detail.component.html:63` | Mirror; translate | S | none |
 | CUS-39 | Forgot and reset password | **Fixed in batch 12.** The side panel heading is dark on dark on desktop | Ran | Use the light text token | S | none |
-| CUS-40 | Navigation | Wishlist and Account both look active on the sign-in page; the account menu shows list bullets | Ran | Style fixes | S | none |
-| CUS-41 | Images | Home and sign-in load photos from the old site's address | `FE/features/auth/login.component.css:53`; `FE/features/home/home-page.component.ts:181, 267` | Copy into the project | S | none |
-| CUS-42 | Invoice, guest return | A failed invoice download is silent; Cancel on a guest return loses access | `FE/features/orders/order-confirmation.component.ts:108`; `FE/features/returns/request-return.component.html:225` | Message; keep the key | S | none |
-| CUS-43 | Stock alerts | Refused for an out-of-stock variant when the parent has stock; signing up again sends nothing | `SVC/StockNotificationService.cs:38` | Check the variant; reset the flag | S | none |
-| CUS-44 | Notifications | Customer notifications link to the admin orders page | `SVC/InAppNotificationService.cs:146` | Use the customer page | S | none |
-| CUS-45 | Cart | Deleting an option silently switches the customer's cart to the cheapest variant | `SVC/AdminProductVariantService.cs:133-219` | Remove the line and say so | S | none |
+| CUS-40 | Navigation | **Fixed in batch 13.** Wishlist and Account both look active on the sign-in page; the account menu shows list bullets | Ran | Style fixes | S | none |
+| CUS-41 | Images | **Fixed in batch 13.** Home and sign-in load photos from the old site's address | `FE/features/auth/login.component.css:53`; `FE/features/home/home-page.component.ts:181, 267` | Copy into the project | S | none |
+| CUS-42 | Invoice, guest return | **Fixed in batch 13.** A failed invoice download is silent; Cancel on a guest return loses access | `FE/features/orders/order-confirmation.component.ts:108`; `FE/features/returns/request-return.component.html:225` | Message; keep the key | S | none |
+| CUS-43 | Stock alerts | **Fixed in batch 13.** Refused for an out-of-stock variant when the parent has stock; signing up again sends nothing | `SVC/StockNotificationService.cs:38` | Check the variant; reset the flag | S | none |
+| CUS-44 | Notifications | **Fixed in batch 13.** Customer notifications link to the admin orders page | `SVC/InAppNotificationService.cs:146` | Use the customer page | S | none |
+| CUS-45 | Cart | **Fixed in batch 13.** Deleting an option silently switches the customer's cart to the cheapest variant | `SVC/AdminProductVariantService.cs:133-219` | Remove the line and say so | S | none |
 | CUS-46 | Content | Test products ("ewwe", "weewew"), Arabic text in English campaign fields, missing product image | Seen in the copied data | Clean up in the admin | S | DB (content) |
 | ADM-29 | Arabic admin | Some statuses, roles, audit names and five server messages are in English | `ADM/service-purchases/`, `ADM/users/admin-users.component.html:35, 74`; `API/Features/Admin/AdminCompanyUserEndpoints.cs:115-162` | Translate | S | none |
 | ADM-30 | Dashboard | The service purchase label, returns link and low-stock count do not match; chart colours ignore dark mode | `ADM/dashboard/admin-dashboard.component.ts:94-158` | Correct | S | none |
@@ -994,3 +996,37 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **Left as it is:**
 - Rating stars stay yellow (2.15:1 on white); the rating stands next to them as a number, or in the label for screen readers. Small arrows between links are decoration and stay light.
 - The dashboard chart colours ignore dark mode (ADM-30, batch 14).
+
+### Batch 13: customer mobile and states (25 December 2026)
+
+| ID | What changed |
+|---|---|
+| CUS-08 | Every option can be chosen. If the combination is not made, the other options move to the closest one that is, in stock first. Sold-out values are crossed out but can be chosen, to ask for a stock alert. Variants that leave an option out (a flavour without a size) can now be bought; choosing a value again takes it out. |
+| CUS-12 | On phones and tablets the floating contact buttons are gone from cart, checkout, sign-in, account, order and return pages. Elsewhere there is one smaller button: WhatsApp, or the phone when WhatsApp is off. Desktop is unchanged. |
+| CUS-16, 17 | A page that could not load says so and has "Try again". "Not found" shows only when the shop answers that. The offers page shows the parts that did load. Several failures at once make one message. |
+| CUS-18 | Leaving a product, or changing a filter, cancels the earlier request. |
+| CUS-19 | A failed add says why. The heart, signed out, opens the sign-in page and leads back. |
+| CUS-20, 21 | The cart marks lines that are sold out or ask for too many, and checkout is blocked until they are changed. "Clear cart" can be undone, promo code included. The drawer has loading and error states, combos open the combo, and the amount is called "Total". |
+| CUS-22 | Was already fixed in batch 7. A test now covers it. |
+| CUS-23, 32 | Order again adds the combo itself. Order again and "bought together" name what could not be added, and trying again does not add twice. |
+| CUS-25 to 27 | Track order starts empty and says "sent" only when it was. Sign-in, sign-up and Google lead back to the page the customer came from. The buttons are always on and the fields say what is wrong. A changed email must be checked again. |
+| CUS-28 | Dates follow the language on all customer pages. Arabic product names show in wishlist, orders, returns, flash sales and combos. |
+| CUS-29, 38 | Dialogs take the keyboard focus and give it back. Tab arrows follow the reading direction. The return condition is translated. |
+| CUS-31, 33, 34 | The shop toolbar wraps. Drawer, dialog, footer and cart quantity buttons are at least 44 px on phones. One sort control is left on desktop. |
+| CUS-35 | Price sorting uses the price on the card. |
+| CUS-37 | The finder has an error state and flash prices. |
+| CUS-40 to 42 | One active item in the bottom bar; no bullets in the account menu. The store photos are in this site. A failed invoice says so; Cancel on a guest return keeps the access. |
+| CUS-43 | A stock alert looks at the chosen option, and someone who was told once can ask again. |
+| CUS-44 | New notifications link customers to their own pages; older ones are corrected when opened. |
+| CUS-45 | Deleting an option leaves the cart line, marked as out of stock. It is no longer swapped for the cheapest option. |
+
+**API:** extra optional fields only: `titleAr` on order lines, combo contents, combo items, flash sale items and wishlist items; `productTitleAr` on return items; `comboOfferId` on order lines. Publish the API and the storefront together. **Database, settings, permissions:** none.
+
+**Verified:** 161 frontend and 399 backend tests, and the production build. 23 pages and states were compared before and after, mostly in Arabic at 375 px, plus 320 px, desktop, English and dark mode, against the local test database; server errors and sold-out cart lines were simulated. No sideways scrolling was measured. Tried in the browser: options on three products, undo of "Clear cart", the heart when signed out, sign-up with empty fields, and keyboard focus in quick view.
+
+**Not verified:** a real phone or screen reader, a real Google sign-in, and a real stock-alert email.
+
+**Left as it is:**
+- CUS-36: quick view on phones is your choice.
+- Other small controls are 32 to 42 px on phones: product card hearts, "view all" links, form fields and category pills.
+- Combo and flash sale descriptions in Arabic are not in the API. Dates in the admin are for batch 14.

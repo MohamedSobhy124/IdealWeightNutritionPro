@@ -1,6 +1,7 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { ComboOfferService } from '../../core/services/combo-offer.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -11,12 +12,12 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ComboOfferSummary } from '../../core/models/combo-offer.models';
 import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
 
-import { UiBadgeComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
+import { UiBadgeComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiPageHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, DatePipe, DecimalPipe, IwnCurrencyPipe, FlashSaleCountdownComponent, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiBadgeComponent],
+  imports: [RouterLink, IwnDatePipe, DecimalPipe, IwnCurrencyPipe, FlashSaleCountdownComponent, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiBadgeComponent],
   templateUrl: './combo-offer-list.component.html',
   styleUrl: './combo-offer-list.component.css',
 })
@@ -39,6 +40,12 @@ export class ComboOfferListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
     this.combosApi.listActive().subscribe({
       next: (combos) => {
         this.combos.set(combos);

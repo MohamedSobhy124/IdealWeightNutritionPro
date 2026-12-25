@@ -1,5 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
-import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { UI, UiKey } from '../../core/i18n/ui-text';
@@ -8,8 +8,10 @@ import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
+import { cartLineStock, oneFewer } from '../../core/utils/cart-line-stock';
 import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
+import { UiLoadErrorComponent } from '../../shared/ui';
 
 /**
  * Mini-cart drawer. Pure presentation over CartService — it reads the cart
@@ -18,7 +20,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 @Component({
   selector: 'app-cart-drawer',
   standalone: true,
-  imports: [A11yModule, RouterLink, IwnCurrencyPipe],
+  imports: [A11yModule, RouterLink, IwnCurrencyPipe, UiLoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (cart.drawerOpen()) {
@@ -48,7 +50,15 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
             </button>
           </header>
 
-          @if (items().length === 0) {
+          @if (!cart.cart()) {
+            <div class="cd__empty">
+              @if (loadFailed()) {
+                <ui-load-error (retry)="load()" />
+              } @else {
+                <p class="cd__empty-lead" role="status">{{ t('loading') }}</p>
+              }
+            </div>
+          } @else if (items().length === 0) {
             <div class="cd__empty">
               <span class="cd__empty-art" aria-hidden="true">
                 <span class="cd__empty-ring"></span>
@@ -81,20 +91,22 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
               <ul class="cd__list" [attr.aria-busy]="busyLine() !== null">
                 @for (item of items(); track item.lineId; let i = $index) {
                   <li class="cd__line" [class.is-busy]="busyLine() === item.lineId" [style.animation-delay.ms]="40 * i">
-                    <a [routerLink]="['/product', item.slug]" (click)="close()" class="cd__thumb">
+                    <a [routerLink]="link(item)" (click)="close()" class="cd__thumb">
                       @if (item.imageUrl) {
                         <img [src]="catalogue.resolveImageUrl(item.imageUrl)" [alt]="title(item)" loading="lazy" width="84" height="84" />
                       }
                     </a>
                     <div class="cd__info">
                       <div class="cd__row">
-                        <a [routerLink]="['/product', item.slug]" (click)="close()" class="cd__name">{{ title(item) }}</a>
+                        <a [routerLink]="link(item)" (click)="close()" class="cd__name">{{ title(item) }}</a>
                         <button type="button" class="cd__remove" [disabled]="busyLine() !== null" (click)="remove(item)" [attr.aria-label]="t('cartDrawerRemove') + ': ' + title(item)">
                           <span class="material-icons" aria-hidden="true">delete_outline</span>
                         </button>
                       </div>
-                      @if (!item.inStock) {
+                      @if (lineStock(item) === 'out') {
                         <span class="cd__oos">{{ t('outOfStock') }}</span>
+                      } @else if (lineStock(item) === 'over') {
+                        <span class="cd__price-up">{{ t('cartLineOver').replace('{n}', '' + item.maxQuantity) }}</span>
                       } @else if (item.quantity > 1) {
                         <span class="cd__each">{{ t('cartDrawerEach').replace('{price}', money(item.unitPrice)) }}</span>
                       }
@@ -103,7 +115,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
                       }
                       <div class="cd__row cd__row--end">
                         <div class="cd__qty" dir="ltr">
-                          <button type="button" [disabled]="busyLine() !== null || item.quantity <= 1" (click)="setQty(item, item.quantity - 1)" [attr.aria-label]="t('cartDrawerQtyDecrease')">
+                          <button type="button" [disabled]="busyLine() !== null || item.quantity <= 1" (click)="setQty(item, oneFewer(item))" [attr.aria-label]="t('cartDrawerQtyDecrease')">
                             <span class="material-icons" aria-hidden="true">remove</span>
                           </button>
                           <span class="cd__qty-n" aria-live="polite">{{ item.quantity }}</span>
@@ -128,17 +140,21 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
                   </div>
                 }
                 <div class="cd__sum-row">
-                  <span class="cd__sum-label">{{ t('subtotal') }}</span>
+                  <span class="cd__sum-label">{{ t('total') }}</span>
                   <span class="cd__sum-total">{{ total() | iwnCurrency }}</span>
                 </div>
                 <p class="cd__note">{{ t('cartDrawerDeliveryNote') }}</p>
               </div>
-              <a routerLink="/checkout" class="cd__checkout no-underline" (click)="close()">
-                <span class="cd__checkout-shine" aria-hidden="true"></span>
-                <span class="material-icons" aria-hidden="true">lock</span>
-                <span class="cd__checkout-label">{{ t('checkout') }}</span>
-                <span class="cd__checkout-total">{{ total() | iwnCurrency }}</span>
-              </a>
+              @if (blocked()) {
+                <p class="cd__blocked" role="status">{{ t('cartBlocked') }}</p>
+              } @else {
+                <a routerLink="/checkout" class="cd__checkout no-underline" (click)="close()">
+                  <span class="cd__checkout-shine" aria-hidden="true"></span>
+                  <span class="material-icons" aria-hidden="true">lock</span>
+                  <span class="cd__checkout-label">{{ t('checkout') }}</span>
+                  <span class="cd__checkout-total">{{ total() | iwnCurrency }}</span>
+                </a>
+              }
               <div class="cd__links">
                 <a routerLink="/cart" class="cd__link no-underline" (click)="close()">
                   <span class="material-icons" aria-hidden="true">shopping_cart</span>{{ t('viewCart') }}
@@ -187,7 +203,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     .cd__title { margin: 0; font-size: 1.15rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
     .cd__sub { margin: 0; font-size: 0.75rem; font-weight: 600; color: rgb(var(--rgb-ink-600)); }
     .cd__close {
-      display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border: 0; border-radius: 999px;
+      display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px;
       background: rgb(var(--rgb-surface-raised)); color: rgb(var(--rgb-ink-700)); cursor: pointer;
       box-shadow: 0 6px 14px -10px rgb(0 0 0 / 0.5); transition: transform 0.2s ease;
     }
@@ -248,7 +264,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     }
     .cd__name:hover { color: rgb(var(--rgb-brand-700)); }
     .cd__remove {
-      display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 999px;
+      display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; margin-block: -0.45rem; margin-inline: 0 -0.4rem; border: 0; border-radius: 999px;
       background: transparent; color: rgb(var(--rgb-ink-400)); cursor: pointer; transition: color 0.15s, background 0.15s;
     }
     .cd__remove .material-icons { font-size: 18px; }
@@ -261,7 +277,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     }
     .cd__qty { display: inline-flex; align-items: center; padding: 0.15rem; border-radius: 999px; background: rgb(var(--rgb-brand-50)); }
     .cd__qty button {
-      display: grid; place-items: center; width: 1.85rem; height: 1.85rem; border: 0; border-radius: 999px;
+      display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px;
       background: rgb(var(--rgb-surface-raised)); color: rgb(var(--rgb-brand-700)); cursor: pointer;
       box-shadow: 0 2px 6px -3px rgb(0 0 0 / 0.3); transition: transform 0.12s ease;
     }
@@ -303,9 +319,10 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
       background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.35), transparent);
       animation: cd-shine 3.2s ease-in-out infinite;
     }
+    .cd__blocked { margin: 0; padding: 0.7rem 0.9rem; border-radius: 1rem; background: rgb(var(--rgb-warning-soft)); color: rgb(var(--rgb-warning-fg)); font-size: 0.8rem; font-weight: 700; }
     .cd__links { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.6rem; }
     .cd__link {
-      display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.2rem; border: 0; background: none;
+      display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.75rem; padding: 0.35rem 0.2rem; border: 0; background: none;
       color: rgb(var(--rgb-ink-700)); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
     }
     .cd__link .material-icons { font-size: 17px; }
@@ -357,6 +374,10 @@ export class CartDrawerComponent {
 
   protected readonly busyLine = signal<string | null>(null);
   protected readonly items = computed(() => this.cart.cart()?.items ?? []);
+  protected readonly loadFailed = signal(false);
+  protected readonly blocked = computed(() => this.items().some((item) => cartLineStock(item) !== 'ok'));
+  protected readonly lineStock = cartLineStock;
+  protected readonly oneFewer = oneFewer;
   protected readonly count = computed(() => this.cart.itemCount());
   protected readonly discount = computed(() => this.cart.cart()?.discount ?? 0);
   protected readonly total = computed(() => this.cart.cart()?.total ?? 0);
@@ -374,6 +395,19 @@ export class CartDrawerComponent {
       if (typeof document === 'undefined') return;
       document.documentElement.style.overflow = this.cart.drawerOpen() ? 'hidden' : '';
     });
+    // The cart may not have arrived when the page opened.
+    effect(() => {
+      if (this.cart.drawerOpen() && !untracked(this.cart.cart)) untracked(() => this.load());
+    });
+  }
+
+  protected load(): void {
+    this.loadFailed.set(false);
+    this.cart.load().subscribe({ error: () => this.loadFailed.set(true) });
+  }
+
+  protected link(item: CartItem): (string | number)[] {
+    return item.comboOfferId ? ['/combos', item.comboOfferId] : ['/product', item.slug];
   }
 
   protected t(key: UiKey): string {
@@ -406,7 +440,10 @@ export class CartDrawerComponent {
     this.busyLine.set(item.lineId);
     this.cart.updateQuantity(item.lineId, quantity).subscribe({
       next: () => this.busyLine.set(null),
-      error: () => this.busyLine.set(null),
+      error: (error) => {
+        this.busyLine.set(null);
+        this.cart.announceUpdateFailed(error);
+      },
     });
   }
 
@@ -414,7 +451,10 @@ export class CartDrawerComponent {
     this.busyLine.set(item.lineId);
     this.cart.removeItem(item.lineId).subscribe({
       next: () => this.busyLine.set(null),
-      error: () => this.busyLine.set(null),
+      error: (error) => {
+        this.busyLine.set(null);
+        this.cart.announceUpdateFailed(error);
+      },
     });
   }
 }

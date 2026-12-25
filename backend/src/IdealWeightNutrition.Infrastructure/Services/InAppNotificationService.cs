@@ -50,20 +50,34 @@ internal sealed class InAppNotificationService : IInAppNotificationService
 
         foreach (var adminId in adminIds)
         {
-            await NotifyUserAsync(adminId, title, message, type, orderId, relatedId, cancellationToken);
+            await AddAsync(adminId, title, message, type, orderId, relatedId, forStaff: true, cancellationToken);
         }
     }
 
-    public async Task NotifyUserAsync(
+    public Task NotifyUserAsync(
         string userId,
         string title,
         string message,
         string type,
         int? orderId = null,
         int? relatedId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        AddAsync(userId, title, message, type, orderId, relatedId, forStaff: false, cancellationToken);
+
+    private async Task AddAsync(
+        string userId,
+        string title,
+        string message,
+        string type,
+        int? orderId,
+        int? relatedId,
+        bool forStaff,
+        CancellationToken cancellationToken)
     {
-        var (icon, link) = ResolvePresentation(type, orderId, relatedId);
+        var (icon, path) = forStaff
+            ? StaffPresentation(type, orderId, relatedId)
+            : CustomerPresentation(type, orderId, relatedId);
+        var link = _appUrls.FrontendBaseUrl.TrimEnd('/') + path;
         var entity = new InAppNotification
         {
             UserId = userId,
@@ -137,19 +151,25 @@ internal sealed class InAppNotificationService : IInAppNotificationService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private (string Icon, string Link) ResolvePresentation(string type, int? orderId, int? relatedId)
+    private static (string Icon, string Path) StaffPresentation(string type, int? orderId, int? relatedId) => type switch
     {
-        var baseUrl = _appUrls.FrontendBaseUrl.TrimEnd('/');
-        return type switch
-        {
-            "ReturnRequest" when relatedId is > 0 => ("bi-arrow-return-left", $"{baseUrl}/admin/returns/{relatedId}"),
-            "Order" when orderId is > 0 => ("bi-cart-check", $"{baseUrl}/admin/orders/{orderId}"),
-            "StockAlert" when relatedId is > 0 => ("bi-exclamation-triangle", $"{baseUrl}/admin/products/{relatedId}"),
-            "ServiceSubscription" when relatedId is > 0 => ("bi-briefcase", $"{baseUrl}/admin/service-purchases/{relatedId}"),
-            _ when orderId is > 0 => ("bi-bell", $"{baseUrl}/admin/orders/{orderId}"),
-            _ => ("bi-bell", $"{baseUrl}/admin")
-        };
-    }
+        "ReturnRequest" when relatedId is > 0 => ("bi-arrow-return-left", $"/admin/returns/{relatedId}"),
+        "Order" when orderId is > 0 => ("bi-cart-check", $"/admin/orders/{orderId}"),
+        "StockAlert" when relatedId is > 0 => ("bi-exclamation-triangle", $"/admin/products/{relatedId}"),
+        "ServiceSubscription" when relatedId is > 0 => ("bi-briefcase", $"/admin/service-purchases/{relatedId}"),
+        _ when orderId is > 0 => ("bi-bell", $"/admin/orders/{orderId}"),
+        _ => ("bi-bell", "/admin")
+    };
+
+    /// <summary>Customers cannot open the staff pages, so theirs lead to their own.</summary>
+    private static (string Icon, string Path) CustomerPresentation(string type, int? orderId, int? relatedId) => type switch
+    {
+        "ReturnRequest" when relatedId is > 0 => ("bi-arrow-return-left", $"/returns/{relatedId}"),
+        "Order" when orderId is > 0 => ("bi-cart-check", $"/order/confirmation/{orderId}"),
+        "ServiceSubscription" when relatedId is > 0 => ("bi-briefcase", $"/services/confirmation/{relatedId}"),
+        _ when orderId is > 0 => ("bi-bell", $"/order/confirmation/{orderId}"),
+        _ => ("bi-bell", "/account")
+    };
 
     private static NotificationDto MapDto(InAppNotification entity) => new()
     {

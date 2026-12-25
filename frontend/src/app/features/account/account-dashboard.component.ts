@@ -1,7 +1,7 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { OrderService } from '../../core/services/order.service';
@@ -17,6 +17,7 @@ import {
   UiCardComponent,
   UiConfirmService,
   UiFormFieldComponent,
+  UiLoadErrorComponent,
   UiPageHeaderComponent,
   UiPasswordFieldComponent,
   UiSkeletonComponent,
@@ -27,7 +28,7 @@ import { apiErrorMessage } from '../../core/utils/api-error';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, DatePipe, FormsModule, IwnCurrencyPipe, UiCardComponent, UiBadgeComponent, UiFormFieldComponent, UiPageHeaderComponent, UiSkeletonComponent, UiPasswordFieldComponent],
+  imports: [RouterLink, UiLoadErrorComponent, IwnDatePipe, FormsModule, IwnCurrencyPipe, UiCardComponent, UiBadgeComponent, UiFormFieldComponent, UiPageHeaderComponent, UiSkeletonComponent, UiPasswordFieldComponent],
   templateUrl: './account-dashboard.component.html',
   styleUrl: './account-dashboard.component.css',
 })
@@ -41,8 +42,10 @@ export class AccountDashboardComponent implements OnInit {
 
   readonly orders = signal<OrderSummary[]>([]);
   readonly ordersLoading = signal(true);
+  readonly ordersFailed = signal(false);
   readonly subscriptions = signal<ServicePurchaseSummary[]>([]);
   readonly subscriptionsLoading = signal(true);
+  readonly subscriptionsFailed = signal(false);
   readonly actionMessage = signal<string | null>(null);
   readonly actionError = signal(false);
   readonly busy = signal(false);
@@ -86,20 +89,37 @@ export class AccountDashboardComponent implements OnInit {
       this.auth.loadProfile().subscribe();
     }
 
+    this.loadOrders();
+    this.loadSubscriptions();
+  }
+
+  loadOrders(): void {
+    this.ordersLoading.set(true);
+    this.ordersFailed.set(false);
     this.ordersApi.listMyOrders().subscribe({
       next: (orders) => {
         this.orders.set(orders.slice(0, 5));
         this.ordersLoading.set(false);
       },
-      error: () => this.ordersLoading.set(false),
+      error: () => {
+        this.ordersFailed.set(true);
+        this.ordersLoading.set(false);
+      },
     });
+  }
 
+  loadSubscriptions(): void {
+    this.subscriptionsLoading.set(true);
+    this.subscriptionsFailed.set(false);
     this.servicesApi.listMyPurchases().subscribe({
       next: (subs) => {
         this.subscriptions.set(subs.slice(0, 5));
         this.subscriptionsLoading.set(false);
       },
-      error: () => this.subscriptionsLoading.set(false),
+      error: () => {
+        this.subscriptionsFailed.set(true);
+        this.subscriptionsLoading.set(false);
+      },
     });
   }
 

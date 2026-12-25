@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -9,6 +10,10 @@ import { UiFormFieldComponent, UiOtpInputComponent, UiPasswordFieldComponent } f
 import { AUTH_COPY, AuthCopyKey, authBenefits } from './login.component';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { safeReturnUrl } from '../../core/utils/return-url';
+
+/** The same rules as the API, so the form never sends a password that will be refused. */
+const PASSWORD_RULES = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}$/;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +35,9 @@ export class RegisterComponent {
   readonly resendCooldown = createResendCooldown();
   readonly otpMessage = signal<string | null>(null);
   readonly emailVerified = signal(false);
+  readonly attempted = signal(false);
+  /** The address the last code was sent to. */
+  private codeFor: string | null = null;
 
   otp = '';
 
@@ -37,9 +45,22 @@ export class RegisterComponent {
     fullName: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     phone: [''],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', [Validators.required, Validators.pattern(PASSWORD_RULES)]],
   });
 
+  /** Where to land afterwards, when not on the account page. */
+  readonly returnUrl = safeReturnUrl(inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl'));
+
+  constructor() {
+    // A code proves one address only.
+    this.form.controls.email.valueChanges.pipe(takeUntilDestroyed()).subscribe((email) => {
+      if (email.trim() === this.codeFor) return;
+      this.codeFor = null;
+      this.emailVerified.set(false);
+      this.otpMessage.set(null);
+      this.otp = '';
+    });
+  }
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -65,7 +86,8 @@ export class RegisterComponent {
     this.emailVerified.set(false);
 
     this.auth.sendRegistrationOtp(email).subscribe({
-      next: (res) => {
+      next: () => {
+        this.codeFor = email;
         this.resendCooldown.start(OTP_RESEND_SECONDS);
         this.otpMessage.set(this.t('otpCodeSent'));
         this.otpBusy.set(false);
@@ -87,7 +109,11 @@ export class RegisterComponent {
     this.otpMessage.set(null);
 
     this.auth.verifyRegistrationOtp(email, this.otp.trim()).subscribe({
-      next: (res) => {
+      next: () => {
+        if (this.codeFor !== email) {
+          this.otpBusy.set(false);
+          return;
+        }
         this.emailVerified.set(true);
         this.otpMessage.set(this.t('emailVerifiedSuccess'));
         this.otpBusy.set(false);
@@ -100,7 +126,25 @@ export class RegisterComponent {
     });
   }
 
+  nameError(): string | null {
+    return this.attempted() && this.form.controls.fullName.invalid ? this.t('fieldRequired') : null;
+  }
+
+  emailError(): string | null {
+    const control = this.form.controls.email;
+    if (!this.attempted() || control.valid) return null;
+    return this.t(control.hasError('required') ? 'fieldRequired' : 'invalidEmail');
+  }
+
+  passwordError(): string | null {
+    const control = this.form.controls.password;
+    if (!this.attempted() || control.valid) return null;
+    return this.t(control.hasError('required') ? 'fieldRequired' : 'passwordTooWeak');
+  }
+
   submit(): void {
+    this.attempted.set(true);
+    this.error.set(null);
     if (this.form.invalid) return;
     if (!this.emailVerified()) {
       this.error.set(this.t('verifyEmailFirst'));
@@ -116,7 +160,7 @@ export class RegisterComponent {
       .subscribe({
         next: () => {
           this.cart.load().subscribe();
-          this.router.navigate(['/account']);
+          this.router.navigateByUrl(this.returnUrl ?? '/account');
         },
         error: (err) => {
           this.error.set(apiErrorMessage(err, this.t('registrationFailed')));

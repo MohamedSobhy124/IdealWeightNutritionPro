@@ -5,6 +5,8 @@ public sealed class WishlistItemDto
     public required int Id { get; init; }
     public required int ProductId { get; init; }
     public required string Title { get; init; }
+    /// <summary>The Arabic name, when the product has one.</summary>
+    public string? TitleAr { get; init; }
     public required string Slug { get; init; }
     public required string ImageUrl { get; init; }
     public required double Price { get; init; }

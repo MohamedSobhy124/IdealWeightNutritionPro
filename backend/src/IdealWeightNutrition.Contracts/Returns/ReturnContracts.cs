@@ -26,6 +26,8 @@ public sealed class ReturnItemDto
     public required int OrderDetailId { get; init; }
     public required int ProductId { get; init; }
     public required string ProductTitle { get; init; }
+    /// <summary>The Arabic name, when the product has one.</summary>
+    public string? ProductTitleAr { get; init; }
     public string? VariantName { get; init; }
     public string? VariantNameAr { get; init; }
     /// <summary>Set when a combo was bought; the product fields then hold its first product.</summary>

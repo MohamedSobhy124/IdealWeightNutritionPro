@@ -125,6 +125,7 @@ internal sealed class ComboOfferService : IComboOfferService
                     ProductId = i.ProductId,
                     ProductVariantId = i.ProductVariantId,
                     Title = title,
+                    TitleAr = string.IsNullOrWhiteSpace(product?.TitleAr) ? null : product.TitleAr,
                     Slug = slug,
                     Quantity = i.Quantity,
                     IsRequired = required.Contains(i),

@@ -1,6 +1,7 @@
-import { DatePipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { Order } from '../../core/models/order.models';
 import { OrderService } from '../../core/services/order.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -15,7 +16,7 @@ import { canRequestReturn } from '../../core/utils/return-eligibility';
 import { buildOrderTimeline } from '../../core/utils/order-timeline';
 import { statusLabel } from '../../core/utils/status-label';
 
-import { UiBadgeComponent, UiCardComponent, UiEmptyStateComponent, UiOrderLineComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent, statusVariant } from '../../shared/ui';
+import { UiBadgeComponent, UiCardComponent, UiEmptyStateComponent, UiOrderLineComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent, statusVariant, UiToastService } from '../../shared/ui';
 
 /** How long to wait before asking the payment provider again by itself. */
 const RECHECK_AFTER_MS = 4000;
@@ -32,7 +33,7 @@ const HEADINGS: Record<OrderOutcome, { icon: string; title: UiKey; lead: UiKey |
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, DatePipe, NgTemplateOutlet, IwnCurrencyPipe, UiPageHeaderComponent, UiCardComponent, UiSkeletonComponent, UiEmptyStateComponent, UiBadgeComponent, UiTimelineComponent, UiOrderLineComponent],
+  imports: [RouterLink, IwnDatePipe, NgTemplateOutlet, IwnCurrencyPipe, UiPageHeaderComponent, UiCardComponent, UiSkeletonComponent, UiEmptyStateComponent, UiBadgeComponent, UiTimelineComponent, UiOrderLineComponent],
   templateUrl: './order-confirmation.component.html',
   styleUrl: './order-confirmation.component.css',
 })
@@ -46,6 +47,7 @@ export class OrderConfirmationComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly auth = inject(AuthService);
   readonly locale = inject(LocaleService);
+  private readonly toast = inject(UiToastService);
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -187,7 +189,8 @@ export class OrderConfirmationComponent implements OnInit {
         URL.revokeObjectURL(url);
         this.downloadingInvoice.set(false);
       },
-      error: () => {
+      error: (error) => {
+        this.toast.failure(error, this.t('invoiceFailed'));
         this.downloadingInvoice.set(false);
       },
     });

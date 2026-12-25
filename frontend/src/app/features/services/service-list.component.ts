@@ -10,7 +10,7 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ServiceSubscriptionSummary } from '../../core/models/service.models';
 import { serviceTypeLabel } from '../../core/utils/status-label';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
-import { UiEmptyStateComponent, UiSkeletonComponent } from '../../shared/ui';
+import { UiEmptyStateComponent, UiLoadErrorComponent, UiSkeletonComponent } from '../../shared/ui';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
 
 /** Page-local copy (not shared, so kept out of ui-text.ts). */
@@ -34,7 +34,7 @@ type CopyKey = keyof typeof COPY;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RevealOnScrollDirective, RouterLink, IwnCurrencyPipe, UiSkeletonComponent, UiEmptyStateComponent],
+  imports: [RevealOnScrollDirective, RouterLink, IwnCurrencyPipe, UiSkeletonComponent, UiEmptyStateComponent, UiLoadErrorComponent],
   templateUrl: './service-list.component.html',
   styleUrl: './service-list.component.css',
 })
@@ -95,6 +95,12 @@ export class ServiceListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
     this.servicesApi.listServices().subscribe({
       next: (services) => {
         this.services.set(services);

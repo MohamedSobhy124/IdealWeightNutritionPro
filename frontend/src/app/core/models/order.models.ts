@@ -13,6 +13,7 @@ export interface OrderSummary {
 export interface OrderLineContent {
   productId: number;
   title: string;
+  titleAr?: string | null;
   variantName?: string | null;
   variantNameAr?: string | null;
   quantity: number;
@@ -32,7 +33,10 @@ export interface OrderLine extends OrderLineInfo {
   productId: number;
   /** Variant bought (variable products). */
   productVariantId?: number | null;
+  /** The combo this line is, so the same combo can be ordered again. */
+  comboOfferId?: number | null;
   title: string;
+  titleAr?: string | null;
   slug: string;
   quantity: number;
   unitPrice: number;

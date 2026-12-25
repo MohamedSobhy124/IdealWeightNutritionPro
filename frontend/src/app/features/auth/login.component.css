@@ -42,15 +42,15 @@
   padding: 1rem 1.15rem;
   color: rgb(255 255 255);
   background:
-    radial-gradient(ellipse at 100% 0%, rgb(var(--rgb-lime) / 0.28), transparent 55%),
-    radial-gradient(ellipse at 0% 100%, rgb(14 150 170 / 0.55), transparent 60%),
+    radial-gradient(ellipse at 100% 0%, rgb(var(--rgb-lime) / 0.18), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgb(14 150 170 / 0.4), transparent 60%),
     linear-gradient(
       to top,
       rgb(var(--rgb-forest-deep) / 0.96) 0%,
-      rgb(var(--rgb-forest-deep) / 0.8) 50%,
-      rgb(var(--rgb-forest-deep) / 0.55) 100%
+      rgb(var(--rgb-forest-deep) / 0.88) 50%,
+      rgb(var(--rgb-forest-deep) / 0.74) 100%
     ),
-    url('https://idealweightnutrition.ae/Images/Products/AboutUs2.jpeg') center / cover no-repeat,
+    url('/images/stores/store-inside.webp') center / cover no-repeat,
     rgb(var(--rgb-forest-deep));
   box-shadow: var(--shadow-card);
 }

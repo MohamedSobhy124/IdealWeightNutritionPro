@@ -17,6 +17,8 @@
       <ui-skeleton height="3rem" width="100%" />
     </div>
   </div>
+} @else if (failed()) {
+  <ui-load-error (retry)="record.retry()" />
 } @else if (error()) {
   <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
     <a routerLink="/shop" class="ui-btn-secondary">{{ t('backToShop') }}</a>
@@ -165,15 +167,20 @@
                     </p>
                     <div class="flex flex-wrap gap-2">
                       @for (value of option.values; track value.id) {
+                        @let state = valueState(p, option.id, value.id);
+                        @let name = locale.pick(value.value, value.valueAr);
                         <button
                           type="button"
                           class="product-option-chip"
                           [class.product-option-chip--selected]="selectedOptionValues()[option.id] === value.id"
                           [attr.aria-pressed]="selectedOptionValues()[option.id] === value.id"
-                          [disabled]="!isOptionValueAvailable(option.id, value.id)"
+                          [class.product-option-chip--sold-out]="state === 'soldOut'"
+                          [attr.aria-label]="valueLabel(name, state)"
+                          [attr.title]="valueLabel(name, state)"
+                          [disabled]="state === 'none'"
                           (click)="selectOptionValue(option.id, value.id)"
                         >
-                          {{ locale.pick(value.value, value.valueAr) }}
+                          {{ name }}
                         </button>
                       }
                     </div>
@@ -224,16 +231,6 @@
               </div>
             </div>
 
-            @if (wishlistMessage()) {
-              <p class="text-sm text-ink-600" role="status">{{ wishlistMessage() }}</p>
-            }
-            @if (addMessage()) {
-              <p class="pd-added" role="status">
-                <span class="material-icons" aria-hidden="true">check_circle</span>
-                {{ addMessage() }} <a routerLink="/cart" class="font-semibold underline">{{ t('viewCart') }}</a>
-              </p>
-            }
-
             <ul class="pd-trust">
               <li data-tone="brand"><span class="material-icons" aria-hidden="true">verified</span>{{ t('trustedOriginals') }}</li>
               <li data-tone="sky"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('fastDelivery') }}</li>
@@ -251,7 +248,7 @@
                   {{ stockNotifyBusy() ? t('submitting') : t('stockNotifySubscribe') }}
                 </button>
                 @if (stockNotifyMessage()) {
-                  <p class="text-sm" [class.text-danger]="stockNotifyError()" [class.text-success-fg]="!stockNotifyError()">{{ stockNotifyMessage() }}</p>
+                  <p class="text-sm" role="status" [class.text-danger]="stockNotifyError()" [class.text-success-fg]="!stockNotifyError()">{{ stockNotifyMessage() }}</p>
                 }
               </div>
             </ui-card>
@@ -358,9 +355,6 @@
               />
             }
           </div>
-          @if (relatedMessage()) {
-            <p class="mt-3 text-sm text-ink-600">{{ relatedMessage() }}</p>
-          }
         </section>
       }
 

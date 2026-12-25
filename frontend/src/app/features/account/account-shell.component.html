@@ -52,7 +52,7 @@
 
   <div class="mt-6 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
     <nav class="hidden lg:sticky lg:top-32 lg:block lg:self-start" [attr.aria-label]="t('accountMenu')">
-      <ul class="space-y-1">
+      <ul class="m-0 list-none space-y-1 p-0">
         @for (item of sections; track item.link) {
           <li>
             <a
@@ -68,7 +68,7 @@
           </li>
         }
       </ul>
-      <ul class="mt-4 space-y-1 border-t border-[var(--border)] pt-4">
+      <ul class="m-0 mt-4 list-none space-y-1 border-t border-[var(--border)] p-0 pt-4">
         @for (item of shortcuts; track item.link) {
           <li>
             <a

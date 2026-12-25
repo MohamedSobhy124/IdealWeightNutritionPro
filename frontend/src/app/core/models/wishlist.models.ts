@@ -2,6 +2,7 @@ export interface WishlistItem {
   id: number;
   productId: number;
   title: string;
+  titleAr?: string | null;
   slug: string;
   imageUrl: string;
   price: number;

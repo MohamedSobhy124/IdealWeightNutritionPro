@@ -95,16 +95,17 @@ internal sealed class CatalogueService : ICatalogueService
 
         productsQuery = query.SortBy?.ToLowerInvariant() switch
         {
-            "price_low" => productsQuery.OrderBy(p => p.Price),
-            "price_high" => productsQuery.OrderByDescending(p => p.Price),
+            "price_low" => productsQuery.OrderBy(DisplayPrice).ThenBy(p => p.Id),
+            "price_high" => productsQuery.OrderByDescending(DisplayPrice).ThenBy(p => p.Id),
             "newest" => productsQuery.OrderByDescending(p => p.Id),
             "new" => productsQuery.OrderByDescending(p => p.IsNew).ThenByDescending(p => p.Id),
             "trending" => productsQuery.OrderByDescending(p => p.IsTrending).ThenByDescending(p => p.Id),
-            "name" => productsQuery.OrderBy(p => p.Title),
+            "name" => productsQuery.OrderBy(p => p.Title).ThenBy(p => p.Id),
             _ => productsQuery
                 .OrderByDescending(p => p.IsTrending)
                 .ThenByDescending(p => p.IsNew)
                 .ThenBy(p => p.Title)
+                .ThenBy(p => p.Id)
         };
 
         var total = await productsQuery.CountAsync(cancellationToken);
@@ -450,6 +451,12 @@ internal sealed class CatalogueService : ICatalogueService
 
         return sections;
     }
+
+    /// <summary>The price on the product card: same rule as <see cref="ResolveDisplayPricing"/>, for the database.</summary>
+    private static readonly System.Linq.Expressions.Expression<Func<Product, double>> DisplayPrice = p =>
+        p.ProductType == ProductType.Variable && p.Variants.Any(v => !v.IsDeleted && v.StockQuantity > 0)
+            ? (double)p.Variants.Where(v => !v.IsDeleted && v.StockQuantity > 0).Min(v => v.Price)
+            : p.Price;
 
     /// <summary>
     /// Loads only what <see cref="MapListItem"/> reads: no long description/spec text columns,

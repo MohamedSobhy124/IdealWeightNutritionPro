@@ -7,6 +7,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { UiFormFieldComponent, UiPasswordFieldComponent } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { safeReturnUrl } from '../../core/utils/return-url';
 
 /** Shared, view-only copy for the auth screens (login + register). */
 export const AUTH_COPY = {
@@ -74,11 +75,12 @@ export class LoginComponent implements OnInit {
   readonly locale = inject(LocaleService);
 
   readonly loading = signal(false);
+  readonly attempted = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', Validators.required],
   });
 
   /* View-only helpers for the redesigned layout. */
@@ -93,15 +95,25 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (this.route.snapshot.queryParamMap.get('error') === 'google') {
+    const query = this.route.snapshot.queryParamMap;
+    this.returnUrl = safeReturnUrl(query.get('returnUrl'));
+    if (query.get('error') === 'google') {
       this.error.set(this.t('oauthFailed'));
+      this.returnUrl ??= this.auth.takeGoogleReturnUrl();
     }
   }
 
-  /** Where to land after sign-in: a same-site path from ?returnUrl, else the account page. */
-  private returnUrl(): string {
-    const target = this.route.snapshot.queryParamMap.get('returnUrl');
-    return target && target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/auth/') ? target : '/account';
+  /** Where to land after signing in, when not on the account page. */
+  returnUrl: string | null = null;
+
+  emailError(): string | null {
+    const control = this.form.controls.email;
+    if (!this.attempted() || control.valid) return null;
+    return this.t(control.hasError('required') ? 'fieldRequired' : 'invalidEmail');
+  }
+
+  passwordError(): string | null {
+    return this.attempted() && this.form.controls.password.invalid ? this.t('fieldRequired') : null;
   }
 
   t(key: UiKey): string {
@@ -109,6 +121,7 @@ export class LoginComponent implements OnInit {
   }
 
   submit(): void {
+    this.attempted.set(true);
     if (this.form.invalid) return;
     this.loading.set(true);
     this.error.set(null);
@@ -117,8 +130,8 @@ export class LoginComponent implements OnInit {
       next: () => {
         this.cart.load().subscribe();
         this.auth.loadProfile().subscribe({
-          next: () => this.router.navigateByUrl(this.returnUrl()),
-          error: () => this.router.navigateByUrl(this.returnUrl()),
+          next: () => this.router.navigateByUrl(this.returnUrl ?? '/account'),
+          error: () => this.router.navigateByUrl(this.returnUrl ?? '/account'),
         });
       },
       error: (err) => {

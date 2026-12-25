@@ -4,7 +4,8 @@ import { STORE_BRANCHES } from '../../core/utils/store-branches';
 import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, OnInit, PLATFORM_ID, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { EMPTY, Observable, catchError, finalize, merge, switchMap, tap } from 'rxjs';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { CartService } from '../../core/services/cart.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -24,8 +25,11 @@ import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { FlashSaleProductPrice } from '../../core/models/flash-sale.models';
 import { flashPriceFor, withFlashPrices } from '../../core/utils/product-card-pricing';
 import { ProductReviewsComponent } from './product-reviews.component';
-import { UiCardComponent, UiEmptyStateComponent, UiModalComponent, UiProductCardComponent, UiSectionHeaderComponent, UiSkeletonComponent, type UiBreadcrumb } from '../../shared/ui';
+import { UiCardComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiModalComponent, UiProductCardComponent, UiSectionHeaderComponent, UiSkeletonComponent, UiToastService, type UiBreadcrumb } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { isNotFound } from '../../core/utils/load-failure';
+import { recordPage } from '../../core/utils/record-page';
+import { OptionValueState, chooseOptionValue, findVariant, optionValueState, selectionOf } from '../../core/utils/variant-choice';
 import { plainText, productSchema } from '../../core/seo/structured-data';
 import { shouldRefreshAfterHydration } from '../../core/seo/fresh-data';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
@@ -54,6 +58,7 @@ interface InfoTab {
     ProductReviewsComponent,
     IwnCurrencyPipe,
     UiCardComponent,
+    UiLoadErrorComponent,
     UiModalComponent,
     UiSkeletonComponent,
     UiEmptyStateComponent,
@@ -71,7 +76,7 @@ export class ProductDetailComponent implements OnInit {
   private readonly stockNotify = inject(StockNotificationService);
   private readonly whatsapp = inject(WhatsAppService);
   private readonly cart = inject(CartService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly toast = inject(UiToastService);
   private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
   private readonly reviews = inject(ReviewService);
@@ -82,9 +87,10 @@ export class ProductDetailComponent implements OnInit {
   readonly selectedOptionValues = signal<Record<number, number>>({});
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  /** Not "not found": it could not be loaded this time. */
+  readonly failed = signal(false);
+  protected readonly record = recordPage('slug');
   readonly adding = signal(false);
-  readonly addMessage = signal<string | null>(null);
-  readonly wishlistMessage = signal<string | null>(null);
   readonly wishlistBusy = signal(false);
   readonly stockNotifyEmail = signal('');
   readonly stockNotifyPhone = signal('');
@@ -121,9 +127,11 @@ export class ProductDetailComponent implements OnInit {
   readonly storeBranchCount = STORE_BRANCHES.length;
   /** Same-brand picks, excluding this product and anything already in the related rail. */
   readonly brandProducts = signal<ProductListItem[]>([]);
-  readonly brandCards = computed(() => withFlashPrices(this.brandProducts(), this.flashPrices()));
+  readonly brandCards = computed(() => {
+    const shown = new Set(this.relatedProducts().map((item) => item.id));
+    return withFlashPrices(this.brandProducts().filter((item) => !shown.has(item.id)).slice(0, 8), this.flashPrices());
+  });
   readonly relatedBusyId = signal<number | null>(null);
-  readonly relatedMessage = signal<string | null>(null);
 
   readonly selectedVariant = computed(() => this.resolveSelectedVariant());
   private readonly normalPrice = computed(() => this.selectedVariant()?.price ?? this.product()?.price ?? 0);
@@ -314,96 +322,109 @@ export class ProductDetailComponent implements OnInit {
 
   ngOnInit(): void {
     this.whatsapp.getSettings().subscribe((settings) => this.whatsappSettings.set(settings));
-
-    this.route.paramMap.subscribe((params) => {
-      const slug = params.get('slug');
-      if (!slug) {
-        this.error.set(this.t('productNotFound'));
-        this.loading.set(false);
-        return;
-      }
-      this.loading.set(true);
-      this.error.set(null);
-      const refreshLive = shouldRefreshAfterHydration(this.platformId, this.router);
-      this.loadFlashPrices(refreshLive);
-      this.catalogue.getProductBySlug(slug).subscribe({
-        next: (p) => {
-          if (refreshLive) this.refreshLiveFields(slug);
-          this.product.set(p);
-          this.recentlyViewed.record(p);
-          this.initializeVariantSelection(p);
-          this.selectedImage.set(this.uniqueImageUrls(p.imageUrls)[0] ?? null);
-          this.reviewSummary.set(null);
-          this.relatedProducts.set([]);
-          this.brandProducts.set([]);
-          this.relatedMessage.set(null);
-          this.reviews.getProductSummary(p.id).subscribe({
-            next: (summary) => {
-              this.reviewSummary.set(summary);
-              this.applyProductSchema(p);
-            },
-            error: () => this.reviewSummary.set(null),
-          });
-          this.boughtTogether.set([]);
-          this.catalogue.listBoughtTogether(p.id, 3).subscribe({
-            next: (items) => this.boughtTogether.set(items.filter((item) => item.id !== p.id)),
-            error: () => this.boughtTogether.set([]),
-          });
-          if (p.category) {
-            this.catalogue.listProducts({ categoryId: p.category.id, pageSize: 9 }).subscribe({
-              next: (result) =>
-                this.relatedProducts.set(result.items.filter((item) => item.id !== p.id).slice(0, 8)),
-              error: () => this.relatedProducts.set([]),
-            });
-          }
-          if (p.brand) {
-            this.catalogue.listProducts({ brandId: p.brand.id, availability: 'instock', pageSize: 12 }).subscribe({
-              next: (result) => {
-                const taken = new Set(this.relatedProducts().map((item) => item.id));
-                this.brandProducts.set(
-                  result.items.filter((item) => item.id !== p.id && !taken.has(item.id)).slice(0, 8),
-                );
-              },
-              error: () => this.brandProducts.set([]),
-            });
-          }
-          this.applyProductSeo(p);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.error.set(this.t('productNotFound'));
-          this.seo.applyPage({ title: this.t('productNotFound'), noindex: true });
-          this.loading.set(false);
-        },
-      });
-    });
+    this.record.follow((slug) => this.load(slug));
   }
 
-  private loadFlashPrices(fresh: boolean): void {
-    this.flashSales.listProductPrices(fresh).subscribe({
-      next: (prices) => {
+  private load(slug: string | null): Observable<unknown> {
+    this.error.set(null);
+    this.failed.set(false);
+    if (!slug) {
+      this.error.set(this.t('productNotFound'));
+      this.loading.set(false);
+      return EMPTY;
+    }
+    this.loading.set(true);
+    const refreshLive = shouldRefreshAfterHydration(this.platformId, this.router);
+    return merge(
+      this.loadFlashPrices(refreshLive),
+      this.catalogue.getProductBySlug(slug).pipe(
+        catchError((error: unknown) => this.showFailure(error)),
+        switchMap((p) => {
+          this.show(p);
+          return merge(refreshLive ? this.refreshLiveFields(slug) : EMPTY, this.loadExtras(p));
+        }),
+      ),
+    );
+  }
+
+  private show(p: ProductDetail): void {
+    this.product.set(p);
+    this.recentlyViewed.record(p);
+    this.quantity = 1;
+    this.initializeVariantSelection(p);
+    this.selectedImage.set(this.uniqueImageUrls(p.imageUrls)[0] ?? null);
+    this.reviewSummary.set(null);
+    this.relatedProducts.set([]);
+    this.brandProducts.set([]);
+    this.boughtTogether.set([]);
+    this.stockNotifyMessage.set(null);
+    this.applyProductSeo(p);
+    this.loading.set(false);
+  }
+
+  /** Only a product that does not exist may tell search engines so. */
+  private showFailure(error: unknown): Observable<never> {
+    if (isNotFound(error)) {
+      this.error.set(this.t('productNotFound'));
+      this.seo.applyPage({ title: this.t('productNotFound'), noindex: true });
+    } else {
+      this.failed.set(true);
+    }
+    this.loading.set(false);
+    return EMPTY;
+  }
+
+  /** What stands below the product. The page is complete without any of it. */
+  private loadExtras(p: ProductDetail): Observable<unknown> {
+    const optional = <T>(request: Observable<T>, show: (value: T) => void) => request.pipe(tap(show), catchError(() => EMPTY));
+    const others = (items: ProductListItem[]) => items.filter((item) => item.id !== p.id);
+    return merge(
+      optional(this.reviews.getProductSummary(p.id), (summary) => {
+        this.reviewSummary.set(summary);
+        this.applyProductSchema(p);
+      }),
+      optional(this.catalogue.listBoughtTogether(p.id, 3), (items) => this.boughtTogether.set(others(items))),
+      p.category
+        ? optional(this.catalogue.listProducts({ categoryId: p.category.id, pageSize: 9 }), (page) =>
+            this.relatedProducts.set(others(page.items).slice(0, 8)),
+          )
+        : EMPTY,
+      p.brand
+        ? optional(this.catalogue.listProducts({ brandId: p.brand.id, availability: 'instock', pageSize: 12 }), (page) =>
+            this.brandProducts.set(others(page.items)),
+          )
+        : EMPTY,
+    );
+  }
+
+  private loadFlashPrices(fresh: boolean): Observable<unknown> {
+    return this.flashSales.listProductPrices(fresh).pipe(
+      tap((prices) => {
         this.flashPrices.set(prices);
         this.quantity = Math.min(this.quantity, this.maxQuantity());
         const product = this.product();
         if (product) this.applyProductSchema(product);
-      },
-      error: () => this.flashPrices.set([]),
-    });
+      }),
+      catchError(() => {
+        this.flashPrices.set([]);
+        return EMPTY;
+      }),
+    );
   }
 
   /** Swaps in live price/stock after hydrating a prerendered page, keeping the shopper's selections. */
-  private refreshLiveFields(slug: string): void {
-    this.catalogue.getProductBySlug(slug, true).subscribe({
-      next: (live) => {
+  private refreshLiveFields(slug: string): Observable<unknown> {
+    return this.catalogue.getProductBySlug(slug, true).pipe(
+      tap((live) => {
         const current = this.product();
         if (!current || current.id !== live.id) return;
         const variantsChanged =
           JSON.stringify(current.variants.map((v) => v.id)) !== JSON.stringify(live.variants.map((v) => v.id));
         this.product.set(live);
         if (variantsChanged) this.initializeVariantSelection(live);
-      },
-      error: () => undefined,
-    });
+      }),
+      catchError(() => EMPTY),
+    );
   }
 
   private applyProductSeo(p: ProductDetail): void {
@@ -470,7 +491,10 @@ export class ProductDetailComponent implements OnInit {
   }
 
   selectOptionValue(optionId: number, valueId: number): void {
-    this.selectedOptionValues.update((current) => ({ ...current, [optionId]: valueId }));
+    const product = this.product();
+    if (!product) return;
+    this.selectedOptionValues.update((current) => chooseOptionValue(product, current, optionId, valueId));
+    this.stockNotifyMessage.set(null);
     this.quantity = 1;
     this.selectedImage.set(null);
   }
@@ -519,18 +543,14 @@ export class ProductDetailComponent implements OnInit {
     }, behavior === 'smooth' ? 450 : 0);
   }
 
-  isOptionValueAvailable(optionId: number, valueId: number): boolean {
-    const product = this.product();
-    if (!product || product.productType !== 'Variable') return true;
+  valueState(product: ProductDetail, optionId: number, valueId: number): OptionValueState {
+    return optionValueState(product, this.selectedOptionValues(), optionId, valueId);
+  }
 
-    const tentative = { ...this.selectedOptionValues(), [optionId]: valueId };
-    const selectedIds = Object.values(tentative);
-    return product.variants.some(
-      (variant) =>
-        variant.stockQuantity > 0 &&
-        selectedIds.every((id) => variant.optionValueIds.includes(id)) &&
-        variant.optionValueIds.length >= selectedIds.length
-    );
+  /** What a screen reader says for a value that cannot simply be bought. */
+  valueLabel(name: string, state: OptionValueState): string | null {
+    if (state === 'available') return null;
+    return this.t(state === 'soldOut' ? 'optionOutOfStock' : 'optionNotMade').replace('{name}', name);
   }
 
   isInWishlist(productId: number): boolean {
@@ -538,21 +558,12 @@ export class ProductDetailComponent implements OnInit {
   }
 
   toggleWishlist(product: ProductDetail): void {
-    if (!this.auth.isAuthenticated()) {
-      this.wishlistMessage.set(this.t('loginForWishlist'));
-      return;
-    }
+    if (!this.wishlist.requireSignIn()) return;
     this.wishlistBusy.set(true);
-    this.wishlistMessage.set(null);
-    this.wishlist.toggle(product.id).subscribe({
-      next: () => {
-        this.wishlistBusy.set(false);
-      },
-      error: () => {
-        this.wishlistMessage.set(this.t('wishlistFailed'));
-        this.wishlistBusy.set(false);
-      },
-    });
+    this.wishlist
+      .toggle(product.id)
+      .pipe(finalize(() => this.wishlistBusy.set(false)))
+      .subscribe({ error: () => undefined });
   }
 
   subscribeStockNotify(product: ProductDetail): void {
@@ -574,8 +585,8 @@ export class ProductDetailComponent implements OnInit {
         productVariantId: variantId,
       })
       .subscribe({
-        next: (res) => {
-          this.stockNotifyMessage.set(res.message || this.t('stockNotifySubscribed'));
+        next: () => {
+          this.stockNotifyMessage.set(this.t('stockNotifySubscribed'));
           this.stockNotifyBusy.set(false);
         },
         error: (err) => {
@@ -589,12 +600,11 @@ export class ProductDetailComponent implements OnInit {
   addToCart(product: ProductDetail): void {
     const variant = this.selectedVariant();
     if (this.isVariable(product) && !variant) {
-      this.addMessage.set(this.t('selectVariant'));
+      this.toast.warning(this.t('selectVariant'));
       return;
     }
 
     this.adding.set(true);
-    this.addMessage.set(null);
     this.cart
       .addItem({
         productId: product.id,
@@ -604,7 +614,7 @@ export class ProductDetailComponent implements OnInit {
       .subscribe({
         next: () => this.adding.set(false),
         error: (err) => {
-          this.addMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
+          this.cart.announceAddFailed(err);
           this.adding.set(false);
         },
       });
@@ -613,13 +623,12 @@ export class ProductDetailComponent implements OnInit {
   buyNow(product: ProductDetail): void {
     const variant = this.selectedVariant();
     if (this.isVariable(product) && !variant) {
-      this.addMessage.set(this.t('selectVariant'));
+      this.toast.warning(this.t('selectVariant'));
       return;
     }
     if (!this.displayInStock()) return;
 
     this.adding.set(true);
-    this.addMessage.set(null);
     this.cart
       .addItem({
         productId: product.id,
@@ -632,7 +641,7 @@ export class ProductDetailComponent implements OnInit {
           this.router.navigate(['/checkout']);
         },
         error: (err) => {
-          this.addMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
+          this.cart.announceAddFailed(err);
           this.adding.set(false);
         },
       });
@@ -641,7 +650,6 @@ export class ProductDetailComponent implements OnInit {
   relatedQuickAdd(product: ProductListItem): void {
     if (!product.inStock || this.relatedBusyId() !== null) return;
     this.relatedBusyId.set(product.id);
-    this.relatedMessage.set(null);
     this.cart
       .addItem({
         productId: product.id,
@@ -651,29 +659,19 @@ export class ProductDetailComponent implements OnInit {
       .subscribe({
         next: () => this.relatedBusyId.set(null),
         error: (err) => {
-          this.relatedMessage.set(apiErrorMessage(err, this.t('addToCartFailed')));
+          this.cart.announceAddFailed(err);
           this.relatedBusyId.set(null);
         },
       });
   }
 
   relatedToggleWishlist(product: ProductListItem): void {
-    if (!this.auth.isAuthenticated()) {
-      this.relatedMessage.set(this.t('loginForWishlist'));
-      return;
-    }
-    if (this.relatedBusyId() !== null) return;
+    if (!this.wishlist.requireSignIn() || this.relatedBusyId() !== null) return;
     this.relatedBusyId.set(product.id);
-    this.relatedMessage.set(null);
-    this.wishlist.toggle(product.id).subscribe({
-      next: () => {
-        this.relatedBusyId.set(null);
-      },
-      error: () => {
-        this.relatedMessage.set(this.t('wishlistFailed'));
-        this.relatedBusyId.set(null);
-      },
-    });
+    this.wishlist
+      .toggle(product.id)
+      .pipe(finalize(() => this.relatedBusyId.set(null)))
+      .subscribe({ error: () => undefined });
   }
 
   openImageZoom(): void {
@@ -692,28 +690,14 @@ export class ProductDetailComponent implements OnInit {
 
     const first =
       product.variants.find((variant) => variant.stockQuantity > 0) ?? product.variants[0];
-    const selection: Record<number, number> = {};
-    for (const option of product.options) {
-      const value = option.values.find((entry) => first.optionValueIds.includes(entry.id));
-      if (value) selection[option.id] = value.id;
-    }
-    this.selectedOptionValues.set(selection);
+    this.selectedOptionValues.set(selectionOf(product, first.optionValueIds));
   }
 
   private resolveSelectedVariant(): ProductVariant | null {
     const product = this.product();
     if (!product || product.productType !== 'Variable') return null;
 
-    const selectedIds = Object.values(this.selectedOptionValues());
-    if (selectedIds.length !== product.options.length) return null;
-
-    return (
-      product.variants.find(
-        (variant) =>
-          variant.optionValueIds.length === selectedIds.length &&
-          selectedIds.every((id) => variant.optionValueIds.includes(id))
-      ) ?? null
-    );
+    return findVariant(product, this.selectedOptionValues());
   }
 
   private uniqueImageUrls(urls: string[]): string[] {

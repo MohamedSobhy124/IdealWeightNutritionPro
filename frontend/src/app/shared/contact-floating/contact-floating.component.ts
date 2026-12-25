@@ -6,11 +6,17 @@ import { LocaleService } from '../../core/services/locale.service';
 import { WhatsAppService } from '../../core/services/whatsapp.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 
+/** Cart, checkout, sign-in, account and order pages. */
+export function coversForms(path: string): boolean {
+  return /^\/(cart|checkout|auth|account|order|orders|returns)(\/|$)/.test(path) || /^\/services\/[^/]+\/checkout$/.test(path);
+}
+
 @Component({
   selector: 'app-contact-floating',
   standalone: true,
   templateUrl: './contact-floating.component.html',
   styleUrl: './contact-floating.component.css',
+  host: { '[class.in-the-way]': 'inTheWay()', '[class.has-whatsapp]': 'whatsappEnabled()' },
 })
 export class ContactFloatingComponent implements OnInit {
   private readonly whatsapp = inject(WhatsAppService);
@@ -23,12 +29,12 @@ export class ContactFloatingComponent implements OnInit {
   readonly callEnabled = signal(false);
   readonly callUrl = signal<string | null>(null);
   readonly isShopRoute = signal(false);
+  /** Pages where the buttons would lie over totals, fields or payment choices on a phone. */
+  readonly inTheWay = signal(false);
 
   ngOnInit(): void {
-    this.isShopRoute.set(this.router.url.startsWith('/shop'));
-    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
-      this.isShopRoute.set(this.router.url.startsWith('/shop'));
-    });
+    this.followPage();
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => this.followPage());
 
     this.whatsapp.getSettings().subscribe((settings) => {
       if (!settings?.enabled || !settings.phoneNumber) return;
@@ -42,6 +48,12 @@ export class ContactFloatingComponent implements OnInit {
       this.callUrl.set(this.call.buildTelUrl(settings.phoneNumber));
       this.callEnabled.set(true);
     });
+  }
+
+  private followPage(): void {
+    const path = this.router.url.split(/[?#]/)[0];
+    this.isShopRoute.set(path.startsWith('/shop'));
+    this.inTheWay.set(coversForms(path));
   }
 
   t(key: UiKey): string {

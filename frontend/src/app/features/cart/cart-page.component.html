@@ -83,6 +83,12 @@
             </div>
           </div>
         }
+        @if (blocked()) {
+          <p class="cart-blocked" role="status">
+            <span class="material-icons" aria-hidden="true">info</span>
+            {{ t('cartBlocked') }}
+          </p>
+        }
         <ul class="cart-list">
           @for (item of items(); track item.lineId; let i = $index) {
             <li class="cart-line" [style.animation-delay.ms]="40 * i">
@@ -104,11 +110,19 @@
                         {{ priceChange(item) }}
                       </p>
                     }
-                    @if (!item.inStock) {
-                      <p class="cart-line__stock">
-                        <span class="material-icons text-[14px]" aria-hidden="true">schedule</span>
-                        {{ t('limitedStock') }}
-                      </p>
+                    @switch (lineStock(item)) {
+                      @case ('out') {
+                        <p class="cart-line__stock cart-line__stock--out">
+                          <span class="material-icons text-[14px]" aria-hidden="true">block</span>
+                          {{ t('outOfStock') }}
+                        </p>
+                      }
+                      @case ('over') {
+                        <p class="cart-line__stock">
+                          <span class="material-icons text-[14px]" aria-hidden="true">schedule</span>
+                          {{ t('cartLineOver').replace('{n}', '' + item.maxQuantity) }}
+                        </p>
+                      }
                     }
                   </div>
                   <button
@@ -125,7 +139,7 @@
 
                 <div class="cart-line__bottom">
                   <div class="cart-stepper" role="group" [attr.aria-label]="t('quantity')">
-                    <button type="button" class="cart-stepper__btn" (click)="changeQty(item, item.quantity - 1)" [disabled]="updating()" [attr.aria-label]="t('quantity') + ' −'">
+                    <button type="button" class="cart-stepper__btn" (click)="changeQty(item, oneFewer(item))" [disabled]="updating()" [attr.aria-label]="t('quantity') + ' −'">
                       <span class="material-icons text-[18px]" aria-hidden="true">remove</span>
                     </button>
                     <span class="cart-stepper__value" aria-live="polite">{{ item.quantity }}</span>
@@ -226,12 +240,21 @@
             <strong>{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</strong>
           </div>
 
-          <a routerLink="/checkout" class="cart-go hidden lg:flex">
-            <span class="cart-go__shine" aria-hidden="true"></span>
-            <span class="material-icons" aria-hidden="true">lock</span>
-            <span class="cart-go__label">{{ t('proceedCheckout') }}</span>
-            <span class="cart-go__total">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</span>
-          </a>
+          @if (blocked()) {
+            <button type="button" disabled class="cart-go hidden lg:flex">
+              <span class="cart-go__shine" aria-hidden="true"></span>
+              <span class="material-icons" aria-hidden="true">lock</span>
+              <span class="cart-go__label">{{ t('proceedCheckout') }}</span>
+              <span class="cart-go__total">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</span>
+            </button>
+          } @else {
+            <a routerLink="/checkout" class="cart-go hidden lg:flex">
+              <span class="cart-go__shine" aria-hidden="true"></span>
+              <span class="material-icons" aria-hidden="true">lock</span>
+              <span class="cart-go__label">{{ t('proceedCheckout') }}</span>
+              <span class="cart-go__total">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</span>
+            </a>
+          }
 
           <ul class="cart-trust">
             <li><span class="material-icons" aria-hidden="true">verified_user</span>{{ t('securePayments') }}</li>
@@ -256,12 +279,21 @@
         <span class="cart-bar__label">{{ t('total') }} · {{ countLabel() }}</span>
         <strong class="cart-bar__amount">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</strong>
       </div>
-      <a routerLink="/checkout" class="cart-go cart-go--bar">
-        <span class="cart-go__shine" aria-hidden="true"></span>
-        <span class="material-icons" aria-hidden="true">lock</span>
-        <span class="cart-go__label">{{ t('checkout') }}</span>
-        <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
-      </a>
+      @if (blocked()) {
+        <button type="button" disabled class="cart-go cart-go--bar">
+          <span class="cart-go__shine" aria-hidden="true"></span>
+          <span class="material-icons" aria-hidden="true">lock</span>
+          <span class="cart-go__label">{{ t('checkout') }}</span>
+          <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+        </button>
+      } @else {
+        <a routerLink="/checkout" class="cart-go cart-go--bar">
+          <span class="cart-go__shine" aria-hidden="true"></span>
+          <span class="material-icons" aria-hidden="true">lock</span>
+          <span class="cart-go__label">{{ t('checkout') }}</span>
+          <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+        </a>
+      }
     </div>
   }
 </section>

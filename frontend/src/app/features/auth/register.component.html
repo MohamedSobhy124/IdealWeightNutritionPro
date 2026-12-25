@@ -46,14 +46,14 @@
           <fieldset class="ap-group">
             <legend class="ap-group__legend"><span class="ap-group__num" aria-hidden="true">1</span>{{ c('stepDetails') }}</legend>
 
-            <ui-form-field [label]="t('fullName')">
+            <ui-form-field [label]="t('fullName')" [error]="nameError()">
               <div class="ap-field">
                 <span class="material-icons ap-field__icon" aria-hidden="true">person</span>
                 <input type="text" formControlName="fullName" name="fullName" autocomplete="name" class="ui-input" />
               </div>
             </ui-form-field>
 
-            <ui-form-field [label]="t('email')">
+            <ui-form-field [label]="t('email')" [error]="emailError()">
               <div class="ap-field">
                 <span class="material-icons ap-field__icon" aria-hidden="true">mail</span>
                 <input type="email" formControlName="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" class="ui-input" />
@@ -127,7 +127,7 @@
           <fieldset class="ap-group">
             <legend class="ap-group__legend"><span class="ap-group__num" aria-hidden="true">3</span>{{ c('stepSecure') }}</legend>
 
-            <ui-form-field [label]="t('password')">
+            <ui-form-field [label]="t('password')" [hint]="t('passwordRules')" [error]="passwordError()">
               <div class="ap-field">
                 <span class="material-icons ap-field__icon" aria-hidden="true">lock</span>
                 <ui-password-field [showLabel]="t('showPassword')" [hideLabel]="t('hidePassword')">
@@ -144,7 +144,7 @@
             </p>
           }
 
-          <button type="submit" class="ui-btn-gradient ui-btn-lg ap-submit" [disabled]="form.invalid || loading() || !emailVerified()" [attr.aria-busy]="loading()">
+          <button type="submit" class="ui-btn-gradient ui-btn-lg ap-submit" [disabled]="loading()" [attr.aria-busy]="loading()">
             @if (loading()) {
               <span class="material-icons animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
             }
@@ -157,14 +157,14 @@
 
         <p class="ap-divider"><span>{{ t('or') }}</span></p>
 
-        <button type="button" class="ui-btn-secondary ui-btn-lg ap-google" (click)="auth.loginWithGoogle()">
+        <button type="button" class="ui-btn-secondary ui-btn-lg ap-google" (click)="auth.loginWithGoogle(returnUrl)">
           <span class="ap-google__mark" aria-hidden="true">G</span>
           {{ t('signInWithGoogle') }}
         </button>
 
         <p class="ap-switch">
           {{ t('alreadyHaveAccount') }}
-          <a routerLink="/auth/login">{{ t('signIn') }}</a>
+          <a routerLink="/auth/login" [queryParams]="{ returnUrl }">{{ t('signIn') }}</a>
         </p>
       </div>
 

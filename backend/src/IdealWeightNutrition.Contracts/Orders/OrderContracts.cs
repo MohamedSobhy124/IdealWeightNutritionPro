@@ -5,6 +5,8 @@ public sealed class OrderLineContentDto
 {
     public required int ProductId { get; init; }
     public required string Title { get; init; }
+    /// <summary>The Arabic name, when the product has one.</summary>
+    public string? TitleAr { get; init; }
     public string? VariantName { get; init; }
     public string? VariantNameAr { get; init; }
     public required int Quantity { get; init; }
@@ -17,8 +19,12 @@ public sealed class OrderLineDto
     /// <summary>The variant bought (variable products), so "order again" can re-add the same option.</summary>
     public int? ProductVariantId { get; init; }
     public required string Title { get; init; }
+    /// <summary>The Arabic name, when the product has one.</summary>
+    public string? TitleAr { get; init; }
     public string? VariantName { get; init; }
     public string? VariantNameAr { get; init; }
+    /// <summary>The combo bought, so "order again" can add it again.</summary>
+    public int? ComboOfferId { get; init; }
     /// <summary>Set when a combo was bought; the product fields then hold its first product.</summary>
     public string? ComboName { get; init; }
     public string? ComboNameAr { get; init; }

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { Component, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -22,7 +22,7 @@ const NOTIFICATION_PRESENTATION: Record<string, { icon: string; tone: string }> 
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [DatePipe],
+  imports: [IwnDatePipe],
   templateUrl: './notification-bell.component.html',
   styleUrl: './notification-bell.component.css',
 })
@@ -141,19 +141,27 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
     this.open.set(false);
   }
 
+  /** Older customer notifications were stored with the staff address of the order or return. */
+  private forReader(path: string): string {
+    const roles = this.auth.profile()?.roles ?? [];
+    if (roles.includes('Admin') || roles.includes('Employee')) return path;
+    const staffPage = /^\/admin\/(orders|returns)\/(\d+)/.exec(path);
+    if (staffPage) return staffPage[1] === 'orders' ? `/order/confirmation/${staffPage[2]}` : `/returns/${staffPage[2]}`;
+    return path.startsWith('/admin') ? '/account' : path;
+  }
+
   navigateLink(link: string): void {
     if (!link) return;
     try {
       const url = new URL(link, window.location.origin);
       if (url.origin === window.location.origin) {
-        const path = url.pathname + url.search + url.hash;
-        this.router.navigateByUrl(path);
+        this.router.navigateByUrl(this.forReader(url.pathname + url.search + url.hash));
       } else {
         window.location.href = link;
       }
     } catch {
       if (link.startsWith('/')) {
-        this.router.navigateByUrl(link);
+        this.router.navigateByUrl(this.forReader(link));
       } else {
         window.location.href = link;
       }

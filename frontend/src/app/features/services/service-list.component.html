@@ -19,7 +19,7 @@
           @if (loading()) {
             <ui-skeleton width="2.5rem" height="1.9rem" />
           } @else {
-            {{ services().length }}
+            {{ error() ? '–' : services().length }}
           }
         </dd>
       </div>
@@ -77,7 +77,7 @@
     </div>
   } @else if (error()) {
     <div class="svc-empty">
-      <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" />
+      <ui-load-error [title]="error()" (retry)="load()" />
     </div>
   } @else if (services().length === 0) {
     <div class="svc-empty">

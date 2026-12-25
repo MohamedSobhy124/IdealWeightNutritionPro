@@ -130,11 +130,8 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             if (inOrders)
                 throw new InvalidOperationException("Cannot delete option used in ordered variants.");
 
-            var cartLines = await _db.ShoppingCartLines
-                .Where(c => c.ProductVariantId.HasValue && variantIds.Contains(c.ProductVariantId.Value))
-                .ToListAsync(cancellationToken);
-            foreach (var line in cartLines)
-                line.ProductVariantId = null;
+            // Carts keep the deleted variant, so the line shows as out of stock and the customer decides.
+            // Clearing it here made the cart pick the cheapest other option without saying so.
 
             var links = await _db.ProductVariantOptionValues
                 .Where(vov => valueIds.Contains(vov.ProductOptionValueId))
@@ -213,11 +210,8 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             if (inOrders)
                 throw new InvalidOperationException("Cannot delete value used in ordered variants.");
 
-            var cartLines = await _db.ShoppingCartLines
-                .Where(c => c.ProductVariantId.HasValue && variantIds.Contains(c.ProductVariantId.Value))
-                .ToListAsync(cancellationToken);
-            foreach (var line in cartLines)
-                line.ProductVariantId = null;
+            // Carts keep the deleted variant, so the line shows as out of stock and the customer decides.
+            // Clearing it here made the cart pick the cheapest other option without saying so.
 
             var links = await _db.ProductVariantOptionValues
                 .Where(vov => vov.ProductOptionValueId == valueId)

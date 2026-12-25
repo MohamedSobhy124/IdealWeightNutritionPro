@@ -8,6 +8,8 @@
             <ui-skeleton height="3rem" class="rounded-xl" />
             <ui-skeleton height="3rem" class="rounded-xl" />
           </div>
+        } @else if (ordersFailed()) {
+          <ui-load-error (retry)="loadOrders()" />
         } @else if (orders().length === 0) {
           <p class="text-sm text-ink-500">
             {{ t('noOrders') }}
@@ -19,7 +21,7 @@
               <li class="ui-hover-lift flex items-center justify-between gap-3 rounded-xl px-1 py-3 first:pt-0 last:pb-0">
                 <a [routerLink]="['/order/confirmation', order.id]" class="min-w-0">
                   <p class="truncate text-sm font-medium text-ink-900">{{ t('orderLabel') }} #{{ order.id }}</p>
-                  <p class="text-xs text-ink-500">{{ order.orderDate | date: 'mediumDate' }}</p>
+                  <p class="text-xs text-ink-500">{{ order.orderDate | iwnDate }}</p>
                 </a>
                 <div class="flex shrink-0 flex-col items-end gap-1">
                   <ui-badge [variant]="statusVariant(order.orderStatus)">{{ labelStatus(order.orderStatus) }}</ui-badge>
@@ -38,6 +40,8 @@
             <ui-skeleton height="3rem" class="rounded-xl" />
             <ui-skeleton height="3rem" class="rounded-xl" />
           </div>
+        } @else if (subscriptionsFailed()) {
+          <ui-load-error (retry)="loadSubscriptions()" />
         } @else if (subscriptions().length === 0) {
           <p class="text-sm text-ink-500">
             {{ t('noSubscriptions') }}
@@ -49,7 +53,7 @@
               <li class="ui-hover-lift flex items-center justify-between gap-3 rounded-xl px-1 py-3 first:pt-0 last:pb-0">
                 <a [routerLink]="['/services/confirmation', sub.id]" class="min-w-0">
                   <p class="truncate text-sm font-medium text-ink-900">{{ displaySubscriptionTitle(sub) }}</p>
-                  <p class="text-xs text-ink-500">{{ sub.purchaseDate | date: 'mediumDate' }}</p>
+                  <p class="text-xs text-ink-500">{{ sub.purchaseDate | iwnDate }}</p>
                 </a>
                 <div class="flex shrink-0 flex-col items-end gap-1">
                   <ui-badge [variant]="statusVariant(sub.status)">{{ labelStatus(sub.status) }}</ui-badge>

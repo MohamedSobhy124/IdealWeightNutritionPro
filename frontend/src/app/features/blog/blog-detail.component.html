@@ -7,6 +7,8 @@
       <ui-skeleton height="2.5rem" width="90%" />
       <ui-skeleton height="12rem" />
     </div>
+  } @else if (failed()) {
+    <ui-load-error (retry)="record.retry()" />
   } @else if (error()) {
     <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
       <a routerLink="/blog" class="ui-btn-secondary">{{ t('allArticles') }}</a>
@@ -28,7 +30,7 @@
 
         <div class="flex flex-wrap items-center gap-2 rounded-xl border border-ink-200 bg-ink-50/80 px-4 py-3 text-xs sm:text-sm">
           <ui-badge variant="brand">{{ displayCategory(p) }}</ui-badge>
-          <span class="text-ink-500">{{ p.publishedDate | date: 'longDate' }}</span>
+          <span class="text-ink-500">{{ p.publishedDate | iwnDate: 'long' }}</span>
           <span class="text-ink-300">·</span>
           <span class="text-ink-500">{{ p.readTime }} {{ t('minRead') }}</span>
           <span class="text-ink-300">·</span>

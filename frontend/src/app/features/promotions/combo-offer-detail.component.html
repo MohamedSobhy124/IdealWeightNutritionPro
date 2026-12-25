@@ -9,6 +9,8 @@
         <ui-skeleton height="2.75rem" width="40%" />
       </div>
     </div>
+  } @else if (failed()) {
+    <ui-load-error (retry)="record.retry()" />
   } @else if (error()) {
     <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true">
       <a routerLink="/combos" class="ui-btn-secondary">{{ t('allComboOffers') }}</a>
@@ -65,7 +67,7 @@
             {{ t('saleEndsIn') }}
             <app-flash-sale-countdown [endDate]="c.endDate" [live]="true" />
             <span class="text-citrus-fg">·</span>
-            {{ c.endDate | date: 'mediumDate' }}
+            {{ c.endDate | iwnDate }}
           </div>
 
           <ui-badge [variant]="c.inStock ? 'success' : 'danger'" [dot]="true">
@@ -81,10 +83,6 @@
               <span class="material-icons text-base leading-none" aria-hidden="true">local_shipping</span>
               {{ freeText }}
             </ui-badge>
-          }
-
-          @if (cartMessage()) {
-            <p class="rounded-xl bg-success-soft px-4 py-3 text-sm text-success-fg" role="status">{{ cartMessage() }}</p>
           }
 
           <button

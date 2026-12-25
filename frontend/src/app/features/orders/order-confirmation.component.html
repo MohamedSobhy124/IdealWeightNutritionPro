@@ -58,7 +58,7 @@
         <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt class="text-ink-500">{{ t('placed') }}</dt>
-            <dd class="font-medium text-ink-900">{{ o.orderDate | date: 'medium' }}</dd>
+            <dd class="font-medium text-ink-900">{{ o.orderDate | iwnDate: 'dateTime' }}</dd>
           </div>
           <div>
             <dt class="text-ink-500">{{ t('status') }}</dt>
@@ -83,7 +83,7 @@
         <ul class="divide-y divide-ink-100 text-sm">
           @for (item of o.items; track item.orderDetailId) {
             <li class="flex justify-between gap-3 py-2.5">
-              <ui-order-line class="text-ink-700" [title]="item.title" [line]="item"> × {{ item.quantity }}</ui-order-line>
+              <ui-order-line class="text-ink-700" [title]="item.title" [titleAr]="item.titleAr" [line]="item"> × {{ item.quantity }}</ui-order-line>
               <span class="shrink-0 font-medium tabular-nums text-ink-900">{{ item.lineTotal | iwnCurrency }}</span>
             </li>
           }

@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { ServiceSubscriptionService } from '../../core/services/service-subscription.service';
@@ -10,7 +10,7 @@ import { ServicePurchaseSummary } from '../../core/models/service-purchase.model
 import { serviceTypeLabel, statusLabel } from '../../core/utils/status-label';
 import {
   UiBadgeComponent,
-  UiEmptyStateComponent,
+  UiEmptyStateComponent, UiLoadErrorComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
   statusVariant,
@@ -21,11 +21,11 @@ import {
   standalone: true,
   imports: [
     RouterLink,
-    DatePipe,
+    IwnDatePipe,
     IwnCurrencyPipe,
     UiPageHeaderComponent,
     UiSkeletonComponent,
-    UiEmptyStateComponent,
+    UiEmptyStateComponent, UiLoadErrorComponent,
     UiBadgeComponent,
   ],
   templateUrl: './my-subscriptions.component.html',
@@ -38,6 +38,7 @@ export class MySubscriptionsComponent implements OnInit {
 
   readonly purchases = signal<ServicePurchaseSummary[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly statusVariant = statusVariant;
 
   t(key: UiKey): string {
@@ -57,12 +58,21 @@ export class MySubscriptionsComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
     this.servicesApi.listMyPurchases().subscribe({
       next: (purchases) => {
         this.purchases.set(purchases);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.failed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 }

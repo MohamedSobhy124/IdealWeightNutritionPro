@@ -41,8 +41,6 @@ import { HomeServicesComponent } from './sections/home-services.component';
 import { HomeBlogComponent } from './sections/home-blog.component';
 import { OrderService } from '../../core/services/order.service';
 import { CartItem } from '../../core/models/cart.models';
-import { UiToastService } from '../../shared/ui/ui-toast.service';
-import { apiErrorMessage } from '../../core/utils/api-error';
 import { BlogService } from '../../core/services/blog.service';
 import { BlogPostSummary } from '../../core/models/blog.models';
 import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
@@ -97,7 +95,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly reviewsApi = inject(ReviewService);
   private readonly seo = inject(SeoService);
   private readonly ordersApi = inject(OrderService);
-  private readonly toast = inject(UiToastService);
 
   readonly flashSales = signal<FlashSaleSummary[]>([]);
   readonly combos = signal<ComboOfferSummary[]>([]);
@@ -178,7 +175,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   });
 
   /** Store photo for the "Our stores" teaser. */
-  readonly storePhoto = 'https://idealweightnutrition.ae/Images/Products/AboutUs0.jpeg';
+  readonly storePhoto = '/images/stores/store-front.webp';
 
   readonly welcomePoints = computed(() => [
     this.t('homeWelcomePoint1'),
@@ -264,7 +261,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly recentlyViewed = inject(RecentlyViewedService);
 
   /** Store photo shown in the hero until an admin video/poster banner is uploaded. */
-  private static readonly heroFallbackPhoto = 'https://idealweightnutrition.ae/Images/Products/AboutUs2.jpeg';
+  private static readonly heroFallbackPhoto = '/images/stores/store-inside.webp';
   private readonly nav = inject(StorefrontNavService);
   private static readonly homeSectionLimit = 4;
   private static readonly productSectionSize = 12;
@@ -342,7 +339,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
       next: () => this.quickAddBusyId.set(null),
       error: (err) => {
         this.quickAddBusyId.set(null);
-        this.toast.error(apiErrorMessage(err, this.t('cartUpdateFailed')));
+        this.cart.announceUpdateFailed(err);
       },
     });
   }
@@ -376,7 +373,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   }
 
   toggleWishlist(_event: Event, productId: number): void {
-    if (!this.auth.isAuthenticated()) return;
+    if (!this.wishlist.requireSignIn()) return;
     this.wishlistBusyId.set(productId);
     this.wishlist.toggle(productId).subscribe({
       next: () => this.wishlistBusyId.set(null),

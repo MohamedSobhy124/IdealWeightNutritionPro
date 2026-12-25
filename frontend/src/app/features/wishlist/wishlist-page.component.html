@@ -14,19 +14,12 @@
       }
     </div>
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" />
+    <ui-load-error [title]="error()" (retry)="load()" />
   } @else if (items().length === 0) {
     <ui-empty-state icon="favorite_border" [title]="t('wishlistEmpty')">
       <a routerLink="/shop" class="ui-btn-primary">{{ t('startShopping') }}</a>
     </ui-empty-state>
   } @else {
-    @if (message()) {
-      <p class="wishlist-toast rounded-xl px-4 py-3 text-sm" role="status" aria-live="polite">
-        {{ message() }}
-        <a routerLink="/cart" class="ms-2 font-medium text-brand-700 underline">{{ t('viewCart') }}</a>
-      </p>
-    }
-
     <div class="product-grid ui-stagger-children">
       @for (item of items(); track item.id) {
         @let pricing = cardPricing(item);

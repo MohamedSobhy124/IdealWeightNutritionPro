@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { BlogService } from '../../core/services/blog.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -9,7 +9,7 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { BlogPostSummary } from '../../core/models/blog.models';
 import {
   UiArticleCardComponent,
-  UiEmptyStateComponent,
+  UiEmptyStateComponent, UiLoadErrorComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
 } from '../../shared/ui';
@@ -18,11 +18,11 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
-    DatePipe,
+    IwnDatePipe,
     UiPageHeaderComponent,
     UiArticleCardComponent,
     UiSkeletonComponent,
-    UiEmptyStateComponent,
+    UiEmptyStateComponent, UiLoadErrorComponent,
   ],
   templateUrl: './blog-list.component.html',
   styleUrl: './blog-list.component.css',
@@ -58,6 +58,12 @@ export class BlogListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set(null);
     this.blog.listPosts().subscribe({
       next: (posts) => {
         this.posts.set(posts);

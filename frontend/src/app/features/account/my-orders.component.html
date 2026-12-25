@@ -9,6 +9,8 @@
         <ui-skeleton height="6rem" class="rounded-2xl" />
       }
     </div>
+  } @else if (failed()) {
+    <ui-load-error (retry)="load()" />
   } @else if (orders().length === 0) {
     <ui-empty-state icon="receipt_long" [title]="t('noOrders')">
       <a routerLink="/shop" class="ui-btn-primary">{{ t('startShopping') }}</a>
@@ -34,7 +36,7 @@
               <p class="text-base font-semibold text-ink-900 group-hover:text-brand-700">
                 {{ t('orderLabel') }} #{{ order.id }}
               </p>
-              <p class="mt-0.5 text-sm text-ink-500">{{ order.orderDate | date: 'mediumDate' }}</p>
+              <p class="mt-0.5 text-sm text-ink-500">{{ order.orderDate | iwnDate }}</p>
             </a>
             <div class="flex flex-col items-end gap-1">
               <ui-badge [variant]="statusVariant(order.orderStatus)">{{ labelStatus(order.orderStatus) }}</ui-badge>

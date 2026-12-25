@@ -12,9 +12,11 @@ import { FlashSaleService } from '../../core/services/flash-sale.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
-import { WishlistService } from '../../core/services/wishlist.service';import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
+import { WishlistService } from '../../core/services/wishlist.service';
+import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
+import { nextTabIndex } from '../../core/utils/tab-keys';
 import {
   ProductCardPricing,
   resolveProductCardPricing,
@@ -27,6 +29,7 @@ import {
 import {
   UiBadgeComponent,
   UiEmptyStateComponent,
+  UiLoadErrorComponent,
   UiProductCardComponent,
   UiSkeletonComponent,
 } from '../../shared/ui';
@@ -57,6 +60,7 @@ type CopyKey = keyof typeof COPY;
     UiProductCardComponent,
     UiSkeletonComponent,
     UiEmptyStateComponent,
+    UiLoadErrorComponent,
     UiBadgeComponent,
   ],
   templateUrl: './offers-page.component.html',
@@ -78,6 +82,8 @@ export class OffersPageComponent implements OnInit {
   readonly combos = signal<ComboOfferSummary[]>([]);
   readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
   readonly loading = signal(true);
+  /** At least one kind of offer could not be loaded. */
+  readonly failed = signal(false);
   readonly wishlistBusyId = signal<number | null>(null);
   readonly quickAddBusyId = signal<number | null>(null);
   readonly tabs = computed(() => {
@@ -124,26 +130,8 @@ export class OffersPageComponent implements OnInit {
   onTabsKeydown(event: KeyboardEvent): void {
     const tabs = this.tabs();
     const current = tabs.findIndex((tab) => tab.id === this.activeTab());
-    if (current < 0) return;
-    let next: number;
-    switch (event.key) {
-      case 'ArrowRight':
-      case 'ArrowDown':
-        next = (current + 1) % tabs.length;
-        break;
-      case 'ArrowLeft':
-      case 'ArrowUp':
-        next = (current - 1 + tabs.length) % tabs.length;
-        break;
-      case 'Home':
-        next = 0;
-        break;
-      case 'End':
-        next = tabs.length - 1;
-        break;
-      default:
-        return;
-    }
+    const next = nextTabIndex(event.key, current, tabs.length, this.locale.isArabic());
+    if (next === null) return;
     event.preventDefault();
     const id = tabs[next].id;
     this.setTab(id);
@@ -177,7 +165,7 @@ export class OffersPageComponent implements OnInit {
   toggleWishlist(event: Event, productId: number): void {
     event.preventDefault();
     event.stopPropagation();
-    if (!this.auth.isAuthenticated()) return;
+    if (!this.wishlist.requireSignIn()) return;
     this.wishlistBusyId.set(productId);
     this.wishlist.toggle(productId).subscribe({
       next: () => this.wishlistBusyId.set(null),
@@ -205,29 +193,28 @@ export class OffersPageComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.auth.isAuthenticated()) {
-      this.wishlist.loadProductIds().subscribe();
+      this.wishlist.loadProductIds().subscribe({ error: () => undefined });
     }
+    this.load();
+  }
 
-    forkJoin({      discounted: this.catalogue.listDiscountedProducts(24).pipe(catchError(() => of([] as ProductListItem[]))),
-      flash: this.flashSalesApi.listActive().pipe(catchError(() => of([] as FlashSaleSummary[]))),
+  load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
+    // Each part may fail on its own: what did arrive is shown.
+    forkJoin({
+      discounted: this.catalogue.listDiscountedProducts(24).pipe(catchError(() => of(null))),
+      flash: this.flashSalesApi.listActive().pipe(catchError(() => of(null))),
       flashPrices: this.flashSalesApi.listProductPrices().pipe(catchError(() => of([] as FlashSaleProductPrice[]))),
-      combos: this.combosApi.listActive().pipe(catchError(() => of([] as ComboOfferSummary[]))),
-    }).subscribe({
-      next: ({ discounted, flash, flashPrices, combos }) => {
-        this.discounted.set(discounted);
-        this.flashSales.set(flash);
-        this.flashPrices.set(flashPrices);
-        this.combos.set(combos);
-        if (discounted.length > 0) {
-          this.activeTab.set('discounted');
-        } else if (flash.length > 0) {
-          this.activeTab.set('flash');
-        } else if (combos.length > 0) {
-          this.activeTab.set('combo');
-        }
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
+      combos: this.combosApi.listActive().pipe(catchError(() => of(null))),
+    }).subscribe(({ discounted, flash, flashPrices, combos }) => {
+      this.discounted.set(discounted ?? []);
+      this.flashSales.set(flash ?? []);
+      this.flashPrices.set(flashPrices);
+      this.combos.set(combos ?? []);
+      this.failed.set([discounted, flash, combos].includes(null));
+      this.activeTab.set(this.tabs()[0]?.id ?? 'discounted');
+      this.loading.set(false);
     });
   }
 }

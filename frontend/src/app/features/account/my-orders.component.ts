@@ -1,23 +1,24 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
+import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
 import { CartService } from '../../core/services/cart.service';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
 import { RouterLink } from '@angular/router';
 import { canRequestReturn } from '../../core/utils/return-eligibility';
 import { buildOrderTimeline } from '../../core/utils/order-timeline';
+import { orderLineName } from '../../core/utils/order-line-name';
 import { statusLabel } from '../../core/utils/status-label';
 import { LocaleService } from '../../core/services/locale.service';
 import { OrderService } from '../../core/services/order.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { OrderSummary } from '../../core/models/order.models';
-import { UiBadgeComponent, UiBadgeVariant, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent } from '../../shared/ui';
+import { UiBadgeComponent, UiBadgeVariant, UiEmptyStateComponent, UiLoadErrorComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent } from '../../shared/ui';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, DatePipe, IwnCurrencyPipe, UiBadgeComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent],
+  imports: [RouterLink, IwnDatePipe, IwnCurrencyPipe, UiBadgeComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent],
   templateUrl: './my-orders.component.html',
   styleUrl: './my-orders.component.css',
 })
@@ -27,6 +28,7 @@ export class MyOrdersComponent implements OnInit {
 
   readonly orders = signal<OrderSummary[]>([]);
   readonly loading = signal(true);
+  readonly failed = signal(false);
   readonly downloadingId = signal<number | null>(null);
   readonly reorderingId = signal<number | null>(null);
   private readonly cart = inject(CartService);
@@ -54,42 +56,55 @@ export class MyOrdersComponent implements OnInit {
     this.reorderingId.set(order.id);
     this.ordersApi.getOrder(order.id).subscribe({
       next: (detail) => {
-        const lines = detail.items ?? [];
-        from(lines)
+        from(detail.items ?? [])
           .pipe(
             concatMap((line) =>
               this.cart
                 .addItem(
-                  { productId: line.productId, quantity: line.quantity, productVariantId: line.productVariantId ?? undefined },
+                  {
+                    productId: line.productId,
+                    quantity: line.quantity,
+                    productVariantId: line.comboOfferId ? undefined : (line.productVariantId ?? undefined),
+                    comboOfferId: line.comboOfferId ?? undefined,
+                  },
                   { silent: true },
                 )
                 .pipe(
-                  map(() => true),
-                  catchError(() => of(false)),
+                  map(() => null),
+                  catchError(() => of(orderLineName(line.title, line.titleAr, line, this.locale.isArabic()))),
                 ),
             ),
             toArray(),
           )
           .subscribe((results) => {
             this.reorderingId.set(null);
-            const added = results.filter(Boolean).length;
-            const missed = results.length - added;
-            if (added === 0) {
-              this.toast.error(this.t('orderAgainFailed'));
-              return;
-            }
-            const message = missed > 0
-              ? this.t('orderAgainPartial').replace('{n}', String(added)).replace('{m}', String(missed))
-              : this.t('orderAgainDone').replace('{n}', String(added)).replace('{id}', String(order.id));
-            this.toast.success(message, { actionLabel: this.t('viewCart'), action: () => this.cart.openDrawer() });
+            this.announceReorder(order.id, results.length, results.filter((name) => name !== null));
           });
       },
-      error: () => {
+      error: (error) => {
         this.reorderingId.set(null);
-        this.toast.error(this.t('orderAgainFailed'));
+        this.toast.failure(error, this.t('loadFailed'));
       },
     });
   }
+
+  private announceReorder(orderId: number, total: number, missed: string[]): void {
+    const added = total - missed.length;
+    if (added === 0) {
+      this.toast.error(this.t('orderAgainFailed'));
+      return;
+    }
+    const cart = { actionLabel: this.t('viewCart'), action: () => this.cart.openDrawer() };
+    if (missed.length === 0) {
+      this.toast.success(this.t('orderAgainDone').replace('{n}', String(added)).replace('{id}', String(orderId)), cart);
+      return;
+    }
+    this.toast.warning(
+      this.t('orderAgainPartial').replace('{n}', String(added)).replace('{names}', missed.join(this.locale.pick(', ', '، '))),
+      { ...cart, duration: 10000 },
+    );
+  }
+
   readonly canRequestReturn = canRequestReturn;
 
   t(key: UiKey): string {
@@ -115,12 +130,21 @@ export class MyOrdersComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.failed.set(false);
     this.ordersApi.listMyOrders().subscribe({
       next: (orders) => {
         this.orders.set(orders);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.failed.set(true);
+        this.loading.set(false);
+      },
     });
   }
 
@@ -136,7 +160,10 @@ export class MyOrdersComponent implements OnInit {
         URL.revokeObjectURL(url);
         this.downloadingId.set(null);
       },
-      error: () => this.downloadingId.set(null),
+      error: (error) => {
+        this.toast.failure(error, this.t('invoiceFailed'));
+        this.downloadingId.set(null);
+      },
     });
   }
 }

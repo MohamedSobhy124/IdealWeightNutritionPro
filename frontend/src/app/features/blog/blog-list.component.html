@@ -8,7 +8,7 @@
       }
     </div>
   } @else if (error()) {
-    <ui-empty-state icon="error_outline" [title]="error()!" [danger]="true" />
+    <ui-load-error [title]="error()" (retry)="load()" />
   } @else if (posts().length === 0) {
     <ui-empty-state icon="article" [title]="t('noArticles')" />
   } @else {
@@ -20,7 +20,7 @@
           [imageUrl]="post.imageUrl ? catalogue.resolveImageUrl(post.imageUrl) : null"
           [excerpt]="displayExcerpt(post)"
           [category]="displayCategory(post)"
-          [date]="(post.publishedDate | date: 'mediumDate') + ' · ' + post.readTime + ' ' + t('minRead') + ' · ' + t('by') + ' ' + displayAuthor(post)"
+          [date]="(post.publishedDate | iwnDate) + ' · ' + post.readTime + ' ' + t('minRead') + ' · ' + t('by') + ' ' + displayAuthor(post)"
         />
       }
     </div>
