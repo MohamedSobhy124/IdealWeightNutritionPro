@@ -183,10 +183,10 @@
     border-color: rgb(255 255 255 / 0.45);
   }
   .ui-btn-ghost {
-    @apply ui-btn bg-transparent text-ink-600 shadow-none hover:bg-ink-100;
+    @apply ui-btn border border-transparent bg-transparent text-ink-600 shadow-none hover:bg-ink-100;
   }
   .ui-btn-danger {
-    @apply ui-btn border border-transparent bg-danger text-white shadow-sm hover:brightness-105;
+    @apply ui-btn border border-transparent bg-danger-solid text-white shadow-sm hover:brightness-105;
   }
   .ui-btn-danger-soft {
     @apply ui-btn border border-danger/20 bg-danger-soft text-danger-fg shadow-none hover:border-danger/40;
@@ -573,7 +573,7 @@
   }
 
   .product-grid .ui-product-card--compact .ui-product-card__wishlist {
-    @apply end-1 top-1 min-h-7 min-w-7 rounded-full bg-white shadow-sm;
+    @apply end-1 top-1 min-h-7 min-w-7 rounded-full bg-surface-raised shadow-sm;
   }
 
   .product-grid .ui-product-card--compact .ui-product-card__wishlist .material-icons {
@@ -639,7 +639,7 @@
   }
 
   .checkout-stepper__dot--done {
-    @apply border-brand-600 bg-brand-600 text-white;
+    @apply border-brand-solid bg-brand-solid text-white;
   }
 
   .checkout-stepper__dot--current {
@@ -680,7 +680,7 @@
   }
 
   .checkout-otp {
-    @apply space-y-3 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50/80 to-white p-4;
+    @apply space-y-3 rounded-2xl border border-brand-100 bg-gradient-to-b from-brand-50/80 to-surface p-4;
   }
 
   .checkout-pay {
@@ -782,7 +782,7 @@
   }
 
   .auth-brand-panel__title {
-    @apply text-2xl font-bold leading-tight text-balance xl:text-3xl;
+    @apply text-2xl font-bold leading-tight text-balance text-white xl:text-3xl;
   }
 
   .auth-brand-panel__lead {
@@ -1003,7 +1003,7 @@
     clip: auto;
     white-space: normal;
     border-radius: 0.75rem;
-    background: var(--brand-600);
+    background: rgb(var(--rgb-brand-solid));
     padding: 0.625rem 1rem;
     font-size: 0.875rem;
     font-weight: 600;

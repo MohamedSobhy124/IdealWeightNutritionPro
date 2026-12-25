@@ -142,10 +142,10 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
       background: rgb(255 255 255 / 0.22);
     }
     .fd__bolt .material-icons { font-size: 1.3rem; animation: fd-pulse 1.6s ease-in-out infinite; }
-    .fd__title { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
-    .fd__sub { margin: 0.1rem 0 0; font-size: 0.72rem; opacity: 0.9; }
+    .fd__title { margin: 0; color: inherit; font-size: 1.05rem; font-weight: 800; line-height: 1.2; }
+    .fd__sub { margin: 0.1rem 0 0; font-size: 0.72rem; }
     .fd__timer { display: flex; align-items: center; gap: 0.45rem; order: 3; width: 100%; }
-    .fd__ends { font-size: 0.72rem; font-weight: 700; opacity: 0.9; }
+    .fd__ends { font-size: 0.72rem; font-weight: 700; }
     .fd__all {
       display: inline-flex;
       align-items: center;
@@ -153,7 +153,7 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
       padding: 0.2rem 0.4rem 0.2rem 0.75rem;
       border-radius: 999px;
       background: #fff;
-      color: rgb(var(--rgb-berry-fg));
+      color: rgb(var(--rgb-berry-solid));
       font-size: 0.78rem;
       font-weight: 800;
       text-decoration: none;
@@ -205,7 +205,7 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
       inset-inline-start: 0.5rem;
       padding: 0.15rem 0.45rem;
       border-radius: 0.45rem;
-      background: rgb(var(--rgb-berry));
+      background: rgb(var(--rgb-berry-solid));
       color: #fff;
       font-size: 0.75rem;
       font-weight: 800;

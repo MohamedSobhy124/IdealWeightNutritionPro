@@ -344,7 +344,7 @@
 
 .svc-card__offer {
   inset-inline-end: 0.75rem;
-  background: rgb(var(--rgb-citrus));
+  background: rgb(var(--rgb-citrus-solid));
   color: rgb(255 255 255);
   box-shadow: 0 8px 18px -8px rgb(var(--rgb-citrus) / 0.8);
 }

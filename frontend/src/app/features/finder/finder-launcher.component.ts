@@ -86,7 +86,7 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
     .fl__orb {
       position: relative; display: inline-flex; align-items: center; gap: 0.5rem; height: 3.25rem; max-width: 16rem;
       padding-inline: 0.45rem 1.1rem; border: 0; border-radius: 999px; overflow: visible; isolation: isolate;
-      background: linear-gradient(120deg, rgb(var(--rgb-violet)), rgb(var(--rgb-sky)));
+      background: linear-gradient(120deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-sky-solid)));
       color: #fff; font: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer; white-space: nowrap;
       box-shadow: 0 18px 34px -16px rgb(var(--rgb-violet) / 0.95);
       transition: max-width 0.45s ease, padding 0.45s ease, transform 0.2s ease;
@@ -94,9 +94,17 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
     .fl__orb:hover { transform: translateY(-2px); }
     .fl__orb:active { transform: scale(0.96); }
     .fl__ring {
-      position: absolute; inset: -3px; z-index: -1; border-radius: inherit;
+      position: absolute; inset: -3px; z-index: -1; border-radius: inherit; overflow: hidden;
+      filter: blur(6px); opacity: 0.75;
+    }
+    /* Covers the ring's middle, so only a rim of glow shows and the label stays readable. */
+    .fl__orb::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; }
+    /* The colours turn inside the ring; turning the ring itself swept a long bar across the page. */
+    .fl__ring::before {
+      content: ''; position: absolute; top: 50%; inset-inline-start: 50%; width: 130%; aspect-ratio: 1;
+      margin-top: -65%; margin-inline-start: -65%;
       background: conic-gradient(from 0deg, rgb(var(--rgb-violet)), rgb(var(--rgb-sky)), #f0abfc, rgb(var(--rgb-lime)), rgb(var(--rgb-violet)));
-      filter: blur(6px); opacity: 0.75; animation: fl-spin 4s linear infinite;
+      animation: fl-spin 4s linear infinite;
     }
     @keyframes fl-spin { to { transform: rotate(360deg); } }
     .fl__orb-icon {
@@ -128,7 +136,7 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
     .fl__pop-head { position: relative; display: flex; align-items: center; gap: 0.6rem; }
     .fl__spark {
       display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 0.85rem; color: #fff;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet)), rgb(var(--rgb-sky)));
+      background: linear-gradient(135deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-sky-solid)));
     }
     .fl__spark .material-icons { font-size: 20px; }
     .fl__pop-copy { flex: 1; min-width: 0; }
@@ -167,7 +175,7 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
 
     @media (prefers-reduced-motion: reduce) {
       .fl, .fl__pop, .fl__goal { animation: none; }
-      .fl__ring, .fl__orb-icon { animation: none; }
+      .fl__ring::before, .fl__orb-icon { animation: none; }
       .fl__orb, .fl__goal { transition: none; }
     }
     @media print { :host { display: none; } }

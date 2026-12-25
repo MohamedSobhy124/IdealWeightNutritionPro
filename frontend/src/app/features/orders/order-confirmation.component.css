@@ -3,13 +3,13 @@
 }
 
 :host ::ng-deep .ui-card {
-  background: #fff;
+  background: var(--surface-raised);
   border-color: var(--border);
   box-shadow: none;
 }
 
 :host ::ng-deep .checkout-summary-total {
-  background: rgb(var(--rgb-brand-700));
+  background: rgb(var(--rgb-brand-solid));
   color: #fff;
 }
 

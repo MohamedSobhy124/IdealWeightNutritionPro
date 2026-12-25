@@ -20,7 +20,7 @@ export interface UiStepperStep {
       overflow: hidden;
       border-radius: 1rem;
       border: 1px solid var(--border);
-      background: #fff;
+      background: var(--surface-raised);
       padding: 1.15rem 1rem;
       box-shadow: var(--shadow-card);
     }
@@ -92,7 +92,7 @@ export interface UiStepperStep {
       justify-content: center;
       border-radius: 9999px;
       border: 2px solid var(--border);
-      background: #fff;
+      background: var(--surface-raised);
       font-size: 0.875rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
@@ -110,20 +110,20 @@ export interface UiStepperStep {
     .checkout-stepper__dot--done {
       border-color: rgb(var(--rgb-brand-solid) / 0.35);
       background: rgb(var(--rgb-brand-50));
-      color: rgb(var(--rgb-brand-solid));
+      color: rgb(var(--rgb-brand-700));
       box-shadow: none;
     }
 
     .checkout-stepper__dot--current {
       border-color: rgb(var(--rgb-brand-700));
-      background: rgb(var(--rgb-brand-700));
+      background: rgb(var(--rgb-brand-solid));
       color: #fff;
       box-shadow: 0 0 0 4px rgb(var(--rgb-brand-700) / 0.14);
     }
 
     .checkout-stepper__dot--upcoming {
       border-color: var(--border);
-      background: #fff;
+      background: var(--surface-raised);
       color: var(--ink-400);
     }
 

@@ -281,7 +281,7 @@ type LabelKey = keyof typeof LABELS;
                       (click)="toggleSort(col.key)"
                     >
                       {{ col.header }}
-                      <span class="material-icons !text-[16px]" aria-hidden="true" [class.opacity-30]="sortKey() !== col.key">
+                      <span class="material-icons !text-[16px]" aria-hidden="true" [class.opacity-70]="sortKey() !== col.key">
                         {{ sortKey() === col.key ? (sortDir() === 'asc' ? 'arrow_upward' : 'arrow_downward') : 'unfold_more' }}
                       </span>
                     </button>

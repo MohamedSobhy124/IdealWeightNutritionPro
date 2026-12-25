@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
   imports: [NgOptimizedImage, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="ui-card ui-hover-lift group overflow-hidden border-ink-200 bg-white shadow-none">
+    <article class="ui-card ui-hover-lift group overflow-hidden border-ink-200 bg-surface-raised shadow-none">
       @if (imageUrl()) {
         <a [routerLink]="link()" class="relative block aspect-[16/10] overflow-hidden bg-stage">
           <img

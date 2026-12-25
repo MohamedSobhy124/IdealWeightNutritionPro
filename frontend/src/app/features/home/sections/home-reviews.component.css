@@ -31,7 +31,7 @@
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 0.65rem;
-  background: linear-gradient(135deg, rgb(var(--rgb-sun)), rgb(var(--rgb-berry)));
+  background: linear-gradient(135deg, rgb(var(--rgb-citrus-solid)), rgb(var(--rgb-berry-solid)));
   color: #fff;
 }
 

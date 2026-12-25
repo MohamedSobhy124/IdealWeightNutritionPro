@@ -62,7 +62,7 @@ import { UiPageHeaderComponent, UiSkeletonComponent } from '../../../shared/ui';
     .st-greet { font-size: 0.78rem; color: rgb(var(--rgb-ink-600)); }
     .st-on {
       position: absolute; top: 0.5rem; inset-inline-end: 0.5rem; padding: 0.1rem 0.55rem; border-radius: 999px;
-      background: rgb(var(--rgb-brand-600)); color: #fff; font-size: 0.7rem; font-weight: 800;
+      background: rgb(var(--rgb-brand-solid)); color: #fff; font-size: 0.7rem; font-weight: 800;
     }
   `,
 })

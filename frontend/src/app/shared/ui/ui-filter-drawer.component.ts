@@ -25,7 +25,7 @@ import { UiModalComponent } from './ui-modal.component';
       padding: 0.55rem 1.05rem;
       border-radius: var(--radius-full);
       border: 1px solid rgb(var(--rgb-brand-700));
-      background: rgb(var(--rgb-brand-700));
+      background: rgb(var(--rgb-brand-solid));
       color: #fff;
       font-size: 0.875rem;
       font-weight: 700;

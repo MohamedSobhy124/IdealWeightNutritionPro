@@ -3,13 +3,10 @@
 }
 
 .app-bottom-nav {
-  background: rgb(255 255 255 / 0.96);
+  /* A `.dark` ancestor rule cannot match from here, so the token does the switch. */
+  background: rgb(var(--rgb-surface) / 0.96);
   border-top: 1px solid rgb(var(--rgb-ink-200));
   backdrop-filter: blur(12px);
-}
-
-:is(.dark) .app-bottom-nav {
-  background: rgb(var(--rgb-surface) / 0.96);
 }
 
 .app-bottom-nav__item {
@@ -45,7 +42,7 @@
 }
 
 .app-bottom-nav__item--active {
-  color: rgb(var(--rgb-brand-solid));
+  color: rgb(var(--rgb-brand-700));
 }
 
 .app-bottom-nav__item--active .app-bottom-nav__icon-wrap::before {
@@ -58,7 +55,7 @@
 }
 
 .app-bottom-nav__item--active .material-icons {
-  color: rgb(var(--rgb-brand-solid));
+  color: rgb(var(--rgb-brand-700));
 }
 
 .app-bottom-nav__badge {
@@ -72,7 +69,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 2px solid #fff;
+  border: 2px solid rgb(var(--rgb-surface));
   background: rgb(var(--rgb-brand-solid));
   padding: 0 0.2rem;
   font-size: 0.6rem;

@@ -3,13 +3,13 @@
 }
 
 :host ::ng-deep .ui-card {
-  background: #fff;
+  background: var(--surface-raised);
   border-color: var(--border);
   box-shadow: none;
 }
 
 .account-avatar {
-  background: rgb(var(--rgb-brand-700));
+  background: rgb(var(--rgb-brand-solid));
   color: #fff;
 }
 
@@ -36,13 +36,13 @@
 }
 
 .account-shortcut-card {
-  background: #fff;
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   box-shadow: none;
 }
 
 :host ::ng-deep .ui-segmented__option--active {
-  background: rgb(var(--rgb-brand-700));
+  background: rgb(var(--rgb-brand-solid));
   color: #fff;
   box-shadow: none;
 }

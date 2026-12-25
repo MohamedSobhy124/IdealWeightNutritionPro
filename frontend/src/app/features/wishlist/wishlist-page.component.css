@@ -4,13 +4,13 @@
 
 :host ::ng-deep .ui-card,
 :host ::ng-deep .ui-product-card {
-  background: #fff;
+  background: var(--surface-raised);
   border-color: var(--border);
   box-shadow: none;
 }
 
 .wishlist-toast {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface-raised);
   color: var(--ink-700);
 }

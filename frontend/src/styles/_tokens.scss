@@ -12,7 +12,7 @@
   --rgb-brand-200: 163 214 192;
   --rgb-brand-300: 107 186 152;
   --rgb-brand-400: 36 154 114;
-  --rgb-brand-500: 16 138 104;
+  --rgb-brand-500: 12 122 92;
   --rgb-brand-600: 11 106 86;
   --rgb-brand-700: 11 106 86;
   --rgb-brand-800: 8 82 67;
@@ -20,6 +20,13 @@
   /* Solid emerald for primary buttons — same in dark mode, white label. */
   --rgb-brand-solid: 11 106 86;
   --rgb-brand-solid-hover: 8 82 67;
+  /* Fills that carry white text. Unlike their namesakes they stay the same in
+     dark mode, where those turn pale and white text on them disappears. */
+  --rgb-berry-solid: 206 52 96;
+  --rgb-sky-solid: 10 122 140;
+  --rgb-violet-solid: 112 84 220;
+  --rgb-citrus-solid: 194 65 12;
+  --rgb-danger-solid: 180 35 24;
   /* Deep forest fills (footer, scrims). Does not invert in dark mode. */
   --rgb-forest-deep: 8 56 46;
   /* "Night" stage — near-black forest for hero, promo and brand bands.
@@ -67,8 +74,9 @@
   --rgb-ink-100: 232 238 234;
   --rgb-ink-200: 215 226 219;
   --rgb-ink-300: 192 205 197;
-  --rgb-ink-400: 154 165 159;
-  --rgb-ink-500: 94 105 98;
+  /* Lightest ink for text: 4.5:1 on white, cards and the page background. */
+  --rgb-ink-400: 98 110 103;
+  --rgb-ink-500: 84 96 89;
   --rgb-ink-600: 74 88 82;
   --rgb-ink-700: 44 56 51;
   --rgb-ink-800: 28 40 35;
@@ -207,10 +215,10 @@
   --duration-reveal: 600ms;
 
   /* ---- Gradients -------------------------------------------------------- */
-  --grad-brand: linear-gradient(135deg, rgb(11 106 86) 0%, rgb(14 150 170) 100%);
+  --grad-brand: linear-gradient(135deg, rgb(var(--rgb-brand-solid)) 0%, rgb(var(--rgb-sky-solid)) 100%);
   --grad-spark: linear-gradient(120deg, rgb(var(--rgb-lime)) 0%, rgb(62 200 140) 100%);
-  --grad-warm: linear-gradient(135deg, rgb(234 88 12) 0%, rgb(234 160 20) 100%);
-  --grad-berry: linear-gradient(135deg, rgb(219 68 110) 0%, rgb(112 84 220) 100%);
+  --grad-warm: linear-gradient(135deg, rgb(var(--rgb-citrus-solid)) 0%, rgb(176 88 8) 100%);
+  --grad-berry: linear-gradient(135deg, rgb(var(--rgb-berry-solid)) 0%, rgb(var(--rgb-violet-solid)) 100%);
   --grad-text: linear-gradient(100deg, rgb(var(--rgb-brand-500)) 0%, rgb(var(--rgb-sky)) 100%);
   --grad-mesh:
     radial-gradient(60% 80% at 0% 0%, rgb(var(--rgb-brand-100) / 0.7) 0%, transparent 60%),
@@ -265,7 +273,7 @@
   --rgb-ink-100: 22 32 28;
   --rgb-ink-200: 40 56 48;
   --rgb-ink-300: 82 98 90;
-  --rgb-ink-400: 118 132 124;
+  --rgb-ink-400: 136 150 142;
   --rgb-ink-500: 168 180 172;
   --rgb-ink-600: 204 214 208;
   --rgb-ink-700: 224 232 226;
@@ -275,10 +283,13 @@
   --rgb-success: 142 222 192;
   --rgb-success-soft: 16 40 32;
   --rgb-success-fg: 142 222 192;
+  --rgb-warning: 251 146 60;
   --rgb-warning-soft: 58 38 10;
   --rgb-warning-fg: 251 191 36;
+  --rgb-danger: 248 113 113;
   --rgb-danger-soft: 69 20 20;
   --rgb-danger-fg: 252 165 165;
+  --rgb-info: 110 168 254;
   --rgb-info-soft: 23 37 84;
   --rgb-info-fg: 147 197 253;
 

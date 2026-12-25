@@ -176,11 +176,11 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     }
     .cd__bag {
       position: relative; display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 0.95rem;
-      background: var(--grad-brand, rgb(var(--rgb-brand-600))); color: #fff; box-shadow: 0 12px 22px -14px rgb(var(--rgb-brand-600));
+      background: var(--grad-brand, rgb(var(--rgb-brand-solid))); color: #fff; box-shadow: 0 12px 22px -14px rgb(var(--rgb-brand-600));
     }
     .cd__bag-count {
       position: absolute; top: -0.35rem; inset-inline-end: -0.35rem; min-width: 1.3rem; height: 1.3rem; padding-inline: 0.3rem;
-      display: grid; place-items: center; border-radius: 999px; background: rgb(var(--rgb-berry)); color: #fff;
+      display: grid; place-items: center; border-radius: 999px; background: rgb(var(--rgb-berry-solid)); color: #fff;
       font-size: 0.68rem; font-weight: 800; box-shadow: 0 0 0 2px rgb(var(--rgb-surface));
     }
     .cd__head-copy { flex: 1; min-width: 0; }
@@ -206,7 +206,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
       display: grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem; border-radius: 0.7rem;
       background: rgb(var(--rgb-brand-50)); color: rgb(var(--rgb-brand-700)); font-size: 19px;
     }
-    .cd__fd.is-done .cd__fd-icon { background: rgb(var(--rgb-success-fg)); color: #fff; animation: cd-pop 0.6s ease both; }
+    .cd__fd.is-done .cd__fd-icon { background: rgb(var(--rgb-brand-solid)); color: #fff; animation: cd-pop 0.6s ease both; }
     .cd__fd-title { margin: 0; font-size: 0.82rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
     .cd__fd-lead { margin: 0; font-size: 0.74rem; color: rgb(var(--rgb-ink-600)); }
     .cd__track { position: relative; height: 0.5rem; margin-top: 0.85rem; border-radius: 999px; background: rgb(var(--rgb-ink-100)); }
@@ -287,7 +287,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     .cd__note { margin: 0; font-size: 0.72rem; color: rgb(var(--rgb-ink-500)); }
     .cd__checkout {
       position: relative; display: flex; align-items: center; gap: 0.55rem; min-height: 3.35rem; padding-inline: 1.1rem 0.45rem;
-      overflow: hidden; border-radius: 999px; background: var(--grad-brand, rgb(var(--rgb-brand-600))); color: #fff;
+      overflow: hidden; border-radius: 999px; background: var(--grad-brand, rgb(var(--rgb-brand-solid))); color: #fff;
       box-shadow: 0 18px 30px -18px rgb(var(--rgb-brand-600)); transition: transform 0.15s ease, filter 0.15s ease;
     }
     .cd__checkout:hover { filter: brightness(1.06); transform: translateY(-1px); }
@@ -295,7 +295,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     .cd__checkout .material-icons { font-size: 18px; opacity: 0.9; }
     .cd__checkout-label { flex: 1; font-size: 1rem; font-weight: 800; }
     .cd__checkout-total {
-      padding: 0.5rem 0.85rem; border-radius: 999px; background: rgb(255 255 255 / 0.18); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+      padding: 0.5rem 0.85rem; border-radius: 999px; background: rgb(0 0 0 / 0.18); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
       font-size: 0.88rem; font-weight: 800; font-variant-numeric: tabular-nums;
     }
     .cd__checkout-shine {
@@ -329,7 +329,7 @@ import { formatIwnCurrency } from '../../core/utils/iwn-currency';
     .cd__empty-lead { margin: 0; font-size: 0.85rem; color: rgb(var(--rgb-ink-500)); }
     .cd__cta {
       display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.6rem; padding: 0.75rem 1.4rem; border-radius: 999px;
-      background: var(--grad-brand, rgb(var(--rgb-brand-600))); color: #fff; font-weight: 800;
+      background: var(--grad-brand, rgb(var(--rgb-brand-solid))); color: #fff; font-weight: 800;
     }
     .cd__cta .material-icons { font-size: 18px; }
 

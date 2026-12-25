@@ -214,11 +214,8 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       color: rgb(var(--rgb-lime));
     }
     .product-card__off {
-      background: rgb(var(--rgb-citrus));
+      background: rgb(var(--rgb-citrus-solid));
       color: #fff;
-    }
-    :host-context(.dark) .product-card__off {
-      color: rgb(var(--rgb-ink-50));
     }
     .product-card__stock {
       border-radius: 999px;
@@ -246,7 +243,7 @@ export type ProductCardDensity = 'compact' | 'comfortable';
     }
     .product-card__wish:hover,
     .product-card__peek:hover {
-      color: rgb(var(--rgb-brand-solid));
+      color: rgb(var(--rgb-brand-700));
       transform: scale(1.08);
     }
     .product-card__wish:active { transform: scale(0.92); }
@@ -334,7 +331,7 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       gap: 0.2rem;
       border-radius: 999px;
       padding: 0.2rem 0.55rem;
-      background: rgb(var(--rgb-berry));
+      background: rgb(var(--rgb-berry-solid));
       color: #fff;
       font-size: 0.68rem;
       font-weight: 800;
@@ -351,7 +348,7 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       font-weight: 800;
       line-height: 1.3;
     }
-    .product-card__tag--new { background: rgb(var(--rgb-sky)); color: #fff; }
+    .product-card__tag--new { background: rgb(var(--rgb-sky-solid)); color: #fff; }
     .product-card__tag--hot { background: rgb(var(--rgb-sun-soft)); color: rgb(var(--rgb-sun-fg)); }
     /* In-cart quantity stepper (replaces the add button once the item is in the cart). */
     .product-card__stepper {
@@ -374,7 +371,7 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       height: 2.3rem;
       border: 0;
       border-radius: 0.65rem;
-      background: rgb(var(--rgb-brand-600));
+      background: rgb(var(--rgb-brand-solid));
       color: #fff;
       cursor: pointer;
       transition: transform 0.15s ease, opacity 0.2s ease;

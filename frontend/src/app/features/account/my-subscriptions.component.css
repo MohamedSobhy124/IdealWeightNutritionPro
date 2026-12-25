@@ -4,7 +4,7 @@
 
 :host ::ng-deep .subscription-card,
 .subscription-card {
-  background: #fff;
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   box-shadow: none;
 }

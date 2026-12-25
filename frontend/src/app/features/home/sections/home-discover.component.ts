@@ -93,7 +93,7 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     }
     .vs__chip .material-icons { font-size: 14px; }
     .vs__title { margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.2; color: #fff; }
-    .vs__lead { margin: 0; font-size: 0.8rem; line-height: 1.45; color: rgb(255 255 255 / 0.85); }
+    .vs__lead { margin: 0; font-size: 0.8rem; line-height: 1.45; color: #fff; }
 
     /* Branch list + actions */
     .vs__panel { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem; }
@@ -117,7 +117,7 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     .vs__dir {
       display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; flex: none;
       min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.7rem; border-radius: 999px;
-      background: rgb(var(--rgb-brand-600)); color: #fff; font-size: 0.75rem; font-weight: 800; text-decoration: none;
+      background: rgb(var(--rgb-brand-solid)); color: #fff; font-size: 0.75rem; font-weight: 800; text-decoration: none;
       transition: filter 0.2s ease, transform 0.15s ease;
     }
     .vs__dir .material-icons { font-size: 18px; }
@@ -135,7 +135,7 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     .vs__call .material-icons { font-size: 18px; }
     .vs__call:hover { filter: brightness(1.06); }
     .vs__call:active { transform: scale(0.97); }
-    .vs__phone { font-weight: 600; opacity: 0.9; font-size: 0.75rem; }
+    .vs__phone { font-weight: 600; font-size: 0.75rem; }
     .vs__more {
       display: inline-flex; align-items: center; gap: 0.15rem; min-height: 2.75rem; padding: 0 0.4rem;
       color: rgb(var(--rgb-brand-700)); font-size: 0.8rem; font-weight: 700; text-decoration: none;

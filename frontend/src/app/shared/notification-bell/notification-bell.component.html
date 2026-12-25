@@ -10,7 +10,7 @@
     <span class="material-icons !text-[22px]" aria-hidden="true">{{ count() > 0 ? 'notifications_active' : 'notifications_none' }}</span>
     @if (count() > 0) {
       <span
-        class="absolute -top-0.5 -end-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-surface"
+        class="absolute -top-0.5 -end-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger-solid px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-surface"
         >{{ count() > 99 ? '99+' : count() }}</span
       >
     }

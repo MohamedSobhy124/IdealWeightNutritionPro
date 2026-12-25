@@ -165,7 +165,7 @@ const PRIORITIES: readonly PriorityChoice[] = [
     .fd__head { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; margin-bottom: 1.25rem; text-align: center; }
     .fd__badge {
       display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 1rem;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet)), rgb(var(--rgb-sky))); color: #fff;
+      background: linear-gradient(135deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-sky-solid))); color: #fff;
       box-shadow: 0 14px 28px -14px rgb(var(--rgb-violet) / 0.9);
     }
     .fd__title { margin: 0; font-size: 1.6rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }

@@ -102,16 +102,17 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
     .nl__copy { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
     .nl__icon {
       display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 0.85rem;
-      background: rgb(255 255 255 / 0.18);
+      background: rgb(0 0 0 / 0.18);
     }
     .nl__icon .material-icons { font-size: 1.35rem; color: rgb(var(--rgb-lime)); }
-    .nl__title { margin: 0; font-size: 1rem; font-weight: 800; line-height: 1.25; }
-    .nl__lead { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.45; opacity: 0.88; }
+    .nl__title { margin: 0; color: inherit; font-size: 1rem; font-weight: 800; line-height: 1.25; }
+    .nl__lead { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.45; }
     .nl__form { display: flex; gap: 0.4rem; padding: 0.3rem; border-radius: 999px; background: rgb(255 255 255 / 0.96); }
     .nl__form input {
       flex: 1; min-width: 0; min-height: 2.5rem; padding-inline: 0.85rem; border: 0; outline: none;
       background: transparent; color: rgb(17 24 39); font: inherit; font-size: 0.875rem;
     }
+    .nl__form input::placeholder { color: rgb(75 85 99); opacity: 1; }
     .nl__form:focus-within { box-shadow: 0 0 0 3px rgb(var(--rgb-lime) / 0.6); }
     .nl__btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; flex: none;
@@ -125,10 +126,10 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
     .nl__btn:disabled { opacity: 0.7; cursor: progress; }
     .nl__btn--wide { width: 100%; }
     .nl__btn .material-icons { font-size: 18px; }
-    .nl__note, .nl__privacy, .nl__msg { margin: 0.45rem 0 0; font-size: 0.7rem; opacity: 0.85; }
+    .nl__note, .nl__privacy, .nl__msg { margin: 0.45rem 0 0; font-size: 0.7rem; }
     .nl__privacy { display: flex; align-items: center; gap: 0.25rem; }
     .nl__privacy .material-icons { font-size: 13px; }
-    .nl__msg { font-weight: 700; opacity: 1; }
+    .nl__msg { font-weight: 700; }
     .nl__msg--error { color: rgb(255 228 230); }
     .nl__done { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 700; font-size: 0.875rem; }
     .nl__done .material-icons { color: rgb(var(--rgb-lime)); }

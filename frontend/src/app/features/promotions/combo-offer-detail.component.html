@@ -53,7 +53,7 @@
             <p class="text-sm leading-relaxed text-ink-600 sm:text-base">{{ c.description }}</p>
           }
 
-          <div class="combo-price-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200 bg-white px-4 py-3">
+          <div class="combo-price-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200 bg-surface-raised px-4 py-3">
             <div>
               <p class="text-xs text-ink-600 line-through tabular-nums">{{ c.originalPrice | iwnCurrency }}</p>
               <p class="text-xl font-bold tabular-nums text-citrus">{{ c.comboPrice | iwnCurrency }}</p>
@@ -64,7 +64,7 @@
           <div class="flex flex-wrap items-center gap-2 rounded-xl border border-citrus/20 bg-citrus-soft px-4 py-3 text-sm text-citrus-fg">
             {{ t('saleEndsIn') }}
             <app-flash-sale-countdown [endDate]="c.endDate" [live]="true" />
-            <span class="text-citrus/40">·</span>
+            <span class="text-citrus-fg">·</span>
             {{ c.endDate | date: 'mediumDate' }}
           </div>
 

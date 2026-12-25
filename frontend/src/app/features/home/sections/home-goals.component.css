@@ -28,7 +28,7 @@
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 0.65rem;
-  background: linear-gradient(135deg, rgb(var(--rgb-sky)), rgb(var(--rgb-violet)));
+  background: linear-gradient(135deg, rgb(var(--rgb-sky-solid)), rgb(var(--rgb-violet-solid)));
   color: #fff;
 }
 .gl__icon .material-icons { font-size: 1.1rem; }

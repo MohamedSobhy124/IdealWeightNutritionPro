@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 11 were approved on 24 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 12 were approved on 24 December 2026; section 9 records what has been fixed since.
 
 ## 1. Summary
 
@@ -359,6 +359,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Effort:** S. **Changes:** none.
 
 #### CUS-07. Dark mode is unreadable on many customer screens
+
+**Fixed in batch 12.**
 - **Where:** confirmation, track order, account, orders, returns, subscriptions, forgot and reset password, blog, flash sales, combos, service detail, bottom bar. **Proof:** Ran ([screenshot](evidence/dark-mode-unreadable.jpg)). Contrast is as low as 1.08:1; the target is 4.5:1.
 - **Evidence:** fixed `background: #fff` in component styles, for example `account-shell`, `my-orders`, `order-confirmation`, `order-tracking`, `blog-list`, `combo-offer-detail` and `customer-bottom-nav`.
 - **Impact:** order numbers, totals and form labels cannot be read.
@@ -524,7 +526,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-27 | Sign-in and sign-up forms | The button is disabled without a reason; password rules are not fully stated; a changed email stays "verified" | Code. `FE/features/auth/login.component.ts:81`, `register.component.ts:32, 84-90` | Field messages and visible rules | S | none |
 | CUS-28 | Arabic pages | Dates are in English. Product names stay English in wishlist, orders, returns, flash sales and combos | Ran. No Arabic title in `backend/src/IdealWeightNutrition.Contracts/Orders/OrderContracts.cs:9` and similar | One date format helper; add Arabic names | M | API |
 | CUS-29 | Quick view | Keyboard focus stays behind the window, so keyboard and screen-reader users are lost. Other dialogs tested work | Ran. `FE/shared/ui/ui-modal.component.ts`: the window moves itself in the page after taking focus | Move it first, then set focus | S | none |
-| CUS-30 | Contrast, both themes | Light grey text 2.54:1, "Only 2 left" 4.15:1, step labels 2.33:1, brand tag 4.29:1. Target is 4.5:1 | Ran. `ink-400` token and badge colours | Darken the tokens | S | none |
+| CUS-30 | Contrast, both themes | **Fixed in batch 12.** Light grey text 2.54:1, "Only 2 left" 4.15:1, step labels 2.33:1, brand tag 4.29:1. Target is 4.5:1 | Ran. `ink-400` token and badge colours | Darken the tokens | S | none |
 | CUS-31 | Shop, 320 px, Arabic | The page scrolls sideways by 5 to 32 px | Ran. The exact element was not isolated | Let the toolbar wrap | S | none |
 | CUS-32 | Bought together | If one item fails, the others stay in the cart and a retry duplicates them | Code. `FE/features/catalogue/product-bought-together.component.ts:183-195` | Report what was added | S | none |
 | ADM-10 | Reviews | Employees see it in the menu but always get "no permission" | Ran. `ADM/admin.routes.ts:72-76`; `API/Features/Admin/AdminReviewEndpoints.cs:22` | Give access or hide it | S | Rule |
@@ -544,7 +546,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | ADM-24 | Service purchase | Payment status is free text; a typo makes a paid customer unpaid | Code. `SVC/AdminServicePurchaseService.cs:162-167` | Drop-down, server check, confirmation | S | API |
 | ADM-25 | New user | The role starts as Admin and role changes are not confirmed | Code. `ADM/users/admin-users.component.ts:206-223` | Start as Employee; confirm | S | none |
 | ADM-26 | Video banner, theme | Delete has no confirmation; the load error mentions orders; a failed theme load says "none" | Code. `ADM/video-banner/admin-video-banner.component.ts:47-129` | Confirm; correct texts | S | none |
-| ADM-27 | Contrast | Menu headings and hints 2.54:1 in light mode; danger-zone text 2.43:1 and step labels 1.31:1 in dark | Ran | Adjust the tokens | S | none |
+| ADM-27 | Contrast | **Fixed in batch 12.** Menu headings and hints 2.54:1 in light mode; danger-zone text 2.43:1 and step labels 1.31:1 in dark | Ran | Adjust the tokens | S | none |
 | ADM-28 | Stock notifications | Product links send Employees back to Orders | Code. `ADM/stock-notifications/admin-stock-notifications.component.html:34-35` | Plain text for Employees | S | none |
 | PRF-02 | Home, shop, wishlist | Home downloads about 7 to 9 MB, shop 3 to 4 MB, wishlist 5 MB | Ran | Resize images, use WebP/AVIF, load lower sections later | M | none |
 | PRF-03 | Cart, checkout, account, sign-in | The page jumps while loading (layout shift often 0.4 to 1.0; target 0.1). Server-rendered product pages are fine; home and shop reach 0.12 to 0.15 | Ran | Reserve space while loading | M | none |
@@ -582,7 +584,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-36 | Quick view | Not offered on phones; may be intended | `FE/shared/ui/ui-product-card.component.ts:63` | Your choice | S | none |
 | CUS-37 | Finder | Endless placeholders if categories fail; ignores flash prices | `FE/features/finder/finder-page.component.ts:67, 142, 358` | Error state | S | none |
 | CUS-38 | Arabic details | Some icons and offer-tab arrows are not mirrored; return condition is in English | `FE/features/promotions/offers-page.component.ts:130`; `FE/features/returns/return-detail.component.html:63` | Mirror; translate | S | none |
-| CUS-39 | Forgot and reset password | The side panel heading is dark on dark on desktop | Ran | Use the light text token | S | none |
+| CUS-39 | Forgot and reset password | **Fixed in batch 12.** The side panel heading is dark on dark on desktop | Ran | Use the light text token | S | none |
 | CUS-40 | Navigation | Wishlist and Account both look active on the sign-in page; the account menu shows list bullets | Ran | Style fixes | S | none |
 | CUS-41 | Images | Home and sign-in load photos from the old site's address | `FE/features/auth/login.component.css:53`; `FE/features/home/home-page.component.ts:181, 267` | Copy into the project | S | none |
 | CUS-42 | Invoice, guest return | A failed invoice download is silent; Cancel on a guest return loses access | `FE/features/orders/order-confirmation.component.ts:108`; `FE/features/returns/request-return.component.html:225` | Message; keep the key | S | none |
@@ -963,3 +965,32 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 - The session keys stay in browser storage. Moving them to cookies needs the shop and the API on one site.
 - Google Tag Manager is off today. Before turning it on, add it to the policy (see `analytics.service.ts`).
 - Pages rendered by the Node server cannot be checked at build time beyond the events in our own templates.
+
+### Batch 12: dark mode and contrast (25 December 2026)
+
+| ID | What changed |
+|---|---|
+| CUS-07 | The fixed white boxes now use the theme's card colour: confirmation, track order, account, orders, returns, subscriptions, wishlist, forgot and reset password, blog, flash sales, combos, service pages, the step bar and the bottom bar. White stays only behind product photos. |
+| CUS-30 | The light grey, green and pink used for text are darker (lighter in dark mode), so they reach 4.5:1: hints, step labels, "Only 2 left", the brand tag, the footer and the newsletter form. |
+| CUS-39 | The side panel heading on forgot and reset password is white. |
+| ADM-27 | Menu headings, hints, "Danger zone" and the order steps can be read in both themes. |
+
+**How it works now:** colours that carry white text have their own fixed tokens (`berry-solid`, `sky-solid`, `violet-solid`, `citrus-solid`, `danger-solid`, next to the existing `brand-solid`). Their namesakes turn pale in dark mode, which is why white text on them vanished.
+
+**Visible in light mode too:** the orange banners are a deeper orange, because white on the old yellow end was 2.2:1. Green-to-blue buttons end in a darker blue.
+
+**Also fixed:**
+- Two headings on the home page ("Hot deals" and the newsletter) were black on a coloured band in light mode.
+- The blog editor's toolbar, menus and links follow the theme (left over from the blog editor fix).
+- The glow of the "Find your supplement" button turned as a long coloured bar over the page and the bottom bar. It now stays around the button.
+- Plain text buttons, such as "Download invoice", showed the browser's default frame. It is gone.
+
+**API, database, settings, texts:** none.
+
+**Verified:** 127 frontend and 391 backend tests, and the production build. New tests measure every text colour against its backgrounds in both themes, so a shade that is too pale fails. A script then read the real colours of about 22,400 texts and icons per theme on 85 pages and states, customer pages at 375 and 1366 px, before and after: texts below the target fell from 4,645 to 32, and white or light boxes with unreadable content are gone. Of the 32, 28 are on the Offers banner, where the script only estimates the gradient; a check of the actual pixels passes. The other 4 are the dots between date and author. The main screens were compared by eye in English, and in Arabic at 375 px in both themes.
+
+**Not verified:** a real phone or screen reader, and admin pages in dark mode on a phone except the order page.
+
+**Left as it is:**
+- Rating stars stay yellow (2.15:1 on white); the rating stands next to them as a number, or in the label for screen readers. Small arrows between links are decoration and stay light.
+- The dashboard chart colours ignore dark mode (ADM-30, batch 14).

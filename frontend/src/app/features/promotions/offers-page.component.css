@@ -64,7 +64,7 @@
   gap: 0.4rem;
   border-radius: 999px;
   border: 1px solid rgb(var(--rgb-lime) / 0.35);
-  background: rgb(var(--rgb-lime) / 0.12);
+  background: rgb(0 0 0 / 0.2);
   padding: 0.4rem 0.85rem;
   color: rgb(var(--rgb-lime));
   font-size: 0.8rem;
@@ -86,7 +86,6 @@
 .off-hero__lead {
   margin: 0.75rem 0 0;
   max-width: 32rem;
-  opacity: 0.85;
   font-size: clamp(0.95rem, 1.5vw, 1.08rem);
   line-height: 1.7;
 }
@@ -110,7 +109,6 @@
 }
 
 .off-stat dt {
-  opacity: 0.8;
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -185,7 +183,7 @@
 }
 
 .off-link:nth-child(2) .off-link__icon {
-  background: rgb(var(--rgb-citrus));
+  background: rgb(var(--rgb-citrus-solid));
   color: rgb(255 255 255);
 }
 
@@ -206,7 +204,6 @@
 }
 
 .off-link__text span {
-  opacity: 0.8;
   font-size: 0.82rem;
   line-height: 1.45;
 }

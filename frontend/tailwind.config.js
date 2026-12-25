@@ -45,7 +45,7 @@ module.exports = {
     extend: {
       colors: {
         // Forest brand (trust / buy actions).
-        brand: { ...scale('brand'), DEFAULT: token('brand-700') },
+        brand: { ...scale('brand'), solid: token('brand-solid'), DEFAULT: token('brand-700') },
         // Neutral ink scale; inverts in dark mode.
         ink: scale('ink'),
         lime: {
@@ -73,7 +73,7 @@ module.exports = {
         },
         success: { DEFAULT: token('success'), soft: token('success-soft'), fg: token('success-fg') },
         warning: { DEFAULT: token('warning'), soft: token('warning-soft'), fg: token('warning-fg') },
-        danger: { DEFAULT: token('danger'), soft: token('danger-soft'), fg: token('danger-fg') },
+        danger: { DEFAULT: token('danger'), solid: token('danger-solid'), soft: token('danger-soft'), fg: token('danger-fg') },
         info: { DEFAULT: token('info'), soft: token('info-soft'), fg: token('info-fg') },
         surface: {
           DEFAULT: token('surface'),

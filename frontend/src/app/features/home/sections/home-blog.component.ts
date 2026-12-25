@@ -62,7 +62,7 @@ import { LocaleService } from '../../../core/services/locale.service';
     }
     .hb__icon {
       display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 0.65rem;
-      background: linear-gradient(135deg, rgb(var(--rgb-berry)), rgb(var(--rgb-violet))); color: #fff;
+      background: linear-gradient(135deg, rgb(var(--rgb-berry-solid)), rgb(var(--rgb-violet-solid))); color: #fff;
     }
     .hb__icon .material-icons { font-size: 1.1rem; }
     .hb__all {

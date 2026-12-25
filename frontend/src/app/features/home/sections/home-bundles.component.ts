@@ -68,7 +68,7 @@ import { LocaleService } from '../../../core/services/locale.service';
     .bd__title { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.0625rem; font-weight: 800; line-height: 1.25; color: rgb(var(--rgb-ink-900)); }
     .bd__icon {
       display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 0.65rem;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet)), rgb(var(--rgb-berry))); color: #fff;
+      background: linear-gradient(135deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-berry-solid))); color: #fff;
     }
     .bd__icon .material-icons { font-size: 1.1rem; }
     .bd__all {
@@ -106,10 +106,10 @@ import { LocaleService } from '../../../core/services/locale.service';
       border-radius: 0.85rem; background: #fff; overflow: hidden;
     }
     .bc__media img { width: 100%; height: 100%; object-fit: contain; padding: 0.35rem; }
-    .bc__media .material-icons { font-size: 2.25rem; color: rgb(var(--rgb-violet)); }
+    .bc__media .material-icons { font-size: 2.25rem; color: rgb(var(--rgb-violet-solid)); }
     .bc__save {
       position: absolute; inset-inline-start: 0.3rem; top: 0.3rem; padding: 0.1rem 0.4rem; border-radius: 0.4rem;
-      background: rgb(var(--rgb-berry)); color: #fff; font-size: 0.65rem; font-weight: 800; white-space: nowrap;
+      background: rgb(var(--rgb-berry-solid)); color: #fff; font-size: 0.65rem; font-weight: 800; white-space: nowrap;
     }
     .bc__body { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; flex: 1; padding-block: 0.15rem; }
     .bc__name {

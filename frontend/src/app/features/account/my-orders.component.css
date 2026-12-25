@@ -3,7 +3,7 @@
 }
 
 .order-list-card {
-  background: #fff;
+  background: var(--surface-raised);
   border: 1px solid var(--border);
   box-shadow: none;
 }
@@ -52,7 +52,7 @@
   padding: 0.3rem 1rem;
   border: 0;
   border-radius: 999px;
-  background: rgb(var(--rgb-brand-600));
+  background: rgb(var(--rgb-brand-solid));
   color: #fff;
   font: inherit;
   font-size: 0.82rem;

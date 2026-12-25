@@ -48,7 +48,7 @@ export interface UiTimelineItem {
           }
           <span
             class="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-transform"
-            [class.bg-brand-600]="item.active || item.completed"
+            [class.bg-brand-solid]="item.active || item.completed"
             [class.text-white]="item.active || item.completed"
             [class.bg-ink-100]="!item.active && !item.completed"
             [class.text-ink-500]="!item.active && !item.completed"

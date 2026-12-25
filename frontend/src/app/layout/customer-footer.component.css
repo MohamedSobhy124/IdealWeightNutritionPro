@@ -37,7 +37,7 @@
 }
 
 .ft-muted {
-  color: rgb(var(--footer-ink) / 0.72);
+  color: rgb(var(--footer-ink) / 0.85);
 }
 
 .ft-ok {
@@ -106,7 +106,7 @@
 
 .ft-news__lead {
   margin: 0.3rem 0 0;
-  color: rgb(var(--footer-ink) / 0.72);
+  color: rgb(var(--footer-ink) / 0.85);
   font-size: 0.9rem;
   line-height: 1.6;
 }
@@ -131,7 +131,7 @@
 .ft-form__icon {
   position: absolute;
   inset-inline-start: 0.95rem;
-  color: rgb(var(--rgb-forest-deep) / 0.5);
+  color: rgb(var(--rgb-forest-deep) / 0.75);
   font-size: 1.2rem;
   pointer-events: none;
 }
@@ -155,7 +155,7 @@
 }
 
 .ft-form .ft-form__input::placeholder {
-  color: rgb(var(--rgb-forest-deep) / 0.5);
+  color: rgb(var(--rgb-forest-deep) / 0.75);
 }
 
 .ft-form:focus-within {
@@ -222,7 +222,7 @@
 }
 
 .app-footer .ft-link-subtle {
-  color: rgb(var(--footer-ink) / 0.6);
+  color: rgb(var(--footer-ink) / 0.85);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -537,7 +537,7 @@
 
 .ft-bottom__copy {
   margin: 0;
-  color: rgb(var(--footer-ink) / 0.6);
+  color: rgb(var(--footer-ink) / 0.85);
   font-size: 0.8rem;
 }
 

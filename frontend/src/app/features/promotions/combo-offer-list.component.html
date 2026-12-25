@@ -37,12 +37,12 @@
             <div class="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-citrus/20 bg-citrus-soft px-2.5 py-1.5 text-xs text-citrus-fg sm:text-sm">
               {{ t('saleEndsIn') }}
               <app-flash-sale-countdown [endDate]="combo.endDate" />
-              <span class="text-citrus/40">·</span>
+              <span class="text-citrus-fg">·</span>
               {{ combo.endDate | date: 'mediumDate' }}
-              <span class="text-citrus/40">·</span>
+              <span class="text-citrus-fg">·</span>
               {{ combo.productCount }} {{ t('productsLabel') }}
               @if (!combo.inStock) {
-                <span class="text-citrus/40">·</span>
+                <span class="text-citrus-fg">·</span>
                 <span class="text-danger">{{ t('outOfStock') }}</span>
               }
             </div>

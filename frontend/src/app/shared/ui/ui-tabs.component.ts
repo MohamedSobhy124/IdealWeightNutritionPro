@@ -20,7 +20,7 @@ export type { UiTabItem } from './ui-tabs.types';
           role="tab"
           class="rounded-full border px-4 py-2 text-sm font-medium transition-colors min-h-[44px]"
           [class.border-brand-600]="activeId() === tab.id"
-          [class.bg-brand-600]="activeId() === tab.id"
+          [class.bg-brand-solid]="activeId() === tab.id"
           [class.text-white]="activeId() === tab.id"
           [class.border-ink-200]="activeId() !== tab.id"
           [class.bg-surface]="activeId() !== tab.id"

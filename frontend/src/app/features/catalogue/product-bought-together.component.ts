@@ -88,7 +88,7 @@ export interface BoughtTogetherMain {
     .fbt__title { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.9rem; font-size: 1.05rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
     .fbt__icon {
       display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.7rem;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet)), rgb(var(--rgb-berry))); color: #fff;
+      background: linear-gradient(135deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-berry-solid))); color: #fff;
     }
     .fbt__icon .material-icons { font-size: 1.1rem; }
     .fbt__row { display: flex; flex-direction: column; gap: 1rem; }

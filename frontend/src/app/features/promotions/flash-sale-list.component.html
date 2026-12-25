@@ -33,7 +33,7 @@
             <div class="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-citrus/20 bg-citrus-soft px-2.5 py-1.5 text-xs text-citrus-fg sm:text-sm">
               {{ t('saleEndsIn') }}
               <app-flash-sale-countdown [endDate]="sale.endDate" />
-              <span class="text-citrus/40">·</span>
+              <span class="text-citrus-fg">·</span>
               {{ sale.productCount }} {{ t('productsLabel') }}
             </div>
             <a class="ui-btn-primary mt-3 w-full justify-center sm:w-auto" [routerLink]="['/flash-sales', sale.id]">{{ t('shopNow') }}</a>

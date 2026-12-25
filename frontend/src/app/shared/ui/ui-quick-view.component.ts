@@ -112,7 +112,7 @@ import { UiModalComponent } from './ui-modal.component';
     .qv__ph { font-size: 64px; color: rgb(var(--rgb-ink-300)); }
     .qv__off {
       position: absolute; top: 0.85rem; inset-inline-start: 0.85rem; z-index: 2; padding: 0.2rem 0.6rem; border-radius: 999px;
-      background: rgb(var(--rgb-berry)); color: #fff; font-size: 0.8rem; font-weight: 800;
+      background: rgb(var(--rgb-berry-solid)); color: #fff; font-size: 0.8rem; font-weight: 800;
       box-shadow: 0 8px 16px -10px rgb(var(--rgb-berry) / 0.9);
     }
 
@@ -162,7 +162,7 @@ import { UiModalComponent } from './ui-modal.component';
     .qv__actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.25rem; }
     .qv__add {
       display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 3rem; border: 0; border-radius: 999px;
-      background: var(--grad-brand, rgb(var(--rgb-brand-600))); color: #fff; font: inherit; font-size: 0.95rem; font-weight: 800; cursor: pointer;
+      background: var(--grad-brand, rgb(var(--rgb-brand-solid))); color: #fff; font: inherit; font-size: 0.95rem; font-weight: 800; cursor: pointer;
       box-shadow: 0 14px 26px -16px rgb(var(--rgb-brand-600) / 0.95); transition: transform 0.15s ease, filter 0.15s ease;
     }
     .qv__add:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }

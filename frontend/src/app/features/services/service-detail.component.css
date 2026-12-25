@@ -3,7 +3,7 @@
 }
 
 :host ::ng-deep .ui-card {
-  background: #fff;
+  background: var(--surface-raised);
   border-color: var(--border);
   box-shadow: none;
 }
