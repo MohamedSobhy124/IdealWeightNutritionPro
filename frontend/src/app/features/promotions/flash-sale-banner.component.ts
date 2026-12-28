@@ -22,12 +22,12 @@ export class FlashSaleBannerComponent implements OnInit {
 
   readonly sale = signal<FlashSaleSummary | null>(null);
 
-  /** Ticker messages; `wideOnly` items are hidden on phones to keep the loop short. */
-  readonly tickerItems: ReadonlyArray<{ key: UiKey; icon: string; wideOnly?: boolean }> = [
-    { key: 'promoBarLimitedOffer', icon: 'local_offer' },
-    { key: 'promoBarCombos', icon: 'redeem' },
-    { key: 'promoBarOriginals', icon: 'verified' },
-    { key: 'promoBarDelivery', icon: 'local_shipping', wideOnly: true },
+  /** Messages in the strip; `wideOnly` ones need a desktop screen to fit. */
+  readonly tickerItems: ReadonlyArray<{ key: UiKey; wideOnly?: boolean }> = [
+    { key: 'promoBarDelivery' },
+    { key: 'promoBarOriginals', wideOnly: true },
+    { key: 'promoBarCombos', wideOnly: true },
+    { key: 'promoBarLimitedOffer', wideOnly: true },
   ];
 
   ngOnInit(): void {

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin, from, of } from 'rxjs';
 import { catchError, concatMap, map, switchMap, toArray } from 'rxjs/operators';
+import { Router } from '@angular/router';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
@@ -14,7 +15,13 @@ import { cartLineStock, oneFewer } from '../../core/utils/cart-line-stock';
 import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { chosenOption, withOption } from '../../core/utils/order-line-name';
-import { UiEmptyStateComponent, UiSkeletonComponent, UiToastService } from '../../shared/ui';
+import { ProductListItem } from '../../core/models/catalogue.models';
+import { FlashSaleProductPrice } from '../../core/models/flash-sale.models';
+import { FlashSaleService } from '../../core/services/flash-sale.service';
+import { WishlistService } from '../../core/services/wishlist.service';
+import { withFlashPrices } from '../../core/utils/product-card-pricing';
+import { productQuickAddButtonLabel, quickAddProduct } from '../../core/utils/product-quick-add';
+import { UiEmptyStateComponent, UiProductCardComponent, UiProductRailComponent, UiSectionHeaderComponent, UiSkeletonComponent, UiToastService } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
 /** Cart-only copy not (yet) in the shared ui-text dictionary. */
@@ -34,13 +41,16 @@ const COPY = {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, FormsModule, IwnCurrencyPipe, UiSkeletonComponent, UiEmptyStateComponent],
+  imports: [RouterLink, FormsModule, IwnCurrencyPipe, UiSkeletonComponent, UiEmptyStateComponent, UiProductCardComponent, UiProductRailComponent, UiSectionHeaderComponent],
   templateUrl: './cart-page.component.html',
   styleUrl: './cart-page.component.css',
 })
 export class CartPageComponent implements OnInit {
   readonly cartService = inject(CartService);
   readonly catalogue = inject(CatalogueService);
+  readonly wishlist = inject(WishlistService);
+  private readonly flashSales = inject(FlashSaleService);
+  private readonly router = inject(Router);
   readonly locale = inject(LocaleService);
   private readonly toast = inject(UiToastService);
   private readonly platformId = inject(PLATFORM_ID);
@@ -77,6 +87,18 @@ export class CartPageComponent implements OnInit {
   readonly itemCount = computed(() => this.items().reduce((sum, item) => sum + item.quantity, 0));
   /** Checkout would refuse the cart as it is. */
   readonly blocked = computed(() => this.items().some((item) => cartLineStock(item) !== 'ok'));
+  private readonly popular = signal<ProductListItem[]>([]);
+  private readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
+  readonly addingId = signal<number | null>(null);
+  /** Popular products in stock that are not in the cart yet. */
+  readonly suggestions = computed(() => {
+    const inCart = new Set(this.items().map((item) => item.productId));
+    return withFlashPrices(this.popular().filter((p) => !inCart.has(p.id)).slice(0, 8), this.flashPrices());
+  });
+  readonly suggestionsTitle = computed(() => {
+    const delivery = this.freeDelivery();
+    return this.t(delivery?.available && !delivery.qualifies ? 'cartReachFreeDelivery' : 'bestSellers');
+  });
   readonly lineStock = cartLineStock;
   readonly oneFewer = oneFewer;
   readonly paymentBadges = ['Visa', 'Mastercard', 'Apple Pay', 'Tabby', 'Tamara'] as const;
@@ -115,8 +137,45 @@ export class CartPageComponent implements OnInit {
     return cartPriceChange(item, this.locale);
   }
 
+  quickAddLabel(product: ProductListItem): string {
+    return productQuickAddButtonLabel(product, { addToCart: this.t('addToCart'), chooseVariant: this.t('chooseVariant') });
+  }
+
+  quickAdd(product: ProductListItem): void {
+    this.addingId.set(product.id);
+    quickAddProduct(this.router, this.cartService, product, {
+      onAdded: () => {
+        this.addingId.set(null);
+        const cart = this.cartService.cart();
+        if (cart) this.applyCart(cart);
+      },
+      onFailed: () => this.addingId.set(null),
+    });
+  }
+
+  toggleWishlist(product: ProductListItem): void {
+    if (!this.wishlist.requireSignIn()) return;
+    this.wishlist.toggle(product.id).subscribe({ error: () => undefined });
+  }
+
+  /** The cart is complete without these, so a failure shows nothing. */
+  private loadSuggestions(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    forkJoin({
+      page: this.catalogue.listProducts({ page: 1, pageSize: 16, sortBy: 'trending', availability: 'instock' }),
+      prices: this.flashSales.listProductPrices().pipe(catchError(() => of([] as FlashSaleProductPrice[]))),
+    }).subscribe({
+      next: ({ page, prices }) => {
+        this.flashPrices.set(prices);
+        this.popular.set(page.items);
+      },
+      error: () => undefined,
+    });
+  }
+
   ngOnInit(): void {
     this.refresh();
+    this.loadSuggestions();
   }
 
   private applyCart(cart: {

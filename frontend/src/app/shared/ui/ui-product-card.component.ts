@@ -2,116 +2,97 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiPriceComponent } from './ui-price.component';
-import { UiRatingStarsComponent } from './ui-rating-stars.component';
 
 export type ProductCardDensity = 'compact' | 'comfortable';
 
 @Component({
   selector: 'ui-product-card',
   standalone: true,
-  imports: [NgOptimizedImage, RouterLink, UiPriceComponent, UiRatingStarsComponent],
+  imports: [NgOptimizedImage, RouterLink, UiPriceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article
-      class="product-card group flex h-full flex-col"
-      [class.product-card--compact]="density() === 'compact'"
-    >
-      <div class="product-card__media relative aspect-[4/5] sm:aspect-square">
-        <div class="product-card__badges absolute start-2.5 top-2.5 z-10 flex flex-col items-start gap-1">
-          @if (flashSale()) {
-            <span class="product-card__flash">
-              <span class="material-icons !text-[13px]" aria-hidden="true">bolt</span>{{ flashLabel() }}
-            </span>
-          }
-          @if (discountPercent() > 0) {
-            <span class="product-card__off" dir="ltr">-{{ discountPercent() }}%</span>
-          }
-          @if (isNew() && newLabel()) {
-            <span class="product-card__tag product-card__tag--new">{{ newLabel() }}</span>
-          } @else if (trending() && trendingLabel()) {
-            <span class="product-card__tag product-card__tag--hot">
-              <span class="material-icons !text-[12px]" aria-hidden="true">local_fire_department</span>{{ trendingLabel() }}
-            </span>
-          }
-        </div>
-
-        @if (!inStock()) {
-          <span class="product-card__stock absolute start-2.5 bottom-2.5 z-10">
-            {{ outOfStockLabel() }}
-          </span>
-        } @else if (lowStockLabel() && stockLeft() > 0 && stockLeft() <= lowStockAt) {
-          <span class="product-card__low absolute start-2.5 bottom-2.5 z-10">
-            <span class="material-icons !text-[13px]" aria-hidden="true">schedule</span>{{ lowStockLabel() }}
-          </span>
-        }
-
-        <button
-          type="button"
-          class="product-card__wish absolute end-2.5 top-2.5 z-10"
-          [class.product-card__wish--on]="inWishlist()"
-          [disabled]="busy()"
-          (click)="onToggleWishlist($event)"
-          [attr.aria-label]="wishlistLabel()"
-          [attr.aria-pressed]="inWishlist()"
-        >
-          <span class="material-icons !text-[18px]" aria-hidden="true">{{ inWishlist() ? 'favorite' : 'favorite_border' }}</span>
-        </button>
-
-        @if (showQuickView()) {
-          <button
-            type="button"
-            class="product-card__peek absolute bottom-2.5 end-2.5 z-10 hidden sm:inline-flex"
-            [disabled]="busy()"
-            (click)="onQuickView($event)"
-            [attr.aria-label]="quickViewLabel()"
-            [attr.title]="quickViewLabel()"
-          >
-            <span class="material-icons !text-[18px]" aria-hidden="true">visibility</span>
-          </button>
-        }
-
-        <a [routerLink]="['/product', slug()]" class="product-card__image relative block h-full" tabindex="-1" aria-hidden="true">
+    <article class="product-card group" [class.product-card--compact]="density() === 'compact'">
+      <div class="product-card__media">
+        <a [routerLink]="['/product', slug()]" class="product-card__image" tabindex="-1" aria-hidden="true">
           @if (imageUrl()) {
             <img
               [ngSrc]="imageUrl()"
               [alt]="title()"
               fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              class="object-contain p-5 motion-reduce:transform-none"
+              sizes="(max-width: 640px) 25vw, 10vw"
+              class="object-contain p-1.5 motion-reduce:transform-none"
               [class.opacity-60]="!inStock()"
               (load)="markSharpImage($event)"
             />
           } @else {
-            <span class="flex h-full items-center justify-center text-ink-300">
-              <span class="material-icons !text-[48px]">inventory_2</span>
-            </span>
+            <span class="product-card__empty"><span class="material-icons">inventory_2</span></span>
           }
         </a>
+
+        @if (discountPercent() > 0 || flashSale()) {
+          <span class="product-card__off">
+            @if (flashSale()) {
+              <span class="material-icons product-card__flash" role="img" [attr.aria-label]="flashLabel()">bolt</span>
+            }
+            @if (discountPercent() > 0) {
+              <span dir="ltr">-{{ discountPercent() }}%</span>
+            }
+          </span>
+        }
+
+        @if (showQuickView()) {
+          <button
+            type="button"
+            class="product-card__peek"
+            [disabled]="busy()"
+            (click)="onQuickView($event)"
+            [attr.aria-label]="quickViewLabel()"
+            [attr.title]="quickViewLabel()"
+          >
+            <span class="material-icons" aria-hidden="true">visibility</span>
+          </button>
+        }
       </div>
 
-      <div class="product-card__body flex flex-1 flex-col gap-1 px-2.5 pb-2.5 pt-3 sm:px-3 sm:pb-3">
-        <a [routerLink]="['/product', slug()]" class="block min-w-0 flex-1 no-underline">
+      <div class="product-card__body">
+        <a [routerLink]="['/product', slug()]" class="product-card__link">
           @if (brand()) {
             <p class="product-card__brand">{{ brand() }}</p>
           }
           <h3 class="product-card__title">{{ title() }}</h3>
           @if (optionChips().length > 0) {
             <span class="product-card__opts" [attr.aria-label]="optionsLabel()">
-              @for (chip of optionChips(); track chip) {
-                <span class="product-card__opt">{{ chip }}</span>
+              @for (chip of optionChips(); track chip; let last = $last) {
+                <span class="product-card__opt">{{ chip }}</span>@if (!last) {<span aria-hidden="true"> · </span>}
               }
               @if (optionsMore() > 0) {
                 <span class="product-card__opt product-card__opt--more" dir="ltr">+{{ optionsMore() }}</span>
               }
             </span>
           }
-          @if (rating() > 0) {
-            <ui-rating-stars class="mt-1.5" [rating]="rating()" [count]="reviewCount()" [size]="13" [showValue]="true" />
-          }
-          <ui-price class="product-card__price mt-2" [price]="price()" [listPrice]="listPrice()" />
+          <span class="product-card__facts">
+            @if (rating() > 0) {
+              <span class="product-card__rate" role="img" [attr.aria-label]="rating().toFixed(1) + ' / 5'">
+                <span class="material-icons" aria-hidden="true">star</span>{{ rating().toFixed(1) }}
+                @if (reviewCount() > 0 && !hasNote()) {
+                  <span class="product-card__count">({{ reviewCount() }})</span>
+                }
+              </span>
+            }
+            @if (!inStock()) {
+              <span class="product-card__stock">{{ outOfStockLabel() }}</span>
+            } @else if (lowStockLabel() && stockLeft() > 0 && stockLeft() <= lowStockAt) {
+              <span class="product-card__low">{{ lowStockLabel() }}</span>
+            } @else if (isNew() && newLabel()) {
+              <span class="product-card__tag product-card__tag--new">{{ newLabel() }}</span>
+            } @else if (trending() && trendingLabel()) {
+              <span class="product-card__tag product-card__tag--hot">{{ trendingLabel() }}</span>
+            }
+          </span>
         </a>
 
-        <div class="product-card__actions mt-auto flex gap-2 pt-2.5">
+        <div class="product-card__foot">
+          <ui-price class="product-card__price" [price]="price()" [listPrice]="listPrice()" />
           @if (cartQuantity() > 0) {
             <div class="product-card__stepper" role="group" [attr.aria-label]="inCartLabel() + ' - ' + title()">
               <button
@@ -121,11 +102,11 @@ export type ProductCardDensity = 'compact' | 'comfortable';
                 (click)="decrease.emit()"
                 [attr.aria-label]="(cartQuantity() > 1 ? decreaseLabel() : removeLabel()) + ' - ' + title()"
               >
-                <span class="material-icons !text-[18px]" aria-hidden="true">{{ cartQuantity() > 1 ? 'remove' : 'delete_outline' }}</span>
+                <span class="material-icons" aria-hidden="true">{{ cartQuantity() > 1 ? 'remove' : 'delete_outline' }}</span>
               </button>
               <span class="product-card__qty" aria-live="polite" [attr.aria-busy]="busy()">
                 <bdi>{{ cartQuantity() }}</bdi>
-                <span class="product-card__qty-label">{{ inCartLabel() }}</span>
+                <span class="sr-only">{{ inCartLabel() }}</span>
               </span>
               <button
                 type="button"
@@ -134,266 +115,260 @@ export type ProductCardDensity = 'compact' | 'comfortable';
                 (click)="increase.emit()"
                 [attr.aria-label]="increaseLabel() + ' - ' + title()"
               >
-                <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
+                <span class="material-icons" aria-hidden="true">add</span>
               </button>
             </div>
+          } @else if (!inStock()) {
+            <a
+              [routerLink]="['/product', slug()]"
+              class="product-card__add product-card__add--notify"
+              [attr.aria-label]="notifyLabel() + ' - ' + title()"
+              [attr.title]="notifyLabel()"
+            >
+              <span class="material-icons" aria-hidden="true">notifications_none</span>
+            </a>
           } @else {
-          <button
-            type="button"
-            class="product-card__add ui-btn-primary w-full min-w-0 flex-1"
-            [disabled]="busy() || !inStock()"
-            [attr.aria-busy]="busy()"
-            [attr.aria-label]="quickAddLabel() + ' - ' + title()"
-            (click)="quickAdd.emit()"
-          >
-            <span class="material-icons !text-[18px]" aria-hidden="true">add_shopping_cart</span>
-            <span class="truncate text-xs font-semibold sm:text-sm">{{ quickAddLabel() }}</span>
-          </button>
+            <button
+              type="button"
+              class="product-card__add"
+              [disabled]="busy()"
+              [attr.aria-busy]="busy()"
+              [attr.aria-label]="quickAddLabel() + ' - ' + title()"
+              [attr.title]="quickAddLabel()"
+              (click)="quickAdd.emit()"
+            >
+              <span class="material-icons" aria-hidden="true">add</span>
+            </button>
           }
         </div>
       </div>
+
+      <button
+        type="button"
+        class="product-card__wish"
+        [class.product-card__wish--on]="inWishlist()"
+        [disabled]="busy()"
+        (click)="onToggleWishlist($event)"
+        [attr.aria-label]="wishlistLabel()"
+        [attr.aria-pressed]="inWishlist()"
+      >
+        <span class="material-icons" aria-hidden="true">{{ inWishlist() ? 'favorite' : 'favorite_border' }}</span>
+      </button>
     </article>
   `,
   styles: `
-    :host { display: block; height: 100%; }
+    :host { display: block; height: 100%; min-width: 0; }
     .product-card {
       position: relative;
-      border-radius: 1.25rem;
-      border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
+      display: flex;
+      gap: 0.625rem;
+      height: 100%;
+      min-height: 7.25rem;
+      padding: 0.5rem;
+      border: 1px solid rgb(var(--rgb-ink-200));
+      border-radius: 0.75rem;
       background: rgb(var(--rgb-surface-raised));
-      padding: 0.375rem;
-      transition:
-        box-shadow 0.3s var(--ease-out),
-        border-color 0.3s var(--ease-out),
-        transform 0.3s var(--ease-out);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     @media (hover: hover) {
-      .product-card:hover {
-        border-color: rgb(var(--rgb-brand-200) / 0.9);
-        box-shadow: var(--shadow-lift);
-        transform: translateY(-3px);
-      }
+      .product-card:hover { border-color: rgb(var(--rgb-brand-400)); box-shadow: var(--shadow-card); }
     }
     .product-card__media {
+      position: relative;
+      flex: none;
+      width: 5.75rem;
+      align-self: stretch;
       overflow: hidden;
-      border-radius: 0.95rem;
-      background:
-        radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.9), transparent 60%),
-        rgb(var(--rgb-stage));
+      border-radius: 0.5625rem;
+      background: rgb(var(--rgb-photo));
     }
-    /* Dark mode: a soft "spotlight" pedestal. White photo backgrounds multiply into the
-       lit centre, so products glow on the card instead of sitting in white boxes. */
-    :host-context(.dark) .product-card__media {
-      background: radial-gradient(70% 66% at 50% 48%, #f3f6f4 0%, #e6ece8 48%, #a9b5ae 74%, rgb(var(--rgb-stage)) 100%);
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04);
-    }
-    :host-context(.dark) .product-card__image img {
-      mix-blend-mode: multiply;
-    }
-    .product-card__img--zoom {
-      transition: transform 0.6s var(--ease-out);
-    }
+    .product-card__image { position: relative; display: block; width: 100%; height: 100%; min-height: 6rem; }
+    /* White photo backgrounds take the soft green, so products don't sit in white boxes. */
+    .product-card__image img { mix-blend-mode: multiply; }
+    .product-card__empty { display: grid; place-items: center; height: 100%; color: rgb(98 110 103); }
+    .product-card__empty .material-icons { font-size: 2.25rem; }
+    .product-card__img--zoom { transition: transform 0.4s var(--ease-out); }
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-      .group:hover .product-card__img--zoom {
-        transform: scale(1.06);
-      }
+      .group:hover .product-card__img--zoom { transform: scale(1.05); }
     }
-    .product-card__flash,
     .product-card__off {
+      position: absolute;
+      top: 0;
+      inset-inline-start: 0;
+      z-index: 1;
       display: inline-flex;
       align-items: center;
-      gap: 0.15rem;
-      border-radius: 999px;
-      padding: 0.2rem 0.55rem;
-      font-size: 0.7rem;
-      font-weight: 800;
-      line-height: 1.25;
-    }
-    .product-card__flash {
-      background: rgb(var(--rgb-night));
-      color: rgb(var(--rgb-lime));
-    }
-    .product-card__off {
-      background: rgb(var(--rgb-citrus-solid));
+      padding: 0.1rem 0.4rem;
+      border-end-end-radius: 0.5rem;
+      background: rgb(var(--rgb-deal-red-solid));
       color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1.35;
+      pointer-events: none;
     }
-    .product-card__stock {
-      border-radius: 999px;
-      background: rgb(var(--rgb-ink-900) / 0.88);
-      color: rgb(var(--rgb-surface));
-      padding: 0.2rem 0.6rem;
+    .product-card__flash { font-size: 0.95rem; margin-inline-start: -0.2rem; color: rgb(var(--rgb-deal)); }
+    .product-card__peek {
+      position: absolute;
+      bottom: 0.25rem;
+      inset-inline-end: 0.25rem;
+      z-index: 1;
+      display: none;
+      width: 2rem;
+      height: 2rem;
+      place-items: center;
+      border: 0;
+      border-radius: 0.5rem;
+      background: #fff;
+      color: rgb(var(--rgb-brand-solid));
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+      cursor: pointer;
+    }
+    .product-card__peek .material-icons { font-size: 1.1rem; }
+    @media (hover: hover) and (min-width: 640px) {
+      .product-card__peek { display: grid; opacity: 0; transition: opacity 0.15s ease; }
+      .group:hover .product-card__peek, .product-card__peek:focus-visible { opacity: 1; }
+    }
+    .product-card__body { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 0.25rem; min-width: 0; }
+    .product-card__link { display: block; min-width: 0; color: inherit; text-decoration: none; }
+    .product-card__brand {
+      overflow: hidden;
+      margin: 0;
+      padding-inline-end: 1.75rem;
       font-size: 0.7rem;
       font-weight: 700;
-      line-height: 1.3;
-    }
-    .product-card__wish,
-    .product-card__peek {
-      display: inline-flex;
-      height: 2.25rem;
-      width: 2.25rem;
-      align-items: center;
-      justify-content: center;
-      border-radius: 999px;
-      border: 1px solid rgb(var(--rgb-ink-200) / 0.8);
-      background: rgb(var(--rgb-surface-raised) / 0.92);
-      color: rgb(var(--rgb-ink-600));
-      cursor: pointer;
-      backdrop-filter: blur(6px);
-      transition: color 0.15s ease, background 0.15s ease, transform 0.2s var(--ease-spring), opacity 0.2s ease;
-    }
-    .product-card__wish:hover,
-    .product-card__peek:hover {
-      color: rgb(var(--rgb-brand-700));
-      transform: scale(1.08);
-    }
-    .product-card__wish:active { transform: scale(0.92); }
-    .product-card__wish--on {
-      color: rgb(var(--rgb-danger));
-      border-color: rgb(var(--rgb-danger) / 0.25);
-      background: rgb(var(--rgb-danger-soft));
-    }
-    @media (hover: hover) {
-      .product-card__peek { opacity: 0; transform: translateY(6px); }
-      .group:hover .product-card__peek,
-      .product-card__peek:focus-visible { opacity: 1; transform: none; }
-    }
-    .product-card__brand {
-      margin: 0 0 0.15rem;
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      line-height: 1.35;
       color: rgb(var(--rgb-brand-600));
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    :host-context([dir='rtl']) .product-card__brand { letter-spacing: 0; font-size: 0.72rem; }
     .product-card__title {
-      margin: 0;
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
       overflow: hidden;
-      min-height: 2.45rem;
-      font-family: Outfit, Manrope, system-ui, sans-serif;
-      font-size: 0.92rem;
+      margin: 0;
+      padding-inline-end: 1.75rem;
+      font-family: inherit;
+      font-size: 0.875rem;
       font-weight: 600;
-      line-height: 1.33;
-      letter-spacing: -0.015em;
+      line-height: 1.35;
+      letter-spacing: 0;
       color: rgb(var(--rgb-ink-900));
-      transition: color 0.15s ease;
     }
     .group:hover .product-card__title { color: rgb(var(--rgb-brand-600)); }
-    /* Option chips (e.g. flavours): one line, extra values folded into "+N". */
+    /* Options (e.g. flavours) on one line, extra values folded into "+N". */
     .product-card__opts {
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 0.25rem;
-      margin-top: 0.35rem;
+      display: block;
       overflow: hidden;
-      mask-image: linear-gradient(90deg, #000 85%, transparent);
-    }
-    :host-context([dir='rtl']) .product-card__opts { mask-image: linear-gradient(270deg, #000 85%, transparent); }
-    .product-card__opt {
-      flex: none;
-      max-width: 7.5rem;
-      padding: 0.1rem 0.45rem;
-      border-radius: 999px;
-      background: rgb(var(--rgb-ink-100) / 0.8);
-      border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
-      color: rgb(var(--rgb-ink-600));
-      font-size: 0.66rem;
-      font-weight: 600;
-      line-height: 1.5;
-      white-space: nowrap;
-      overflow: hidden;
+      margin-top: 0.1rem;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: rgb(var(--rgb-ink-500));
       text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .product-card__opt--more {
-      background: rgb(var(--rgb-brand-50));
-      border-color: rgb(var(--rgb-brand-500) / 0.25);
-      color: rgb(var(--rgb-brand-700));
-      font-weight: 800;
-    }
-    :host-context([dir='rtl']) .product-card__title {
-      font-family: 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif;
-      letter-spacing: 0;
-      line-height: 1.5;
-      min-height: 2.75rem;
-    }
-    .product-card__add {
-      min-height: 2.75rem;
-      border-radius: 0.85rem;
-    }
-    .product-card__add:active { transform: scale(0.97); }
-    /* Low stock chip ("Only 3 left") from the real stock count. */
-    .product-card__low {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.2rem;
-      border-radius: 999px;
-      padding: 0.2rem 0.55rem;
-      background: rgb(var(--rgb-berry-solid));
-      color: #fff;
-      font-size: 0.68rem;
-      font-weight: 800;
-      line-height: 1.3;
-      box-shadow: 0 6px 14px -8px rgb(var(--rgb-berry) / 0.9);
-    }
-    .product-card__tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.1rem;
-      border-radius: 999px;
-      padding: 0.15rem 0.5rem;
-      font-size: 0.65rem;
-      font-weight: 800;
-      line-height: 1.3;
-    }
-    .product-card__tag--new { background: rgb(var(--rgb-sky-solid)); color: #fff; }
-    .product-card__tag--hot { background: rgb(var(--rgb-sun-soft)); color: rgb(var(--rgb-sun-fg)); }
-    /* In-cart quantity stepper (replaces the add button once the item is in the cart). */
-    .product-card__stepper {
+    .product-card__opt--more { margin-inline-start: 0.25rem; font-weight: 700; color: rgb(var(--rgb-brand-700)); }
+    .product-card__facts {
       display: flex;
-      flex: 1;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.25rem;
-      min-height: 2.75rem;
-      padding: 0.2rem;
-      border-radius: 0.85rem;
-      background: rgb(var(--rgb-brand-500) / 0.1);
-      border: 1px solid rgb(var(--rgb-brand-500) / 0.3);
-      animation: pc-pop 0.25s ease;
+      gap: 0.4rem;
+      overflow: hidden;
+      margin-top: 0.15rem;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: rgb(var(--rgb-ink-500));
+      white-space: nowrap;
     }
-    .product-card__step {
+    .product-card__rate { display: inline-flex; flex: none; align-items: center; gap: 0.2rem; font-variant-numeric: tabular-nums; }
+    .product-card__rate .material-icons { font-size: 0.95rem; color: rgb(217 145 0); }
+    .product-card__low, .product-card__stock, .product-card__tag { overflow: hidden; font-weight: 700; text-overflow: ellipsis; }
+    .product-card__low, .product-card__tag--hot { color: rgb(var(--rgb-deal-red)); }
+    .product-card__stock { color: rgb(var(--rgb-ink-700)); }
+    .product-card__tag--new { color: rgb(var(--rgb-brand-700)); }
+    .product-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.25rem 0.5rem; }
+    /* Old price above the price, so the price keeps its place next to the button. */
+    /* The quantity buttons need more room than the add button. */
+    .product-card__foot:has(.product-card__stepper) { flex-wrap: wrap; }
+    .product-card__price { min-width: 0; flex-direction: column-reverse; align-items: flex-start; gap: 0; line-height: 1.25; }
+    .product-card__add {
+      position: relative;
       display: grid;
       place-items: center;
-      width: 2.3rem;
-      height: 2.3rem;
+      flex: none;
+      width: 2.5rem;
+      height: 2.5rem;
+      margin-inline-start: auto;
       border: 0;
-      border-radius: 0.65rem;
+      border-radius: 0.6875rem;
       background: rgb(var(--rgb-brand-solid));
       color: #fff;
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.2s ease;
+      text-decoration: none;
+      transition: background-color 0.15s ease, transform 0.15s ease;
     }
-    .product-card__step:active { transform: scale(0.92); }
-    .product-card__step:disabled { opacity: 0.45; cursor: not-allowed; }
-    .product-card__qty {
+    /* A finger needs more room than the button shows. */
+    .product-card__add::after { content: ''; position: absolute; inset: -0.35rem; }
+    .product-card__add:hover:not(:disabled) { background: rgb(var(--rgb-brand-solid-hover)); }
+    .product-card__add:active { transform: scale(0.94); }
+    .product-card__add:disabled { opacity: 0.55; cursor: progress; }
+    .product-card__add .material-icons { font-size: 1.4rem; }
+    .product-card__add--notify, .product-card__add--notify:hover:not(:disabled) {
+      border: 1.5px solid rgb(var(--rgb-brand-600));
+      background: transparent;
+      color: rgb(var(--rgb-brand-600));
+    }
+    .product-card__add:focus-visible, .product-card__step:focus-visible, .product-card__wish:focus-visible, .product-card__peek:focus-visible {
+      outline: 2px solid rgb(var(--rgb-brand-500));
+      outline-offset: 2px;
+    }
+    .product-card__wish {
+      position: absolute;
+      top: 0;
+      inset-inline-end: 0;
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: rgb(var(--rgb-ink-700));
+      cursor: pointer;
+    }
+    .product-card__wish .material-icons { font-size: 1.2rem; transition: transform 0.2s var(--ease-spring); }
+    .product-card__wish:hover .material-icons { transform: scale(1.12); }
+    .product-card__wish--on { color: rgb(var(--rgb-danger)); }
+    /* In-cart quantity (takes the place of the add button once the item is in the cart). */
+    .product-card__stepper {
       display: flex;
-      flex-direction: column;
+      flex: none;
       align-items: center;
-      min-width: 0;
-      font-size: 0.95rem;
-      font-weight: 800;
-      line-height: 1.1;
-      color: rgb(var(--rgb-brand-700));
+      height: 2.5rem;
+      margin-inline-start: auto;
+      border-radius: 0.6875rem;
+      background: rgb(var(--rgb-brand-50));
     }
+    .product-card__step {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 2.1rem;
+      height: 2.5rem;
+      padding: 0;
+      border: 0;
+      border-radius: 0.6875rem;
+      background: rgb(var(--rgb-brand-solid));
+      color: #fff;
+      cursor: pointer;
+    }
+    .product-card__step::after { content: ''; position: absolute; inset: -0.35rem -0.2rem; }
+    .product-card__step .material-icons { font-size: 1.1rem; }
+    .product-card__step:disabled { opacity: 0.45; cursor: not-allowed; }
+    .product-card__qty { min-width: 1.6rem; text-align: center; font-size: 0.95rem; font-weight: 800; color: rgb(var(--rgb-brand-700)); }
     .product-card__qty[aria-busy='true'] { opacity: 0.55; }
-    .product-card__qty-label { font-size: 0.6rem; font-weight: 600; color: rgb(var(--rgb-ink-500)); white-space: nowrap; }
-    @keyframes pc-pop { from { transform: scale(0.96); opacity: 0.4; } to { transform: none; opacity: 1; } }
     @media (prefers-reduced-motion: reduce) {
-      .product-card__stepper { animation: none; }
-      .product-card__add:active, .product-card__step:active { transform: none; }
+      .product-card__add:active { transform: none; }
     }
   `,
 })
@@ -418,6 +393,8 @@ export class UiProductCardComponent {
   readonly flashLabel = input('Flash');
   readonly wishlistLabel = input('Wishlist');
   readonly outOfStockLabel = input('Out of stock');
+  /** Name of the bell that leads to the stock alert on the product page. */
+  readonly notifyLabel = input('Notify me');
   /** "New" / "Trending" tags (shown only with a label; one at a time, New first). */
   readonly isNew = input(false);
   readonly trending = input(false);
@@ -455,6 +432,15 @@ export class UiProductCardComponent {
     if (!list || list <= price) return 0;
     return Math.round(((list - price) / list) * 100);
   });
+
+  /** A stock note or tag takes the place of the review count on the one line there is. */
+  protected readonly hasNote = computed(
+    () =>
+      !this.inStock() ||
+      (!!this.lowStockLabel() && this.stockLeft() > 0 && this.stockLeft() <= this.lowStockAt) ||
+      (this.isNew() && !!this.newLabel()) ||
+      (this.trending() && !!this.trendingLabel()),
+  );
 
   protected onToggleWishlist(event: Event): void {
     event.stopPropagation();

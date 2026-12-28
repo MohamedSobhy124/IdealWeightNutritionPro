@@ -22,7 +22,8 @@ import { Brand, ProductDetail, ProductListItem, ProductOption, ProductVariant } 
 import { ProductReviewSummary } from '../../core/models/review.models';
 import { ReviewService } from '../../core/services/review.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
-import { FlashSaleProductPrice } from '../../core/models/flash-sale.models';
+import { FlashSaleProductPrice, FlashSaleSummary } from '../../core/models/flash-sale.models';
+import { FlashSaleCountdownComponent } from '../promotions/flash-sale-countdown.component';
 import { flashPriceFor, withFlashPrices } from '../../core/utils/product-card-pricing';
 import { ProductReviewsComponent } from './product-reviews.component';
 import { UiCardComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiModalComponent, UiProductCardComponent, UiSectionHeaderComponent, UiSkeletonComponent, UiToastService, type UiBreadcrumb } from '../../shared/ui';
@@ -51,6 +52,7 @@ interface InfoTab {
   standalone: true,
   imports: [RevealOnScrollDirective, 
     ProductBoughtTogetherComponent,
+    FlashSaleCountdownComponent,
     RouterLink,
     DecimalPipe,
     FormsModule,
@@ -105,6 +107,9 @@ export class ProductDetailComponent implements OnInit {
   private readonly recentlyViewed = inject(RecentlyViewedService);
   /** Running flash prices; the cart charges these however the product is added. */
   private readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
+  private readonly runningSales = signal<FlashSaleSummary[]>([]);
+  /** When this product's sale ends. Prices don't say which sale they belong to, so it is only known while one sale runs. */
+  readonly saleEndsAt = computed(() => (this.flashPrice() && this.runningSales().length === 1 ? this.runningSales()[0].endDate : null));
   readonly relatedProducts = signal<ProductListItem[]>([]);
   readonly relatedCards = computed(() => withFlashPrices(this.relatedProducts(), this.flashPrices()));
   /** Items most often ordered with this product (real orders). */
@@ -276,6 +281,11 @@ export class ProductDetailComponent implements OnInit {
     return value ? this.locale.pick(value.value, value.valueAr) : '';
   }
 
+  /** Photo of the first variant with this value; null when the variants have no photos of their own. */
+  valueImage(p: ProductDetail, valueId: number): string | null {
+    return p.variants.find((v) => v.imageUrl && v.optionValueIds.includes(valueId))?.imageUrl ?? null;
+  }
+
   brandName(brand: Brand): string {
     return this.locale.pick(brand.name, brand.nameAr);
   }
@@ -405,6 +415,14 @@ export class ProductDetailComponent implements OnInit {
         const product = this.product();
         if (product) this.applyProductSchema(product);
       }),
+      switchMap((prices) =>
+        prices.length === 0
+          ? EMPTY
+          : this.flashSales.listActive().pipe(
+              tap((sales) => this.runningSales.set(sales)),
+              catchError(() => EMPTY),
+            ),
+      ),
       catchError(() => {
         this.flashPrices.set([]);
         return EMPTY;

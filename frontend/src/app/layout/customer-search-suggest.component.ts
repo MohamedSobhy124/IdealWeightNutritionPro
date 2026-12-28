@@ -6,7 +6,6 @@ import {
   HostListener,
   computed,
   inject,
-  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -53,11 +52,10 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="relative" role="search" (submit)="$event.preventDefault(); submit()">
-      <span class="search-suggest__icon material-icons pointer-events-none absolute start-3.5 top-1/2 z-[1] -translate-y-1/2 !text-[20px]" aria-hidden="true">search</span>
       <input
         #box
         type="search"
-        class="search-suggest__input ui-input ps-11 pe-4"
+        class="search-suggest__input ui-input"
         [placeholder]="t('searchProductsNav')"
         [value]="shell.headerSearch()"
         (input)="onInput($any($event.target).value)"
@@ -73,9 +71,12 @@ let nextId = 0;
         enterkeyhint="search"
         name="q"
       />
+      <button type="submit" class="search-suggest__go" [attr.aria-label]="t('searchAction')">
+        <span class="material-icons" aria-hidden="true">search</span>
+      </button>
 
       @if (open()) {
-        <div class="search-suggest__panel absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl" [class.search-suggest__panel--inline]="inline()">
+        <div class="search-suggest__panel absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl">
           @if (loading() && options().length <= 1) {
             <p class="m-0 flex items-center gap-2 px-4 py-4 text-sm text-ink-500">
               <span class="material-icons animate-spin !text-[18px]" aria-hidden="true">autorenew</span>{{ t('searchSuggestLoading') }}
@@ -134,33 +135,29 @@ let nextId = 0;
   `,
   styles: `
     .search-suggest__input {
-      /* Explicit so the global .ui-input padding can't push text under the icon. */
-      padding-inline-start: 2.85rem;
-      padding-inline-end: 1rem;
-      border-radius: 999px;
-      min-height: 2.75rem;
-      background: rgb(var(--rgb-ink-50));
-      border-color: transparent;
-      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .search-suggest__icon { color: rgb(var(--rgb-ink-500)); line-height: 1; }
-    form:focus-within .search-suggest__icon { color: rgb(var(--rgb-brand-600)); }
-    .search-suggest__input:hover { border-color: rgb(var(--rgb-ink-200)); }
-    .search-suggest__input:focus {
+      /* Room for the search button, whatever padding the global .ui-input has. */
+      padding-inline: 1rem 4.25rem;
+      border: 0;
+      border-radius: 0.75rem;
+      min-height: 2.875rem;
       background: rgb(var(--rgb-surface));
-      border-color: rgb(var(--rgb-brand-400));
-      box-shadow: var(--focus-ring);
+      box-shadow: none;
     }
+    .search-suggest__input:focus { box-shadow: 0 0 0 3px rgb(var(--rgb-deal) / 0.6); }
+    .search-suggest__input::-webkit-search-cancel-button { display: none; }
+    .search-suggest__go {
+      position: absolute; inset-block: 0; inset-inline-end: 0; display: grid; place-items: center; width: 3.5rem; padding: 0;
+      border: 0; border-start-end-radius: 0.75rem; border-end-end-radius: 0.75rem;
+      background: rgb(var(--rgb-deal)); color: rgb(var(--rgb-deal-fg)); cursor: pointer;
+    }
+    .search-suggest__go:hover { filter: brightness(0.95); }
+    .search-suggest__go:focus-visible { outline: 2px solid rgb(var(--rgb-deal-fg)); outline-offset: -4px; }
+    .search-suggest__go .material-icons { font-size: 1.5rem; }
     .search-suggest__panel {
       background: rgb(var(--rgb-surface-raised));
       border: 1px solid rgb(var(--rgb-ink-200) / 0.8);
       box-shadow: var(--shadow-overlay);
       animation: suggest-in 0.18s var(--ease-out) both;
-    }
-    .search-suggest__panel--inline {
-      position: static;
-      margin-top: 0.75rem;
-      box-shadow: none;
     }
     .search-suggest__opt { transition: background-color 0.1s ease; }
     .search-suggest__opt--active { background: rgb(var(--rgb-brand-50)); }
@@ -168,9 +165,6 @@ let nextId = 0;
   `,
 })
 export class CustomerSearchSuggestComponent {
-  /** Render the panel in normal flow (mobile search sheet) instead of floating. */
-  readonly inline = input(false);
-
   protected readonly shell = inject(CustomerShellState);
   private readonly catalogue = inject(CatalogueService);
   private readonly flashSales = inject(FlashSaleService);
@@ -324,10 +318,6 @@ export class CustomerSearchSuggestComponent {
     if (opt.kind !== 'all') this.shell.headerSearch.set('');
     this.shell.closeOverlays();
     void this.router.navigate(opt.commands as string[], { queryParams: opt.queryParams });
-  }
-
-  focus(): void {
-    this.box()?.nativeElement.focus();
   }
 
   @HostListener('document:pointerdown', ['$event'])

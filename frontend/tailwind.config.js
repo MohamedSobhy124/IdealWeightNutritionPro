@@ -64,6 +64,8 @@ module.exports = {
         sun: { DEFAULT: token('sun'), soft: token('sun-soft'), fg: token('sun-fg') },
         violet: { DEFAULT: token('violet'), soft: token('violet-soft'), fg: token('violet-fg') },
         stage: token('stage'),
+        deal: { DEFAULT: token('deal'), fg: token('deal-fg'), red: token('deal-red'), 'red-solid': token('deal-red-solid') },
+        photo: token('photo'),
         // Always-dark editorial bands (hero, promos, brands).
         night: {
           DEFAULT: token('night'),

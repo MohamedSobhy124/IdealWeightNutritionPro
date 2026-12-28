@@ -64,6 +64,13 @@
   /* ---- Product image stage ---------------------------------------------- */
   --rgb-stage: 246 248 246;
 
+  /* Offers: yellow blocks with dark text, one red for discounts and low stock, soft green behind photos. */
+  --rgb-deal: 255 217 31;
+  --rgb-deal-fg: 10 43 35;
+  --rgb-deal-red: 190 45 14;
+  --rgb-deal-red-solid: 207 52 16;
+  --rgb-photo: 234 243 238;
+
   /* ---- Contact channel colors ------------------------------------------- */
   --rgb-contact-phone: 23 92 211;
   --rgb-contact-whatsapp: 31 175 91;
@@ -268,6 +275,9 @@
   --grad-text: linear-gradient(100deg, rgb(142 222 192) 0%, rgb(94 210 226) 100%);
 
   --rgb-stage: 22 30 26;
+  --rgb-deal-red: 255 148 116;
+  /* Stays light: photos with a white background blend into it. */
+  --rgb-photo: 226 235 230;
 
   --rgb-ink-50: 16 24 22;
   --rgb-ink-100: 22 32 28;

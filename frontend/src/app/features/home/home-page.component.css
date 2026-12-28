@@ -24,139 +24,113 @@
   min-width: 0;
 }
 
-/* ---- Section title (compact, same look as the section components) -------- */
+.home-top {
+  display: grid;
+  gap: 0.625rem;
+}
+
+@media (min-width: 1024px) {
+  .home-top {
+    grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  }
+}
+
+/* ---- Section title (plain, same look as the section components) ---------- */
 
 .sec-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   margin-bottom: 0.65rem;
 }
 
 .sec-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1.25rem;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.3;
   color: rgb(var(--rgb-ink-900));
-}
-
-.sec-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 1.9rem;
-  height: 1.9rem;
-  border-radius: 0.65rem;
-  background: var(--grad-brand);
-  color: #fff;
-}
-
-.sec-icon .material-icons {
-  font-size: 1.1rem;
-}
-
-.sec-icon--berry {
-  background: linear-gradient(135deg, rgb(var(--rgb-berry-solid)), rgb(var(--rgb-citrus-solid)));
 }
 
 @media (min-width: 640px) {
   .sec-title {
-    font-size: 1.375rem;
-  }
-  .sec-icon {
-    width: 2.25rem;
-    height: 2.25rem;
+    font-size: 1.5rem;
   }
 }
 
-/* ---- Collections pair ------------------------------------------------------ */
+/* ---- Two wide strips: offers and new arrivals ----------------------------- */
 
 .collections {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .col-card {
-  position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   min-height: 7rem;
   overflow: hidden;
-  border-radius: 1.1rem;
-  padding: 0.85rem;
-  color: #fff;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
   text-decoration: none;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .col-card[data-kind='offers'] {
-  background: var(--grad-warm);
+  background: rgb(var(--rgb-brand-solid));
+  color: #fff;
 }
 
 .col-card[data-kind='new'] {
-  background: linear-gradient(135deg, rgb(var(--rgb-sky-solid)) 0%, rgb(var(--rgb-violet-solid)) 100%);
+  background: rgb(var(--rgb-deal));
+  color: rgb(var(--rgb-deal-fg));
+}
+
+.col-card:hover .col-card__go {
+  text-decoration: underline;
+}
+
+.col-card:focus-visible {
+  outline: 2px solid rgb(var(--rgb-brand-500));
+  outline-offset: 2px;
 }
 
 .col-card__body {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  max-width: 62%;
+  min-width: 0;
 }
 
 .col-card__title {
-  font-size: 0.95rem;
+  font-size: 1.25rem;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .col-card__lead {
-  font-size: 0.68rem;
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 .col-card__go {
   display: inline-flex;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.2rem;
   margin-top: 0.2rem;
-  font-size: 0.72rem;
-  font-weight: 800;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .col-card__go .material-icons {
-  font-size: 15px;
+  font-size: 1.05rem;
 }
 
 .col-card__art {
-  position: absolute;
-  inset-inline-end: -0.5rem;
-  bottom: -0.5rem;
-  z-index: 0;
-  width: 46%;
-  aspect-ratio: 1;
-  border-radius: 1rem;
-  background: rgb(255 255 255 / 0.95);
-  transform: rotate(-8deg);
-  box-shadow: 0 12px 24px -14px rgb(0 0 0 / 0.5);
+  flex: none;
+  width: 5.5rem;
+  height: 5.5rem;
   overflow: hidden;
-}
-
-:host-context([dir='rtl']) .col-card__art {
-  transform: rotate(8deg);
+  border-radius: 0.6rem;
+  background: #fff;
 }
 
 .col-card__art img {
@@ -166,46 +140,27 @@
   padding: 0.35rem;
 }
 
-@media (hover: hover) {
-  .col-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 28px -18px rgb(var(--rgb-ink-900) / 0.6);
-  }
-}
-
-.col-card:active {
-  transform: scale(0.98);
-}
-
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .collections {
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .col-card {
     min-height: 9rem;
-    padding: 1.25rem 1.5rem;
+    padding: 1rem 1.5rem;
   }
   .col-card__title {
-    font-size: 1.25rem;
-  }
-  .col-card__lead {
-    font-size: 0.8rem;
+    font-size: 1.6rem;
   }
   .col-card__art {
-    width: 34%;
-    inset-inline-end: 1rem;
-    bottom: 50%;
-    transform: translateY(50%) rotate(-6deg);
-  }
-  :host-context([dir='rtl']) .col-card__art {
-    transform: translateY(50%) rotate(6deg);
+    width: 7.5rem;
+    height: 7.5rem;
   }
 }
 
 /* ---- SEO details ---------------------------------------------------------- */
 
 .home-seo {
-  border-radius: 1.25rem;
+  border-radius: 0.75rem;
   border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
   background: rgb(var(--rgb-surface-raised));
 }
@@ -306,29 +261,11 @@
     min-height: 23rem;
   }
   .home-defer-ph--goals {
-    min-height: 35.25rem;
-  }
-}
-@media (min-width: 1280px) {
-  .home-defer-ph--goals {
-    min-height: 37.5rem;
+    min-height: 27rem;
   }
 }
 @media (min-width: 1600px) {
   .home-defer-ph--cards {
     min-height: 25.5rem;
-  }
-  .home-defer-ph--goals {
-    min-height: 42.5rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .col-card {
-    transition: none;
-  }
-  .col-card:hover,
-  .col-card:active {
-    transform: none;
   }
 }

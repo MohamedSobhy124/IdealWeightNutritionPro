@@ -1,12 +1,6 @@
 <section class="checkout-shell cart ui-fade-in">
   <header class="cart-head">
     <div class="cart-head__main">
-      <span class="cart-head__bag" aria-hidden="true">
-        <span class="material-icons">shopping_bag</span>
-        @if (!loading() && !error() && items().length > 0) {
-          <span class="cart-head__bag-count">{{ items().length }}</span>
-        }
-      </span>
       <div class="min-w-0">
         <h1 class="display-title cart-head__title">{{ t('shoppingCart') }}</h1>
         @if (!loading() && !error() && items().length > 0) {
@@ -79,7 +73,6 @@
             </div>
             <div class="cart-fd__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="freeDelivery()?.qualifies ? 100 : freeDeliveryProgress()">
               <div class="cart-fd__fill" [style.width.%]="freeDelivery()?.qualifies ? 100 : freeDeliveryProgress()"></div>
-              <span class="cart-fd__truck material-icons" aria-hidden="true" [style.inset-inline-start]="'calc(' + (freeDelivery()?.qualifies ? 100 : freeDeliveryProgress()) + '% - 0.85rem)'">local_shipping</span>
             </div>
           </div>
         }
@@ -179,7 +172,7 @@
       <aside class="ui-sticky-summary">
         <div class="cart-summary">
           <h2 class="display-title cart-summary__title">
-            <span class="cart-summary__title-icon material-icons" aria-hidden="true">receipt_long</span>{{ t('orderSummary') }}
+            {{ t('orderSummary') }}
           </h2>
 
           <div class="cart-promo-wrap">
@@ -245,14 +238,12 @@
 
           @if (blocked()) {
             <button type="button" disabled class="cart-go hidden lg:flex">
-              <span class="cart-go__shine" aria-hidden="true"></span>
               <span class="material-icons" aria-hidden="true">lock</span>
               <span class="cart-go__label">{{ t('proceedCheckout') }}</span>
               <span class="cart-go__total">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</span>
             </button>
           } @else {
             <a routerLink="/checkout" class="cart-go hidden lg:flex">
-              <span class="cart-go__shine" aria-hidden="true"></span>
               <span class="material-icons" aria-hidden="true">lock</span>
               <span class="cart-go__label">{{ t('proceedCheckout') }}</span>
               <span class="cart-go__total">{{ (discount() > 0 ? total() : subtotal()) | iwnCurrency }}</span>
@@ -262,6 +253,7 @@
           <ul class="cart-trust">
             <li><span class="material-icons" aria-hidden="true">verified_user</span>{{ t('securePayments') }}</li>
             <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('fastDelivery') }}</li>
+            <li><span class="material-icons" aria-hidden="true">credit_card</span>{{ t('cartDrawerPayLater') }}</li>
             <li><span class="material-icons" aria-hidden="true">workspace_premium</span>{{ t('trustedOriginals') }}</li>
           </ul>
 
@@ -277,6 +269,39 @@
       </aside>
     </div>
 
+    @if (suggestions().length > 0) {
+      <section class="cart-more" [attr.aria-label]="suggestionsTitle()">
+        <ui-section-header [title]="suggestionsTitle()" viewAllLink="/shop" [viewAllLabel]="t('viewAll')" />
+        <ui-product-rail [label]="suggestionsTitle()" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+          @for (p of suggestions(); track p.id) {
+            <ui-product-card
+              density="compact"
+              [alwaysShowActions]="true"
+              [title]="locale.pick(p.title, p.titleAr)"
+              [slug]="p.slug"
+              [brand]="locale.pick(p.brandName ?? '', p.brandNameAr) || null"
+              [imageUrl]="catalogue.resolveImageUrl(p.imageUrl)"
+              [price]="p.price"
+              [listPrice]="p.listPrice"
+              [flashSale]="p.isFlashSale"
+              [flashLabel]="t('flashSaleBadge')"
+              [inStock]="p.inStock"
+              [notifyLabel]="t('stockNotifySubscribe')"
+              [outOfStockLabel]="t('outOfStock')"
+              [rating]="p.averageRating ?? 0"
+              [reviewCount]="p.reviewCount ?? 0"
+              [inWishlist]="wishlist.isInWishlist(p.id)"
+              [wishlistLabel]="wishlist.isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
+              [busy]="addingId() === p.id"
+              [quickAddLabel]="quickAddLabel(p)"
+              (toggleWishlist)="toggleWishlist(p)"
+              (quickAdd)="quickAdd(p)"
+            />
+          }
+        </ui-product-rail>
+      </section>
+    }
+
     <div class="checkout-mobile-bar cart-bar lg:hidden">
       <div class="cart-bar__meta">
         <span class="cart-bar__label">{{ t('total') }} · {{ countLabel() }}</span>
@@ -284,14 +309,12 @@
       </div>
       @if (blocked()) {
         <button type="button" disabled class="cart-go cart-go--bar">
-          <span class="cart-go__shine" aria-hidden="true"></span>
           <span class="material-icons" aria-hidden="true">lock</span>
           <span class="cart-go__label">{{ t('checkout') }}</span>
           <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
         </button>
       } @else {
         <a routerLink="/checkout" class="cart-go cart-go--bar">
-          <span class="cart-go__shine" aria-hidden="true"></span>
           <span class="material-icons" aria-hidden="true">lock</span>
           <span class="cart-go__label">{{ t('checkout') }}</span>
           <span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>

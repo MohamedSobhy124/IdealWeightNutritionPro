@@ -82,42 +82,30 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
       overflow: hidden;
       display: grid;
       gap: 0.85rem;
-      border-radius: 1.25rem;
+      border-radius: 0.75rem;
       padding: 1rem;
       color: #fff;
-      background: var(--grad-brand);
-    }
-    .nl::after {
-      content: '';
-      position: absolute;
-      z-index: -1;
-      inset-inline-end: -4rem;
-      top: -5rem;
-      width: 13rem;
-      height: 13rem;
-      border-radius: 999px;
-      background: rgb(var(--rgb-lime) / 0.22);
-      filter: blur(10px);
+      background: rgb(var(--rgb-brand-solid));
     }
     .nl__copy { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
     .nl__icon {
       display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 0.85rem;
       background: rgb(0 0 0 / 0.18);
     }
-    .nl__icon .material-icons { font-size: 1.35rem; color: rgb(var(--rgb-lime)); }
+    .nl__icon .material-icons { font-size: 1.35rem; color: rgb(var(--rgb-deal)); }
     .nl__title { margin: 0; color: inherit; font-size: 1rem; font-weight: 800; line-height: 1.25; }
     .nl__lead { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.45; }
-    .nl__form { display: flex; gap: 0.4rem; padding: 0.3rem; border-radius: 999px; background: rgb(255 255 255 / 0.96); }
+    .nl__form { display: flex; gap: 0.4rem; padding: 0.3rem; border-radius: 0.75rem; background: #fff; }
     .nl__form input {
-      flex: 1; min-width: 0; min-height: 2.5rem; padding-inline: 0.85rem; border: 0; outline: none;
+      flex: 1; min-width: 0; min-height: 2.75rem; padding-inline: 0.85rem; border: 0; outline: none;
       background: transparent; color: rgb(17 24 39); font: inherit; font-size: 0.875rem;
     }
     .nl__form input::placeholder { color: rgb(75 85 99); opacity: 1; }
-    .nl__form:focus-within { box-shadow: 0 0 0 3px rgb(var(--rgb-lime) / 0.6); }
+    .nl__form:focus-within { box-shadow: 0 0 0 3px rgb(var(--rgb-deal) / 0.6); }
     .nl__btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; flex: none;
-      min-height: 2.5rem; padding: 0.35rem 1.1rem; border: 0; border-radius: 999px;
-      background: rgb(var(--rgb-lime)); color: rgb(var(--rgb-forest-deep));
+      min-height: 2.75rem; padding: 0.35rem 1.1rem; border: 0; border-radius: 0.6rem;
+      background: rgb(var(--rgb-deal)); color: rgb(var(--rgb-deal-fg));
       font: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer;
       transition: transform 0.15s ease, filter 0.2s ease;
     }
@@ -132,7 +120,7 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
     .nl__msg { font-weight: 700; }
     .nl__msg--error { color: rgb(255 228 230); }
     .nl__done { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-weight: 700; font-size: 0.875rem; }
-    .nl__done .material-icons { color: rgb(var(--rgb-lime)); }
+    .nl__done .material-icons { color: rgb(var(--rgb-deal)); }
 
     @media (min-width: 768px) {
       .nl { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); align-items: center; gap: 2rem; padding: 1.25rem 1.75rem; }

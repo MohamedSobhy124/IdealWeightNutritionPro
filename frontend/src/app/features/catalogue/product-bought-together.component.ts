@@ -34,7 +34,6 @@ export interface BoughtTogetherMain {
     @if (items().length > 0) {
       <section class="fbt ui-card" [attr.aria-label]="t('fbtTitle')">
         <h2 class="fbt__title display-title">
-          <span class="fbt__icon" aria-hidden="true"><span class="material-icons">add_shopping_cart</span></span>
           {{ t('fbtTitle') }}
         </h2>
 
@@ -83,17 +82,12 @@ export interface BoughtTogetherMain {
   `,
   styles: `
     :host { display: block; }
-    .fbt { padding: 1.1rem; }
-    .fbt__title { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.9rem; font-size: 1.05rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
-    .fbt__icon {
-      display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.7rem;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-berry-solid))); color: #fff;
-    }
-    .fbt__icon .material-icons { font-size: 1.1rem; }
+    .fbt { padding: 0.9rem; border: 1px solid rgb(var(--rgb-ink-200)); border-radius: 0.75rem; box-shadow: none; }
+    .fbt__title { margin: 0 0 0.75rem; font-size: 1.25rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
     .fbt__row { display: flex; flex-direction: column; gap: 1rem; }
     .fbt__items { display: flex; align-items: stretch; gap: 0.35rem; margin: 0; padding: 0 0 0.25rem; list-style: none; overflow-x: auto; scrollbar-width: none; }
     .fbt__items::-webkit-scrollbar { display: none; }
-    .fbt__item { display: flex; flex: 0 0 8.25rem; flex-direction: column; gap: 0.35rem; min-width: 0; transition: opacity 0.2s ease; }
+    .fbt__item { display: flex; flex: 0 0 6.75rem; flex-direction: column; gap: 0.35rem; min-width: 0; transition: opacity 0.2s ease; }
     .fbt__item.is-off { opacity: 0.45; }
     .fbt__plus { display: grid; place-items: center; flex: none; align-self: center; margin-top: -2.5rem; color: rgb(var(--rgb-ink-400)); }
     .fbt__pick { position: relative; display: block; cursor: pointer; }
@@ -102,11 +96,11 @@ export interface BoughtTogetherMain {
       accent-color: rgb(var(--rgb-brand-600)); cursor: pointer;
     }
     .fbt__img {
-      display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 0.9rem;
-      background: rgb(var(--rgb-ink-100) / 0.6); border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
+      display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 0.6rem;
+      background: rgb(var(--rgb-photo)); border: 1px solid transparent;
     }
-    .is-main .fbt__img { border-color: rgb(var(--rgb-brand-500) / 0.5); box-shadow: 0 0 0 2px rgb(var(--rgb-brand-500) / 0.15); }
-    .fbt__img img { width: 100%; height: 100%; object-fit: contain; padding: 0.4rem; }
+    .is-main .fbt__img { border-color: rgb(var(--rgb-brand-500) / 0.5); }
+    .fbt__img img { width: 100%; height: 100%; object-fit: contain; padding: 0.4rem; mix-blend-mode: multiply; }
     .fbt__name {
       font-size: 0.75rem; font-weight: 600; line-height: 1.35; color: rgb(var(--rgb-ink-800)); text-decoration: none;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -115,8 +109,7 @@ export interface BoughtTogetherMain {
     .fbt__tag { display: block; color: rgb(var(--rgb-brand-700)); font-size: 0.68rem; font-weight: 800; }
     .fbt__price { font-size: 0.85rem; }
     .fbt__sum {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 0.9rem 1rem; border-radius: 1rem;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet-soft)), rgb(var(--rgb-sky-soft)));
+      display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem;
     }
     .fbt__sum-label { font-size: 0.78rem; font-weight: 700; color: rgb(var(--rgb-ink-600)); }
     .fbt__sum-price { font-size: 1.25rem; }
@@ -124,9 +117,9 @@ export interface BoughtTogetherMain {
     .fbt__btn .material-icons { font-size: 18px; }
     .fbt__hint { margin: 0; font-size: 0.72rem; color: rgb(var(--rgb-ink-600)); }
     @media (min-width: 1024px) {
-      .fbt { padding: 1.4rem 1.5rem; }
+      .fbt { padding: 1.1rem 1.25rem; }
       .fbt__row { flex-direction: row; align-items: center; justify-content: space-between; }
-      .fbt__item { flex-basis: 9rem; }
+      .fbt__item { flex-basis: 8rem; }
       .fbt__sum { flex: 0 0 15rem; }
     }
     @media (prefers-reduced-motion: reduce) { .fbt__item { transition: none; } }

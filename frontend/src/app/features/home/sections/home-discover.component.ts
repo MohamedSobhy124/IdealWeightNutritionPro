@@ -31,9 +31,9 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
 
       <div class="vs__panel">
         <ul class="vs__list">
-          @for (b of branches(); track b.map; let i = $index) {
+          @for (b of branches(); track b.map) {
             <li class="vs__branch">
-              <span class="vs__pin" [attr.data-tone]="i % 2" aria-hidden="true"><span class="material-icons">location_on</span></span>
+              <span class="vs__pin" aria-hidden="true"><span class="material-icons">location_on</span></span>
               <span class="vs__info">
                 <span class="vs__name">{{ b.name }}</span>
                 <span class="vs__addr">{{ b.address }}</span>
@@ -60,11 +60,11 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     :host { display: block; min-width: 0; }
     .vs {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       overflow: hidden;
-      border-radius: 1.4rem;
+      border-radius: 0.75rem;
       border: 1px solid rgb(var(--rgb-ink-200) / 0.6);
       background: rgb(var(--rgb-surface-raised));
-      box-shadow: 0 20px 40px -32px rgb(var(--rgb-forest-deep) / 0.7);
     }
 
     /* Photo side with the heading on top of it */
@@ -74,7 +74,7 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
       align-items: flex-end;
       min-height: 11.5rem;
       overflow: hidden;
-      background: var(--grad-brand);
+      background: rgb(var(--rgb-brand-solid));
       color: #fff;
     }
     .vs__media img {
@@ -89,7 +89,7 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     .vs__intro { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; padding: 1rem 1.1rem; }
     .vs__chip {
       display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.6rem; border-radius: 999px;
-      background: rgb(var(--rgb-lime)); color: rgb(var(--rgb-forest-deep)); font-size: 0.7rem; font-weight: 800;
+      background: rgb(var(--rgb-deal)); color: rgb(var(--rgb-deal-fg)); font-size: 0.7rem; font-weight: 800;
     }
     .vs__chip .material-icons { font-size: 14px; }
     .vs__title { margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.2; color: #fff; }
@@ -104,9 +104,8 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     }
     .vs__pin {
       display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 0.8rem;
-      background: rgb(var(--rgb-violet-soft)); color: rgb(var(--rgb-violet-fg));
+      background: rgb(var(--rgb-brand-50)); color: rgb(var(--rgb-brand-700));
     }
-    .vs__pin[data-tone='1'] { background: rgb(var(--rgb-sky-soft)); color: rgb(var(--rgb-sky-fg)); }
     .vs__pin .material-icons { font-size: 1.3rem; }
     .vs__info { display: flex; flex: 1; flex-direction: column; min-width: 0; }
     .vs__name { font-size: 0.88rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
@@ -128,8 +127,8 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     .vs__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .vs__call {
       display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; padding: 0.3rem 1rem;
-      border-radius: 999px; background: var(--grad-brand); color: #fff; font-size: 0.82rem; font-weight: 800;
-      text-decoration: none; box-shadow: 0 10px 20px -12px rgb(var(--rgb-brand-600) / 0.9);
+      border-radius: 999px; background: rgb(var(--rgb-brand-solid)); color: #fff; font-size: 0.82rem; font-weight: 800;
+      text-decoration: none;
       transition: filter 0.2s ease, transform 0.15s ease;
     }
     .vs__call .material-icons { font-size: 18px; }

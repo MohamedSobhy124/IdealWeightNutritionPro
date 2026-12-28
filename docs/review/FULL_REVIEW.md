@@ -1264,3 +1264,24 @@ On Node hosting the main part of the home page shows after 0.4 s instead of 2.0 
 **Not verified.** The returns page and the product search inside the offer forms were not opened in Arabic; they use the same code as the order page and the product list.
 
 **For the owner to correct in the admin.** Combo 1 has its English and Arabic descriptions swapped, so each language now shows the other one. Flash sale 1 has Arabic text as its English name and description.
+
+### New look, part 1: home, product, cart (28 December 2026)
+
+Built from the drawings the owner approved: an offers shop in the brand green, with yellow deals and red only for discounts and low stock.
+
+| Part | What changed |
+|---|---|
+| All shop pages | White page, green header with the search always visible on phones, white category row, one calm line instead of the moving text, plain green footer. Product cards are short and wide: photo on one side; name, rating, price and a plus button beside it. |
+| Home | Photo banner with four small promotions, yellow deals block, category shortcuts, deal boxes, brands. Services, reviews, blog, newsletter, branches and the text for search engines stay. The floating finder button is gone here; a shortcut leads to the finder. |
+| Product | On phones the photo stands beside the name and price, with the options right below. On desktop: photo, details and buy box in a row. An option shows the photo of its own variant. The end of a flash sale is shown only while exactly one sale runs, because prices do not say which sale they belong to. |
+| Cart | All lines in one card. Popular products in stock that are not in the cart are suggested below. Total and checkout stay at the bottom on phones. |
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 229 frontend tests (5 new) and 644 backend tests, production build. Home, product, cart, shop, offers and finder at 320, 375, 430, 768, 1024, 1366 and 1920 px without sideways scrolling; home, product and cart in both languages, and in dark mode on phones. Adding to the cart and removing from it in the browser.
+
+**Not verified.** A running flash sale and running combos on screen: the test data has none, so only automated tests cover the countdown. Dark mode on desktop. The blog photos come from another website and did not load in the test browser.
+
+**Different from the drawings.** The cart has no old prices or "You save", because the API does not send them for cart lines. "4 payments of AED x" is "Split with Tabby or Tamara", because nothing in the shop confirms the plan or amount.
+
+**Next.** The other customer pages and the admin.

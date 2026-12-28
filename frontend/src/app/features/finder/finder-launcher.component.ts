@@ -45,7 +45,7 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
             <p class="fl__q">{{ t('finderQGoal') }}</p>
             <div class="fl__goals">
               @for (g of goals(); track g.key; let i = $index) {
-                <button type="button" class="fl__goal" [attr.data-tone]="i % 4" [style.animation-delay.ms]="60 * i" (click)="go(g.key)">
+                <button type="button" class="fl__goal" [style.animation-delay.ms]="60 * i" (click)="go(g.key)">
                   <span class="material-icons fl__goal-icon" aria-hidden="true">{{ g.icon }}</span>
                   <span class="fl__goal-title">{{ t(g.titleKey) }}</span>
                 </button>
@@ -68,7 +68,6 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
           (click)="toggle()"
           (mouseenter)="compact.set(false)"
         >
-          <span class="fl__ring" aria-hidden="true"></span>
           <span class="fl__orb-icon material-icons" aria-hidden="true">{{ open() ? 'close' : 'auto_awesome' }}</span>
           <span class="fl__orb-label">{{ t('finderLauncherLabel') }}</span>
         </button>
@@ -82,37 +81,21 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
     .fl { position: relative; display: flex; flex-direction: column; align-items: flex-start; animation: fl-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
     @keyframes fl-in { from { opacity: 0; transform: translateY(1.5rem) scale(0.8); } }
 
-    /* Launcher: a pill with a spinning conic glow that settles into an orb */
+    /* Launcher: a pill that settles into a round button */
     .fl__orb {
       position: relative; display: inline-flex; align-items: center; gap: 0.5rem; height: 3.25rem; max-width: 16rem;
       padding-inline: 0.45rem 1.1rem; border: 0; border-radius: 999px; overflow: visible; isolation: isolate;
-      background: linear-gradient(120deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-sky-solid)));
+      background: rgb(var(--rgb-brand-solid));
       color: #fff; font: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer; white-space: nowrap;
-      box-shadow: 0 18px 34px -16px rgb(var(--rgb-violet) / 0.95);
+      box-shadow: var(--shadow-elevated);
       transition: max-width 0.45s ease, padding 0.45s ease, transform 0.2s ease;
     }
     .fl__orb:hover { transform: translateY(-2px); }
     .fl__orb:active { transform: scale(0.96); }
-    .fl__ring {
-      position: absolute; inset: -3px; z-index: -1; border-radius: inherit; overflow: hidden;
-      filter: blur(6px); opacity: 0.75;
-    }
-    /* Covers the ring's middle, so only a rim of glow shows and the label stays readable. */
-    .fl__orb::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: inherit; }
-    /* The colours turn inside the ring; turning the ring itself swept a long bar across the page. */
-    .fl__ring::before {
-      content: ''; position: absolute; top: 50%; inset-inline-start: 50%; width: 130%; aspect-ratio: 1;
-      margin-top: -65%; margin-inline-start: -65%;
-      background: conic-gradient(from 0deg, rgb(var(--rgb-violet)), rgb(var(--rgb-sky)), #f0abfc, rgb(var(--rgb-lime)), rgb(var(--rgb-violet)));
-      animation: fl-spin 4s linear infinite;
-    }
-    @keyframes fl-spin { to { transform: rotate(360deg); } }
     .fl__orb-icon {
       display: grid; place-items: center; flex: none; width: 2.35rem; height: 2.35rem; border-radius: 999px;
-      background: rgb(255 255 255 / 0.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35); font-size: 20px;
-      animation: fl-twinkle 2.4s ease-in-out infinite;
+      background: rgb(255 255 255 / 0.2); font-size: 20px;
     }
-    @keyframes fl-twinkle { 50% { transform: rotate(14deg) scale(1.08); } }
     .fl__orb-label { overflow: hidden; transition: opacity 0.3s ease; }
     .fl__orb.is-compact { max-width: 3.25rem; padding-inline: 0.45rem; }
     .fl__orb.is-compact .fl__orb-label { opacity: 0; }
@@ -123,25 +106,21 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
     .fl__pop {
       position: absolute; bottom: calc(100% + 0.75rem); inset-inline-start: 0; width: min(20.5rem, calc(100vw - 2rem));
       padding: 0.95rem; border-radius: 1.4rem; background: rgb(var(--rgb-surface-raised));
-      border: 1px solid rgb(var(--rgb-violet) / 0.2);
-      box-shadow: 0 30px 60px -28px rgb(var(--rgb-forest-deep) / 0.65), 0 0 0 4px rgb(var(--rgb-violet) / 0.06);
+      border: 1px solid rgb(var(--rgb-ink-200));
+      box-shadow: var(--shadow-elevated);
       transform-origin: bottom left; animation: fl-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
     }
     :host-context([dir='rtl']) .fl__pop { transform-origin: bottom right; }
     @keyframes fl-pop { from { opacity: 0; transform: translateY(0.75rem) scale(0.9); } }
-    .fl__pop::before {
-      content: ''; position: absolute; inset: 0 0 auto; height: 5rem; border-radius: 1.4rem 1.4rem 0 0; pointer-events: none;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet) / 0.12), rgb(var(--rgb-sky) / 0.1) 60%, transparent);
-    }
     .fl__pop-head { position: relative; display: flex; align-items: center; gap: 0.6rem; }
     .fl__spark {
       display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 0.85rem; color: #fff;
-      background: linear-gradient(135deg, rgb(var(--rgb-violet-solid)), rgb(var(--rgb-sky-solid)));
+      background: rgb(var(--rgb-brand-solid));
     }
     .fl__spark .material-icons { font-size: 20px; }
     .fl__pop-copy { flex: 1; min-width: 0; }
     .fl__pop-title { margin: 0; font-size: 0.92rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
-    .fl__pop-step { margin: 0; font-size: 0.7rem; font-weight: 700; color: rgb(var(--rgb-violet-fg)); }
+    .fl__pop-step { margin: 0; font-size: 0.7rem; font-weight: 700; color: rgb(var(--rgb-brand-700)); }
     .fl__x {
       display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: 999px;
       background: rgb(var(--rgb-ink-100)); color: rgb(var(--rgb-ink-600)); cursor: pointer;
@@ -150,15 +129,12 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
     .fl__q { position: relative; margin: 0.8rem 0 0.55rem; font-size: 1rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
     .fl__goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
     .fl__goal {
-      --tone: var(--rgb-sky-soft); --tone-ink: var(--rgb-sky-fg);
+      --tone: var(--rgb-brand-50); --tone-ink: var(--rgb-brand-700);
       display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-height: 4.6rem; padding: 0.6rem 0.7rem;
       border: 1.5px solid rgb(var(--tone-ink) / 0.14); border-radius: 0.95rem; background: rgb(var(--tone)); color: rgb(var(--rgb-ink-900));
       font: inherit; text-align: start; cursor: pointer; animation: fl-pop 0.35s ease both;
       transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease;
     }
-    .fl__goal[data-tone='1'] { --tone: var(--rgb-berry-soft); --tone-ink: var(--rgb-berry-fg); }
-    .fl__goal[data-tone='2'] { --tone: var(--rgb-sun-soft); --tone-ink: var(--rgb-sun-fg); }
-    .fl__goal[data-tone='3'] { --tone: var(--rgb-violet-soft); --tone-ink: var(--rgb-violet-fg); }
     .fl__goal:hover { transform: translateY(-2px); border-color: rgb(var(--tone-ink) / 0.6); box-shadow: 0 12px 20px -16px rgb(var(--tone-ink)); }
     .fl__goal--ph { background: rgb(var(--rgb-ink-100)); border-color: transparent; cursor: default; }
     .fl__goal-icon {
@@ -168,14 +144,13 @@ const DISMISS_KEY = 'iwn.finderLauncher.dismissed';
     .fl__goal-title { font-size: 0.78rem; font-weight: 800; line-height: 1.3; }
     .fl__all {
       display: inline-flex; align-items: center; gap: 0.2rem; margin-top: 0.7rem; padding: 0; border: 0; background: none;
-      color: rgb(var(--rgb-violet-fg)); font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer;
+      color: rgb(var(--rgb-brand-700)); font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer;
     }
     .fl__all .material-icons { font-size: 16px; }
     .fl__all:hover { text-decoration: underline; }
 
     @media (prefers-reduced-motion: reduce) {
       .fl, .fl__pop, .fl__goal { animation: none; }
-      .fl__ring::before, .fl__orb-icon { animation: none; }
       .fl__orb, .fl__goal { transition: none; }
     }
     @media print { :host { display: none; } }

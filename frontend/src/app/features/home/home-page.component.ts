@@ -2,7 +2,6 @@ import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { productOptionChips, ProductOptionChips } from '../../core/utils/product-option-chips';
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { FinderLauncherComponent } from '../finder/finder-launcher.component';
 import { forkJoin, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import {
@@ -39,12 +38,18 @@ import { HomeBundlesComponent } from './sections/home-bundles.component';
 import { HomeDiscoverComponent } from './sections/home-discover.component';
 import { HomeServicesComponent } from './sections/home-services.component';
 import { HomeBlogComponent } from './sections/home-blog.component';
+import { HomePromosComponent, HomePromoTile } from './sections/home-promos.component';
+import { HomeShortcut, HomeShortcutsComponent } from './sections/home-shortcuts.component';
+import { HomeDealBox, HomeDealBoxItem, HomeDealBoxesComponent } from './sections/home-deal-boxes.component';
+import { HomeBrandsComponent } from './sections/home-brands.component';
+import { WhatsAppService, WhatsAppSettings } from '../../core/services/whatsapp.service';
+import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { OrderService } from '../../core/services/order.service';
 import { CartItem } from '../../core/models/cart.models';
 import { BlogService } from '../../core/services/blog.service';
 import { BlogPostSummary } from '../../core/models/blog.models';
 import { RecentlyViewedService } from '../../core/services/recently-viewed.service';
-import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo, HomeHeroShowcase } from './home-hero.component';
+import { HomeHeroComponent, HomeHeroMedia, HomeHeroPhoto, HomeHeroPromo } from './home-hero.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
@@ -58,7 +63,6 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
   standalone: true,
   imports: [
     RouterLink,
-    FinderLauncherComponent,
     NgTemplateOutlet,
     UiProductCardComponent,
     UiQuickViewComponent,
@@ -74,6 +78,10 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomeServicesComponent,
     HomeBlogComponent,
     HomeNewsletterComponent,
+    HomePromosComponent,
+    HomeShortcutsComponent,
+    HomeDealBoxesComponent,
+    HomeBrandsComponent,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.css',
@@ -94,6 +102,10 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly reviewsApi = inject(ReviewService);
   private readonly seo = inject(SeoService);
   private readonly ordersApi = inject(OrderService);
+  private readonly whatsappApi = inject(WhatsAppService);
+  private readonly nav = inject(StorefrontNavService);
+
+  readonly whatsapp = signal<WhatsAppSettings | null>(null);
 
   readonly flashSales = signal<FlashSaleSummary[]>([]);
   readonly combos = signal<ComboOfferSummary[]>([]);
@@ -165,10 +177,10 @@ export class HomePageComponent implements OnInit, OnDestroy {
   /** "Buy it again" for returning customers, else "Recently viewed" (2+ products). */
   readonly personalRail = computed(() => {
     if (this.buyAgain().length > 1) {
-      return { title: this.t('homeBuyAgainTitle'), icon: 'replay', products: this.buyAgain() };
+      return { title: this.t('homeBuyAgainTitle'), products: this.buyAgain() };
     }
     if (this.recentProducts().length > 1) {
-      return { title: this.t('homeRecentTitle'), icon: 'history', products: this.recentProducts() };
+      return { title: this.t('homeRecentTitle'), products: this.recentProducts() };
     }
     return null;
   });
@@ -228,21 +240,108 @@ export class HomePageComponent implements OnInit, OnDestroy {
     const now = Date.now();
     const promos: HomeHeroPromo[] = [];
     for (const sale of this.flashSales().filter((s) => new Date(s.endDate).getTime() > now).slice(0, 2)) {
-      promos.push({ kind: 'flash', title: this.flashName(sale), link: ['/flash-sales', sale.id], image: sale.imageUrl ? this.catalogue.resolveImageUrl(sale.imageUrl, 360) : null, endDate: sale.endDate });
+      promos.push({ kind: 'flash', title: this.flashName(sale), link: ['/flash-sales', sale.id], image: sale.imageUrl ? this.catalogue.resolveImageUrl(sale.imageUrl, 800) : null, endDate: sale.endDate });
     }
     for (const combo of this.combos().slice(0, 2)) {
-      promos.push({ kind: 'combo', title: this.comboName(combo), link: ['/combos', combo.id], image: combo.imageUrl ? this.catalogue.resolveImageUrl(combo.imageUrl, 360) : null, savings: Math.round(combo.savingsPercent ?? 0) });
+      promos.push({ kind: 'combo', title: this.comboName(combo), link: ['/combos', combo.id], image: combo.imageUrl ? this.catalogue.resolveImageUrl(combo.imageUrl, 800) : null, savings: Math.round(combo.savingsPercent ?? 0) });
     }
     return promos;
   });
 
-  /** Three in-stock best sellers with pictures, floating on the store banner. */
-  readonly heroShowcase = computed((): HomeHeroShowcase[] =>
-    this.bestSellers()
-      .filter((p) => p.inStock && p.imageUrl)
+  /** The department with food and snacks, when the shop has one. */
+  private readonly snackSection = computed(() => this.categorySections().find((s) => /food|snack/i.test(s.category.name)) ?? null);
+
+  /** Shop photos after the store banner; only for things the shop really has. */
+  readonly heroPhotos = computed((): HomeHeroPhoto[] => {
+    const photos: HomeHeroPhoto[] = [];
+    const snacks = this.snackSection();
+    if (snacks) {
+      photos.push({
+        kind: 'photo', title: this.t('homeSlideSnackTitle'), lead: this.t('homeSlideSnackLead'), cta: this.t('shopNow'),
+        link: ['/shop'], params: { categoryId: String(snacks.category.id) }, image: this.storePhoto, position: '50% 88%',
+      });
+    }
+    if (this.services().length > 0) {
+      photos.push({
+        kind: 'photo', title: this.t('homeSlideServiceTitle'), lead: this.t('homeSlideServiceLead'), cta: this.t('homeSlideServiceCta'),
+        link: ['/services'], image: HomePageComponent.heroFallbackPhoto, position: '20% 50%',
+      });
+    }
+    return photos;
+  });
+
+  /** The four small promotions beside the banner. */
+  readonly promoTiles = computed((): HomePromoTile[] => {
+    const snacks = this.snackSection();
+    const cheapest = snacks ? this.withPhoto(snacks.products).sort((x, y) => this.cardPricing(x).price - this.cardPricing(y).price)[0] : undefined;
+    const chat = this.whatsapp();
+    return [
+      { id: 'pay', tone: 'deal', icon: 'credit_card', title: this.t('homePromoPayTitle'), lead: this.t('homePromoPayLead'), link: ['/shop'] },
+      snacks && cheapest
+        ? {
+            id: 'snacks', tone: 'soft', icon: 'cookie', title: this.categoryName(snacks.category),
+            lead: this.t('homePromoFrom').replace('{price}', formatIwnCurrency(this.cardPricing(cheapest).price, this.locale)),
+            image: this.catalogue.resolveImageUrl(cheapest.imageUrl, 120), link: ['/shop'], params: { categoryId: String(snacks.category.id) },
+          }
+        : { id: 'new', tone: 'soft', icon: 'fiber_new', title: this.t('newArrivals'), lead: this.t('homeCollectionNewLead'), link: ['/shop'], params: { sortBy: 'new' } },
+      { id: 'combos', tone: 'soft', icon: 'redeem', title: this.t('homePromoComboTitle'), lead: this.t('homePromoComboLead'), link: ['/combos'] },
+      chat?.enabled && chat.phoneNumber
+        ? {
+            id: 'advice', tone: 'dark', icon: 'chat', title: this.t('homePromoAdviceTitle'), lead: this.t('homePromoAdviceLead'),
+            href: this.whatsappApi.buildChatUrl(chat.phoneNumber, this.locale.pick(chat.defaultMessage, chat.defaultMessageAr)),
+          }
+        : { id: 'finder', tone: 'dark', icon: 'quiz', title: this.t('homeShortcutFinder'), lead: this.t('homePromoFinderLead'), link: ['/finder'] },
+    ];
+  });
+
+  /** Round shortcuts: up to four departments, then combos, brands, services and the finder. */
+  readonly shortcuts = computed((): HomeShortcut[] => [
+    ...this.categories().slice(0, 4).map((category): HomeShortcut => {
+      const products = this.categorySections().find((s) => s.category.id === category.id)?.products ?? [];
+      const image = category.imageUrl || this.withPhoto(products)[0]?.imageUrl;
+      return {
+        id: `c${category.id}`, label: this.categoryName(category), icon: this.categoryIcon(category),
+        image: image ? this.catalogue.resolveImageUrl(image, 120) : null, link: ['/shop'], params: { categoryId: String(category.id) },
+      };
+    }),
+    { id: 'combos', label: this.t('combos'), icon: 'redeem', link: ['/combos'] },
+    ...(this.nav.brands().length > 1 ? [{ id: 'brands', label: this.t('navBrands'), icon: 'workspace_premium', link: ['/'], fragment: 'brands' }] : []),
+    { id: 'services', label: this.t('navWellnessServices'), icon: 'self_improvement', link: ['/services'] },
+    { id: 'finder', label: this.t('homeShortcutFinder'), icon: 'quiz', link: ['/finder'] },
+  ]);
+
+  /** Up to three departments and one box under a price, four products in each. */
+  readonly dealBoxes = computed((): HomeDealBox[] => {
+    const boxes: HomeDealBox[] = this.categorySections()
+      .filter((s) => this.withPhoto(s.products).length >= 4)
       .slice(0, 3)
-      .map((p) => ({ image: this.catalogue.resolveImageUrl(p.imageUrl, 200), link: ['/product', p.slug] })),
-  );
+      .map((s) => ({
+        id: `c${s.category.id}`, title: this.categoryName(s.category), params: { categoryId: String(s.category.id) },
+        items: this.withPhoto(s.products).slice(0, 4).map((p) => this.boxItem(p)),
+      }));
+    const max = HomePageComponent.budgetPrice;
+    const all = [...this.discountedProducts(), ...this.bestSellers(), ...this.newArrivals()];
+    const cheap = this.withPhoto(all.filter((p, i) => all.findIndex((x) => x.id === p.id) === i)).filter((p) => this.cardPricing(p).price < max);
+    if (cheap.length >= 4) {
+      boxes.push({
+        id: 'budget', title: this.t('homeUnderPrice').replace('{price}', this.locale.pick(`AED ${max}`, `${max} د.إ`)),
+        params: { maxPrice: String(max) }, items: cheap.slice(0, 4).map((p) => this.boxItem(p)),
+      });
+    }
+    return boxes;
+  });
+
+  private withPhoto(products: ProductListItem[]): ProductListItem[] {
+    return products.filter((p) => p.inStock && p.imageUrl);
+  }
+
+  private boxItem(product: ProductListItem): HomeDealBoxItem {
+    const { price, listPrice } = this.cardPricing(product);
+    return {
+      slug: product.slug, title: this.productTitle(product), image: this.catalogue.resolveImageUrl(product.imageUrl, 120), price,
+      discount: listPrice > price ? Math.floor(((listPrice - price) / listPrice) * 100) : 0,
+    };
+  }
 
   /** Best real discount among the products on sale now (whole %, rounded down). */
   readonly maxDiscount = computed(() => {
@@ -261,7 +360,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
 
   /** Store photo shown in the hero until an admin video/poster banner is uploaded. */
   private static readonly heroFallbackPhoto = '/images/stores/store-inside.webp';
-  private readonly nav = inject(StorefrontNavService);
+  /** "Under AED 150" box. */
+  private static readonly budgetPrice = 150;
   private static readonly homeSectionLimit = 4;
   private static readonly productSectionSize = 12;
 
@@ -456,6 +556,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
       this.wishlist.loadProductIds().subscribe();
     }
     this.nav.ensureLoaded();
+    this.whatsappApi.getSettings().subscribe((settings) => this.whatsapp.set(settings));
     this.recentlyViewed.loadProducts().subscribe((items) => this.recentProducts.set(items));
     // Below-the-fold extras load in the browser only, so server rendering /
     // prerendering (which shares one API rate-limit bucket) stays lean.

@@ -1,12 +1,11 @@
 /* Active flash sale — deep forest fill with cream text */
 .flash-sale-banner {
-  border-bottom: 1px solid rgb(var(--rgb-lime) / 0.35);
   background: rgb(var(--rgb-forest-deep));
   color: rgb(244 247 245);
 }
 
 .flash-sale-banner__bolt {
-  color: rgb(244 247 245 / 0.9);
+  color: rgb(var(--rgb-deal));
 }
 
 .flash-sale-banner__muted {
@@ -24,225 +23,53 @@
   color: rgb(244 247 245 / 0.92);
 }
 
-/* Promo ticker fallback — forest band with lime accents (same family as the flash-sale bar) */
-.promo-ticker {
-  --ticker-fg: 236 244 239;
-  --ticker-speed: 40s;
-  position: relative;
-  overflow: hidden;
-  border-bottom: 1px solid rgb(var(--rgb-lime) / 0.22);
-  background:
-    radial-gradient(120% 220% at 0% 50%, rgb(var(--rgb-brand-solid) / 0.55), transparent 55%),
-    radial-gradient(120% 220% at 100% 50%, rgb(var(--rgb-lime) / 0.12), transparent 60%),
-    rgb(var(--rgb-forest-deep));
-  color: rgb(var(--ticker-fg));
+/* No sale running: one calm line. Same height as the sale bar, so nothing moves when a sale takes its place. */
+.promo-strip {
+  background: rgb(var(--rgb-forest-deep));
+  color: rgb(244 247 245);
+  font-size: 0.8125rem;
 }
 
-/* Thin moving sheen along the top edge — adds life without competing with the text */
-.promo-ticker::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--rgb-lime) / 0.8), transparent);
-  background-size: 40% 100%;
-  background-repeat: no-repeat;
-  animation: promo-sheen 6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.promo-ticker__viewport {
-  overflow: hidden;
-  /* Soft fade at both edges so items glide in/out instead of being cut off */
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-}
-
-.promo-ticker__track {
+.promo-strip__row {
   display: flex;
-  width: max-content;
-  animation: promo-marquee var(--ticker-speed) linear infinite;
-  will-change: transform;
-}
-
-/* Pause so people can actually read / click */
-.promo-ticker:hover .promo-ticker__track,
-.promo-ticker:focus-within .promo-ticker__track {
-  animation-play-state: paused;
-}
-
-.promo-ticker__group {
-  display: flex;
-  flex-shrink: 0;
+  height: 2.5rem;
   align-items: center;
-  margin: 0;
-  /* Spacing lives inside each group (not as a track gap) so the -50% loop is seamless */
-  padding: 0;
-  padding-inline-end: 2rem;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.promo-strip__items,
+.promo-strip__links {
+  display: flex;
   gap: 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   list-style: none;
   white-space: nowrap;
-  /* Same as the sale bar (h-10), so nothing moves when a sale takes its place. */
-  height: 2.5rem;
-  font-size: 0.75rem;
+}
+
+.promo-strip__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: inherit;
   font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-@media (min-width: 640px) {
-  .promo-ticker__group {
-    font-size: 0.8125rem;
-  }
-}
-
-.promo-ticker__item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* Lime dot between items */
-.promo-ticker__item + .promo-ticker__item::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  margin-inline-end: 0.75rem;
-  border-radius: 999px;
-  background: rgb(var(--rgb-lime) / 0.7);
-  box-shadow: 0 0 8px rgb(var(--rgb-lime) / 0.6);
-}
-
-.promo-ticker__item--wide {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .promo-ticker__item--wide {
-    display: inline-flex;
-  }
-}
-
-.promo-ticker__icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: rgb(var(--rgb-lime) / 0.14);
-  color: rgb(var(--rgb-lime));
-  font-size: 15px !important;
-}
-
-.promo-ticker__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.875rem;
-  border-radius: 999px;
-  background: rgb(var(--rgb-lime));
-  color: rgb(var(--rgb-lime-fg));
-  font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 0 0 0 rgb(var(--rgb-lime) / 0.5);
-  animation: promo-pulse 2.8s ease-out infinite;
-  transition: transform 160ms ease, background-color 160ms ease;
 }
 
-.promo-ticker__cta:hover {
-  background: rgb(var(--ticker-fg));
-  transform: translateY(-1px);
+.promo-strip__links a:hover {
+  text-decoration: underline;
 }
 
-.promo-ticker__cta:focus-visible {
-  outline: 2px solid rgb(var(--ticker-fg));
-  outline-offset: 2px;
+.promo-strip__links a:focus-visible {
+  outline: 2px solid rgb(var(--rgb-deal));
+  outline-offset: -4px;
 }
 
-.promo-ticker__cta-arrow {
-  font-size: 16px !important;
-  transition: transform 160ms ease;
-}
-
-.promo-ticker__cta:hover .promo-ticker__cta-arrow {
-  transform: translateX(3px);
-}
-
-:host-context([dir='rtl']) .promo-ticker__cta {
-  padding: 0.25rem 0.875rem 0.25rem 0.5rem;
-}
-
-:host-context([dir='rtl']) .promo-ticker__cta-arrow {
-  transform: scaleX(-1);
-}
-
-:host-context([dir='rtl']) .promo-ticker__cta:hover .promo-ticker__cta-arrow {
-  transform: scaleX(-1) translateX(3px);
-}
-
-@keyframes promo-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes promo-sheen {
-  from {
-    background-position: -40% 0;
-  }
-  to {
-    background-position: 140% 0;
-  }
-}
-
-@keyframes promo-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgb(var(--rgb-lime) / 0.45);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 8px rgb(var(--rgb-lime) / 0);
-  }
-}
-
-:host-context([dir='rtl']) .promo-ticker__track {
-  animation-name: promo-marquee-rtl;
-}
-
-@keyframes promo-marquee-rtl {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .promo-ticker::before,
-  .promo-ticker__cta {
-    animation: none;
-  }
-
-  .promo-ticker__track {
-    animation: none;
-    width: 100%;
-    justify-content: center;
-  }
-
-  .promo-ticker__viewport {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  .promo-ticker__group {
-    padding-inline-end: 0;
-  }
-
-  .promo-ticker__group + .promo-ticker__group {
+/* The four messages and three links need this width in both languages. */
+@media (max-width: 1279.98px) {
+  .promo-strip .promo-strip__wide {
     display: none;
   }
 }

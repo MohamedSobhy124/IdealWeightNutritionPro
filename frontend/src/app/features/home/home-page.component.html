@@ -34,6 +34,7 @@
     [inWishlist]="isInWishlist(p.id)"
     [busy]="wishlistBusyId() === p.id || quickAddBusyId() === p.id"
     [quickAddLabel]="quickAddLabel(p)"
+    [notifyLabel]="t('stockNotifySubscribe')"
     [flashLabel]="t('flashSaleBadge')"
     [outOfStockLabel]="t('outOfStock')"
     [wishlistLabel]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
@@ -52,17 +53,20 @@
     <ui-skeleton height="1.75rem" class="mb-3 block max-w-[12rem]" />
     <div class="product-carousel">
       @for (i of [1, 2, 3, 4]; track i) {
-        <ui-skeleton height="17rem" class="product-carousel__item" />
+        <ui-skeleton height="7.25rem" class="product-carousel__item" />
       }
     </div>
   </div>
 </ng-template>
 
 <div class="home-stack ui-fade-in" [attr.aria-label]="t('homeContent')">
-  <!-- 1. Banner slider: live offers + store banner -->
-  <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" [showcase]="heroShowcase()" [maxDiscount]="maxDiscount()" />
+  <!-- Photo banner with four small promotions -->
+  <div class="home-top">
+    <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" [photos]="heroPhotos()" [maxDiscount]="maxDiscount()" />
+    <app-home-promos [tiles]="promoTiles()" />
+  </div>
 
-  <!-- 4. Flash deals (or hot deals) -->
+  <!-- Flash deals (or hot deals) -->
   @if (loadingPromos()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
@@ -74,14 +78,17 @@
     />
   }
 
-  <!-- 5. Favourites: Best sellers / New / On sale -->
+  <app-home-shortcuts [items]="shortcuts()" />
+  <app-home-deal-boxes [boxes]="dealBoxes()" />
+
+  <!-- Favourites: Best sellers / New / On sale -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
-    <app-home-tabbed-rail [heading]="t('homeShopPicksTitle')" icon="star" [tabs]="pickTabs()" [cardTemplate]="productCard" />
+    <app-home-tabbed-rail [heading]="t('homeShopPicksTitle')" [tabs]="pickTabs()" [cardTemplate]="productCard" />
   }
 
-  <!-- 6. Collections pair -->
+  <!-- Collections pair -->
   @if (!loadingProducts()) {
     <nav class="collections" [attr.aria-label]="t('homeCollectionsLabel')">
       <a class="col-card" data-kind="offers" routerLink="/offers">
@@ -107,15 +114,14 @@
     </nav>
   }
 
-  <!-- 7. Bundles -->
+  <!-- Bundles -->
   <app-home-bundles [combos]="combos()" />
 
-  <!-- 8. Buy again (signed in, with orders) or recently viewed -->
+  <!-- Buy again (signed in, with orders) or recently viewed -->
   @if (personalRail(); as rail) {
     <section class="home-section" [attr.aria-label]="rail.title">
       <div class="sec-head">
         <h2 class="sec-title display-title">
-          <span class="sec-icon" aria-hidden="true"><span class="material-icons">{{ rail.icon }}</span></span>
           {{ rail.title }}
         </h2>
       </div>
@@ -127,7 +133,7 @@
     </section>
   }
 
-  <!-- 9. Shop by goal -->
+  <!-- Shop by goal -->
   @if (goals().length > 1) {
     @defer (on viewport) {
       <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
@@ -136,12 +142,14 @@
     }
   }
 
+  <app-home-brands id="brands" />
+
   <!-- Newsletter bar (mid-page, away from the footer's own form) -->
   <app-home-newsletter />
 
-  <!-- 10. Explore departments -->
+  <!-- Explore departments -->
   @if (!loadingProducts()) {
-    <app-home-tabbed-rail [heading]="t('homeDepartmentsTitle')" icon="category" [tabs]="departmentTabs()" [cardTemplate]="productCard" />
+    <app-home-tabbed-rail [heading]="t('homeDepartmentsTitle')" [tabs]="departmentTabs()" [cardTemplate]="productCard" />
   }
 
   <!-- Wellness services -->
@@ -153,7 +161,7 @@
     }
   }
 
-  <!-- 11. Reviews strip -->
+  <!-- Reviews strip -->
   @if (loadingReviews() || displayReviews().length > 0) {
     @defer (on viewport) {
       <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
@@ -171,7 +179,7 @@
     }
   }
 
-  <!-- 12. Discover: our stores -->
+  <!-- Discover: our stores -->
   <app-home-discover
     [storeImage]="storePhoto"
   />
@@ -245,6 +253,3 @@
     (addToCart)="quickViewAdd()"
   />
 }
-
-<!-- Floating supplement finder (first quiz question in a popover) -->
-<app-finder-launcher />

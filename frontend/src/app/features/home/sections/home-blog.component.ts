@@ -17,7 +17,6 @@ import { LocaleService } from '../../../core/services/locale.service';
       <section class="hb" [attr.aria-label]="t('homeBlogTitle')">
         <div class="hb__head">
           <h2 class="hb__title display-title">
-            <span class="hb__icon" aria-hidden="true"><span class="material-icons">menu_book</span></span>
             {{ t('homeBlogTitle') }}
           </h2>
           <a class="hb__all" routerLink="/blog">
@@ -25,9 +24,9 @@ import { LocaleService } from '../../../core/services/locale.service';
           </a>
         </div>
         <ul class="hb__row">
-          @for (post of posts().slice(0, 4); track post.id; let i = $index) {
+          @for (post of posts().slice(0, 4); track post.id) {
             <li class="hb__item">
-              <a class="bp" [routerLink]="['/blog', post.slug]" [attr.data-tone]="['berry', 'sky', 'sun', 'violet'][i % 4]">
+              <a class="bp" [routerLink]="['/blog', post.slug]">
                 <span class="bp__media" aria-hidden="true">
                   @if (post.imageUrl) {
                     <img [src]="catalogue.resolveImageUrl(post.imageUrl, 480)" alt="" width="480" height="270" loading="lazy" />
@@ -56,21 +55,9 @@ import { LocaleService } from '../../../core/services/locale.service';
   styles: `
     :host { display: block; min-width: 0; }
     .hb__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.65rem; }
-    .hb__title {
-      display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.0625rem; font-weight: 800;
-      line-height: 1.25; color: rgb(var(--rgb-ink-900));
-    }
-    .hb__icon {
-      display: grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 0.65rem;
-      background: linear-gradient(135deg, rgb(var(--rgb-berry-solid)), rgb(var(--rgb-violet-solid))); color: #fff;
-    }
-    .hb__icon .material-icons { font-size: 1.1rem; }
-    .hb__all {
-      display: inline-flex; align-items: center; flex: none; min-height: 2rem; padding: 0.2rem 0.4rem 0.2rem 0.8rem;
-      border-radius: 999px; background: rgb(var(--rgb-berry) / 0.1); color: rgb(var(--rgb-berry-fg));
-      font-size: 0.8rem; font-weight: 700; text-decoration: none; white-space: nowrap;
-    }
-    :host-context([dir='rtl']) .hb__all { padding: 0.2rem 0.8rem 0.2rem 0.4rem; }
+    .hb__title { min-width: 0; margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.3; color: rgb(var(--rgb-ink-900)); }
+    .hb__all { display: inline-flex; align-items: center; flex: none; min-height: 2.75rem; color: rgb(var(--rgb-brand-700)); font-size: 0.875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .hb__all:hover { text-decoration: underline; }
     .hb__all .material-icons { font-size: 18px; }
 
     .hb__row {
@@ -81,31 +68,26 @@ import { LocaleService } from '../../../core/services/locale.service';
     .hb__item { flex: 0 0 74%; min-width: 0; scroll-snap-align: start; }
 
     .bp {
-      --tone: var(--rgb-berry-soft);
-      --tone-ink: var(--rgb-berry-fg);
-      display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 1.1rem;
+      display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 0.75rem;
       border: 1px solid rgb(var(--rgb-ink-200) / 0.7); background: rgb(var(--rgb-surface-raised));
       color: rgb(var(--rgb-ink-900)); text-decoration: none;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .bp[data-tone='sky'] { --tone: var(--rgb-sky-soft); --tone-ink: var(--rgb-sky-fg); }
-    .bp[data-tone='sun'] { --tone: var(--rgb-sun-soft); --tone-ink: var(--rgb-sun-fg); }
-    .bp[data-tone='violet'] { --tone: var(--rgb-violet-soft); --tone-ink: var(--rgb-violet-fg); }
     @media (hover: hover) {
-      .bp:hover { transform: translateY(-2px); box-shadow: 0 16px 28px -20px rgb(var(--tone-ink) / 0.8); }
+      .bp:hover { border-color: rgb(var(--rgb-brand-400)); box-shadow: var(--shadow-card); }
       .bp:hover .bp__media img { transform: scale(1.05); }
-      .bp:hover .bp__title { color: rgb(var(--tone-ink)); }
+      .bp:hover .bp__title { color: rgb(var(--rgb-brand-700)); }
     }
     .bp:active { transform: scale(0.98); }
     .bp__media {
       position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden;
-      background: rgb(var(--tone)); color: rgb(var(--tone-ink));
+      background: rgb(var(--rgb-photo)); color: rgb(var(--rgb-brand-solid));
     }
     .bp__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
     .bp__media > .material-icons { font-size: 2.5rem; }
     .bp__cat {
       position: absolute; top: 0.5rem; inset-inline-start: 0.5rem; max-width: calc(100% - 1rem);
-      padding: 0.15rem 0.55rem; border-radius: 999px; background: rgb(var(--tone-ink)); color: #fff;
+      padding: 0.15rem 0.55rem; border-radius: 999px; background: rgb(var(--rgb-brand-solid)); color: #fff;
       font-size: 0.68rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .bp__body { display: flex; flex: 1; flex-direction: column; gap: 0.3rem; padding: 0.7rem 0.8rem 0.8rem; }
@@ -124,8 +106,7 @@ import { LocaleService } from '../../../core/services/locale.service';
     .bp__meta .material-icons { font-size: 14px; }
 
     @media (min-width: 640px) {
-      .hb__title { font-size: 1.375rem; }
-      .hb__icon { width: 2.25rem; height: 2.25rem; }
+      .hb__title { font-size: 1.5rem; }
       .hb__item { flex-basis: 42%; }
     }
     @media (min-width: 1024px) {

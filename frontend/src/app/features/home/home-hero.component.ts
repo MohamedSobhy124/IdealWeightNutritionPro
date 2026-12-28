@@ -40,20 +40,28 @@ export interface HomeHeroPromo {
   savings?: number;
 }
 
-/** A real product shown floating on the store banner. */
-export interface HomeHeroShowcase {
-  image: string;
+/** A shop photo with its own headline and link. */
+export interface HomeHeroPhoto {
+  kind: 'photo';
+  title: string;
+  lead: string;
+  cta: string;
   link: unknown[];
+  params?: Record<string, string>;
+  image: string;
+  /** Part of the photo to keep in view (CSS object-position). */
+  position?: string;
 }
 
 type BannerSlide =
   | { id: string; kind: 'brand' }
-  | ({ id: string } & HomeHeroPromo);
+  | ({ id: string } & HomeHeroPromo)
+  | ({ id: string } & HomeHeroPhoto);
 
 /**
- * Compact banner slider at the top of the home page. One banner per live
- * promotion (real flash sales / combos only) plus the store banner (admin
- * video or photo) last. Short on phones so products show in the first screen.
+ * Photo banner at the top of the home page: one per live promotion (real flash
+ * sales / combos only), then the store banner (admin video or photo) and the
+ * shop photos. The words stand on a green panel, never on the photo itself.
  */
 @Component({
   selector: 'app-home-hero',
@@ -70,9 +78,9 @@ export class HomeHeroComponent {
 
   readonly media = input.required<HomeHeroMedia>();
   readonly promos = input<HomeHeroPromo[]>([]);
-  /** Up to three real products floating on the store banner. */
-  readonly showcase = input<HomeHeroShowcase[]>([]);
-  /** Best real discount on sale right now (whole %); 5+ shows an "Up to N% off" chip. */
+  /** More photo banners after the store banner. */
+  readonly photos = input<HomeHeroPhoto[]>([]);
+  /** Best real discount on sale right now (whole %); from 5 it is the store banner's headline. */
   readonly maxDiscount = input(0);
 
   protected readonly intervalMs = 6000;
@@ -91,6 +99,7 @@ export class HomeHeroComponent {
   protected readonly slides = computed<BannerSlide[]>(() => [
     ...this.promos().map((p, i) => ({ ...p, id: `${p.kind}-${i}` })),
     { id: 'brand', kind: 'brand' },
+    ...this.photos().map((p, i) => ({ ...p, id: `photo-${i}` })),
   ]);
   protected readonly active = signal(0);
   private readonly pageVisible = signal(true);
