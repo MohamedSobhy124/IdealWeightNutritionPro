@@ -70,13 +70,13 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
               @for (item of items(); track item.id) {
                 <a class="fc" role="listitem" [routerLink]="['/product', item.slug]">
                   <span class="fc__media">
-                    <img [src]="catalogue.resolveImageUrl(item.imageUrl, 240)" [alt]="item.title" width="240" height="240" loading="lazy" />
+                    <img [src]="catalogue.resolveImageUrl(item.imageUrl, 240)" [alt]="itemTitle(item)" width="240" height="240" loading="lazy" />
                     @if (item.discountPercent > 0) {
                       <span class="fc__off">-{{ round(item.discountPercent) }}%</span>
                     }
                   </span>
                   <span class="fc__body">
-                    <span class="fc__name">{{ item.title }}</span>
+                    <span class="fc__name">{{ itemTitle(item) }}</span>
                     <span class="fc__prices">
                       <span class="fc__price">{{ item.flashSalePrice | iwnCurrency }}</span>
                       @if (item.normalPrice > item.flashSalePrice) {
@@ -277,6 +277,10 @@ export class HomeFlashDealsComponent {
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
+  }
+
+  itemTitle(item: FlashSaleItem): string {
+    return this.locale.pick(item.title, item.titleAr);
   }
 
   round(n: number): number {

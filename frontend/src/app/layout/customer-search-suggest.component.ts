@@ -211,7 +211,7 @@ export class CustomerSearchSuggestComponent {
     const products: Suggestion[] = withFlashPrices(this.products(), this.flashPrices()).map((p) => ({
       kind: 'product',
       label: pick(p.title, p.titleAr),
-      sub: p.brandName ?? p.categoryName ?? undefined,
+      sub: this.productGroup(p),
       image: p.imageUrl ? this.catalogue.resolveImageUrl(p.imageUrl, 44) : '',
       price: p.price,
       listPrice: p.listPrice,
@@ -225,6 +225,13 @@ export class CustomerSearchSuggestComponent {
       { kind: 'all', label: this.t('searchSuggestSeeAll').replace('{q}', q), icon: 'manage_search', commands: ['/shop'], queryParams: { search: q } },
     ];
   });
+
+  /** The brand, or the category of a product without one. */
+  private productGroup(p: ProductListItem): string | undefined {
+    if (p.brandName) return this.locale.pick(p.brandName, p.brandNameAr);
+    const category = this.nav.categories().find((c) => c.id === p.categoryId);
+    return category ? this.locale.pick(category.name, category.nameAr) : p.categoryName;
+  }
 
   protected readonly open = computed(() => this.focused() && this.term().length >= 2);
 

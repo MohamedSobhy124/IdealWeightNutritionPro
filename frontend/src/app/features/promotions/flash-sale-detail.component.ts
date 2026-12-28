@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Observable, catchError, concat, tap } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
 import { CatalogueService } from '../../core/services/catalogue.service';
 import { FlashSaleService } from '../../core/services/flash-sale.service';
@@ -8,6 +9,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { isNotFound } from '../../core/utils/load-failure';
 import { recordPage } from '../../core/utils/record-page';
 import { SeoService } from '../../core/services/seo.service';
+import { WishlistService } from '../../core/services/wishlist.service';
 import { itemListSchema, plainText } from '../../core/seo/structured-data';
 import { shouldRefreshAfterHydration } from '../../core/seo/fresh-data';
 import { FlashSaleCountdownComponent } from './flash-sale-countdown.component';
@@ -44,6 +46,8 @@ export class FlashSaleDetailComponent implements OnInit {
   readonly locale = inject(LocaleService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly seo = inject(SeoService);
+  private readonly auth = inject(AuthService);
+  protected readonly wishlist = inject(WishlistService);
 
   readonly sale = signal<FlashSaleDetail | null>(null);
   readonly loading = signal(true);
@@ -52,6 +56,7 @@ export class FlashSaleDetailComponent implements OnInit {
   readonly failed = signal(false);
   protected readonly record = recordPage('id');
   readonly adding = signal(false);
+  readonly wishlistBusyId = signal<number | null>(null);
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
@@ -66,7 +71,21 @@ export class FlashSaleDetailComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.auth.isAuthenticated()) {
+      this.wishlist.loadProductIds().subscribe({ error: () => undefined });
+    }
     this.record.follow((key) => this.load(Number(key)));
+  }
+
+  toggleWishlist(event: Event, productId: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.wishlist.requireSignIn()) return;
+    this.wishlistBusyId.set(productId);
+    this.wishlist.toggle(productId).subscribe({
+      next: () => this.wishlistBusyId.set(null),
+      error: () => this.wishlistBusyId.set(null),
+    });
   }
 
   private load(id: number): Observable<unknown> {

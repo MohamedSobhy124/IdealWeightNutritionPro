@@ -463,7 +463,7 @@ internal sealed class CatalogueService : ICatalogueService
 
     /// <summary>
     /// Loads only what <see cref="MapListItem"/> reads: no long description/spec text columns,
-    /// and only the name of the category and brand.
+    /// and only the names of the category and brand.
     /// </summary>
     private static readonly System.Linq.Expressions.Expression<Func<Product, Product>> ListItemShape = p => new Product
     {
@@ -481,7 +481,7 @@ internal sealed class CatalogueService : ICatalogueService
         IsNew = p.IsNew,
         IsTrending = p.IsTrending,
         Category = p.Category == null ? null : new Category { Id = p.Category.Id, Name = p.Category.Name },
-        Brand = p.Brand == null ? null : new Brand { Id = p.Brand.Id, Name = p.Brand.Name },
+        Brand = p.Brand == null ? null : new Brand { Id = p.Brand.Id, Name = p.Brand.Name, NameAr = p.Brand.NameAr },
         Images = p.Images
             .Where(i => i.ImageInfo == null)
             .Select(i => new ProductImage { Id = i.Id, ImageUrl = i.ImageUrl, DisplayOrder = i.DisplayOrder })
@@ -606,6 +606,7 @@ internal sealed class CatalogueService : ICatalogueService
             CategoryName = p.Category?.Name,
             BrandId = p.BrandId,
             BrandName = p.Brand?.Name,
+            BrandNameAr = string.IsNullOrWhiteSpace(p.Brand?.NameAr) ? null : p.Brand.NameAr,
             IsNew = p.IsNew,
             IsTrending = p.IsTrending,
             DisplayVariantId = displayVariantId,

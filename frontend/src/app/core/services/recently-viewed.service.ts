@@ -64,6 +64,7 @@ export class RecentlyViewedService {
       categoryName: p.category?.name,
       brandId: p.brand?.id,
       brandName: p.brand?.name,
+      brandNameAr: p.brand?.nameAr,
       isNew: p.isNew,
       isTrending: p.isTrending,
       displayVariantId: null,

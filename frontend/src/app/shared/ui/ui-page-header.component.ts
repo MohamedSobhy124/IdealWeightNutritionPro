@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UI } from '../../core/i18n/ui-text';
+import { LocaleService } from '../../core/services/locale.service';
 
 export interface UiBreadcrumb {
   label: string;
@@ -60,10 +62,12 @@ export interface UiBreadcrumb {
   `,
 })
 export class UiPageHeaderComponent {
+  private readonly locale = inject(LocaleService);
+
   readonly title = input.required<string>();
   readonly subtitle = input<string | null>(null);
   readonly breadcrumbs = input<UiBreadcrumb[]>([]);
-  readonly breadcrumbLabel = input('Breadcrumb');
+  protected readonly breadcrumbLabel = computed(() => this.locale.pick(UI.breadcrumb.en, UI.breadcrumb.ar));
   readonly compact = input(false);
   /** Detail/form pages: "← Products" link above the title. */
   readonly backLink = input<string | (string | number)[] | null>(null);

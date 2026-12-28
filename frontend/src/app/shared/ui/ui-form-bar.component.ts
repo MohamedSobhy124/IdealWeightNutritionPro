@@ -48,7 +48,7 @@ import { UiSpinnerComponent } from './ui-spinner.component';
       (click)="onSaveClick()"
     >
       @if (saving()) {
-        <ui-spinner size="sm" />
+        <ui-spinner size="sm" [label]="locale.pick('Loading', 'جاري التحميل')" />
         {{ savingLabel() || locale.pick('Saving…', 'جاري الحفظ…') }}
       } @else {
         <span class="material-icons !text-[18px]" aria-hidden="true">check</span>

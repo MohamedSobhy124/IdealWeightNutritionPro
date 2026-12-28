@@ -46,10 +46,13 @@
               [listPrice]="item.normalPrice"
               [flashSale]="true"
               [inStock]="item.availableQuantity > 0"
-              [busy]="adding()"
+              [inWishlist]="wishlist.isInWishlist(item.productId)"
+              [busy]="adding() || wishlistBusyId() === item.productId"
               [flashLabel]="t('flashSaleBadge')"
               [quickAddLabel]="addLabel(item)"
               [outOfStockLabel]="t('outOfStock')"
+              [wishlistLabel]="t(wishlist.isInWishlist(item.productId) ? 'removeFromWishlist' : 'addToWishlist')"
+              (toggleWishlist)="toggleWishlist($event, item.productId)"
               (quickAdd)="addToCart(item)"
             />
             <p class="text-center text-xs text-ink-500">{{ item.availableQuantity }} {{ t('leftInStock') }}</p>

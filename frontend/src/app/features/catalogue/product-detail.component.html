@@ -26,7 +26,7 @@
 } @else {
   @if (product(); as p) {
     <article class="ui-fade-in pd pb-32 lg:pb-8">
-      <nav class="pd-crumbs" [attr.aria-label]="copy('breadcrumb')">
+      <nav class="pd-crumbs" [attr.aria-label]="t('breadcrumb')">
         @for (crumb of productBreadcrumbs(p); track crumb.label) {
           <a [routerLink]="crumb.link" [queryParams]="crumb.queryParams ?? null">{{ crumb.label }}</a>
           <span class="material-icons rtl:rotate-180" aria-hidden="true">chevron_right</span>
@@ -338,7 +338,7 @@
                 [alwaysShowActions]="true"
                 [title]="locale.pick(item.title, item.titleAr)"
                 [slug]="item.slug"
-                [brand]="item.brandName || null"
+                [brand]="locale.pick(item.brandName ?? '', item.brandNameAr) || null"
                 [imageUrl]="catalogue.resolveImageUrl(item.imageUrl)"
                 [price]="item.price"
                 [listPrice]="item.listPrice"
@@ -374,7 +374,7 @@
                 [alwaysShowActions]="true"
                 [title]="locale.pick(item.title, item.titleAr)"
                 [slug]="item.slug"
-                [brand]="item.brandName || null"
+                [brand]="locale.pick(item.brandName ?? '', item.brandNameAr) || null"
                 [imageUrl]="catalogue.resolveImageUrl(item.imageUrl)"
                 [price]="item.price"
                 [listPrice]="item.listPrice"
@@ -411,7 +411,7 @@
       </button>
     </div>
 
-    <ui-modal [open]="imageZoomOpen()" [heading]="productTitle(p)" size="lg" (closed)="closeImageZoom()">
+    <ui-modal [open]="imageZoomOpen()" [heading]="productTitle(p)" size="lg" [closeLabel]="t('closeDialog')" (closed)="closeImageZoom()">
       <div class="rounded-2xl bg-stage p-4">
         <img [src]="catalogue.resolveImageUrl(activeImage())" [alt]="productTitle(p)" class="max-h-[70vh] w-full object-contain" />
       </div>

@@ -630,6 +630,8 @@ export const ADMIN_UI = {
   keepEditing: { en: 'Keep editing', ar: 'متابعة التعديل' },
   confirmTitle: { en: 'Are you sure?', ar: 'هل أنت متأكد؟' },
   breadcrumbLabel: { en: 'Breadcrumb', ar: 'مسار التنقل' },
+  themeToggle: { en: 'Toggle dark mode', ar: 'تبديل الوضع الداكن' },
+  shopName: { en: 'Ideal Weight', ar: 'ايديال ويت' },
   confirmAction: { en: 'Confirm', ar: 'تأكيد' },
   confirmDeleteReview: { en: 'Delete this review?', ar: 'حذف هذا التقييم؟' },
   confirmDeleteSubscription: { en: 'Delete this subscription?', ar: 'حذف هذا الاشتراك؟' },

@@ -236,6 +236,9 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
         db.ChangeTracker.Clear();
         var expected = new[] { "بروتين", null };
 
+        Assert.Equal("علامة", Assert.Single(await ListAsync(db, named.Title, "newest")).BrandNameAr);
+        Assert.Null(Assert.Single(await ListAsync(db, plain.Title, "newest")).BrandNameAr);
+
         var wishlist = await new WishlistService(db).GetWishlistAsync(user.Id);
         Assert.Equal(expected, new[] { named.Id, plain.Id }.Select(id => wishlist.Items.Single(i => i.ProductId == id).TitleAr));
 
@@ -276,6 +279,7 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
     {
         var named = Product(Tag());
         named.TitleAr = "بروتين";
+        named.Brand!.NameAr = "علامة";
         var plain = Product(Tag());
         plain.TitleAr = " ";
         db.AddRange(named, plain);

@@ -19,6 +19,8 @@ export interface ProductListItem {
   categoryName?: string;
   brandId?: number;
   brandName?: string;
+  /** Older API builds omit it: the English name is shown then. */
+  brandNameAr?: string | null;
   isNew: boolean;
   isTrending: boolean;
   displayVariantId?: number | null;

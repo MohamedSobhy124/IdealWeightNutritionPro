@@ -14,6 +14,7 @@ export const UI = {
   menu: { en: 'Menu', ar: 'القائمة' },
   closeMenu: { en: 'Close menu', ar: 'إغلاق القائمة' },
   closeDialog: { en: 'Close dialog', ar: 'إغلاق النافذة' },
+  breadcrumb: { en: 'Breadcrumb', ar: 'مسار التنقل' },
   skipToContent: { en: 'Skip to main content', ar: 'تخطي إلى المحتوى الرئيسي' },
   cartWithCount: { en: 'Cart, {count} items', ar: 'السلة، {count} منتج' },
   wishlistWithCount: { en: 'Wishlist, {count} items', ar: 'المفضلة، {count} منتج' },

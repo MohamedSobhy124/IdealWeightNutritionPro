@@ -36,7 +36,6 @@ import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scrol
 
 /** Page-local copy that has no shared key in ui-text.ts. */
 const COPY = {
-  breadcrumb: { en: 'Breadcrumb', ar: 'مسار التنقل' },
   newBadge: { en: 'New', ar: 'جديد' },
 } as const;
 

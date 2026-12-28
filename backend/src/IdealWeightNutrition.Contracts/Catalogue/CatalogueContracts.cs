@@ -14,6 +14,8 @@ public sealed class ProductListItemDto
     public string? CategoryName { get; init; }
     public int? BrandId { get; init; }
     public string? BrandName { get; init; }
+    /// <summary>The Arabic brand name, when the brand has one.</summary>
+    public string? BrandNameAr { get; init; }
     public bool IsNew { get; init; }
     public bool IsTrending { get; init; }
     public int? DisplayVariantId { get; init; }

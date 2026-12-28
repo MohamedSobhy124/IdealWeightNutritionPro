@@ -55,7 +55,7 @@
   </ng-template>
 </ui-data-table>
 
-<ui-modal [open]="panel.open()" [heading]="editingId() ? t('editUser') : t('newUser')" size="md" (closed)="panel.cancel()">
+<ui-modal [open]="panel.open()" [heading]="editingId() ? t('editUser') : t('newUser')" size="md" [closeLabel]="t('shellClose')" (closed)="panel.cancel()">
   <form class="space-y-4" (ngSubmit)="submit()">
     @if (message()) {
       <ui-alert class="block" variant="danger" [message]="message()" [dismissible]="true" (dismiss)="message.set(null)" />
@@ -104,7 +104,7 @@
   </form>
 </ui-modal>
 
-<ui-modal [open]="!!passwordUser()" [heading]="t('changePassword')" size="sm" (closed)="closePassword()">
+<ui-modal [open]="!!passwordUser()" [heading]="t('changePassword')" size="sm" [closeLabel]="t('shellClose')" (closed)="closePassword()">
   <form class="space-y-4" (ngSubmit)="submitPassword()">
     <p class="text-sm text-ink-600">{{ passwordUser()?.name }} · <bdi>{{ passwordUser()?.email }}</bdi></p>
     @if (passwordMessage()) {

@@ -23,7 +23,7 @@
       </div>
       @if (!collapsed()) {
         <div class="min-w-0">
-          <p class="shell-drawer__title m-0 truncate text-sm font-bold leading-tight">Ideal Weight</p>
+          <p class="shell-drawer__title m-0 truncate text-sm font-bold leading-tight">{{ t('shopName') }}</p>
           <p class="shell-drawer__subtitle m-0 mt-0.5 truncate text-xs leading-tight">{{ t('adminTitle') }}</p>
         </div>
       }
@@ -161,7 +161,7 @@
       >
         <span class="material-icons">{{ density() === 'compact' ? 'density_small' : 'density_medium' }}</span>
       </button>
-      <ui-theme-toggle />
+      <ui-theme-toggle [ariaLabel]="t('themeToggle')" />
       <button
         type="button"
         class="ui-btn-icon"
