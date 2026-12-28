@@ -977,7 +977,6 @@ export const UI = {
   homeShortcutFinder: { en: 'Find my supplement', ar: 'دليل المكملات' },
   homeUnderPrice: { en: 'Under {price}', ar: 'أقل من {price}' },
   cartReachFreeDelivery: { en: 'Add these to reach free delivery', ar: 'أضف هذه للوصول إلى التوصيل المجاني' },
-  homeBrandsTitle: { en: 'Shop by brand', ar: 'تسوق حسب العلامة' },
 } as const;
 
 export type UiKey = keyof typeof UI;

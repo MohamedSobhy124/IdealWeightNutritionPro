@@ -1,5 +1,6 @@
 <section
   class="bn"
+  [attr.data-tone]="toneOf(slides()[active()])"
   [attr.aria-label]="t('homeIntroTitle') + ' ' + t('homeIntroTitleAccent')"
   [attr.aria-roledescription]="slides().length > 1 ? 'carousel' : null"
   (mouseenter)="hovering.set(true)"
@@ -14,6 +15,7 @@
       <div
         class="bn__slide"
         [attr.data-kind]="slide.kind"
+        [attr.data-tone]="toneOf(slide)"
         [class.bn__slide--active]="active() === i"
         [attr.aria-hidden]="active() === i ? null : 'true'"
         [attr.inert]="active() === i ? null : ''"

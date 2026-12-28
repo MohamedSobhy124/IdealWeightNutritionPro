@@ -1303,3 +1303,17 @@ Chosen by the owner after seeing part 1.
 **Verified.** 230 frontend tests (1 new) and the production build. Two dark mode tests had the old green typed in; they now read it from the colour settings. Home, product, shop, cart and offers at seven widths from 320 to 1920 px: no sideways scrolling, every price on one line. The round buttons in the browser on phone and desktop.
 
 **Not verified.** The admin pages were not opened with the darker green. The backend tests were not run again, because no backend file changed.
+
+### Home page changes asked for by the owner (28 December 2026)
+
+| Part | What changed |
+|---|---|
+| Category boxes | Larger boxes in dark green, mint and yellow. Each product has a larger photo, its name, its price and the old price when it is reduced. "View all" is a clear button. |
+| Banner | The panel with the words has its own colour per photo: dark green with a yellow title, yellow for snacks, mint for services. |
+| Brands row | Removed from the home page. The "Brands" shortcut led to that row, so an "Offers" shortcut takes its place. The shop page still has the brand filter. |
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 230 frontend tests and the production build. The home page at seven sizes from 320 to 1920 px, in Arabic and English, with dark mode on a phone: no sideways scrolling and no box title cut off.
+
+**Not verified.** Dark mode on a desktop, and the banner colours during a running flash sale or combo, because the test data has none.

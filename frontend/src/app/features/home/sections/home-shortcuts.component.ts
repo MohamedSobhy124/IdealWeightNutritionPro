@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UI, UiKey } from '../../../core/i18n/ui-text';
@@ -11,10 +10,9 @@ export interface HomeShortcut {
   image?: string | null;
   link: unknown[];
   params?: Record<string, string>;
-  fragment?: string;
 }
 
-/** Round shortcuts to the departments, combos, brands, services and the finder. */
+/** Round shortcuts to the departments, combos, offers, services and the finder. */
 @Component({
   selector: 'app-home-shortcuts',
   standalone: true,
@@ -23,7 +21,7 @@ export interface HomeShortcut {
   template: `
     <nav class="sc" [attr.aria-label]="t('homeShortcutsLabel')">
       @for (item of items(); track item.id) {
-        <a class="sc__item" [routerLink]="item.link" [queryParams]="item.params ?? null" [fragment]="item.fragment" (click)="jump(item)">
+        <a class="sc__item" [routerLink]="item.link" [queryParams]="item.params ?? null">
           <span class="sc__disc" aria-hidden="true">
             @if (item.image) {
               <img [src]="item.image" alt="" width="64" height="64" loading="lazy" />
@@ -67,13 +65,7 @@ export interface HomeShortcut {
 })
 export class HomeShortcutsComponent {
   private readonly locale = inject(LocaleService);
-  private readonly document = inject(DOCUMENT);
   readonly items = input<HomeShortcut[]>([]);
-
-  /** The router ignores a second click on the same address, so go to the section here too. */
-  jump(item: HomeShortcut): void {
-    if (item.fragment) this.document.getElementById(item.fragment)?.scrollIntoView();
-  }
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);

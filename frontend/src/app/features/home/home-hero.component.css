@@ -1,6 +1,6 @@
 /*
- * Photo banner. Phones: the photo on top and a green strip with the words under it.
- * Desktop: the photo fills the banner and the words stand on a green panel at the start.
+ * Photo banner. Phones: the photo on top and a coloured strip with the words under it.
+ * Desktop: the photo fills the banner and the words stand on a coloured panel at the start.
  * Banners cross-fade in one grid cell; logical properties keep RTL/LTR right.
  */
 :host {
@@ -84,6 +84,29 @@
   padding: 0.7rem 0.875rem 1.6rem;
   background: rgb(var(--rgb-brand-solid));
   color: #fff;
+}
+
+.bn__slide[data-kind='brand'] .bn__title {
+  color: rgb(var(--rgb-deal));
+}
+
+.bn__slide[data-tone='yellow'] .bn__panel {
+  background: rgb(var(--rgb-deal));
+  color: rgb(var(--rgb-deal-fg));
+}
+
+.bn__slide[data-tone='mint'] .bn__panel {
+  background: rgb(190 226 207);
+  color: rgb(var(--rgb-deal-fg));
+}
+
+.bn__slide:not([data-tone='green']) .bn__cta {
+  background: rgb(var(--rgb-brand-solid));
+  color: #fff;
+}
+
+.bn__slide:not([data-tone='green']) .bn__cta:focus-visible {
+  outline-color: rgb(var(--rgb-deal-fg));
 }
 
 .bn__copy {
@@ -192,6 +215,12 @@
 }
 :host-context([dir='rtl']) .bn__dot-fill {
   transform-origin: right center;
+}
+/* On phones the dots stand on the panel, so they go dark on a light one. */
+@media (max-width: 1023.98px) {
+  .bn:not([data-tone='green']) .bn__dot { background: rgb(var(--rgb-deal-fg) / 0.35); }
+  .bn:not([data-tone='green']) .bn__dot--active:not(:has(.bn__dot-fill)),
+  .bn:not([data-tone='green']) .bn__dot-fill { background: rgb(var(--rgb-deal-fg)); }
 }
 @keyframes bn-fill {
   from { transform: scaleX(0); }

@@ -49,6 +49,8 @@ export interface HomeHeroPhoto {
   link: unknown[];
   params?: Record<string, string>;
   image: string;
+  /** Colour of the panel with the words; green without one. */
+  tone?: 'yellow' | 'mint';
   /** Part of the photo to keep in view (CSS object-position). */
   position?: string;
 }
@@ -61,7 +63,7 @@ type BannerSlide =
 /**
  * Photo banner at the top of the home page: one per live promotion (real flash
  * sales / combos only), then the store banner (admin video or photo) and the
- * shop photos. The words stand on a green panel, never on the photo itself.
+ * shop photos. The words stand on a coloured panel, never on the photo itself.
  */
 @Component({
   selector: 'app-home-hero',
@@ -84,6 +86,10 @@ export class HomeHeroComponent {
   readonly maxDiscount = input(0);
 
   protected readonly intervalMs = 6000;
+
+  protected toneOf(slide: BannerSlide | undefined): string {
+    return (slide?.kind === 'photo' && slide.tone) || 'green';
+  }
 
   /** Reduced-motion users get the still photo and no autoplay; everyone can pause (WCAG 2.2.2). */
   protected readonly reducedMotion =

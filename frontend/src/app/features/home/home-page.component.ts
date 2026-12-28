@@ -41,7 +41,6 @@ import { HomeBlogComponent } from './sections/home-blog.component';
 import { HomePromosComponent, HomePromoTile } from './sections/home-promos.component';
 import { HomeShortcut, HomeShortcutsComponent } from './sections/home-shortcuts.component';
 import { HomeDealBox, HomeDealBoxItem, HomeDealBoxesComponent } from './sections/home-deal-boxes.component';
-import { HomeBrandsComponent } from './sections/home-brands.component';
 import { WhatsAppService, WhatsAppSettings } from '../../core/services/whatsapp.service';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { OrderService } from '../../core/services/order.service';
@@ -54,7 +53,6 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
 import { UiProductCardComponent, UiQuickViewComponent, UiSkeletonComponent, UiProductRailComponent } from '../../shared/ui';
-import { StorefrontNavService } from '../../core/services/storefront-nav.service';
 import { categoryIcon } from '../../core/utils/category-icon';
 import { resolveShopGoals } from '../../core/utils/shop-goals';
 
@@ -81,7 +79,6 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomePromosComponent,
     HomeShortcutsComponent,
     HomeDealBoxesComponent,
-    HomeBrandsComponent,
   ],
   templateUrl: './home-page.component.html',
   styleUrl: './home-page.component.css',
@@ -103,7 +100,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly seo = inject(SeoService);
   private readonly ordersApi = inject(OrderService);
   private readonly whatsappApi = inject(WhatsAppService);
-  private readonly nav = inject(StorefrontNavService);
 
   readonly whatsapp = signal<WhatsAppSettings | null>(null);
 
@@ -258,13 +254,13 @@ export class HomePageComponent implements OnInit, OnDestroy {
     if (snacks) {
       photos.push({
         kind: 'photo', title: this.t('homeSlideSnackTitle'), lead: this.t('homeSlideSnackLead'), cta: this.t('shopNow'),
-        link: ['/shop'], params: { categoryId: String(snacks.category.id) }, image: this.storePhoto, position: '50% 88%',
+        link: ['/shop'], params: { categoryId: String(snacks.category.id) }, image: this.storePhoto, position: '50% 88%', tone: 'yellow',
       });
     }
     if (this.services().length > 0) {
       photos.push({
         kind: 'photo', title: this.t('homeSlideServiceTitle'), lead: this.t('homeSlideServiceLead'), cta: this.t('homeSlideServiceCta'),
-        link: ['/services'], image: HomePageComponent.heroFallbackPhoto, position: '20% 50%',
+        link: ['/services'], image: HomePageComponent.heroFallbackPhoto, position: '20% 50%', tone: 'mint',
       });
     }
     return photos;
@@ -305,7 +301,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
       };
     }),
     { id: 'combos', label: this.t('combos'), icon: 'redeem', link: ['/combos'] },
-    ...(this.nav.brands().length > 1 ? [{ id: 'brands', label: this.t('navBrands'), icon: 'workspace_premium', link: ['/'], fragment: 'brands' }] : []),
+    { id: 'offers', label: this.t('navOffers'), icon: 'local_offer', link: ['/offers'] },
     { id: 'services', label: this.t('navWellnessServices'), icon: 'self_improvement', link: ['/services'] },
     { id: 'finder', label: this.t('homeShortcutFinder'), icon: 'quiz', link: ['/finder'] },
   ]);
@@ -315,8 +311,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
     const boxes: HomeDealBox[] = this.categorySections()
       .filter((s) => this.withPhoto(s.products).length >= 4)
       .slice(0, 3)
-      .map((s) => ({
-        id: `c${s.category.id}`, title: this.categoryName(s.category), params: { categoryId: String(s.category.id) },
+      .map((s, i) => ({
+        id: `c${s.category.id}`, title: this.categoryName(s.category), tone: i % 2 === 0 ? 'green' : 'mint', params: { categoryId: String(s.category.id) },
         items: this.withPhoto(s.products).slice(0, 4).map((p) => this.boxItem(p)),
       }));
     const max = HomePageComponent.budgetPrice;
@@ -324,7 +320,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
     const cheap = this.withPhoto(all.filter((p, i) => all.findIndex((x) => x.id === p.id) === i)).filter((p) => this.cardPricing(p).price < max);
     if (cheap.length >= 4) {
       boxes.push({
-        id: 'budget', title: this.t('homeUnderPrice').replace('{price}', this.locale.pick(`AED ${max}`, `${max} د.إ`)),
+        id: 'budget', tone: 'yellow', title: this.t('homeUnderPrice').replace('{price}', this.locale.pick(`AED ${max}`, `${max} د.إ`)),
         params: { maxPrice: String(max) }, items: cheap.slice(0, 4).map((p) => this.boxItem(p)),
       });
     }
@@ -338,7 +334,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private boxItem(product: ProductListItem): HomeDealBoxItem {
     const { price, listPrice } = this.cardPricing(product);
     return {
-      slug: product.slug, title: this.productTitle(product), image: this.catalogue.resolveImageUrl(product.imageUrl, 120), price,
+      slug: product.slug, title: this.productTitle(product), image: this.catalogue.resolveImageUrl(product.imageUrl, 320), price,
+      was: listPrice > price ? listPrice : 0,
       discount: listPrice > price ? Math.floor(((listPrice - price) / listPrice) * 100) : 0,
     };
   }
@@ -555,7 +552,6 @@ export class HomePageComponent implements OnInit, OnDestroy {
     if (this.auth.isAuthenticated()) {
       this.wishlist.loadProductIds().subscribe();
     }
-    this.nav.ensureLoaded();
     this.whatsappApi.getSettings().subscribe((settings) => this.whatsapp.set(settings));
     this.recentlyViewed.loadProducts().subscribe((items) => this.recentProducts.set(items));
     // Below-the-fold extras load in the browser only, so server rendering /

@@ -300,6 +300,10 @@ describe('The new shop look', () => {
     ] as never);
     expect(home.dealBoxes().map((box) => box.id)).withContext('only full boxes').toEqual(['c3']);
     expect(home.dealBoxes()[0].items.map((item) => item.discount)).toEqual([0, 0, 10, 0]);
+    expect(home.dealBoxes()[0].items.map((item) => item.was)).withContext('old price only with a discount').toEqual([0, 0, 100, 0]);
+    harness.detectChanges();
+    const names = [...page().querySelectorAll('.db__name')].map((el) => el.textContent);
+    expect(names).withContext('names are on the tiles').toEqual(['Product 1', 'Product 2', 'Product 3', 'Product 4']);
     const tile = home.promoTiles().find((x) => x.id === 'snacks')!;
     expect(tile.lead).withContext('the sold-out one is cheaper').toContain('6.00');
 
