@@ -7,6 +7,7 @@ using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Services;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Infrastructure.Services;
 using IdealWeightNutrition.Utility;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -72,8 +73,8 @@ internal sealed class TabbyPayments
                 Items = cartItems
                     .Select(item => new TabbyOrderItem(
                         item.ProductId,
-                        item.Title,
-                        item.Title,
+                        OrderLineNames.WithVariant(item.Title, item.VariantName),
+                        OrderLineNames.WithVariant(item.Title, item.VariantName),
                         item.Quantity,
                         item.UnitPrice,
                         Picture(item.ImageUrl),

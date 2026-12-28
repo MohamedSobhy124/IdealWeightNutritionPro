@@ -11,6 +11,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { cartLineStock, oneFewer } from '../../core/utils/cart-line-stock';
 import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
+import { chosenOption, withOption } from '../../core/utils/order-line-name';
 import { UiLoadErrorComponent } from '../../shared/ui';
 
 /**
@@ -99,10 +100,13 @@ import { UiLoadErrorComponent } from '../../shared/ui';
                     <div class="cd__info">
                       <div class="cd__row">
                         <a [routerLink]="link(item)" (click)="close()" class="cd__name">{{ title(item) }}</a>
-                        <button type="button" class="cd__remove" [disabled]="busyLine() !== null" (click)="remove(item)" [attr.aria-label]="t('cartDrawerRemove') + ': ' + title(item)">
+                        <button type="button" class="cd__remove" [disabled]="busyLine() !== null" (click)="remove(item)" [attr.aria-label]="t('cartDrawerRemove') + ': ' + fullName(item)">
                           <span class="material-icons" aria-hidden="true">delete_outline</span>
                         </button>
                       </div>
+                      @if (option(item); as chosen) {
+                        <span class="cd__option"><bdi>{{ chosen }}</bdi></span>
+                      }
                       @if (lineStock(item) === 'out') {
                         <span class="cd__oos">{{ t('outOfStock') }}</span>
                       } @else if (lineStock(item) === 'over') {
@@ -269,6 +273,7 @@ import { UiLoadErrorComponent } from '../../shared/ui';
     }
     .cd__remove .material-icons { font-size: 18px; }
     .cd__remove:hover:not(:disabled) { color: rgb(var(--rgb-danger)); background: rgb(var(--rgb-danger-soft)); }
+    .cd__option { font-size: 0.75rem; line-height: 1.4; color: rgb(var(--rgb-ink-700)); overflow-wrap: anywhere; }
     .cd__each { font-size: 0.72rem; color: rgb(var(--rgb-ink-500)); }
     .cd__price-up { font-size: 0.75rem; font-weight: 600; color: rgb(var(--rgb-warning-fg)); }
     .cd__oos {
@@ -416,6 +421,15 @@ export class CartDrawerComponent {
 
   protected title(item: CartItem): string {
     return this.locale.isArabic() && item.titleAr ? item.titleAr : item.title;
+  }
+
+  protected option(item: CartItem): string | null {
+    return chosenOption(item, this.locale.isArabic());
+  }
+
+  /** For screen readers and messages: the same product can be in the cart with several options. */
+  protected fullName(item: CartItem): string {
+    return withOption(this.title(item), this.option(item));
   }
 
   protected priceChange(item: CartItem): string {

@@ -232,6 +232,13 @@
   }
 }
 
+.cart-line__option {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: rgb(var(--rgb-ink-700));
+  overflow-wrap: anywhere;
+}
+
 .cart-line__unit {
   margin-top: 0.3rem;
   font-size: 0.8rem;

@@ -140,19 +140,20 @@ internal sealed class InventoryService : IInventoryService
                 continue;
             }
 
+            var name = OrderLineNames.WithVariant(item.Title, item.VariantName);
             if (!products.TryGetValue(item.ProductId, out var product))
-                throw new InvalidOperationException($"\"{item.Title}\" is no longer available.");
+                throw new InvalidOperationException($"\"{name}\" is no longer available.");
 
             var variantId = item.ProductVariantId;
             if (variantId is > 0)
             {
                 if (product.Variants.All(v => v.Id != variantId))
-                    throw new InvalidOperationException($"\"{item.Title}\" variant is no longer available.");
+                    throw new InvalidOperationException($"\"{name}\" variant is no longer available.");
             }
             else if (product.ProductType == ProductType.Variable)
             {
                 variantId = ResolveDefaultVariantId(product)
-                    ?? throw new InvalidOperationException($"\"{item.Title}\" is out of stock.");
+                    ?? throw new InvalidOperationException($"\"{name}\" is out of stock.");
             }
 
             var parts = StockParts.Of(product.Id, variantId, item.FlashSaleItemId, null);
@@ -160,24 +161,24 @@ internal sealed class InventoryService : IInventoryService
             if (item.FlashSaleItemId is > 0)
             {
                 if (!flashItems.TryGetValue(item.FlashSaleItemId.Value, out var flashItem))
-                    throw new InvalidOperationException($"\"{item.Title}\" flash sale offer is no longer available.");
+                    throw new InvalidOperationException($"\"{name}\" flash sale offer is no longer available.");
 
                 var sale = flashItem.FlashSale;
                 if (sale is null || sale.IsDeleted || !sale.IsActive || now < sale.StartDate || now > sale.EndDate)
-                    throw new InvalidOperationException($"\"{item.Title}\" flash sale has ended.");
+                    throw new InvalidOperationException($"\"{name}\" flash sale has ended.");
 
                 var atFlashPrice = Available(parts, p => p.Key.Kind == StockKind.FlashSale);
                 if (item.Quantity > atFlashPrice)
                 {
                     throw new InvalidOperationException(
-                        $"Only {atFlashPrice} item(s) of \"{item.Title}\" are available at the flash sale price.");
+                        $"Only {atFlashPrice} item(s) of \"{name}\" are available at the flash sale price.");
                 }
             }
 
             // For a variant its own count decides, never the product's.
             var available = Available(parts, p => p.Key.Kind != StockKind.FlashSale);
             if (item.Quantity > available)
-                throw new InvalidOperationException($"Only {available} item(s) of \"{item.Title}\" are available.");
+                throw new InvalidOperationException($"Only {available} item(s) of \"{name}\" are available.");
 
             Use(parts, item.Quantity);
         }
@@ -489,6 +490,14 @@ internal sealed class InventoryService : IInventoryService
         var title = line.ComboOfferId is > 0
             ? await _db.ComboOffers.Where(c => c.Id == line.ComboOfferId).Select(c => c.Name).FirstOrDefaultAsync(cancellationToken)
             : await _db.Products.Where(p => p.Id == line.ProductId).Select(p => p.Title).FirstOrDefaultAsync(cancellationToken);
+        if (line.ComboOfferId is not > 0
+            && await _db.OrderDetails.Where(d => d.Id == line.DetailId).Select(d => d.ProductVariantId).FirstOrDefaultAsync(cancellationToken)
+                is > 0 and var variantId)
+        {
+            var names = await OrderLineNames.LoadVariantNamesAsync(_db, [variantId], cancellationToken);
+            title = OrderLineNames.WithVariant(title ?? string.Empty, names.GetValueOrDefault(variantId).En);
+        }
+
         return new InvalidOperationException(
             line.ComboOfferId is > 0
                 ? $"Only {available} combo(s) of \"{title}\" are available."

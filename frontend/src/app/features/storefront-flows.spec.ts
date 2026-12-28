@@ -15,6 +15,7 @@ import { LoginComponent } from './auth/login.component';
 import { RegisterComponent } from './auth/register.component';
 import { CartDrawerComponent } from './cart/cart-drawer.component';
 import { CartPageComponent } from './cart/cart-page.component';
+import { CheckoutSummaryComponent } from './checkout/checkout-summary.component';
 import { ProductBoughtTogetherComponent } from './catalogue/product-bought-together.component';
 import { ProductDetailComponent } from './catalogue/product-detail.component';
 import { ShopPageComponent } from './catalogue/shop-page.component';
@@ -229,6 +230,40 @@ describe('Cart', () => {
   });
 });
 
+/** CUS-50. The same product can be in the cart twice, with two options. */
+describe('The chosen option', () => {
+  beforeEach(setUp);
+  const lines = () => cart(
+    cartItem('whey', { variantName: 'Flavour: Chocolate', variantNameAr: 'النكهة: شوكولاتة' }),
+    cartItem('bar', { variantName: 'Size: 60 g' }),
+    cartItem('plain'),
+  );
+  const options = (root: HTMLElement, selector: string) => [...root.querySelectorAll(selector)].map((e) => e.textContent!.trim());
+
+  it('is in the drawer, the cart and the checkout, in both languages', async () => {
+    await open('/cart', CartPageComponent);
+    answer('/cart', lines());
+    const drawer = TestBed.createComponent(CartDrawerComponent);
+    TestBed.inject(CartService).openDrawer();
+    const summary = TestBed.createComponent(CheckoutSummaryComponent);
+    const inputs = { items: lines().items, quote: null, subtotal: 10, discount: 0, promoCode: null, total: 10, totalLabel: 'Total', shippingPending: '' };
+    for (const [name, value] of Object.entries(inputs)) summary.componentRef.setInput(name, value);
+
+    for (const [language, chocolate] of [['en', 'Flavour: Chocolate'], ['ar', 'النكهة: شوكولاتة']] as const) {
+      TestBed.inject(LocaleService).setLocale(language);
+      drawer.detectChanges();
+      summary.detectChanges();
+      const expected = [chocolate, 'Size: 60 g'];
+      expect(options(page(), '.cart-line__option')).toEqual(expected);
+      expect(options(drawer.nativeElement, '.cd__option')).toEqual(expected);
+      expect(options(summary.nativeElement, '.co-item__option')).toEqual(expected);
+      expect(page().querySelector('.cart-line__remove')!.getAttribute('aria-label')).toContain(`(${chocolate})`);
+      expect(drawer.nativeElement.querySelector('.cd__remove').getAttribute('aria-label')).toContain(`(${chocolate})`);
+    }
+    drawer.destroy();
+  });
+});
+
 describe('Adding several things', () => {
   beforeEach(setUp);
 
@@ -242,14 +277,14 @@ describe('Adding several things', () => {
       id: 5,
       items: [
         { productId: 1, title: 'Whey', quantity: 2, comboOfferId: 9, comboName: 'Pack', productVariantId: 3 },
-        { productId: 2, title: 'Bar', quantity: 1, productVariantId: 4 },
+        { productId: 2, title: 'Bar', quantity: 1, productVariantId: 4, variantName: 'Size: 60 g' },
       ],
     });
     const combo = waiting('/cart/items')[0];
     expect(combo.request.body).toEqual({ productId: 1, quantity: 2, productVariantId: undefined, comboOfferId: 9 });
     combo.flush(cart(cartItem('a')));
     fail('/cart/items', 400);
-    expect(toasts()).toEqual(['Added 1 items to your cart. Not added: Bar']);
+    expect(toasts()).toEqual(['Added 1 items to your cart. Not added: Bar (Size: 60 g)']);
   });
 
   /** CUS-32. */

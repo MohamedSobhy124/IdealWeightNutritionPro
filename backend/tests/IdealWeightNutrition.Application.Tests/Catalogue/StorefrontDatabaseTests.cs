@@ -176,6 +176,56 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
         };
     }
 
+    // ---- CUS-50
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cart_line_names_the_option_that_was_chosen(bool signedIn)
+    {
+        await using var db = _fixture.CreateContext();
+        var (plain, _) = await NamedProductsAsync(db);
+        var combo = await ComboAsync(db, plain);
+        var product = Product(Tag(), type: ProductType.Variable);
+        db.Add(product);
+        await db.SaveChangesAsync();
+        var flavour = new ProductOption
+        {
+            ProductId = product.Id, Name = "Flavour", NameAr = "النكهة",
+            OptionValues = { new() { Value = "Pistachio", ValueAr = "فستق" }, new() { Value = "Hazelnut" } }
+        };
+        db.Add(flavour);
+        await db.SaveChangesAsync();
+        var variants = flavour.OptionValues.Select(v => new ProductVariant
+        {
+            ProductId = product.Id, Price = 10, StockQuantity = 5, VariantOptionValues = { new ProductVariantOptionValue { ProductOptionValueId = v.Id } }
+        }).ToList();
+        db.AddRange(variants);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var cart = Cart(db);
+        var user = signedIn ? Tag() : null;
+        var guest = signedIn ? null : cart.CreateGuestCartId();
+
+        foreach (var variant in variants)
+            await cart.AddItemAsync(user, guest, new AddCartItemRequest { ProductId = product.Id, ProductVariantId = variant.Id });
+        await cart.AddItemAsync(user, guest, new AddCartItemRequest { ProductId = plain.Id });
+        await cart.AddItemAsync(user, guest, new AddCartItemRequest { ProductId = plain.Id, ComboOfferId = combo.Id });
+
+        var items = (await cart.GetCartAsync(user, guest)).Items;
+        Assert.Equal(
+            [("Flavour: Pistachio", "النكهة: فستق"), ("Flavour: Hazelnut", "النكهة: Hazelnut"), (null, null), (null, null)],
+            items.Select(i => (i.VariantName, i.VariantNameAr)));
+
+        // Two lines of one product: the message has to say which one is short.
+        await db.Set<ProductVariant>().Where(v => v.Id == variants[1].Id).ExecuteUpdateAsync(s => s.SetProperty(v => v.StockQuantity, 0));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new InventoryService(
+                db, _clock, NoOp<IAdminNotificationService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create(),
+                new OwnStockHolds(db, new GuestCartStore(_cache)), NullLogger<InventoryService>.Instance).EnsureStockAvailableAsync(items, []));
+        Assert.Equal($"Only 0 item(s) of \"{product.Title} (Flavour: Hazelnut)\" are available.", refused.Message);
+    }
+
     // ---- CUS-22
 
     [Fact]

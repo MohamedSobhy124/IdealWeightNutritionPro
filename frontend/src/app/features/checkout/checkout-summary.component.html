@@ -12,6 +12,9 @@
         </span>
         <span class="min-w-0 flex-1">
           <span class="co-item__title">{{ itemTitle(item) }}</span>
+          @if (option(item); as chosen) {
+            <span class="co-item__option"><bdi>{{ chosen }}</bdi></span>
+          }
           @if (item.previousUnitPrice) {
             <span class="co-item__note">{{ priceChange(item) }}</span>
           }

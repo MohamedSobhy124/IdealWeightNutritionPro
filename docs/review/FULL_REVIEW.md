@@ -39,7 +39,7 @@ It is not ready for heavy traffic or a big campaign. The serious problems are in
 Two notes on your brief:
 
 - There is no "project-conventions" skill in the repo, so I followed the patterns in the code and docs.
-- `appsettings.Development.local.json` no longer points at the hosted database; that entry is under a disabled key. It still holds payment, email and Google keys next to non-sandbox gateway addresses, so do not run the API with it. `environment.ts` does still point at the hosted API.
+- `appsettings.Development.local.json` no longer points at the hosted database; that entry is under a disabled key. It still holds payment, email and Google keys next to non-sandbox gateway addresses, so do not run the API with it. `environment.ts` does still point at the hosted API. (Since 28 December 2026 it uses the API on your own computer, see section 9.)
 
 **Limits.** No real gateway, email or WhatsApp message was used. No real phone or Safari was used. Speed was measured on one computer without a slow network. The live database, live settings and package vulnerabilities were not checked.
 
@@ -539,7 +539,8 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-22 | Reports | **Fixed in batch 16.** VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
 | PAY-28 | Service payments | **Found and fixed in batch 16.** After a declined payment the promo code stays used. A purchase that was cancelled because the payment was late stays cancelled when the payment does arrive | Ran in tests. `backend/src/IdealWeightNutrition.Infrastructure/Payments/ServicePurchasePayments.cs` | Give the use back; make the paid purchase active again | S | Rule |
 | PAY-29 | Tabby refund and cancel | **Found and fixed in batch 16; still needs one real refund.** Both used the wrong key, the refund left out a required reference, and the cancel address is not in Tabby's documentation. Staff could probably never refund or cancel a Tabby order from the admin, in the old site neither | Code, and Tabby's documentation: [refund](https://docs.tabby.ai/api-reference/payments/refund-a-payment), [close](https://docs.tabby.ai/api-reference/payments/close-a-payment). `backend/src/IdealWeightNutrition.Infrastructure/Payments/TabbyPayments.cs` | Follow the documentation | M | none |
-| PAY-30 | Orders of the old site | **Open, question 17.** Ten orders from December 2025 and January 2026, nine of them paid, carry the gateway's own word as payment status ("CLOSED", "approved", "authorised", "fully_refunded", "Success"). The new admin does not know these words. The orders cannot be shipped or refunded, are missing from the profit file, and can be force-cancelled as if nobody had paid | Counted in the live data of 28 December 2026; ran on the test copy with "CLOSED". `SVC/OrderRules.cs` | One small script that translates the words | S | DB (data) |
+| PAY-30 | Orders of the old site | **Script ready since 28 December 2026, not run yet (section 9).** Ten orders from December 2025 and January 2026 carry the gateway's own word as payment status ("CLOSED", "approved", "authorised", "fully_refunded", "Success"). The new admin does not know these words. The orders cannot be shipped or refunded, are missing from the profit file, and can be force-cancelled as if nobody had paid | Counted in the live data of 28 December 2026; ran on the test copy with "CLOSED". `SVC/OrderRules.cs` | One small script that translates the words: `backend/sql/2026-12-old-payment-words.sql` | S | DB (data) |
+| PAY-31 | Tamara payments | **Open, question 18.** (1) An order counts as paid as soon as the customer has finished at Tamara. The shop then asks Tamara to confirm the payment, but does not look at the answer. If Tamara does not confirm, the order says "Paid", the customer gets the email, and Tamara ends the payment after 72 hours. The old site does the same; orders 116 and 124 look like this. (2) Staff can then neither ship, refund nor cancel such an order | Ran with a stand-in for Tamara that could not confirm; Tamara's [list of states](https://docs.tamara.co/docs/online-order-status-flow) and [confirmation call](https://docs.tamara.co/reference/authoriseorder). `backend/src/IdealWeightNutrition.Infrastructure/Payments/TamaraPayments.cs:176-180`; `SVC/OrderGateway.cs:139-161` | Count the order as paid only when Tamara has confirmed; until then it waits and is asked again. Let staff cancel when Tamara has declined or ended the payment, as for Tabby | S | Rule |
 | CUS-11 | Floating call button | **Fixed in batch 3.** It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
 | CUS-12 | Phones, most pages | **Fixed in batch 13.** Call and WhatsApp buttons cover totals, fields and payment choices | Ran ([screenshot](evidence/floating-buttons-cover-checkout.jpg)) | Hide in checkout and account; one smaller button elsewhere | S | none |
 | CUS-13 | Checkout | **Fixed in batch 9.** If delivery cannot be calculated it shows AED 0; fast city changes can apply the wrong areas | Code; AED 0.00 seen during a simulated outage. `FE/features/checkout/checkout-page.component.ts:223-225, 293-323` | Say "not calculated", block the order, cancel old requests | S | none |
@@ -557,7 +558,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-25 | Track order | **Fixed in batch 13.** A failed request says "sent"; the number starts as 0 | Code; 0 seen on screen. `FE/features/orders/order-tracking.component.ts:33, 88-91` | Show the error; start empty | S | none |
 | CUS-26 | Sign-up, Google sign-in | **Fixed in batch 13.** The page the shopper came from is lost, so checkout is abandoned | Code. `FE/features/auth/register.component.ts:119`; `auth.service.ts:208-213` | Carry the return page | S | none |
 | CUS-27 | Sign-in and sign-up forms | **Fixed in batch 13.** The button is disabled without a reason; password rules are not fully stated; a changed email stays "verified" | Code. `FE/features/auth/login.component.ts:81`, `register.component.ts:32, 84-90` | Field messages and visible rules | S | none |
-| CUS-28 | Arabic pages | **Fixed in batch 13.** Dates are in English. Product names stay English in wishlist, orders, returns, flash sales and combos | Ran. No Arabic title in `backend/src/IdealWeightNutrition.Contracts/Orders/OrderContracts.cs:9` and similar | One date format helper; add Arabic names | M | API |
+| CUS-28 | Arabic pages | **Fixed in batch 13; names that batch 13 had missed, on 28 December 2026.** Dates are in English. Product names stay English in wishlist, orders, returns, flash sales and combos | Ran. No Arabic title in `backend/src/IdealWeightNutrition.Contracts/Orders/OrderContracts.cs:9` and similar | One date format helper; add Arabic names | M | API |
 | CUS-29 | Quick view | **Fixed in batch 13.** Keyboard focus stays behind the window, so keyboard and screen-reader users are lost. Other dialogs tested work | Ran. `FE/shared/ui/ui-modal.component.ts`: the window moves itself in the page after taking focus | Move it first, then set focus | S | none |
 | CUS-30 | Contrast, both themes | **Fixed in batch 12.** Light grey text 2.54:1, "Only 2 left" 4.15:1, step labels 2.33:1, brand tag 4.29:1. Target is 4.5:1 | Ran. `ink-400` token and badge colours | Darken the tokens | S | none |
 | CUS-31 | Shop, 320 px, Arabic | **Fixed in batch 13.** The page scrolls sideways by 5 to 32 px | Ran. The exact element was not isolated | Let the toolbar wrap | S | none |
@@ -609,6 +610,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | SEC-20 | Uploads | **Fixed in batch 11.** Only the file extension is checked; the old file is deleted before the new one is accepted | `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:42-61` | Check the content; swap after success | S | none |
 | SEC-21 | Logs | **Fixed in batch 11.** Customer emails are logged; Development logs whole emails | `SVC/SmtpEmailService.cs:32-118` | Mask | S | none |
 | SEC-22 | Reviews | **Fixed in batch 11.** A reviewer's email can appear as the public name | `SVC/ReviewService.cs:234, 342` | Mask it | S | none |
+| SEC-23 | Publishing | A publish on your computer also packs `appsettings.Development.local.json`, with the payment, email and Google keys. The live server does not need this file | Ran `dotnet publish`. `backend/src/IdealWeightNutrition.Api/IdealWeightNutrition.Api.csproj` | Leave the file out when publishing; until then, delete it before uploading | S | none |
 | PAY-23 | Money type | **Fixed in batch 16, except the last step on the live database (a script, see section 9).** Order money is stored as `double`; service percentages are not rounded | `SVC/ServiceCheckoutService.cs:326-360` | Use `decimal`; round to 2 places | L | DB |
 | PAY-24 | Order emails | **Fixed in batch 16.** "New Order Received" goes out before payment; a resent link says "confirmed" for cancelled orders | `SVC/CheckoutService.cs:414`; `SVC/OrderService.cs:155` | Send after payment; neutral wording | S | Rule |
 | PAY-25 | Offer prices | **Fixed in batch 16.** Flash and combo prices can be higher than the normal price | `SVC/AdminFlashSaleService.cs:140`; `SVC/AdminComboOfferService.cs:326` | Warn staff | S | Rule |
@@ -626,6 +628,10 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-43 | Stock alerts | **Fixed in batch 13.** Refused for an out-of-stock variant when the parent has stock; signing up again sends nothing | `SVC/StockNotificationService.cs:38` | Check the variant; reset the flag | S | none |
 | CUS-44 | Notifications | **Fixed in batch 13.** Customer notifications link to the admin orders page | `SVC/InAppNotificationService.cs:146` | Use the customer page | S | none |
 | CUS-45 | Cart | **Fixed in batch 13.** Deleting an option silently switches the customer's cart to the cheapest variant | `SVC/AdminProductVariantService.cs:133-219` | Remove the line and say so | S | none |
+| CUS-47 | Arabic pages, Arabic admin | **Open, question 19.** Descriptions of flash sales and combo offers are always in English, although two combos and two flash sales have an Arabic text. Many admin lists and forms show the English names of products, brands, categories and services. The buttons of the text editor are read out in English | Ran; the texts were counted in the live data. `backend/src/IdealWeightNutrition.Contracts/Promotions/` | Add the Arabic texts to the answers of the API and show them | M | API |
+| CUS-48 | Flash sale page | **Found and fixed on 28 December 2026.** The heart on the products did nothing | Ran. `FE/features/promotions/` | Save the product | S | none |
+| CUS-49 | Forgot and reset password | The side panel asks for a photo that does not exist (`/images/auth-brand.jpg`). Customers see the plain green background | Code. `frontend/src/styles/_components.scss:603` | Add the photo or remove the line | S | none |
+| CUS-50 | Cart, drawer, checkout, returns, Tabby and Tamara | **Found and fixed on 28 December 2026.** The chosen option (flavour, size) was not shown in the cart drawer, on the cart page or in the checkout, and was missing in the summary of a return, in the "order again" message, in "not enough stock" messages and in the item names sent to Tabby and Tamara. 29 products have options | Ran, reported by the owner. `SVC/CartPricing.cs` | Name the option on every step | S | API (two new optional fields) |
 | CUS-46 | Content | Test products ("ewwe", "weewew"), Arabic text in English campaign fields, missing product image | Seen in the copied data | Clean up in the admin | S | DB (content) |
 | ADM-29 | Arabic admin | **Fixed in batch 14.** Some statuses, roles, audit names and five server messages are in English | `ADM/service-purchases/`, `ADM/users/admin-users.component.html:35, 74`; `API/Features/Admin/AdminCompanyUserEndpoints.cs:115-162` | Translate | S | none |
 | ADM-30 | Dashboard | **Fixed in batch 14.** The service purchase label, returns link and low-stock count do not match; chart colours ignore dark mode | `ADM/dashboard/admin-dashboard.component.ts:94-158` | Correct | S | none |
@@ -723,7 +729,7 @@ Each batch is one commit with tests and before/after checks. **Decision** shows 
 
 Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 is content for you to clean up in the admin.
 
-**Still open after batch 16:** PAY-30 (a small script), what happens to an account with orders (SUS-06), the suspicions that need the live site (SUS-01, 02, 05, 07, 09), one real refund at Geidea (SUS-03) and one at Tabby (PAY-29), and CUS-46.
+**Still open after batch 16:** PAY-30 (the script is ready, you run it), Tamara payments that Tamara did not confirm (PAY-31), Arabic offer descriptions (CUS-47), the two small points CUS-49 and SEC-23, what happens to an account with orders (SUS-06), the suspicions that need the live site (SUS-01, 02, 05, 07, 09), one real refund at Geidea (SUS-03) and one at Tabby (PAY-29), and CUS-46.
 
 ## 8. Questions only you can answer
 
@@ -743,7 +749,9 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 14. **Damaged goods.** Completing a return puts every item back on sale, also items the customer marked "Opened", "Damaged" or "Defective", and staff do not see that choice on the return page. Should staff choose which items go back in stock?
 15. **VAT.** The invoice shows VAT on the goods, but none on the delivery charge. The profit file counts prices with VAT, and names the VAT in a line of its own. Is that right for your accountant?
 16. **Deleting an account (SUS-06).** The page promises that the account and all personal data are deleted, but the database cannot delete an account with orders. What should happen? I recommend: keep the orders and invoices, and erase the name, contact details and sign-in from the account.
-17. **Old orders (PAY-30).** May I translate the payment status of these ten orders with a small script? Please also look up orders 116, 124, 136 and 137 at Tamara: "approved" and "authorised" can mean that Tamara never paid you. And 19 service purchases from January 2026 are unpaid but still active. The automatic check cannot settle them, because they do not say which gateway was used. Cancel them in the admin if they were never paid.
+17. **Old orders (PAY-30).** May I translate the payment status of these ten orders with a small script? (Approved on 28 December 2026; section 9 says how to run it.) Please look up orders 116 and 124 at Tamara, and six more that the old site marked as paid and nobody shipped: 112, 113, 114, 125, 126 and 133. And 19 service purchases from January 2026 are unpaid but still active. The automatic check cannot settle them, because they do not say which gateway was used. Cancel them in the admin if they were never paid.
+18. **Tamara (PAY-31).** May an order count as paid only after Tamara has confirmed the payment, and may staff cancel an order whose payment Tamara has declined or ended? I recommend both.
+19. **Arabic offers (CUS-47).** Should the descriptions of flash sales and combo offers be in Arabic on Arabic pages, and the names in the admin too? In combo 1 the English and the Arabic description seem to be swapped; please check it in the admin.
 
 Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 
@@ -1196,8 +1204,34 @@ On Node hosting the main part of the home page shows after 0.4 s instead of 2.0 
 4. When the old site is switched off for good: make a backup, set the switch in the money script to 1, and run it.
 
 **Left as it is:**
-- The ten old orders and the 19 old service purchases (question 17), and the VAT on delivery (question 15).
+- The ten old orders (see the next entry) and the 19 old service purchases (question 17), and the VAT on delivery (question 15).
 - Some details the gateways get are odd, as in the old site. Every Tabby customer has the same invented birthday. Tamara is told that delivery costs 0, although the total includes it. For a discounted service, Tabby and Tamara get the lower price and the discount as well. Geidea gets the whole phone number as the country code.
 - The profit file shares a combo by what is in it today.
 - `Images .zip` (110 MB, only on this computer) and `Images/services.zip` (4.7 MB, in git) are still in the API's `wwwroot`. Anyone who knows the address can download the second one. Delete them if you do not need them.
 - Emails, exports, and the detail lines in the order history stay in English.
+
+### Old orders, Arabic names and local runs (28 December 2026)
+
+| ID | What changed |
+|---|---|
+| PAY-30 | A script, `backend/sql/2026-12-old-payment-words.sql`, gives eight of the ten old orders a payment status that the new version knows. 24, 25, 34 and 36 (Tabby), 136 and 137 (Tamara) and 164 (Geidea) become "Paid"; 111 (Tamara) becomes "Refunded". Nothing else about the orders changes, and each change is in the history of the order. 116 and 124 wait (see below). |
+| CUS-28 | Some names were still in English on Arabic pages: products in the flash sale row of the home page, and brands on product cards, in quick view, in the search box and under "recently viewed". They are in Arabic now wherever an Arabic name exists. So are "Out of stock" on three pages and several labels for screen readers. I had missed these in phase 1 and in batch 13. |
+| CUS-48 | The heart on the flash sale page saves the product. It did nothing before. |
+| Local runs | `npm start` uses the API and the database on your own computer. Before, it used the hosted shop. Published builds have not changed. |
+| CUS-50 | The chosen option is shown under the product name in the cart drawer, on the cart page and in the checkout, in Arabic and English. It is also in the summary of a return, the "order again" message, the messages about missing stock, the labels for screen readers and the item names sent to Tabby and Tamara. Confirmation, return pages, admin, emails and invoice already had it. When staff delete an option value, the line in a cart loses the name and says "out of stock". |
+
+**API.** Two new optional fields on a cart line: `variantName` and `variantNameAr`. **Database.** No change; the script above is run by hand. **Settings.** None.
+
+**Why 116 and 124 wait.** Tamara only "approved" them. An order is paid only once the shop has authorised it, and Tamara ends it after 72 hours otherwise.
+
+**Independent review.** One of four planned reviewers finished, the one for the script. Its six points were checked against the code and led to clearer instructions in the script and one more test. The reviews of the effects, the Arabic names and the local setup were cut off.
+
+**Verified.** 634 backend tests (326 of them on a database, with both kinds of money columns) and 222 frontend tests. The script ran on two copies of the data: eight orders changed, no other order did. After that only its comments changed. An order with three flavours went through cart, checkout, payment, confirmation, email, invoice, delivery and the return form with stand-ins for Tamara and mail; its admin page was opened too. For Tabby only the start of the payment ran. Phone at 320 and 375 px, desktop, Arabic, English and dark; nothing is wider than the screen.
+
+**Not verified.** The real payment pages of Tabby and Tamara. Tamara allows 255 characters for a name and the shop sends at most 200; Tabby states no limit. The script never ran on your local or live database, and nobody has looked up the orders at Tabby or Tamara.
+
+**For you to do.**
+1. Look up 24, 25, 34 and 36 at Tabby, and 116 and 124 at Tamara. The top of the script says what to do with each answer.
+2. Back up the live database and run the script by hand, best after the new version is published.
+3. Afterwards 24, 25, 34, 36, 136, 137 and 164 are under "Ready to process". Use "Force complete" if the customer got the goods long ago, and "Force cancel" for 111. The script also says for which orders the stock count needs a correction by hand.
+4. Correct misspelled option names in the admin, because customers now see them in the cart: "flavoe" (butter cups) and one "?Size".

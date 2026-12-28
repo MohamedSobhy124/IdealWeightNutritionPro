@@ -6,6 +6,9 @@ export interface CartItem {
   comboOfferId?: number;
   title: string;
   titleAr?: string | null;
+  /** "Flavour: Chocolate / Size: 2 kg" for the chosen option. Empty without options and for a combo. */
+  variantName?: string | null;
+  variantNameAr?: string | null;
   slug: string;
   imageUrl: string;
   quantity: number;

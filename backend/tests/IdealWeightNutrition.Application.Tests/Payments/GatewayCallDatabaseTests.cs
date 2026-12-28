@@ -59,6 +59,24 @@ public sealed class GatewayCallDatabaseTests : IClassFixture<LocalDbFixture>, ID
     }
 
     [Theory]
+    [InlineData(Tamara)]
+    [InlineData(Tabby)]
+    public async Task The_payment_page_names_the_chosen_option(string gateway)
+    {
+        await using var db = _fixture.CreateContext();
+        var (order, items, request) = await OrderAsync(db, gateway);
+        var chosen = new CartItemDto
+        {
+            LineId = "1", ProductId = items[0].ProductId, Title = "Whey", VariantName = "Flavour: Chocolate", Slug = "whey", ImageUrl = "",
+            Quantity = 1, UnitPrice = order.OrderTotal, LineTotal = order.OrderTotal, InStock = true
+        };
+
+        await Payments(db).InitiateAsync(order, [chosen], request);
+
+        Assert.Contains(_gateways.Calls, c => c.Body.ValueKind == JsonValueKind.Object && c.Body.GetRawText().Contains("Whey (Flavour: Chocolate)"));
+    }
+
+    [Theory]
     [InlineData(Geidea, GatewayStandIn.GeideaSession, "https://www.merchant.geidea.net/hpp/checkout/?sessionId=geidea-session")]
     [InlineData(Tamara, GatewayStandIn.TamaraOrder, "https://checkout.tamara.test/1")]
     [InlineData(Tabby, GatewayStandIn.TabbyPayment, "https://checkout.tabby.test/1")]

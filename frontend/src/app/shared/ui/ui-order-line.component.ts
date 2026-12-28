@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { UI } from '../../core/i18n/ui-text';
 import { OrderLineContent, OrderLineInfo } from '../../core/models/order.models';
 import { LocaleService } from '../../core/services/locale.service';
-import { orderLineName } from '../../core/utils/order-line-name';
+import { chosenOption, orderLineName } from '../../core/utils/order-line-name';
 
 /** What was bought on one order line: the product and its variant, or the combo and what is in it. */
 @Component({
@@ -47,6 +47,6 @@ export class UiOrderLineComponent {
   }
 
   protected variantOf(item: OrderLineInfo | OrderLineContent): string | null {
-    return (this.locale.isArabic() ? item.variantNameAr : item.variantName) || item.variantName || null;
+    return chosenOption(item, this.locale.isArabic());
   }
 }

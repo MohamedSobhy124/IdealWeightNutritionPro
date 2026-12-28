@@ -255,7 +255,7 @@
             <ul class="rr-summary__list">
               @for (line of selected(); track line.orderDetailId) {
                 <li>
-                  <span class="min-w-0 truncate">{{ lineName(line) }}</span>
+                  <span class="min-w-0 break-words"><bdi>{{ lineName(line) }}</bdi></span>
                   <span class="shrink-0 tabular-nums text-ink-500">× {{ line.quantity }}</span>
                 </li>
               }

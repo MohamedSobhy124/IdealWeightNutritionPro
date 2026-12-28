@@ -103,6 +103,9 @@
                       <span class="cart-tag">{{ t('comboOffer') }}</span>
                     }
                     <a [routerLink]="lineLink(item)" class="cart-line__title">{{ lineTitle(item) }}</a>
+                    @if (option(item); as chosen) {
+                      <p class="cart-line__option"><bdi>{{ chosen }}</bdi></p>
+                    }
                     <p class="cart-line__unit">{{ item.unitPrice | iwnCurrency }} {{ t('priceEach') }}</p>
                     @if (item.previousUnitPrice) {
                       <p class="cart-line__stock">
@@ -130,7 +133,7 @@
                     class="ui-btn-icon cart-line__remove"
                     (click)="remove(item)"
                     [disabled]="updating()"
-                    [attr.aria-label]="t('remove')"
+                    [attr.aria-label]="t('remove') + ': ' + fullName(item)"
                     [title]="t('remove')"
                   >
                     <span class="material-icons text-[20px]" aria-hidden="true">delete_outline</span>

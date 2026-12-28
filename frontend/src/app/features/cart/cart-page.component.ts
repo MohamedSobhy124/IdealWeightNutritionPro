@@ -13,6 +13,7 @@ import { AddCartItemRequest, CartFreeDelivery, CartItem, CartPromo } from '../..
 import { cartLineStock, oneFewer } from '../../core/utils/cart-line-stock';
 import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
+import { chosenOption, withOption } from '../../core/utils/order-line-name';
 import { UiEmptyStateComponent, UiSkeletonComponent, UiToastService } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
 
@@ -99,6 +100,15 @@ export class CartPageComponent implements OnInit {
 
   lineTitle(item: CartItem): string {
     return this.locale.pick(item.title, item.titleAr);
+  }
+
+  option(item: CartItem): string | null {
+    return chosenOption(item, this.locale.isArabic());
+  }
+
+  /** For screen readers and messages: the same product can be in the cart with several options. */
+  fullName(item: CartItem): string {
+    return withOption(this.lineTitle(item), this.option(item));
   }
 
   priceChange(item: CartItem): string {
@@ -281,7 +291,7 @@ export class CartPageComponent implements OnInit {
         concatMap((item) =>
           this.cartService.addItem(this.addRequest(item), { silent: true }).pipe(
             map(() => null),
-            catchError(() => of(this.lineTitle(item))),
+            catchError(() => of(this.fullName(item))),
           ),
         ),
         toArray(),

@@ -6,7 +6,7 @@ import { UiToastService } from '../../shared/ui/ui-toast.service';
 import { RouterLink } from '@angular/router';
 import { canRequestReturn } from '../../core/utils/return-eligibility';
 import { buildOrderTimeline } from '../../core/utils/order-timeline';
-import { orderLineName } from '../../core/utils/order-line-name';
+import { orderLineText } from '../../core/utils/order-line-name';
 import { statusLabel } from '../../core/utils/status-label';
 import { LocaleService } from '../../core/services/locale.service';
 import { OrderService } from '../../core/services/order.service';
@@ -71,7 +71,7 @@ export class MyOrdersComponent implements OnInit {
                 )
                 .pipe(
                   map(() => null),
-                  catchError(() => of(orderLineName(line.title, line.titleAr, line, this.locale.isArabic()))),
+                  catchError(() => of(orderLineText(line.title, line.titleAr, line, this.locale.isArabic()))),
                 ),
             ),
             toArray(),

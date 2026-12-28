@@ -125,6 +125,13 @@ internal sealed class CartPricing(
             ct);
         var flashUsed = new Dictionary<int, int>();
         var combos = await LoadCombosAsync(cart.Lines, ct);
+        var variantNames = await OrderLineNames.LoadVariantNamesAsync(
+            db,
+            cart.Lines.Where(l => l.ComboOfferId is not > 0)
+                .Select(l => l.VariantId is > 0 ? l.VariantId
+                    : cart.Products.TryGetValue(l.ProductId, out var p) ? CartAvailability.DefaultVariantOf(p) : null)
+                .OfType<int>().Distinct().ToList(),
+            ct);
 
         var items = new List<CartItemDto>();
         var promoLines = new List<PromoCartLine>();
@@ -177,6 +184,7 @@ internal sealed class CartPricing(
             var previousPrice = line.FlashPrice is { } seen && seen < unitPrice ? seen : (decimal?)null;
             var image = product.Images.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.ImageUrl ?? product.ImageUrl;
 
+            var variantName = variantId is > 0 ? variantNames.GetValueOrDefault(variantId.Value) : default;
             items.Add(new CartItemDto
             {
                 LineId = line.LineId,
@@ -185,6 +193,8 @@ internal sealed class CartPricing(
                 FlashSaleItemId = flash?.ItemId,
                 Title = product.Title,
                 TitleAr = product.TitleAr,
+                VariantName = variantName.En,
+                VariantNameAr = variantName.Ar,
                 Slug = product.GetSlug(),
                 ImageUrl = image,
                 Quantity = line.Qty,

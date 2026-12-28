@@ -7,6 +7,7 @@ import { CatalogueService } from '../../core/services/catalogue.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { cartPriceChange } from '../../core/utils/cart-price-change';
 import { formatIwnCurrency } from '../../core/utils/iwn-currency';
+import { chosenOption } from '../../core/utils/order-line-name';
 
 /** What is ordered and what it costs: beside the form on a wide screen, inside it on a phone. */
 @Component({
@@ -56,6 +57,10 @@ export class CheckoutSummaryComponent {
 
   itemTitle(item: CartItem): string {
     return this.locale.pick(item.title, item.titleAr);
+  }
+
+  option(item: CartItem): string | null {
+    return chosenOption(item, this.locale.isArabic());
   }
 
   priceChange(item: CartItem): string {

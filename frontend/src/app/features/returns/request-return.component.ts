@@ -22,7 +22,7 @@ import {
   statusVariant,
 } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
-import { orderLineName } from '../../core/utils/order-line-name';
+import { orderLineText } from '../../core/utils/order-line-name';
 
 type ReturnStepId = 'reason' | 'items' | 'review';
 
@@ -182,7 +182,7 @@ export class RequestReturnComponent implements OnInit {
   }
 
   lineName(line: ReturnLineRow): string {
-    return orderLineName(line.title, line.titleAr, line.info, this.locale.isArabic());
+    return orderLineText(line.title, line.titleAr, line.info, this.locale.isArabic());
   }
 
   selectedCount(): number {

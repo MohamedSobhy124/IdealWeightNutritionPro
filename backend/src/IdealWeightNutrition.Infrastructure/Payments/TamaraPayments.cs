@@ -7,6 +7,7 @@ using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Services;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Infrastructure.Services;
 using IdealWeightNutrition.Utility;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -61,7 +62,8 @@ internal sealed class TamaraPayments
                     order.State,
                     string.IsNullOrWhiteSpace(order.PostalCode) ? "00000" : order.PostalCode),
                 Items = cartItems
-                    .Select(item => new TamaraItem(item.ProductId, "Physical", item.Title, item.Quantity, item.UnitPrice))
+                    .Select(item => new TamaraItem(
+                        item.ProductId, "Physical", OrderLineNames.WithVariant(item.Title, item.VariantName), item.Quantity, item.UnitPrice))
                     .ToList(),
                 SuccessUrl = _accessTokens.ReturnAddress(ApiBase, GatewayPaths.TamaraReturn, order, "success"),
                 FailureUrl = _accessTokens.ReturnAddress(ApiBase, GatewayPaths.TamaraReturn, order, "failure"),

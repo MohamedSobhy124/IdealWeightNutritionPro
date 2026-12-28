@@ -9,6 +9,9 @@ public sealed class CartItemDto
     public int? ProductVariantId { get; init; }
     public required string Title { get; init; }
     public string TitleAr { get; init; } = string.Empty;
+    /// <summary>"Flavour: Chocolate / Size: 2 kg" for the chosen option. Null without options and for a combo.</summary>
+    public string? VariantName { get; init; }
+    public string? VariantNameAr { get; init; }
     public required string Slug { get; init; }
     public required string ImageUrl { get; init; }
     public required int Quantity { get; init; }
