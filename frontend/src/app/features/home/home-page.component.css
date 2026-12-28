@@ -251,7 +251,7 @@
   min-height: 22rem;
 }
 .home-defer-ph--goals {
-  min-height: 34rem;
+  min-height: 27rem;
 }
 @media (min-width: 768px) {
   .home-defer-ph {
@@ -261,7 +261,7 @@
     min-height: 23rem;
   }
   .home-defer-ph--goals {
-    min-height: 27rem;
+    min-height: 30.5rem;
   }
 }
 @media (min-width: 1600px) {

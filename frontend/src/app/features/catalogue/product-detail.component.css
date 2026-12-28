@@ -56,12 +56,11 @@
 }
 
 /* ---- Photo, name and price, options, buy box ------------------------------
-   Phones: a small photo beside the name and price, so the price and the
-   options show without scrolling. Desktop: photo, details and buy box in a row. */
+   Phones: the photo with its small photos beside it, then name and price. Desktop: photo, details and buy box in a row. */
 .pd-hero {
   display: grid;
-  grid-template-columns: 8.25rem minmax(0, 1fr);
-  grid-template-areas: 'media head' 'choose choose' 'buy buy';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'media' 'head' 'choose' 'buy';
   gap: 0.9rem;
   align-items: start;
   padding: 0.75rem;
@@ -78,7 +77,8 @@
 
 @media (min-width: 640px) {
   .pd-hero {
-    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-columns: 18rem minmax(0, 1fr);
+    grid-template-areas: 'media head' 'choose choose' 'buy buy';
     gap: 1.25rem;
     padding: 1.25rem;
   }
@@ -147,6 +147,14 @@
 
 @media (min-width: 640px) {
   .product-gallery__img { padding: 1.25rem; }
+}
+
+@media (max-width: 639.98px) {
+  .pd-media { display: flex; gap: 0.5rem; height: 15rem; }
+  .pd-stage { flex: 1; min-width: 0; }
+  .product-gallery { height: 100%; }
+  .product-gallery__slide { aspect-ratio: auto; }
+  .pd-media .product-thumbs { flex: none; flex-direction: column; margin: 0; overflow: hidden auto; }
 }
 
 .pd-flags {
@@ -281,6 +289,9 @@
 }
 
 .pd-head__top .pd-icon-btn:not(.pd-icon-btn--on) { border-color: transparent; background: transparent; }
+
+/* Without a brand the heart stands beside the name instead of on a line of its own. */
+.pd-head__top:not(:has(.pd-brand)) { float: inline-end; margin-inline-start: 0.5rem; }
 
 .pd-brand {
   color: rgb(var(--rgb-brand-700));

@@ -2,7 +2,7 @@
   display: block;
   min-width: 0;
   /* As high as the product cards here, so they take the place of the loading boxes without a jump. */
-  --gl-card: 7.25rem;
+  --gl-card: 16.5rem;
 }
 
 /* Shop by goal: compact chip tabs + one live product rail. */

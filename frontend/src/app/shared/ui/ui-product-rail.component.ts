@@ -13,8 +13,8 @@ import {
 } from '@angular/core';
 
 /**
- * Horizontal product slider for the side-by-side cards: three cards on top of
- * each other per swipe on phones, two rows of four on desktop. Cards are projected
+ * Horizontal product slider: two cards and a piece of the next on phones, five
+ * in a row on desktop. Cards are projected
  * (each direct child is a slide), so callers keep their own card template. Native scroll-snap does
  * the swiping; desktop gets prev/next arrows that mirror in RTL and disable at
  * either end.
@@ -62,8 +62,7 @@ import {
     .rail__track {
       display: grid;
       grid-auto-flow: column;
-      grid-template-rows: repeat(var(--rail-rows, 3), auto);
-      grid-auto-columns: min(18.5rem, 88%);
+      grid-auto-columns: max(9.25rem, calc((100% - 1rem) / 2.2));
       gap: 0.5rem;
       overflow-x: auto;
       overscroll-behavior-x: contain;
@@ -83,16 +82,16 @@ import {
       height: 100%;
     }
     @media (min-width: 640px) {
-      .rail__track { grid-template-rows: repeat(var(--rail-rows, 2), auto); grid-auto-columns: calc((100% - 0.625rem) / 2); gap: 0.625rem; }
+      .rail__track { grid-auto-columns: calc((100% - 0.625rem * 2) / 3); gap: 0.625rem; }
     }
     @media (min-width: 1024px) {
-      .rail__track { grid-auto-columns: calc((100% - 0.625rem * 2) / 3); }
+      .rail__track { grid-auto-columns: calc((100% - 0.625rem * 3) / 4); }
     }
     @media (min-width: 1280px) {
-      .rail__track { grid-auto-columns: calc((100% - 0.625rem * (var(--rail-columns, 4) - 1)) / var(--rail-columns, 4)); }
+      .rail__track { grid-auto-columns: calc((100% - 0.625rem * (var(--rail-columns, 5) - 1)) / var(--rail-columns, 5)); }
     }
     @media (min-width: 1760px) {
-      .rail__track { grid-auto-columns: calc((100% - 0.625rem * (var(--rail-columns, 5) - 1)) / var(--rail-columns, 5)); }
+      .rail__track { grid-auto-columns: calc((100% - 0.625rem * (var(--rail-columns, 6) - 1)) / var(--rail-columns, 6)); }
     }
     @media (prefers-reduced-motion: reduce) {
       .rail__track { scroll-behavior: auto; }

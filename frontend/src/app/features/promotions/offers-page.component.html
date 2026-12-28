@@ -109,6 +109,7 @@
         @for (p of discounted(); track p.id) {
           @let pricing = cardPricing(p);
           <ui-product-card
+            [imageFirst]="$index < 4"
             density="compact"
             [alwaysShowActions]="true"
             [title]="productTitle(p)"

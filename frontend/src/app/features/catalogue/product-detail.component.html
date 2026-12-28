@@ -1,6 +1,6 @@
 @if (loading()) {
-  <div class="ui-fade-in grid grid-cols-[8.25rem_minmax(0,1fr)] gap-4 pb-24 pt-11 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:pb-6">
-    <ui-skeleton height="8.25rem" class="rounded-xl bg-stage lg:h-[22rem]" />
+  <div class="ui-fade-in grid gap-4 pb-24 pt-11 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:pb-6">
+    <ui-skeleton height="15rem" class="rounded-xl bg-stage lg:h-[22rem]" />
     <div class="space-y-4">
       <ui-skeleton height="1.25rem" width="25%" />
       <ui-skeleton height="2.25rem" width="85%" />
@@ -329,10 +329,9 @@
             [viewAllQueryParams]="p.category ? { categoryId: p.category.id.toString() } : null"
             [viewAllLabel]="t('viewAll')"
           />
-          <div class="product-carousel">
+          <ui-product-rail [label]="t('relatedProducts')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
             @for (item of relatedCards(); track item.id) {
               <ui-product-card
-                class="product-carousel__item"
                 density="compact"
                 [alwaysShowActions]="true"
                 [title]="locale.pick(item.title, item.titleAr)"
@@ -353,7 +352,7 @@
                 (quickAdd)="relatedQuickAdd(item)"
               />
             }
-          </div>
+          </ui-product-rail>
         </section>
       }
 
@@ -365,10 +364,9 @@
             [viewAllQueryParams]="{ brandId: p.brand.id.toString() }"
             [viewAllLabel]="t('viewAll')"
           />
-          <div class="product-carousel">
+          <ui-product-rail [label]="t('moreFromBrand').replace('{brand}', brandName(p.brand))" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
             @for (item of brandCards(); track item.id) {
               <ui-product-card
-                class="product-carousel__item"
                 density="compact"
                 [alwaysShowActions]="true"
                 [title]="locale.pick(item.title, item.titleAr)"
@@ -389,7 +387,7 @@
                 (quickAdd)="relatedQuickAdd(item)"
               />
             }
-          </div>
+          </ui-product-rail>
         </section>
       }
     </article>

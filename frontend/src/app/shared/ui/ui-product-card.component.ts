@@ -19,7 +19,8 @@ export type ProductCardDensity = 'compact' | 'comfortable';
               [ngSrc]="imageUrl()"
               [alt]="title()"
               fill
-              sizes="(max-width: 640px) 25vw, 10vw"
+              [priority]="imageFirst()"
+              sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 18vw"
               class="object-contain p-1.5 motion-reduce:transform-none"
               [class.opacity-60]="!inStock()"
               (load)="markSharpImage($event)"
@@ -161,9 +162,9 @@ export type ProductCardDensity = 'compact' | 'comfortable';
     .product-card {
       position: relative;
       display: flex;
-      gap: 0.625rem;
+      flex-direction: column;
+      gap: 0.5rem;
       height: 100%;
-      min-height: 7.25rem;
       padding: 0.5rem;
       border: 1px solid rgb(var(--rgb-ink-200));
       border-radius: 0.75rem;
@@ -176,13 +177,12 @@ export type ProductCardDensity = 'compact' | 'comfortable';
     .product-card__media {
       position: relative;
       flex: none;
-      width: 5.75rem;
-      align-self: stretch;
+      aspect-ratio: 1 / 0.9;
       overflow: hidden;
       border-radius: 0.5625rem;
       background: rgb(var(--rgb-photo));
     }
-    .product-card__image { position: relative; display: block; width: 100%; height: 100%; min-height: 6rem; }
+    .product-card__image { position: relative; display: block; width: 100%; height: 100%; }
     /* White photo backgrounds take the soft green, so products don't sit in white boxes. */
     .product-card__image img { mix-blend-mode: multiply; }
     .product-card__empty { display: grid; place-items: center; height: 100%; color: rgb(98 110 103); }
@@ -234,8 +234,7 @@ export type ProductCardDensity = 'compact' | 'comfortable';
     .product-card__brand {
       overflow: hidden;
       margin: 0;
-      padding-inline-end: 1.75rem;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
       line-height: 1.35;
       color: rgb(var(--rgb-brand-600));
@@ -248,7 +247,6 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       -webkit-line-clamp: 2;
       overflow: hidden;
       margin: 0;
-      padding-inline-end: 1.75rem;
       font-family: inherit;
       font-size: 0.875rem;
       font-weight: 600;
@@ -287,10 +285,10 @@ export type ProductCardDensity = 'compact' | 'comfortable';
     .product-card__stock { color: rgb(var(--rgb-ink-700)); }
     .product-card__tag--new { color: rgb(var(--rgb-brand-700)); }
     .product-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.25rem 0.5rem; }
-    /* Old price above the price, so the price keeps its place next to the button. */
     /* The quantity buttons need more room than the add button. */
     .product-card__foot:has(.product-card__stepper) { flex-wrap: wrap; }
-    .product-card__price { min-width: 0; flex-direction: column-reverse; align-items: flex-start; gap: 0; line-height: 1.25; }
+    /* Old price above the price, so the price keeps its place next to the button. */
+    .product-card__price { min-width: 0; flex-direction: column-reverse; align-items: flex-start; gap: 0; line-height: 1.25; white-space: nowrap; }
     .product-card__add {
       position: relative;
       display: grid;
@@ -313,6 +311,14 @@ export type ProductCardDensity = 'compact' | 'comfortable';
     .product-card__add:active { transform: scale(0.94); }
     .product-card__add:disabled { opacity: 0.55; cursor: progress; }
     .product-card__add .material-icons { font-size: 1.4rem; }
+    /* Two cards in a row on a phone: the price stays on one line next to a smaller button. */
+    @media (max-width: 639.98px) {
+      .product-card__foot { gap: 0.25rem; }
+      .product-card__price { letter-spacing: -0.02em; }
+      .product-card__price ::ng-deep > span:first-child { font-size: 0.95rem; }
+      .product-card__add { width: 2.25rem; height: 2.25rem; }
+      .product-card__add::after { inset: -0.5rem; }
+    }
     .product-card__add--notify, .product-card__add--notify:hover:not(:disabled) {
       border: 1.5px solid rgb(var(--rgb-brand-600));
       background: transparent;
@@ -324,8 +330,9 @@ export type ProductCardDensity = 'compact' | 'comfortable';
     }
     .product-card__wish {
       position: absolute;
-      top: 0;
-      inset-inline-end: 0;
+      top: 0.5rem;
+      inset-inline-end: 0.5rem;
+      z-index: 1;
       display: grid;
       place-items: center;
       width: 2.75rem;
@@ -333,12 +340,14 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       padding: 0;
       border: 0;
       background: transparent;
-      color: rgb(var(--rgb-ink-700));
+      color: rgb(var(--rgb-deal-fg));
       cursor: pointer;
     }
-    .product-card__wish .material-icons { font-size: 1.2rem; transition: transform 0.2s var(--ease-spring); }
+    /* The photo is light in both themes, and so is the disc that keeps the heart readable on it. */
+    .product-card__wish::before { content: ''; position: absolute; inset: 0.375rem; border-radius: 999px; background: rgb(255 255 255 / 0.88); }
+    .product-card__wish .material-icons { position: relative; font-size: 1.2rem; transition: transform 0.2s var(--ease-spring); }
     .product-card__wish:hover .material-icons { transform: scale(1.12); }
-    .product-card__wish--on { color: rgb(var(--rgb-danger)); }
+    .product-card__wish--on { color: rgb(var(--rgb-deal-red-solid)); }
     /* In-cart quantity (takes the place of the add button once the item is in the cart). */
     .product-card__stepper {
       display: flex;
@@ -376,6 +385,8 @@ export class UiProductCardComponent {
   readonly title = input.required<string>();
   readonly slug = input.required<string>();
   readonly imageUrl = input.required<string>();
+  /** Load the photo straight away: for the cards at the top of a list, which are on screen first. */
+  readonly imageFirst = input(false);
   readonly price = input.required<number>();
   readonly listPrice = input<number>(0);
   readonly brand = input<string | null>(null);

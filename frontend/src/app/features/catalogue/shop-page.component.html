@@ -251,6 +251,7 @@
             @let pricing = cardPricing(p);
             @let opts = cardOptions(p);
             <ui-product-card
+              [imageFirst]="$index < 4"
               density="compact"
               [alwaysShowActions]="true"
               [optionChips]="opts.chips"

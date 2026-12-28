@@ -26,7 +26,7 @@ import { FlashSaleProductPrice, FlashSaleSummary } from '../../core/models/flash
 import { FlashSaleCountdownComponent } from '../promotions/flash-sale-countdown.component';
 import { flashPriceFor, withFlashPrices } from '../../core/utils/product-card-pricing';
 import { ProductReviewsComponent } from './product-reviews.component';
-import { UiCardComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiModalComponent, UiProductCardComponent, UiSectionHeaderComponent, UiSkeletonComponent, UiToastService, type UiBreadcrumb } from '../../shared/ui';
+import { UiCardComponent, UiEmptyStateComponent, UiLoadErrorComponent, UiModalComponent, UiProductCardComponent, UiProductRailComponent, UiSectionHeaderComponent, UiSkeletonComponent, UiToastService, type UiBreadcrumb } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
 import { isNotFound } from '../../core/utils/load-failure';
 import { recordPage } from '../../core/utils/record-page';
@@ -63,7 +63,7 @@ interface InfoTab {
     UiModalComponent,
     UiSkeletonComponent,
     UiEmptyStateComponent,
-    UiProductCardComponent,
+    UiProductCardComponent, UiProductRailComponent,
     UiSectionHeaderComponent,
   ],
   templateUrl: './product-detail.component.html',

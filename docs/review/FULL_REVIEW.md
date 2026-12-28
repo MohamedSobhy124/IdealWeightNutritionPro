@@ -1285,3 +1285,21 @@ Built from the drawings the owner approved: an offers shop in the brand green, w
 **Different from the drawings.** The cart has no old prices or "You save", because the API does not send them for cart lines. "4 payments of AED x" is "Split with Tabby or Tamara", because nothing in the shop confirms the plan or amount.
 
 **Next.** The other customer pages and the admin.
+
+### New look, changes after the first version (28 December 2026)
+
+Chosen by the owner after seeing part 1.
+
+| Part | What changed |
+|---|---|
+| Colours | Darker green for the header, buttons, links and footer, and a softer yellow. The colours are shared, so the admin has the darker green too. |
+| Product cards | Photo on top, name and price below. On phones two in a row, on a desktop five (four next to the shop filters, six on very wide screens). |
+| Product page | On phones the photo is about twice as large, with the small photos beside it and the name and price below. |
+| Round WhatsApp and call buttons | They hide while the visitor scrolls down and return on the way up or at the top. A button reached with the keyboard stays. |
+| Speed | The first four photos of the shop and offers lists load straight away. |
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 230 frontend tests (1 new) and the production build. Two dark mode tests had the old green typed in; they now read it from the colour settings. Home, product, shop, cart and offers at seven widths from 320 to 1920 px: no sideways scrolling, every price on one line. The round buttons in the browser on phone and desktop.
+
+**Not verified.** The admin pages were not opened with the darker green. The backend tests were not run again, because no backend file changed.

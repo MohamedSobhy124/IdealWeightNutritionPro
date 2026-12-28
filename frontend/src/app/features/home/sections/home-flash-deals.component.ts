@@ -62,7 +62,7 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
           @if (loading()) {
             <div class="fd__skel" aria-hidden="true">
               @for (i of [1, 2, 3, 4]; track i) {
-                <ui-skeleton height="7.25rem" />
+                <ui-skeleton height="16.5rem" />
               }
             </div>
           } @else {
@@ -121,9 +121,8 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
     .fd__all:hover { text-decoration: underline; }
     .fd__all:focus-visible { outline: 2px solid rgb(var(--rgb-deal-fg)); outline-offset: 2px; border-radius: 0.4rem; }
     .fd__all .material-icons { font-size: 18px; }
-    .fd ui-product-rail { --rail-rows: 2; min-width: 0; }
-    .fd__skel { display: grid; gap: 0.5rem; }
-    @media (min-width: 640px) { .fd__skel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .fd ui-product-rail { min-width: 0; }
+    .fd__skel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(9.25rem, 1fr); gap: 0.5rem; overflow: hidden; }
 
     /* Desktop: the heading stands beside the cards. */
     @media (min-width: 1280px) {
@@ -137,18 +136,18 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
       .fd__timer { flex-direction: column; align-items: flex-start; }
       .fd__all { justify-content: center; width: 100%; border-radius: 0.6875rem; background: rgb(var(--rgb-brand-solid)); color: #fff; }
       .fd__all:hover { background: rgb(var(--rgb-brand-solid-hover)); text-decoration: none; }
-      .fd ui-product-rail { --rail-columns: 3; }
+      .fd ui-product-rail { --rail-columns: 4; }
       .fd__skel { grid-column: 2; }
     }
 
     /* ---- Flash item card: same shape as the shared product card ---- */
     .fc {
-      display: flex; gap: 0.625rem; height: 100%; min-height: 7.25rem; padding: 0.5rem; border-radius: 0.75rem;
+      display: flex; flex-direction: column; gap: 0.5rem; height: 100%; padding: 0.5rem; border-radius: 0.75rem;
       background: rgb(var(--rgb-surface-raised)); color: rgb(var(--rgb-ink-900)); text-decoration: none;
     }
     .fc:hover .fc__name { color: rgb(var(--rgb-brand-600)); }
     .fc:focus-visible { outline: 2px solid rgb(var(--rgb-deal-fg)); outline-offset: -3px; }
-    .fc__media { position: relative; display: block; flex: none; overflow: hidden; width: 5.75rem; border-radius: 0.5625rem; background: rgb(var(--rgb-photo)); }
+    .fc__media { position: relative; display: block; flex: none; overflow: hidden; aspect-ratio: 1 / 0.9; border-radius: 0.5625rem; background: rgb(var(--rgb-photo)); }
     .fc__media img { width: 100%; height: 100%; object-fit: contain; padding: 0.375rem; mix-blend-mode: multiply; }
     .fc__off {
       position: absolute; top: 0; inset-inline-start: 0; padding: 0.1rem 0.4rem; border-end-end-radius: 0.5rem;
