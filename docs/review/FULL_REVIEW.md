@@ -1317,3 +1317,19 @@ Chosen by the owner after seeing part 1.
 **Verified.** 230 frontend tests and the production build. The home page at seven sizes from 320 to 1920 px, in Arabic and English, with dark mode on a phone: no sideways scrolling and no box title cut off.
 
 **Not verified.** Dark mode on a desktop, and the banner colours during a running flash sale or combo, because the test data has none.
+
+### Home page, larger and better organised (28 December 2026)
+
+| Part | What changed |
+|---|---|
+| How to choose | New large section for the supplement finder: three steps and four goals that open the finder with the goal filled in. The new look had left only a small shortcut to it. |
+| Why shop with us | The four reasons moved out of the small text at the bottom into a section of their own with large icons. |
+| Shop by category | Shortcuts are large coloured tiles with a title. |
+| Titles and spacing | Section titles are larger with a yellow line, there is more space between sections, and small texts in services, blog and reviews are larger. |
+| Order | Categories, deals, how to choose, favourites, category boxes, combos, buy again, goals, offers and new arrivals, departments, newsletter, services, why us, reviews, blog, branches. The fullest department opens first. |
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 231 frontend tests (1 new) and the production build. The home page at 320 to 1920 px in Arabic and English, dark mode on phone and desktop, and a tap on a goal opening the finder.
+
+**Not verified.** Running flash sales and combos (the test data has none), and the blog photos, which come from another website and did not load in the test browser.

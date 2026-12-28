@@ -66,6 +66,8 @@
     <app-home-promos [tiles]="promoTiles()" />
   </div>
 
+  <app-home-shortcuts [items]="shortcuts()" />
+
   <!-- Flash deals (or hot deals) -->
   @if (loadingPromos()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
@@ -78,14 +80,44 @@
     />
   }
 
-  <app-home-shortcuts [items]="shortcuts()" />
-  <app-home-deal-boxes [boxes]="dealBoxes()" />
+  <!-- How to choose: the supplement finder -->
+  <app-home-finder [goals]="goals()" />
 
   <!-- Favourites: Best sellers / New / On sale -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
     <app-home-tabbed-rail [heading]="t('homeShopPicksTitle')" [tabs]="pickTabs()" [cardTemplate]="productCard" />
+  }
+
+  <app-home-deal-boxes [boxes]="dealBoxes()" />
+
+  <!-- Bundles -->
+  <app-home-bundles [combos]="combos()" />
+
+  <!-- Buy again (signed in, with orders) or recently viewed -->
+  @if (personalRail(); as rail) {
+    <section class="home-section" [attr.aria-label]="rail.title">
+      <div class="sec-head">
+        <h2 class="sec-title home-title display-title">
+          {{ rail.title }}
+        </h2>
+      </div>
+      <ui-product-rail [label]="rail.title" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+        @for (p of rail.products; track p.id) {
+          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
+        }
+      </ui-product-rail>
+    </section>
+  }
+
+  <!-- Shop by goal -->
+  @if (goals().length > 1) {
+    @defer (on viewport) {
+      <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
+    } @placeholder {
+      <div class="home-defer-ph home-defer-ph--goals" aria-hidden="true"></div>
+    }
   }
 
   <!-- Collections pair -->
@@ -114,50 +146,24 @@
     </nav>
   }
 
-  <!-- Bundles -->
-  <app-home-bundles [combos]="combos()" />
-
-  <!-- Buy again (signed in, with orders) or recently viewed -->
-  @if (personalRail(); as rail) {
-    <section class="home-section" [attr.aria-label]="rail.title">
-      <div class="sec-head">
-        <h2 class="sec-title display-title">
-          {{ rail.title }}
-        </h2>
-      </div>
-      <ui-product-rail [label]="rail.title" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
-        @for (p of rail.products; track p.id) {
-          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
-        }
-      </ui-product-rail>
-    </section>
-  }
-
-  <!-- Shop by goal -->
-  @if (goals().length > 1) {
-    @defer (on viewport) {
-      <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
-    } @placeholder {
-      <div class="home-defer-ph home-defer-ph--goals" aria-hidden="true"></div>
-    }
-  }
-
-  <!-- Newsletter bar (mid-page, away from the footer's own form) -->
-  <app-home-newsletter />
-
   <!-- Explore departments -->
   @if (!loadingProducts()) {
     <app-home-tabbed-rail [heading]="t('homeDepartmentsTitle')" [tabs]="departmentTabs()" [cardTemplate]="productCard" />
   }
+
+  <!-- Newsletter bar (mid-page, away from the footer's own form) -->
+  <app-home-newsletter />
 
   <!-- Wellness services -->
   @if (services().length > 0) {
     @defer (on viewport) {
       <app-home-services [services]="services()" />
     } @placeholder {
-      <div class="home-defer-ph home-defer-ph--cards" aria-hidden="true"></div>
+      <div class="home-defer-ph home-defer-ph--services" aria-hidden="true"></div>
     }
   }
+
+  <app-home-why [heading]="t('homeSeoWhyTitle')" [points]="seoPoints()" />
 
   <!-- Reviews strip -->
   @if (loadingReviews() || displayReviews().length > 0) {
@@ -198,15 +204,6 @@
           <li>{{ point }}</li>
         }
       </ul>
-      <h3 class="home-seo__sub">{{ t('homeSeoWhyTitle') }}</h3>
-      <div class="home-seo__grid">
-        @for (point of seoPoints(); track point.title) {
-          <article>
-            <h4>{{ point.title }}</h4>
-            <p>{{ point.lead }}</p>
-          </article>
-        }
-      </div>
       <h3 class="home-seo__sub">{{ t('homeSeoRangeTitle') }}</h3>
       <p>{{ t('homeSeoRangeLead') }}</p>
       <div class="home-seo__grid">

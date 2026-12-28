@@ -60,13 +60,16 @@ export interface HomePromoTile {
     .hp__text { position: relative; z-index: 1; display: block; max-width: 72%; font-size: 0.8125rem; line-height: 1.4; }
     .hp__text strong { display: block; font-size: 0.95rem; font-weight: 800; line-height: 1.3; }
     .hp__img { position: absolute; bottom: 0.4rem; inset-inline-end: 0.4rem; width: 4rem; height: 4rem; object-fit: contain; mix-blend-mode: multiply; }
-    .hp__icon { position: absolute; bottom: 0.6rem; inset-inline-end: 0.7rem; font-size: 2.25rem; }
+    .hp__icon {
+      position: absolute; bottom: 0.6rem; inset-inline-end: 0.7rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+      border-radius: 0.9rem; background: rgb(var(--rgb-brand-solid)); color: rgb(var(--rgb-deal)); font-size: 1.6rem;
+    }
     @media (min-width: 1024px) {
       .hp__tile { padding: 0.9rem 1rem; }
       .hp__text { max-width: 100%; }
       .hp__text strong { font-size: 1.05rem; }
       .hp__img { width: 5.75rem; height: 5.75rem; }
-      .hp__icon { font-size: 2.75rem; }
+      .hp__icon { width: 3.75rem; height: 3.75rem; border-radius: 1.15rem; font-size: 2.2rem; }
     }
   `,
 })

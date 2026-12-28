@@ -128,6 +128,30 @@ table:not(.mat-mdc-table) tr.deleted {
   background: var(--surface);
 }
 
+/* Section titles on the home page, with a short yellow line under them. */
+.home-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: rgb(var(--rgb-ink-900));
+
+  &::after {
+    content: '';
+    display: block;
+    width: 3rem;
+    height: 0.3rem;
+    margin-top: 0.35rem;
+    border-radius: 999px;
+    background: rgb(var(--rgb-deal));
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-title {
+    font-size: 2rem;
+  }
+}
+
 /* Product grids: two cards in a row on a phone, five on a wide screen. */
 .products,
 .product-grid {

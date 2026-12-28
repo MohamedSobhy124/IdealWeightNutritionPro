@@ -110,7 +110,7 @@ import { FlashSaleCountdownComponent } from '../../promotions/flash-sale-countdo
     :host { display: block; min-width: 0; }
     .fd { padding: 0.625rem; border-radius: 0.75rem; background: rgb(var(--rgb-deal)); color: rgb(var(--rgb-deal-fg)); }
     .fd__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin-bottom: 0.5rem; padding-inline: 0.25rem; }
-    .fd__title-wrap { display: flex; flex: 1 1 auto; align-items: center; gap: 0.35rem; min-width: 0; }
+    .fd__title-wrap { display: flex; flex: 1 1 9rem; align-items: center; gap: 0.35rem; min-width: 0; }
     .fd__bolt { flex: none; line-height: 0; }
     .fd__bolt .material-icons { font-size: 1.5rem; }
     .fd__title { margin: 0; color: inherit; font-size: 1.1rem; font-weight: 800; line-height: 1.3; }

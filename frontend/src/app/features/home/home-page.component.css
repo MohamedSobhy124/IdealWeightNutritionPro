@@ -10,13 +10,18 @@
 .home-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  gap: 2rem;
 }
 
 @media (min-width: 1024px) {
   .home-stack {
-    gap: 2.25rem;
+    gap: 3.5rem;
   }
+}
+
+/* A section with nothing to show takes no room. Not the .home-defer-ph boxes: they are empty and load their section. */
+.home-stack > :is(app-home-flash-deals, app-home-deal-boxes, app-home-bundles, app-home-tabbed-rail):empty {
+  display: none;
 }
 
 .home-section {
@@ -43,16 +48,6 @@
 
 .sec-title {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.3;
-  color: rgb(var(--rgb-ink-900));
-}
-
-@media (min-width: 640px) {
-  .sec-title {
-    font-size: 1.5rem;
-  }
 }
 
 /* ---- Two wide strips: offers and new arrivals ----------------------------- */
@@ -245,23 +240,29 @@
 
 /* Room for sections that load as they scroll into view: as high as the section, so nothing below jumps. */
 .home-defer-ph {
-  min-height: 14.5rem;
+  min-height: 17.5rem;
 }
 .home-defer-ph--cards {
-  min-height: 22rem;
+  min-height: 22.25rem;
+}
+.home-defer-ph--services {
+  min-height: 22.5rem;
 }
 .home-defer-ph--goals {
   min-height: 27rem;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .home-defer-ph {
-    min-height: 12rem;
+    min-height: 15.75rem;
   }
   .home-defer-ph--cards {
-    min-height: 23rem;
+    min-height: 23.5rem;
+  }
+  .home-defer-ph--services {
+    min-height: 27.25rem;
   }
   .home-defer-ph--goals {
-    min-height: 30.5rem;
+    min-height: 31.5rem;
   }
 }
 @media (min-width: 1600px) {

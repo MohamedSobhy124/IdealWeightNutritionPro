@@ -20,7 +20,7 @@ import { LocaleService } from '../../../core/services/locale.service';
     @if (combos().length > 0) {
       <section class="bd" [attr.aria-label]="t('homeBundlesTitle')">
         <div class="bd__head">
-          <h2 class="bd__title display-title">
+          <h2 class="bd__title home-title display-title">
             {{ t('homeBundlesTitle') }}
           </h2>
           <a class="bd__all" routerLink="/combos">
@@ -64,7 +64,7 @@ import { LocaleService } from '../../../core/services/locale.service';
   styles: `
     :host { display: block; min-width: 0; }
     .bd__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
-    .bd__title { min-width: 0; margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.3; color: rgb(var(--rgb-ink-900)); }
+    .bd__title { min-width: 0; margin: 0; }
     .bd__all { display: inline-flex; align-items: center; flex: none; min-height: 2.75rem; color: rgb(var(--rgb-brand-700)); font-size: 0.875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
     .bd__all:hover { text-decoration: underline; }
     .bd__all .material-icons { font-size: 18px; }
@@ -112,7 +112,6 @@ import { LocaleService } from '../../../core/services/locale.service';
     .bc__was { font-size: 0.75rem; color: rgb(var(--rgb-ink-500)); }
     .bc__cta { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.8rem; font-weight: 700; color: rgb(var(--rgb-brand-700)); }
     .bc__cta .material-icons { font-size: 15px; }
-    @media (min-width: 640px) { .bd__title { font-size: 1.5rem; } }
     @media (prefers-reduced-motion: reduce) { .bc { transition: none; } .bc:hover, .bc:active { transform: none; } }
   `,
 })

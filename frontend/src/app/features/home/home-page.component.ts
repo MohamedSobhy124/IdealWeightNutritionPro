@@ -29,6 +29,8 @@ import {
 } from '../../core/utils/product-quick-add';
 import { FeaturedReview } from '../../core/models/review.models';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
+import { HomeFinderComponent } from './sections/home-finder.component';
+import { HomeWhyComponent } from './sections/home-why.component';
 import { HomeGoalsComponent } from './sections/home-goals.component';
 import { HomeReviewsComponent } from './sections/home-reviews.component';
 import { HomeNewsletterComponent } from './sections/home-newsletter.component';
@@ -67,6 +69,8 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     UiSkeletonComponent,
     UiProductRailComponent,
     HomeHeroComponent,
+    HomeFinderComponent,
+    HomeWhyComponent,
     HomeFlashDealsComponent,
     HomeTabbedRailComponent,
     HomeBundlesComponent,
@@ -160,6 +164,8 @@ export class HomePageComponent implements OnInit, OnDestroy {
   readonly departmentTabs = computed((): HomeRailTab[] =>
     this.categoryRails()
       .slice(0, 6)
+      // The fullest department opens first, so the row is not half empty.
+      .sort((a, b) => b.products.length - a.products.length)
       .map((section) => ({
         id: `c${section.category.id}`,
         label: this.categoryName(section.category),
@@ -297,7 +303,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
       const image = category.imageUrl || this.withPhoto(products)[0]?.imageUrl;
       return {
         id: `c${category.id}`, label: this.categoryName(category), icon: this.categoryIcon(category),
-        image: image ? this.catalogue.resolveImageUrl(image, 120) : null, link: ['/shop'], params: { categoryId: String(category.id) },
+        image: image ? this.catalogue.resolveImageUrl(image, 240) : null, link: ['/shop'], params: { categoryId: String(category.id) },
       };
     }),
     { id: 'combos', label: this.t('combos'), icon: 'redeem', link: ['/combos'] },
