@@ -111,7 +111,9 @@ export class ComboOfferDetailComponent implements OnInit {
     const description =
       plainText(combo.description, 160) ||
       plainText(`Save ${savings}% on this bundle: ${itemNames}.`, 160);
-    const descriptionAr = plainText(`وفّر ${savings}% مع هذه الباقة: ${itemNamesAr}.`, 160);
+    const descriptionAr =
+      plainText(combo.descriptionAr, 160) ||
+      plainText(`وفّر ${savings}% مع هذه الباقة: ${itemNamesAr}.`, 160);
     this.seo.applyPage({
       title: combo.name,
       titleAr: combo.nameAr,

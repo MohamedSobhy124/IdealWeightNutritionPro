@@ -64,6 +64,7 @@ internal sealed class AdminStockNotificationService : IAdminStockNotificationSer
                 Id = row.Id,
                 ProductId = row.ProductId,
                 ProductTitle = product?.Title ?? $"Product #{row.ProductId}",
+                ProductTitleAr = product?.TitleAr,
                 ProductVariantId = row.ProductVariantId,
                 VariantSku = sku,
                 Email = row.Email,
@@ -124,7 +125,7 @@ internal sealed class AdminStockNotificationService : IAdminStockNotificationSer
         {
             var term = query.Search.Trim().ToLowerInvariant();
             var matchingProductIds = _db.Products.AsNoTracking()
-                .Where(p => p.Title.ToLower().Contains(term))
+                .Where(p => p.Title.ToLower().Contains(term) || p.TitleAr.ToLower().Contains(term))
                 .Select(p => p.Id);
 
             q = q.Where(s =>

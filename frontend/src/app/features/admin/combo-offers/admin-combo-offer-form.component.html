@@ -180,7 +180,7 @@
             @for (item of items(); track item.id) {
               <li class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm">
                 <div class="min-w-0 flex-1">
-                  <p class="font-medium text-ink-900">{{ item.productTitle }}</p>
+                  <p class="font-medium text-ink-900">{{ locale.pick(item.productTitle, item.productTitleAr) }}</p>
                   @if (item.productVariantId) {
                     <p class="mt-0.5 text-xs text-ink-600">{{ variantName(item) }}</p>
                   }

@@ -14,6 +14,7 @@ public sealed class AdminStockNotificationListItemDto
     public required int Id { get; init; }
     public required int ProductId { get; init; }
     public required string ProductTitle { get; init; }
+    public string? ProductTitleAr { get; init; }
     public int? ProductVariantId { get; init; }
     public string? VariantSku { get; init; }
     public required string Email { get; init; }

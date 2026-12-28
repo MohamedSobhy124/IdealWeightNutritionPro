@@ -250,10 +250,12 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
         await using var db = _fixture.CreateContext();
         var (named, plain) = await NamedProductsAsync(db);
         var combo = await ComboAsync(db, named, plain);
+        combo.DescriptionAr = "وصف الباقة";
         var user = new ApplicationUser { UserName = Tag(), Email = "e@example.test" };
         var sale = new FlashSale
         {
-            Name = "Sale", StartDate = _clock.Now.AddDays(-1), EndDate = _clock.Now.AddDays(1), IsActive = true,
+            Name = "Sale", DescriptionAr = "وصف العرض",
+            StartDate = _clock.Now.AddDays(-1), EndDate = _clock.Now.AddDays(1), IsActive = true,
             Items =
             {
                 new FlashSaleItem { ProductId = named.Id, FlashSalePrice = 5, FlashSaleQuantity = 5, FlashSaleQuantityCreated = 5 },
@@ -294,9 +296,13 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
 
         var flash = (await new FlashSaleService(db, _clock).GetActiveAsync(sale.Id))!;
         Assert.Equal(expected, new[] { named.Id, plain.Id }.Select(id => flash.Items.Single(i => i.ProductId == id).TitleAr));
+        Assert.Equal("وصف العرض", flash.DescriptionAr);
+        Assert.Equal("وصف العرض", (await new FlashSaleService(db, _clock).ListActiveAsync()).Single(s => s.Id == sale.Id).DescriptionAr);
 
         var offer = (await new ComboOfferService(db, _clock).GetActiveAsync(combo.Id))!;
         Assert.Equal(expected, new[] { named.Id, plain.Id }.Select(id => offer.Items.Single(i => i.ProductId == id).TitleAr));
+        Assert.Equal("وصف الباقة", offer.DescriptionAr);
+        Assert.Equal("وصف الباقة", (await new ComboOfferService(db, _clock).ListActiveAsync()).Single(c => c.Id == combo.Id).DescriptionAr);
 
         var tokens = new OrderAccessTokenService(new EphemeralDataProtectionProvider());
         var shown = (await new OrderService(

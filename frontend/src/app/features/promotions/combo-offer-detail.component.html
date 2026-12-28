@@ -51,8 +51,8 @@
         </div>
 
         <div class="space-y-4">
-          @if (c.description) {
-            <p class="text-sm leading-relaxed text-ink-600 sm:text-base">{{ c.description }}</p>
+          @if (locale.pick(c.description ?? '', c.descriptionAr); as text) {
+            <p class="text-sm leading-relaxed text-ink-600 sm:text-base">{{ text }}</p>
           }
 
           <div class="combo-price-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-200 bg-surface-raised px-4 py-3">

@@ -55,14 +55,14 @@
     @let item = $any(row);
     @if (item.productId && isAdmin()) {
       <a [routerLink]="['/admin/products', item.productId]" class="text-ink-700 no-underline hover:text-brand-700">
-        {{ item.productTitle ?? '#' + item.productId }}
+        {{ locale.pick(item.productTitle, item.productTitleAr) ?? '#' + item.productId }}
       </a>
     } @else if (item.serviceSubscriptionId) {
       <a [routerLink]="['/services', item.serviceSubscriptionId]" class="text-ink-700 no-underline hover:text-brand-700">
-        {{ item.serviceTitle ?? '#' + item.serviceSubscriptionId }}
+        {{ locale.pick(item.serviceTitle, item.serviceTitleAr) ?? '#' + item.serviceSubscriptionId }}
       </a>
     } @else {
-      <span class="text-ink-500">{{ item.productTitle ?? item.serviceTitle ?? '—' }}</span>
+      <span class="text-ink-500">{{ locale.pick(item.productTitle, item.productTitleAr) ?? locale.pick(item.serviceTitle, item.serviceTitleAr) ?? '—' }}</span>
     }
   </ng-template>
 

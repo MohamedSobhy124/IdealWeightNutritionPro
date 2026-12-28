@@ -5,6 +5,7 @@ public class AdminServicePurchaseListItemDto
     public required int Id { get; init; }
     public required int ServiceSubscriptionId { get; init; }
     public required string ServiceTitle { get; init; }
+    public string? ServiceTitleAr { get; init; }
     public required string CustomerName { get; init; }
     public string? Email { get; init; }
     public string? Phone { get; init; }

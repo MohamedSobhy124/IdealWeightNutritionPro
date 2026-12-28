@@ -21,6 +21,7 @@ public sealed class AdminFlashSaleItemDto
     public required int ProductId { get; init; }
     public int? ProductVariantId { get; init; }
     public required string ProductTitle { get; init; }
+    public string? ProductTitleAr { get; init; }
     /// <summary>"Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product.</summary>
     public string? VariantName { get; init; }
     public string? VariantNameAr { get; init; }

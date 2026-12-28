@@ -215,6 +215,7 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
         var whey = Product("Whey <Gold>");
         var bar = Product("Protein bar");
         var shaker = Product("Shaker");
+        whey.TitleAr = "بروتين";
         db.Products.AddRange(whey, bar, shaker);
         await db.SaveChangesAsync();
         var variant = await VariantAsync(db, whey, ("Size", "الحجم", "2 kg", "٢ كجم", 2), ("Flavour", "النكهة", "Chocolate", "", 1));
@@ -251,7 +252,8 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
         await db.SaveChangesAsync();
 
         var items = (await Orders(db).GetOrderAsync(order.Id, isAdmin: true))!.Items.OrderBy(i => i.OrderDetailId).ToList();
-        Assert.Equal("Whey <Gold>", items[0].Title);
+        Assert.Equal(("Whey <Gold>", "بروتين"), (items[0].Title, items[0].TitleAr));
+        Assert.Null(items[3].TitleAr);
         Assert.Equal("Flavour: Chocolate / Size: 2 kg", items[0].VariantName);
         Assert.Equal("النكهة: Chocolate / الحجم: ٢ كجم", items[0].VariantNameAr);
         Assert.Null(items[0].ComboName);

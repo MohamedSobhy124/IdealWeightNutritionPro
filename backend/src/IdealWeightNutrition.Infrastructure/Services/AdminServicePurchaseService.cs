@@ -83,6 +83,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             Id = summary.Id,
             ServiceSubscriptionId = summary.ServiceSubscriptionId,
             ServiceTitle = summary.ServiceTitle,
+            ServiceTitleAr = summary.ServiceTitleAr,
             CustomerName = summary.CustomerName,
             Email = summary.Email,
             Phone = summary.Phone,
@@ -256,6 +257,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             q = q.Where(p =>
                 p.Id.ToString().Contains(term)
                 || (p.ServiceSubscription != null && p.ServiceSubscription.Title.ToLower().Contains(term))
+                || (p.ServiceSubscription != null && p.ServiceSubscription.TitleAr != null && p.ServiceSubscription.TitleAr.ToLower().Contains(term))
                 || (p.GuestName != null && p.GuestName.ToLower().Contains(term))
                 || (p.GuestEmail != null && p.GuestEmail.ToLower().Contains(term))
                 || (p.GuestPhone != null && p.GuestPhone.Contains(term))
@@ -295,6 +297,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
                 Id = p.Id,
                 ServiceSubscriptionId = p.ServiceSubscriptionId,
                 ServiceTitle = p.ServiceSubscription?.Title ?? "N/A",
+                ServiceTitleAr = p.ServiceSubscription?.TitleAr,
                 CustomerName = user?.Name ?? p.GuestName ?? "N/A",
                 Email = user?.Email ?? p.GuestEmail,
                 Phone = user?.PhoneNumber ?? p.GuestPhone,

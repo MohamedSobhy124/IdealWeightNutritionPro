@@ -21,7 +21,7 @@
     @if (sale(); as s) {
       <ui-page-header
         [title]="saleName(s)"
-        [subtitle]="s.description || null"
+        [subtitle]="locale.pick(s.description ?? '', s.descriptionAr) || null"
         [breadcrumbs]="[{ label: t('allFlashSales'), link: '/flash-sales' }]"
       />
 

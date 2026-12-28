@@ -3,6 +3,7 @@ export interface FlashSaleSummary {
   name: string;
   nameAr?: string;
   description?: string;
+  descriptionAr?: string;
   imageUrl: string;
   startDate: string;
   endDate: string;
@@ -29,6 +30,7 @@ export interface FlashSaleDetail {
   name: string;
   nameAr?: string;
   description?: string;
+  descriptionAr?: string;
   imageUrl: string;
   startDate: string;
   endDate: string;

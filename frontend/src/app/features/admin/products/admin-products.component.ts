@@ -84,10 +84,19 @@ export class AdminProductsComponent extends PagedListPage<AdminProductListItem> 
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
   }
 
+  title(p: AdminProductListItem): string {
+    return this.locale.pick(p.title, p.titleAr);
+  }
+
   get cols(): UiTableColumn[] {
     return [
-      { key: 'title', header: this.t('title'), sortable: true, mobile: 'primary', hideable: false },
-      { key: 'categoryName', header: this.t('category'), hideOnMobile: true },
+      { key: 'title', header: this.t('title'), value: (row) => this.title(row as unknown as AdminProductListItem), sortable: true, mobile: 'primary', hideable: false },
+      {
+        key: 'categoryName',
+        header: this.t('category'),
+        value: (row) => this.locale.pick(row['categoryName'] as string, row['categoryNameAr'] as string),
+        hideOnMobile: true,
+      },
       { key: 'productType', header: this.t('type'), hideOnMobile: true, hiddenByDefault: true },
       { key: 'price', header: this.t('price'), sortable: true, align: 'end' },
       { key: 'stockQuantity', header: this.t('stock'), sortable: true, align: 'end' },
@@ -147,7 +156,9 @@ export class AdminProductsComponent extends PagedListPage<AdminProductListItem> 
   }
 
   protected fetch(query: ListQuery) {
-    return this.productsApi.list(query, this.filter());
+    // Sorted by the name on screen.
+    const sort = query.sort?.key === 'title' && this.locale.isArabic() ? { ...query.sort, key: 'titleAr' } : query.sort;
+    return this.productsApi.list({ ...query, sort }, this.filter());
   }
 
   protected loadErrorText(): string {
@@ -176,7 +187,7 @@ export class AdminProductsComponent extends PagedListPage<AdminProductListItem> 
     const restoring = p.isDeleted;
     const confirmed = await this.confirmDialog.ask({
       title: this.t(restoring ? 'confirmRestoreProduct' : 'confirmDeleteProduct'),
-      message: restoring ? p.title : `${p.title}. ${this.t('productDeleteHint')}`,
+      message: restoring ? this.title(p) : `${this.title(p)}. ${this.t('productDeleteHint')}`,
       confirmLabel: this.t(restoring ? 'restoreProduct' : 'deleteProduct'),
       danger: !restoring,
       icon: restoring ? 'restore_from_trash' : 'delete_outline',

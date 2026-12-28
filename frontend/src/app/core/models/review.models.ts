@@ -31,8 +31,10 @@ export interface AdminReviewListItem {
   id: number;
   productId?: number;
   productTitle?: string;
+  productTitleAr?: string | null;
   serviceSubscriptionId?: number;
   serviceTitle?: string;
+  serviceTitleAr?: string | null;
   reviewType: string;
   userName: string;
   rating: number;

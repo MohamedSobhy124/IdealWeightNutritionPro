@@ -26,8 +26,8 @@
             <h2 class="line-clamp-2 text-sm font-semibold text-ink-900 sm:text-base">
               <a [routerLink]="['/combos', combo.id]" class="hover:text-brand-700">{{ comboName(combo) }}</a>
             </h2>
-            @if (combo.description) {
-              <p class="mt-1 line-clamp-2 text-xs text-ink-500 sm:text-sm">{{ combo.description }}</p>
+            @if (locale.pick(combo.description ?? '', combo.descriptionAr); as text) {
+              <p class="mt-1 line-clamp-2 text-xs text-ink-500 sm:text-sm">{{ text }}</p>
             }
             <p class="mt-2 flex flex-wrap items-baseline gap-1.5 tabular-nums">
               <span class="text-sm font-bold text-citrus sm:text-base">{{ combo.comboPrice | iwnCurrency }}</span>

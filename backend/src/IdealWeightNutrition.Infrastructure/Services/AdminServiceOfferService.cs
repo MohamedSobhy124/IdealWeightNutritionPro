@@ -47,6 +47,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
             Id = item.Id,
             ServiceSubscriptionId = item.ServiceSubscriptionId,
             ServiceTitle = item.ServiceTitle,
+            ServiceTitleAr = item.ServiceTitleAr,
             PromoCodeId = item.PromoCodeId,
             PromoCode = item.PromoCode,
             DiscountType = item.DiscountType,
@@ -142,7 +143,8 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
 
         var services = await _db.ServiceSubscriptions.AsNoTracking()
             .Where(s => serviceIds.Contains(s.Id))
-            .ToDictionaryAsync(s => s.Id, s => s.Title, cancellationToken);
+            .Select(s => new { s.Id, s.Title, s.TitleAr })
+            .ToDictionaryAsync(s => s.Id, cancellationToken);
 
         var promos = promoIds.Count == 0
             ? new Dictionary<int, string>()
@@ -155,7 +157,8 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
         {
             Id = o.Id,
             ServiceSubscriptionId = o.ServiceSubscriptionId,
-            ServiceTitle = services.GetValueOrDefault(o.ServiceSubscriptionId, $"Service #{o.ServiceSubscriptionId}"),
+            ServiceTitle = services.GetValueOrDefault(o.ServiceSubscriptionId)?.Title ?? $"Service #{o.ServiceSubscriptionId}",
+            ServiceTitleAr = services.GetValueOrDefault(o.ServiceSubscriptionId)?.TitleAr,
             PromoCodeId = o.PromoCodeId,
             PromoCode = o.PromoCodeId is > 0 ? promos.GetValueOrDefault(o.PromoCodeId.Value) : null,
             DiscountType = MapDiscountType(o.DiscountType),

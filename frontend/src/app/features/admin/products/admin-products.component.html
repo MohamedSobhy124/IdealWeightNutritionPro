@@ -72,14 +72,15 @@
         loading="lazy"
       />
       <div class="min-w-0">
-        <a [routerLink]="['/admin/products', p.id]" class="line-clamp-2 font-semibold text-ink-900 no-underline hover:text-brand-700">{{ p.title }}</a>
-        <span class="block text-xs text-ink-500">#{{ p.id }}@if (p.brandName) { · {{ p.brandName }} }</span>
+        <a [routerLink]="['/admin/products', p.id]" class="line-clamp-2 font-semibold text-ink-900 no-underline hover:text-brand-700">{{ title(p) }}</a>
+        <span class="block text-xs text-ink-500">#{{ p.id }}@if (p.brandName) { · {{ locale.pick(p.brandName, p.brandNameAr) }} }</span>
       </div>
     </div>
   </ng-template>
 
   <ng-template uiCell="categoryName" let-row>
-    <span class="text-ink-600">{{ $any(row).categoryName ?? '—' }}</span>
+    @let p = $any(row);
+    <span class="text-ink-600">{{ locale.pick(p.categoryName, p.categoryNameAr) ?? '—' }}</span>
   </ng-template>
 
   <ng-template uiCell="price" let-row>
@@ -120,6 +121,6 @@
 
   <ng-template uiCell="actions" let-row>
     @let p = $any(row);
-    <ui-action-menu [label]="t('moreActions') + ': ' + p.title" [items]="rowMenu(p)" [disabled]="busy()" (select)="onRowAction($event, p)" />
+    <ui-action-menu [label]="t('moreActions') + ': ' + title(p)" [items]="rowMenu(p)" [disabled]="busy()" (select)="onRowAction($event, p)" />
   </ng-template>
 </ui-data-table>

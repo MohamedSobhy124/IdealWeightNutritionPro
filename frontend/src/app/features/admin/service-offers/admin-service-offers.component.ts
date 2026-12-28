@@ -41,7 +41,7 @@ export class AdminServiceOffersComponent extends CampaignListPage<AdminServiceOf
   }
 
   displayName(item: AdminServiceOfferListItem): string {
-    return item.serviceTitle;
+    return this.locale.pick(item.serviceTitle, item.serviceTitleAr);
   }
 
   clearServiceFilter(): void {
@@ -59,7 +59,12 @@ export class AdminServiceOffersComponent extends CampaignListPage<AdminServiceOf
 
   get cols(): UiTableColumn[] {
     return [
-      { key: 'serviceTitle', header: this.t('reviewService'), sortable: true },
+      {
+        key: 'serviceTitle',
+        header: this.t('reviewService'),
+        value: (row) => this.displayName(row as unknown as AdminServiceOfferListItem),
+        sortable: true,
+      },
       { key: 'promoCode', header: this.t('promoCode'), hideOnMobile: true },
       { key: 'discount', header: this.t('promoDiscount') },
       { key: 'dates', header: this.t('promoDates'), hideOnMobile: true },

@@ -19,6 +19,7 @@ export interface AdminFlashSaleItem {
   productId: number;
   productVariantId?: number;
   productTitle: string;
+  productTitleAr?: string | null;
   /** "Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product. */
   variantName?: string;
   variantNameAr?: string;

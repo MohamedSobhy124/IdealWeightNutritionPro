@@ -1,7 +1,7 @@
 @if (product(); as p) {
   <ui-page-header
-    [title]="p.title"
-    [subtitle]="'#' + p.id + ' · ' + t(p.productType === 'Variable' ? 'productTypeVariable' : 'productTypeSimple') + (p.categoryName ? ' · ' + p.categoryName : '') + (p.brandName ? ' · ' + p.brandName : '')"
+    [title]="locale.pick(p.title, p.titleAr)"
+    [subtitle]="'#' + p.id + ' · ' + t(p.productType === 'Variable' ? 'productTypeVariable' : 'productTypeSimple') + (p.categoryName ? ' · ' + locale.pick(p.categoryName, p.categoryNameAr) : '') + (p.brandName ? ' · ' + locale.pick(p.brandName, p.brandNameAr) : '')"
     backLink="/admin/products"
     [backLabel]="t('productsTitle')"
   >
@@ -374,7 +374,7 @@
             }
           </div>
           <div class="space-y-2.5 p-4">
-            <p class="m-0 line-clamp-2 font-semibold text-ink-900">{{ title || p.title }}</p>
+            <p class="m-0 line-clamp-2 font-semibold text-ink-900">{{ locale.pick(title || p.title, titleAr) }}</p>
             <div class="flex flex-wrap items-baseline gap-2">
               <span class="display-title text-xl text-ink-900">{{ price | iwnCurrency }}</span>
               @if (discountPercent() > 0) {
@@ -401,9 +401,9 @@
               <dt class="text-ink-500">{{ t('type') }}</dt>
               <dd class="m-0 text-ink-900">{{ t(p.productType === 'Variable' ? 'productTypeVariable' : 'productTypeSimple') }}</dd>
               <dt class="text-ink-500">{{ t('category') }}</dt>
-              <dd class="m-0 text-ink-900">{{ p.categoryName || '—' }}</dd>
+              <dd class="m-0 text-ink-900">{{ locale.pick(p.categoryName ?? '', p.categoryNameAr) || '—' }}</dd>
               <dt class="text-ink-500">{{ t('brandOptional') }}</dt>
-              <dd class="m-0 text-ink-900">{{ p.brandName || '—' }}</dd>
+              <dd class="m-0 text-ink-900">{{ locale.pick(p.brandName ?? '', p.brandNameAr) || '—' }}</dd>
               <dt class="text-ink-500">{{ t('stock') }}</dt>
               <dd class="m-0 font-semibold tabular-nums" [class.text-danger]="stockTotal() <= 0" [class.text-ink-900]="stockTotal() > 0">{{ stockTotal() }}</dd>
             </dl>

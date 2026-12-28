@@ -73,6 +73,22 @@ describe('Admin lists paged by the server', () => {
     expect(navigate.calls.mostRecent().args[1]!.queryParams).toEqual(jasmine.objectContaining({ sort: '-price', page: null }));
   });
 
+  it('shows Arabic names in the Arabic admin, sorts by them, and keeps the English one where there is none', () => {
+    const fixture = open(AdminProductsComponent);
+    TestBed.inject(LocaleService).setLocale('ar');
+    const row = (id: number, titleAr: string) => ({
+      id, title: `Whey ${id}`, titleAr, slug: 'w', imageUrl: '', price: 1, listPrice: 1, stockQuantity: 1, productType: 'Simple',
+      categoryName: 'Protein', categoryNameAr: 'بروتينات', brandName: 'Brand', brandNameAr: 'علامة', inStock: true,
+    });
+    ask('products').flush({ items: [row(1, 'مصل اللبن'), row(2, ' ')], totalCount: 2, page: 1, pageSize: 20 });
+    const page = text(fixture);
+    for (const shown of ['مصل اللبن', 'بروتينات', 'علامة', 'Whey 2']) expect(page).toContain(shown);
+    for (const hidden of ['Whey 1', 'Protein', 'Brand']) expect(page).not.toContain(hidden);
+
+    fixture.componentInstance.onSort({ key: 'title', dir: 'asc' });
+    expect(ask('products').request.params.get('sort')).toBe('titleAr');
+  });
+
   it('never lets a late answer replace a newer list', () => {
     const fixture = open(AdminUsersComponent);
     const staff = ask('users');

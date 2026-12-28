@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { LocaleService } from '../../../core/services/locale.service';
 import { RichTextEditorComponent } from './rich-text-editor.component';
 
 describe('RichTextEditorComponent', () => {
@@ -28,6 +29,24 @@ describe('RichTextEditorComponent', () => {
     expect(changes).toEqual([]);
     expect(editor.textContent).toBe('Second post');
     expect(await type(' edited')).toBe('<p>Second post edited</p>');
+  });
+
+  it('names its buttons and draws its words in the language of the page, also after a switch', async () => {
+    const locale = TestBed.inject(LocaleService);
+    locale.setLocale('ar');
+    const { fixture } = await open('<p>Post</p>');
+    const host = fixture.nativeElement as HTMLElement;
+    document.body.append(host);
+    const names = () => [...host.querySelectorAll('.ql-toolbar button')].map((b) => b.getAttribute('aria-label'));
+    const drawn = () => getComputedStyle(host.querySelector('.ql-picker-label')!, '::before').content;
+    expect(names()).toEqual(['غامق', 'مائل', 'تسطير', 'يتوسطه خط', 'قائمة مرقمة', 'قائمة نقطية', 'رابط', 'مسح التنسيق']);
+    expect(drawn()).toBe('"نص عادي"');
+
+    locale.setLocale('en');
+    fixture.detectChanges();
+    expect(names().slice(0, 2)).toEqual(['Bold', 'Italic']);
+    expect(drawn()).toBe('"Normal"');
+    host.remove();
   });
 
   it('keeps everything else in a post when one line is edited', async () => {

@@ -131,7 +131,7 @@
               <li class="px-5 py-3.5 text-sm sm:px-6">
                 <div class="flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <ui-order-line class="font-medium text-ink-900" [title]="item.title" [line]="item" [contentsLabel]="t('comboContainsNow')" />
+                    <ui-order-line class="font-medium text-ink-900" [title]="item.title" [titleAr]="item.titleAr" [line]="item" [contentsLabel]="t('comboContainsNow')" />
                     <span class="mt-1 block text-xs text-ink-500">{{ item.quantity }} × {{ item.unitPrice | iwnCurrency }}</span>
                     @if (item.stockShort) {
                       <ui-badge class="mt-1 inline-block" variant="danger">{{ t('stockShortBadge').replace('{count}', '' + item.stockShort) }}</ui-badge>

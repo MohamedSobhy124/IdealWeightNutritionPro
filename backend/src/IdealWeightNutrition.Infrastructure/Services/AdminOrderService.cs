@@ -233,6 +233,7 @@ internal sealed class AdminOrderService : IAdminOrderService
                 ProductId = d.ProductId,
                 ProductVariantId = d.ProductVariantId,
                 Title = name.Title,
+                TitleAr = name.TitleAr,
                 VariantName = name.VariantName,
                 VariantNameAr = name.VariantNameAr,
                 ComboName = name.ComboName,

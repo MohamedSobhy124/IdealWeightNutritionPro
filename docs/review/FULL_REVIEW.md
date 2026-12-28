@@ -628,7 +628,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | CUS-43 | Stock alerts | **Fixed in batch 13.** Refused for an out-of-stock variant when the parent has stock; signing up again sends nothing | `SVC/StockNotificationService.cs:38` | Check the variant; reset the flag | S | none |
 | CUS-44 | Notifications | **Fixed in batch 13.** Customer notifications link to the admin orders page | `SVC/InAppNotificationService.cs:146` | Use the customer page | S | none |
 | CUS-45 | Cart | **Fixed in batch 13.** Deleting an option silently switches the customer's cart to the cheapest variant | `SVC/AdminProductVariantService.cs:133-219` | Remove the line and say so | S | none |
-| CUS-47 | Arabic pages, Arabic admin | **Open, question 19.** Descriptions of flash sales and combo offers are always in English, although two combos and two flash sales have an Arabic text. Many admin lists and forms show the English names of products, brands, categories and services. The buttons of the text editor are read out in English | Ran; the texts were counted in the live data. `backend/src/IdealWeightNutrition.Contracts/Promotions/` | Add the Arabic texts to the answers of the API and show them | M | API |
+| CUS-47 | Arabic pages, Arabic admin | **Fixed on 28 December 2026 (section 9).** Before: descriptions of flash sales and combo offers are always in English, although two combos and two flash sales have an Arabic text. Many admin lists and forms show the English names of products, brands, categories and services. The buttons of the text editor are read out in English | Ran; the texts were counted in the live data. `backend/src/IdealWeightNutrition.Contracts/Promotions/` | Add the Arabic texts to the answers of the API and show them | M | API |
 | CUS-48 | Flash sale page | **Found and fixed on 28 December 2026.** The heart on the products did nothing | Ran. `FE/features/promotions/` | Save the product | S | none |
 | CUS-49 | Forgot and reset password | The side panel asks for a photo that does not exist (`/images/auth-brand.jpg`). Customers see the plain green background | Code. `frontend/src/styles/_components.scss:603` | Add the photo or remove the line | S | none |
 | CUS-50 | Cart, drawer, checkout, returns, Tabby and Tamara | **Found and fixed on 28 December 2026.** The chosen option (flavour, size) was not shown in the cart drawer, on the cart page or in the checkout, and was missing in the summary of a return, in the "order again" message, in "not enough stock" messages and in the item names sent to Tabby and Tamara. 29 products have options | Ran, reported by the owner. `SVC/CartPricing.cs` | Name the option on every step | S | API (two new optional fields) |
@@ -729,7 +729,7 @@ Each batch is one commit with tests and before/after checks. **Decision** shows 
 
 Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 is content for you to clean up in the admin.
 
-**Still open after batch 16:** PAY-30 (the script is ready, you run it), Arabic offer descriptions (CUS-47), the two small points CUS-49 and SEC-23, what happens to an account with orders (SUS-06), the suspicions that need the live site (SUS-01, 02, 05, 07, 09), one real refund at Geidea (SUS-03) and one at Tabby (PAY-29), and CUS-46.
+**Still open after batch 16:** PAY-30 (the script is ready, you run it), the two small points CUS-49 and SEC-23, what happens to an account with orders (SUS-06), the suspicions that need the live site (SUS-01, 02, 05, 07, 09), one real refund at Geidea (SUS-03) and one at Tabby (PAY-29), and CUS-46.
 
 ## 8. Questions only you can answer
 
@@ -751,7 +751,7 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 16. **Deleting an account (SUS-06).** The page promises that the account and all personal data are deleted, but the database cannot delete an account with orders. What should happen? I recommend: keep the orders and invoices, and erase the name, contact details and sign-in from the account.
 17. **Old orders (PAY-30).** May I translate the payment status of these ten orders with a small script? (Approved on 28 December 2026; section 9 says how to run it.) Please look up orders 116 and 124 at Tamara, and six more that the old site marked as paid and nobody shipped: 112, 113, 114, 125, 126 and 133. And 19 service purchases from January 2026 are unpaid but still active. The automatic check cannot settle them, because they do not say which gateway was used. Cancel them in the admin if they were never paid.
 18. **Tamara (PAY-31).** May an order count as paid only after Tamara has confirmed the payment, and may staff cancel an order whose payment Tamara has declined or ended? I recommend both. (Approved and done on 28 December 2026.)
-19. **Arabic offers (CUS-47).** Should the descriptions of flash sales and combo offers be in Arabic on Arabic pages, and the names in the admin too? In combo 1 the English and the Arabic description seem to be swapped; please check it in the admin.
+19. **Arabic offers (CUS-47).** Should the descriptions of flash sales and combo offers be in Arabic on Arabic pages, and the names in the admin too? In combo 1 the English and the Arabic description seem to be swapped; please check it in the admin. (Approved and done on 28 December 2026; combo 1 is still to be corrected in the admin.)
 
 Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 
@@ -1248,3 +1248,19 @@ On Node hosting the main part of the home page shows after 0.4 s instead of 2.0 
 **Verified.** 642 backend tests and 222 frontend tests. The new ones fail with the old rule. Two tests of the gateways had failed once because Windows had reserved the port they picked; they now try another one. With a stand-in for Tamara: customer page in Arabic and English, shipping refused, one confirmation email after Tamara confirmed, cancelling after Tamara ended the payment.
 
 **Not verified.** The real Tamara. Orders that are already marked "Paid" are not checked again: please look up 112, 113, 114, 125, 126 and 133 (question 17). If Tamara ended one of them, "Cancel order" closes it in the new admin. The old site keeps the old rule until the new version is published.
+
+### Arabic offers and Arabic names in the admin (28 December 2026)
+
+| ID | What changed |
+|---|---|
+| CUS-47 | On Arabic pages, combo offers and flash sales show their Arabic description, also in what search engines read. Where there is none, the English one is shown. |
+| CUS-47 | The Arabic admin shows the Arabic names of products, categories, brands and services in: products, product page, reviews, stock alerts, service offers, service purchases, orders, returns, and the products of a flash sale or combo. Products sort by the name on screen, and the searches of these lists also find Arabic names. |
+| CUS-47 | The text editor names its buttons, styles and link box in the language of the page. In Arabic the style menu no longer has its arrow on top of its text. |
+
+**API.** New optional fields next to the English ones, nothing removed or renamed: `descriptionAr` for combos and flash sales, `titleAr`, `categoryNameAr`, `brandNameAr`, `productTitleAr` and `serviceTitleAr` in the staff answers. The product list also takes `sort=titleAr`. **Database, settings.** No change.
+
+**Verified.** 644 backend tests and 224 frontend tests, and the changed screens in the browser: shop pages at 375 px in both languages, admin in Arabic, the editor in both.
+
+**Not verified.** The returns page and the product search inside the offer forms were not opened in Arabic; they use the same code as the order page and the product list.
+
+**For the owner to correct in the admin.** Combo 1 has its English and Arabic descriptions swapped, so each language now shows the other one. Flash sale 1 has Arabic text as its English name and description.

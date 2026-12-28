@@ -880,6 +880,18 @@ export const ADMIN_UI = {
   },
   confirmDeletePoster: { en: 'Delete the poster?', ar: 'حذف صورة الغلاف؟' },
   megabytes: { en: 'MB', ar: 'م.ب' },
+  editorBold: { en: 'Bold', ar: 'غامق' },
+  editorItalic: { en: 'Italic', ar: 'مائل' },
+  editorUnderline: { en: 'Underline', ar: 'تسطير' },
+  editorStrike: { en: 'Strikethrough', ar: 'يتوسطه خط' },
+  editorNumbered: { en: 'Numbered list', ar: 'قائمة مرقمة' },
+  editorBullets: { en: 'Bulleted list', ar: 'قائمة نقطية' },
+  editorLink: { en: 'Link', ar: 'رابط' },
+  editorClean: { en: 'Clear formatting', ar: 'مسح التنسيق' },
+  editorNormal: { en: 'Normal', ar: 'نص عادي' },
+  editorHeading: { en: 'Heading', ar: 'عنوان' },
+  editorOpenLink: { en: 'Link:', ar: 'الرابط:' },
+  editorEnterLink: { en: 'Enter link:', ar: 'أدخل الرابط:' },
 } as const;
 
 export type AdminUiKey = keyof typeof ADMIN_UI;

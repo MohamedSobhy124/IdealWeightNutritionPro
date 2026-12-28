@@ -290,8 +290,72 @@ public sealed class AdminListsDatabaseTests(LocalDbFixture fixture) : IClassFixt
             ProductId = product.Id, ProductVariantId = variant.Id, FlashSalePrice = 10, FlashSaleQuantity = 2
         });
 
-        Assert.Equal("SKU-7", added.VariantName);
+        Assert.Equal(("SKU-7", "Test"), (added.VariantName, added.ProductTitleAr));
         Assert.Equal("SKU-7", Assert.Single((await sales.GetAsync(sale.Id))!.Items).VariantName);
+    }
+
+    /// <summary>CUS-47: an Arabic screen has no name of its own to fall back on, so every list must send it.</summary>
+    [Fact]
+    public async Task Staff_lists_carry_the_arabic_names_and_find_them()
+    {
+        await using var db = fixture.CreateContext();
+        var clock = new Clock();
+        var arabic = $"اسم {_tag}";
+        var product = await AddProductAsync(db);
+        product.TitleAr = arabic;
+        product.Category!.NameAr = $"فئة {_tag}";
+        product.Brand = new Brand { Name = "Brand", NameAr = "علامة" };
+        var purchase = await AddPurchaseAsync(db, "Paid");
+        (await db.ServiceSubscriptions.SingleAsync(s => s.Id == purchase.ServiceSubscriptionId)).TitleAr = arabic;
+        var user = await AddUserAsync(db, "Reader", []);
+        db.AddRange(
+            new Review { UserId = user.Id, Rating = 5, Comment = "a", ProductId = product.Id, CreatedAt = clock.Now },
+            new Review { UserId = user.Id, Rating = 4, Comment = "b", ServiceSubscriptionId = purchase.ServiceSubscriptionId, CreatedAt = clock.Now },
+            new StockNotification { Email = "a@example.test", ProductId = product.Id, IsActive = true, CreatedDate = clock.Now },
+            new ServiceOffer
+            {
+                ServiceSubscriptionId = purchase.ServiceSubscriptionId, DiscountValue = 5, IsActive = true,
+                StartDate = clock.Now, EndDate = clock.Now.AddDays(1), CreatedDate = clock.Now
+            });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var listed = Assert.Single((await Products(db).ListProductsAsync(search: product.TitleAr)).Items);
+        Assert.Equal((arabic, $"فئة {_tag}", "علامة"), (listed.TitleAr, listed.CategoryNameAr, listed.BrandNameAr));
+        Assert.Single((await Products(db).ListProductsAsync(search: $"فئة {_tag}")).Items);
+        var opened = (await Products(db).GetProductAsync(product.Id))!;
+        Assert.Equal(($"فئة {_tag}", "علامة"), (opened.CategoryNameAr, opened.BrandNameAr));
+
+        var search = new AdminReviewQuery { Status = "all", Search = arabic, Sort = "rating", Dir = "desc" };
+        var reviews = (await new ReviewService(db, clock, Microsoft.Extensions.Options.Options.Create(new Infrastructure.Options.SiteSettingsOptions()))
+            .ListAdminReviewsAsync(search)).Items;
+        Assert.Equal([(arabic, null), (null, arabic)], reviews.Select(r => (r.ProductTitleAr, r.ServiceTitleAr)));
+
+        var alerts = await new AdminStockNotificationService(db, clock).ListAsync(new AdminStockNotificationQuery { Search = arabic });
+        Assert.Equal(arabic, Assert.Single(alerts.Items).ProductTitleAr);
+
+        var purchases = await Purchases(db).ListAsync(new AdminServicePurchaseQuery { Search = arabic });
+        Assert.Equal(arabic, Assert.Single(purchases.Items).ServiceTitleAr);
+        Assert.Equal(arabic, (await Purchases(db).GetAsync(purchase.Id))!.ServiceTitleAr);
+
+        var offers = new AdminServiceOfferService(db, clock);
+        var offer = Assert.Single(await offers.ListAsync(purchase.ServiceSubscriptionId));
+        Assert.Equal((arabic, arabic), (offer.ServiceTitleAr, (await offers.GetAsync(offer.Id))!.ServiceTitleAr));
+    }
+
+    [Fact]
+    public async Task Products_sort_by_the_arabic_name_and_by_the_english_one_where_it_is_missing()
+    {
+        await using var db = fixture.CreateContext();
+        foreach (var name in new[] { "ب", "", "أ" })
+            (await AddProductAsync(db)).TitleAr = name;
+        await db.SaveChangesAsync();
+
+        var up = await Products(db).ListProductsAsync(search: _tag, sort: "titleAr", dir: "asc");
+        var down = await Products(db).ListProductsAsync(search: _tag, sort: "titleAr", dir: "desc");
+
+        Assert.Equal(["", "أ", "ب"], up.Items.Select(p => p.TitleAr));
+        Assert.Equal(["ب", "أ", ""], down.Items.Select(p => p.TitleAr));
     }
 
     private static UpdateAdminProductRequest Update(Product product, UpdateAdminProductVariantRequest variant) => new()

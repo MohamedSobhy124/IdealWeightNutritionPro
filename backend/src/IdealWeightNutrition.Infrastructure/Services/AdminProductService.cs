@@ -60,6 +60,8 @@ internal sealed class AdminProductService : IAdminProductService
         var sorted = sort?.ToLowerInvariant() switch
         {
             "title" => query.By(p => p.Title, descending).ThenByDescending(p => p.Id),
+            // The name as the Arabic list shows it.
+            "titlear" => query.By(p => string.IsNullOrWhiteSpace(p.TitleAr) ? p.Title : p.TitleAr, descending).ThenByDescending(p => p.Id),
             "price" => query.By(p => p.Price, descending).ThenByDescending(p => p.Id),
             "stockquantity" => query.By(
                 p => p.ProductType == ProductType.Variable
@@ -76,6 +78,7 @@ internal sealed class AdminProductService : IAdminProductService
             {
                 p.Id,
                 p.Title,
+                p.TitleAr,
                 p.SlugEn,
                 p.ImageUrl,
                 p.Price,
@@ -87,7 +90,9 @@ internal sealed class AdminProductService : IAdminProductService
                 p.IsNew,
                 p.IsTrending,
                 CategoryName = p.Category != null ? p.Category.Name : null,
+                CategoryNameAr = p.Category != null ? p.Category.NameAr : null,
                 BrandName = p.Brand != null ? p.Brand.Name : null,
+                BrandNameAr = p.Brand != null ? p.Brand.NameAr : null,
                 VariantStock = p.Variants.Where(v => !v.IsDeleted).Sum(v => v.StockQuantity)
             })
             .ToListAsync(cancellationToken);
@@ -101,6 +106,7 @@ internal sealed class AdminProductService : IAdminProductService
             {
                 Id = p.Id,
                 Title = p.Title,
+                TitleAr = p.TitleAr,
                 Slug = !string.IsNullOrEmpty(p.SlugEn) ? p.SlugEn! : p.Id.ToString(),
                 ImageUrl = p.ImageUrl,
                 Price = p.Price,
@@ -108,7 +114,9 @@ internal sealed class AdminProductService : IAdminProductService
                 StockQuantity = p.ProductType == ProductType.Variable ? p.VariantStock : p.StockQuantity,
                 ProductType = p.ProductType == ProductType.Variable ? "Variable" : "Simple",
                 CategoryName = p.CategoryName,
+                CategoryNameAr = p.CategoryNameAr,
                 BrandName = p.BrandName,
+                BrandNameAr = p.BrandNameAr,
                 IsDeleted = p.IsDeleted,
                 ExpiryDate = p.ExpiryDate,
                 InStock = p.ProductType == ProductType.Variable ? p.VariantStock > 0 : p.StockQuantity > 0,
@@ -579,7 +587,9 @@ internal sealed class AdminProductService : IAdminProductService
             CategoryId = product.CategryId,
             BrandId = product.BrandId,
             CategoryName = product.Category?.Name,
+            CategoryNameAr = product.Category?.NameAr,
             BrandName = product.Brand?.Name,
+            BrandNameAr = product.Brand?.NameAr,
             IsDeleted = product.IsDeleted,
             ExpiryDate = product.ExpiryDate,
             Options = options,
@@ -841,6 +851,7 @@ internal sealed class AdminProductService : IAdminProductService
             (p.Title != null && p.Title.ToLower().Contains(term)) ||
             (p.TitleAr != null && p.TitleAr.ToLower().Contains(term)) ||
             (p.Category != null && p.Category.Name != null && p.Category.Name.ToLower().Contains(term)) ||
+            (p.Category != null && p.Category.NameAr != null && p.Category.NameAr.ToLower().Contains(term)) ||
             (isAmount && Math.Round(p.Price, 2) >= from && Math.Round(p.Price, 2) < to));
     }
 }

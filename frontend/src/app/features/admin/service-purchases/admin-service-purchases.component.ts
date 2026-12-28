@@ -71,7 +71,11 @@ export class AdminServicePurchasesComponent extends PagedListPage<AdminServicePu
   get cols(): UiTableColumn[] {
     return [
       { key: 'id', header: this.t('returnId'), sortable: true },
-      { key: 'serviceTitle', header: this.t('reviewService') },
+      {
+        key: 'serviceTitle',
+        header: this.t('reviewService'),
+        value: (row) => this.locale.pick(row['serviceTitle'] as string, row['serviceTitleAr'] as string),
+      },
       { key: 'customerName', header: this.t('customer') },
       { key: 'totalAmount', header: this.t('totalLabel'), sortable: true, align: 'end', hideOnMobile: true },
       { key: 'amountPaid', header: this.t('amountPaid'), align: 'end', hideOnMobile: true },

@@ -1,6 +1,7 @@
 export interface AdminProductListItem {
   id: number;
   title: string;
+  titleAr?: string | null;
   slug: string;
   imageUrl: string;
   price: number;
@@ -8,7 +9,9 @@ export interface AdminProductListItem {
   stockQuantity: number;
   productType: string;
   categoryName?: string;
+  categoryNameAr?: string | null;
   brandName?: string;
+  brandNameAr?: string | null;
   isDeleted: boolean;
   inStock: boolean;
   isNew: boolean;
@@ -101,7 +104,9 @@ export interface AdminProductDetail extends AdminProductContent {
   freeDeliveryMinimumAmount: number;
   productType: string;
   categoryName?: string;
+  categoryNameAr?: string | null;
   brandName?: string;
+  brandNameAr?: string | null;
   isDeleted: boolean;
   expiryDate?: string | null;
   variants: AdminProductVariant[];

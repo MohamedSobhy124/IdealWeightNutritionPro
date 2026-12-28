@@ -4,6 +4,7 @@ export interface AdminServicePurchaseListItem {
   id: number;
   serviceSubscriptionId: number;
   serviceTitle: string;
+  serviceTitleAr?: string | null;
   customerName: string;
   email?: string | null;
   phone?: string | null;

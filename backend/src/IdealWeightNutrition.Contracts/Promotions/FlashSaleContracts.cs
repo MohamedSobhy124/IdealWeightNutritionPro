@@ -6,6 +6,7 @@ public sealed class FlashSaleSummaryDto
     public required string Name { get; init; }
     public string? NameAr { get; init; }
     public string? Description { get; init; }
+    public string? DescriptionAr { get; init; }
     public required string ImageUrl { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
@@ -35,6 +36,7 @@ public sealed class FlashSaleDetailDto
     public required string Name { get; init; }
     public string? NameAr { get; init; }
     public string? Description { get; init; }
+    public string? DescriptionAr { get; init; }
     public required string ImageUrl { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }

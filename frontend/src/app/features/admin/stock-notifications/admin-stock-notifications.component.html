@@ -31,9 +31,9 @@
     @let item = $any(row);
 
     @if (isAdmin()) {
-      <a [routerLink]="['/admin/products', item.productId]" class="font-semibold text-ink-900 no-underline hover:text-brand-700">{{ item.productTitle }}</a>
+      <a [routerLink]="['/admin/products', item.productId]" class="font-semibold text-ink-900 no-underline hover:text-brand-700">{{ title(item) }}</a>
     } @else {
-      <span class="font-semibold text-ink-900">{{ item.productTitle }}</span>
+      <span class="font-semibold text-ink-900">{{ title(item) }}</span>
     }
 
     @if (item.variantSku) {

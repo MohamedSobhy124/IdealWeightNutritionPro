@@ -82,3 +82,51 @@
 .rich-text .ql-editor.ql-blank::before {
   color: rgb(var(--rgb-ink-500));
 }
+
+/* Quill puts the arrow of the style menu on the right, where Arabic text starts. */
+[dir='rtl'] .rich-text .ql-snow .ql-picker.ql-header .ql-picker-label {
+  padding-left: 2px;
+  padding-right: 8px;
+}
+
+[dir='rtl'] .rich-text .ql-snow .ql-picker.ql-header .ql-picker-label svg {
+  left: 0;
+  right: auto;
+}
+
+/* The words Quill draws, in the language of the page. */
+.rich-text .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)::before {
+  content: var(--editor-normal);
+}
+
+.rich-text .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value='1']::before {
+  content: var(--editor-heading-1);
+}
+
+.rich-text .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value='2']::before {
+  content: var(--editor-heading-2);
+}
+
+.rich-text .ql-snow .ql-picker.ql-header :is(.ql-picker-label, .ql-picker-item)[data-value='3']::before {
+  content: var(--editor-heading-3);
+}
+
+.rich-text .ql-snow .ql-tooltip::before {
+  content: var(--editor-open-link);
+}
+
+.rich-text .ql-snow .ql-tooltip[data-mode='link']::before {
+  content: var(--editor-enter-link);
+}
+
+.rich-text .ql-snow .ql-tooltip a.ql-action::after {
+  content: var(--editor-edit);
+}
+
+.rich-text .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
+  content: var(--editor-save);
+}
+
+.rich-text .ql-snow .ql-tooltip a.ql-remove::before {
+  content: var(--editor-remove);
+}

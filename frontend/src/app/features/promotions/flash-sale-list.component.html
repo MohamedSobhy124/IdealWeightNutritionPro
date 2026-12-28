@@ -27,8 +27,8 @@
             <h2 class="line-clamp-2 text-sm font-semibold text-ink-900 sm:text-base">
               <a [routerLink]="['/flash-sales', sale.id]" class="hover:text-brand-700">{{ saleName(sale) }}</a>
             </h2>
-            @if (sale.description) {
-              <p class="mt-1 line-clamp-2 text-xs text-ink-500 sm:text-sm">{{ sale.description }}</p>
+            @if (locale.pick(sale.description ?? '', sale.descriptionAr); as text) {
+              <p class="mt-1 line-clamp-2 text-xs text-ink-500 sm:text-sm">{{ text }}</p>
             }
             <div class="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-citrus/20 bg-citrus-soft px-2.5 py-1.5 text-xs text-citrus-fg sm:text-sm">
               {{ t('saleEndsIn') }}

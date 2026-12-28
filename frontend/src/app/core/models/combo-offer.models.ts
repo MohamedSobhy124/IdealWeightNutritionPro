@@ -3,6 +3,7 @@ export interface ComboOfferSummary {
   name: string;
   nameAr?: string;
   description?: string;
+  descriptionAr?: string;
   imageUrl: string;
   comboPrice: number;
   originalPrice: number;
@@ -31,6 +32,7 @@ export interface ComboOfferDetail {
   name: string;
   nameAr?: string;
   description?: string;
+  descriptionAr?: string;
   imageUrl: string;
   comboPrice: number;
   originalPrice: number;

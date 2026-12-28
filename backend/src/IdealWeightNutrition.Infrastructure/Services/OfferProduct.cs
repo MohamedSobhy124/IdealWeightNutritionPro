@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace IdealWeightNutrition.Infrastructure.Services;
 
 /// <summary>A product, or one variant of it, as the admin page of a flash sale or combo lists it.</summary>
-internal sealed record OfferProduct(string Title, string? VariantName, string? VariantNameAr, decimal? NormalPrice)
+internal sealed record OfferProduct(
+    string Title, string? TitleAr, string? VariantName, string? VariantNameAr, decimal? NormalPrice)
 {
     public static async Task<Func<int, int?, OfferProduct>> LoadAsync(
         AppDbContext db,
@@ -27,7 +28,8 @@ internal sealed record OfferProduct(string Title, string? VariantName, string? V
             var product = products.GetValueOrDefault(productId);
             var (name, nameAr) = names.GetValueOrDefault(variantId ?? 0);
             return new OfferProduct(
-                product?.Title ?? $"Product #{productId}", name, nameAr, product is null ? null : PriceOf(product, variantId));
+                product?.Title ?? $"Product #{productId}", product?.TitleAr, name, nameAr,
+                product is null ? null : PriceOf(product, variantId));
         };
     }
 

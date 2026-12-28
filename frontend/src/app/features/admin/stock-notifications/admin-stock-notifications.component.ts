@@ -55,6 +55,10 @@ export class AdminStockNotificationsComponent extends PagedListPage<AdminStockNo
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
   }
 
+  title(item: AdminStockNotificationListItem): string {
+    return this.locale.pick(item.productTitle, item.productTitleAr);
+  }
+
   readonly tabs = computed<UiTableTab[]>(() => {
     this.locale.isArabic();
     return [
@@ -120,7 +124,7 @@ export class AdminStockNotificationsComponent extends PagedListPage<AdminStockNo
   async deactivate(item: AdminStockNotificationListItem): Promise<void> {
     const confirmed = await this.confirmDialog.ask({
       title: this.t('confirmDeactivateStockNotification'),
-      message: `${item.email} · ${item.productTitle}`,
+      message: `${item.email} · ${this.title(item)}`,
       confirmLabel: this.t('deactivate'),
       danger: true,
       icon: 'notifications_off',

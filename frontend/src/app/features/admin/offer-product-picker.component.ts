@@ -29,11 +29,11 @@ export interface OfferProduct {
       <ul class="m-0 mt-3 list-none divide-y divide-ink-100 rounded-xl border border-ink-200 p-0">
         @for (product of results(); track product.id) {
           <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
-            <span class="min-w-0 flex-1">{{ product.title }} <small class="text-ink-400">#{{ product.id }}</small></span>
+            <span class="min-w-0 flex-1">{{ title(product) }} <small class="text-ink-400">#{{ product.id }}</small></span>
             @if (chosen()?.id === product.id) {
               <select
                 class="ui-select !w-auto min-w-[12rem] max-w-full"
-                [attr.aria-label]="t('variant') + ': ' + product.title"
+                [attr.aria-label]="t('variant') + ': ' + title(product)"
                 [(ngModel)]="variantId"
                 [name]="'variant-' + product.id"
               >
@@ -81,6 +81,10 @@ export class OfferProductPickerComponent {
 
   t(key: AdminUiKey): string {
     return this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
+  }
+
+  title(product: AdminProductListItem): string {
+    return this.locale.pick(product.title, product.titleAr);
   }
 
   isTaken(productId: number, variantId: number | null): boolean {

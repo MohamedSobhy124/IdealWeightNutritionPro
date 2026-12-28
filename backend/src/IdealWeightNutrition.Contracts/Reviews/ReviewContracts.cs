@@ -58,8 +58,10 @@ public sealed class AdminReviewListItemDto
     public required int Id { get; init; }
     public int? ProductId { get; init; }
     public string? ProductTitle { get; init; }
+    public string? ProductTitleAr { get; init; }
     public int? ServiceSubscriptionId { get; init; }
     public string? ServiceTitle { get; init; }
+    public string? ServiceTitleAr { get; init; }
     public required string ReviewType { get; init; }
     public required string UserName { get; init; }
     public required int Rating { get; init; }

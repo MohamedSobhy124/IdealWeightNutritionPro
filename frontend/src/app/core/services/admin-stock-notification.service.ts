@@ -41,6 +41,7 @@ export interface AdminStockNotificationListItem {
   id: number;
   productId: number;
   productTitle: string;
+  productTitleAr?: string | null;
   productVariantId?: number;
   variantSku?: string;
   email: string;

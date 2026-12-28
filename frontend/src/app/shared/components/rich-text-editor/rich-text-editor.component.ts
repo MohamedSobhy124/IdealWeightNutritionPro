@@ -1,7 +1,9 @@
 import {
   Component,
+  effect,
   ElementRef,
   forwardRef,
+  inject,
   Input,
   OnDestroy,
   ViewChild,
@@ -10,6 +12,21 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import Quill from 'quill';
+import { ADMIN_UI, AdminUiKey } from '../../../core/i18n/admin-ui-text';
+import { LocaleService } from '../../../core/services/locale.service';
+
+/** What a screen reader calls each control of the toolbar. */
+const CONTROL_NAMES: Record<string, AdminUiKey> = {
+  '.ql-bold': 'editorBold',
+  '.ql-italic': 'editorItalic',
+  '.ql-underline': 'editorUnderline',
+  '.ql-strike': 'editorStrike',
+  '.ql-list[value="ordered"]': 'editorNumbered',
+  '.ql-list[value="bullet"]': 'editorBullets',
+  '.ql-link': 'editorLink',
+  '.ql-clean': 'editorClean',
+  '.ql-tooltip input': 'editorEnterLink',
+};
 
 @Component({
   selector: 'app-rich-text-editor',
@@ -32,10 +49,16 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
   @Input() placeholder = '';
   @Input() direction: 'ltr' | 'rtl' = 'ltr';
 
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly locale = inject(LocaleService);
   private quill?: Quill;
   private pendingValue = '';
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
+
+  constructor() {
+    effect(() => this.nameControls());
+  }
 
   ngAfterViewInit(): void {
     this.quill = new Quill(this.host.nativeElement, {
@@ -53,6 +76,7 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
     });
 
     this.host.nativeElement.querySelector('.ql-editor')?.setAttribute('dir', this.direction);
+    this.nameControls();
     if (this.pendingValue) this.show(this.pendingValue);
 
     this.quill.on('text-change', () => {
@@ -62,6 +86,26 @@ export class RichTextEditorComponent implements ControlValueAccessor, AfterViewI
     this.quill.on('selection-change', (range) => {
       if (!range) this.onTouched();
     });
+  }
+
+  /** Quill's own texts are English. Those it draws with CSS come from variables that are set here. */
+  private nameControls(): void {
+    const text = (key: AdminUiKey) => this.locale.pick(ADMIN_UI[key].en, ADMIN_UI[key].ar);
+    const drawn = {
+      normal: text('editorNormal'),
+      'heading-1': `${text('editorHeading')} 1`,
+      'heading-2': `${text('editorHeading')} 2`,
+      'heading-3': `${text('editorHeading')} 3`,
+      'open-link': text('editorOpenLink'),
+      'enter-link': text('editorEnterLink'),
+      edit: text('edit'),
+      save: text('save'),
+      remove: text('remove'),
+    };
+    for (const [name, value] of Object.entries(drawn)) this.element.style.setProperty(`--editor-${name}`, JSON.stringify(value));
+    for (const [control, key] of Object.entries(CONTROL_NAMES)) {
+      this.element.querySelector(control)?.setAttribute('aria-label', text(key));
+    }
   }
 
   ngOnDestroy(): void {

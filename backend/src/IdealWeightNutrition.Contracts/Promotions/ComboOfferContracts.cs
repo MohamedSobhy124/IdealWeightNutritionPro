@@ -6,6 +6,7 @@ public sealed class ComboOfferSummaryDto
     public required string Name { get; init; }
     public string? NameAr { get; init; }
     public string? Description { get; init; }
+    public string? DescriptionAr { get; init; }
     public required string ImageUrl { get; init; }
     public required decimal ComboPrice { get; init; }
     public required decimal OriginalPrice { get; init; }
@@ -37,6 +38,7 @@ public sealed class ComboOfferDetailDto
     public required string Name { get; init; }
     public string? NameAr { get; init; }
     public string? Description { get; init; }
+    public string? DescriptionAr { get; init; }
     public required string ImageUrl { get; init; }
     public required decimal ComboPrice { get; init; }
     public required decimal OriginalPrice { get; init; }

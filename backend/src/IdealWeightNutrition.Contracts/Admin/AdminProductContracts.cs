@@ -17,6 +17,7 @@ public sealed class AdminProductListItemDto
 {
     public required int Id { get; init; }
     public required string Title { get; init; }
+    public string? TitleAr { get; init; }
     public required string Slug { get; init; }
     public required string ImageUrl { get; init; }
     public required decimal Price { get; init; }
@@ -24,7 +25,9 @@ public sealed class AdminProductListItemDto
     public required int StockQuantity { get; init; }
     public required string ProductType { get; init; }
     public string? CategoryName { get; init; }
+    public string? CategoryNameAr { get; init; }
     public string? BrandName { get; init; }
+    public string? BrandNameAr { get; init; }
     public required bool IsDeleted { get; init; }
     public DateTime? ExpiryDate { get; init; }
     public required bool InStock { get; init; }
@@ -84,7 +87,9 @@ public sealed class AdminProductDetailDto
     public int CategoryId { get; init; }
     public int? BrandId { get; init; }
     public string? CategoryName { get; init; }
+    public string? CategoryNameAr { get; init; }
     public string? BrandName { get; init; }
+    public string? BrandNameAr { get; init; }
     public required bool IsDeleted { get; init; }
     public DateTime? ExpiryDate { get; init; }
     public required IReadOnlyList<AdminProductVariantDto> Variants { get; init; }

@@ -157,7 +157,7 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
         var combo = await AddComboAsync(db);
         await Combos(db).AddItemAsync(combo.Id, Item(simple.Id, 2));
         await Combos(db).AddItemAsync(combo.Id, new AddAdminComboOfferItemRequest { ProductId = variable.Id, ProductVariantId = large.Id, Quantity = 1 });
-        Assert.Equal([50m, 45m], (await Combos(db).GetAsync(combo.Id))!.Items.Select(i => i.NormalPrice));
+        Assert.Equal([(50m, "Test"), (45m, "Test")], (await Combos(db).GetAsync(combo.Id))!.Items.Select(i => (i.NormalPrice ?? 0, i.ProductTitleAr)));
         await using var fresh = _fixture.CreateContext();
         Assert.Equal(145, (await Combos(fresh).ListAsync(includeDeleted: false)).Single(c => c.Id == combo.Id).NormalPrice);
     }

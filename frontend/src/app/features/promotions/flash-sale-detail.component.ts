@@ -138,7 +138,7 @@ export class FlashSaleDetailComponent implements OnInit {
       title: sale.name,
       titleAr: sale.nameAr,
       description: plainText(sale.description, 160) || plainText(`Limited-time flash sale${upToEn}: ${names}.`, 160),
-      descriptionAr: plainText(`عرض خاطف لفترة محدودة${upToAr}: ${namesAr}.`, 160),
+      descriptionAr: plainText(sale.descriptionAr, 160) || plainText(`عرض خاطف لفترة محدودة${upToAr}: ${namesAr}.`, 160),
       imageUrl: sale.imageUrl,
       imageAlt: this.saleName(sale),
       path,

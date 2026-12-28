@@ -11,6 +11,7 @@ public class AdminServiceOfferListItemDto
     public required int Id { get; init; }
     public required int ServiceSubscriptionId { get; init; }
     public required string ServiceTitle { get; init; }
+    public string? ServiceTitleAr { get; init; }
     public int? PromoCodeId { get; init; }
     public string? PromoCode { get; init; }
     public required AdminServiceDiscountType DiscountType { get; init; }

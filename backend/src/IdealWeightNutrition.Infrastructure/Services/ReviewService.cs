@@ -250,8 +250,9 @@ internal sealed class ReviewService : IReviewService
                 r.Comment.Contains(term)
                 || _db.Users.Any(u => u.Id == r.UserId
                     && ((u.Name != null && u.Name.Contains(term)) || (u.Email != null && u.Email.Contains(term))))
-                || _db.Products.Any(p => p.Id == r.ProductId && p.Title.Contains(term))
-                || _db.ServiceSubscriptions.Any(s => s.Id == r.ServiceSubscriptionId && s.Title.Contains(term)));
+                || _db.Products.Any(p => p.Id == r.ProductId && (p.Title.Contains(term) || p.TitleAr.Contains(term)))
+                || _db.ServiceSubscriptions.Any(s => s.Id == r.ServiceSubscriptionId
+                    && (s.Title.Contains(term) || (s.TitleAr != null && s.TitleAr.Contains(term)))));
         }
 
         var total = await query.CountAsync(cancellationToken);
@@ -293,8 +294,10 @@ internal sealed class ReviewService : IReviewService
                 Id = r.Id,
                 ProductId = r.ProductId,
                 ProductTitle = product?.Title,
+                ProductTitleAr = product?.TitleAr,
                 ServiceSubscriptionId = r.ServiceSubscriptionId,
                 ServiceTitle = service?.Title,
+                ServiceTitleAr = service?.TitleAr,
                 ReviewType = r.ServiceSubscriptionId.HasValue ? "Service" : "Product",
                 UserName = user?.Name ?? user?.UserName ?? user?.Email ?? "Anonymous",
                 Rating = r.Rating,

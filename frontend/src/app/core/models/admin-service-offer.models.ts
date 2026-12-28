@@ -6,6 +6,7 @@ export interface AdminServiceOfferListItem {
   id: number;
   serviceSubscriptionId: number;
   serviceTitle: string;
+  serviceTitleAr?: string | null;
   promoCodeId?: number | null;
   promoCode?: string | null;
   discountType: ServiceDiscountType;

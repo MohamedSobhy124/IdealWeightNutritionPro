@@ -68,7 +68,7 @@
 
   <ng-template uiCell="serviceTitle" let-row>
 
-    <a [routerLink]="['/admin/service-offers', $any(row).id]" class="font-semibold text-brand-600 hover:underline">{{ $any(row).serviceTitle }}</a>
+    <a [routerLink]="['/admin/service-offers', $any(row).id]" class="font-semibold text-brand-600 hover:underline">{{ displayName($any(row)) }}</a>
 
   </ng-template>
 
