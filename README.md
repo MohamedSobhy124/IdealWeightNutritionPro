@@ -36,12 +36,8 @@ modernization/
 
 ### 1. Database
 
-Connect SSMS to **`.`** → database **`db_ac153b_idealweightdb`** (Windows Authentication).  
-Apply migrations if needed:
-
-```powershell
-.\modernization\scripts\apply-database.ps1
-```
+Connect SSMS to **`MSOBHI-20175\SQLEXPRESS`** → database **`db_ac153b_idealweightdb`** (Windows Authentication).  
+In Development the API adds missing tables and columns by itself when it starts.
 
 See [docs/LOCAL-DEV.md](docs/LOCAL-DEV.md) for full SSMS and connection-string details.
 
@@ -71,8 +67,7 @@ npm start
 ```
 
 - App: `http://localhost:4200`
-- `/api` requests are proxied to `https://localhost:7128` (`proxy.conf.json`)
-- If HTTPS proxy fails: run API with `--launch-profile http`, then `npm run start:http-api`
+- `/api` requests are proxied to `http://localhost:5228` (`proxy.conf.json`), which works with both launch profiles
 
 ### Docker (optional Redis / SQL Server)
 

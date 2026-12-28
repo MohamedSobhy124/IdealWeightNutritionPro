@@ -1,8 +1,11 @@
+/** For `npm start` and the tests: everything stays on this computer. Published builds use environment.prod.ts. */
 export const environment = {
   production: false,
-  apiBaseUrl: 'https://idealweight-001-site1.ftempurl.com/api',
+  /** The dev server passes this on to the local API (proxy.conf.json). */
+  apiBaseUrl: '/api',
   signalRHubUrl: '/hubs/notifications',
-  legacyAssetsBaseUrl: 'https://idealweight-001-site1.ftempurl.com',
+  /** Stored pictures come from the local API itself: the shop has its own files under /images. */
+  legacyAssetsBaseUrl: 'http://localhost:5228',
   siteName: 'Ideal Weight Nutrition',
   siteNameAr: 'ايديال ويت للتغذية',
   siteUrl: 'https://idealweightnutrition.ae',

@@ -7,53 +7,40 @@ Your machine already has the legacy database locally. Connect in **SSMS** with:
 | Setting | Value |
 |--------|--------|
 | Server type | Database Engine |
-| Server name | `.` or `(local)` or `localhost` |
+| Server name | `MSOBHI-20175\SQLEXPRESS` |
 | Authentication | Windows Authentication |
 | Database | `db_ac153b_idealweightdb` |
 
-### Apply / update schema (migrations)
+### Missing tables and columns
 
-From the repo root in PowerShell:
-
-```powershell
-.\modernization\scripts\apply-database.ps1
-```
-
-Optional SQL login (e.g. Docker):
-
-```powershell
-.\modernization\scripts\apply-database.ps1 -Server "localhost,1433" -SqlUser "sa" -SqlPassword "Your_strong_Password123"
-```
+In Development the API adds them by itself when it starts: it runs the `2026-12` scripts in `backend/sql`. They can run more than once.
 
 ### API connection string
 
-`modernization/backend/src/IdealWeightNutrition.Api/appsettings.Development.json` is set to:
+`backend/src/IdealWeightNutrition.Api/appsettings.Development.json` is set to:
 
 ```
-Server=.;Database=db_ac153b_idealweightdb;Integrated Security=True;TrustServerCertificate=True
+Server=MSOBHI-20175\SQLEXPRESS;Database=db_ac153b_idealweightdb;Integrated Security=True;TrustServerCertificate=True
 ```
+
+`appsettings.Development.local.json` (not in git) is read last. A `ConnectionStrings` entry there wins, so keep the hosted one switched off.
+
+**Careful:** that file can also hold the live keys for payments and email. With them, a refund, an online payment or an email from your local shop is real, and the local database holds real customers.
 
 Redis is disabled in Development (`Redis:ConnectionString` is empty) so the API uses in-memory cache and does not require `localhost:6379`.
-
-Override with user secrets if needed:
-
-```bash
-cd modernization/backend/src/IdealWeightNutrition.Api
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.;Database=db_ac153b_idealweightdb;Integrated Security=True;TrustServerCertificate=True"
-```
 
 ---
 
 ## 2. Backend API
 
 ```bash
-cd modernization/backend
+cd backend
 dotnet run --project src/IdealWeightNutrition.Api --launch-profile https
 ```
 
 - Swagger: https://localhost:7128/swagger  
 - Health: https://localhost:7128/api/health  
-- HTTP (no TLS): http://localhost:5228 — use launch profile `http` or `npm run start:http-api` on the frontend
+- HTTP (no TLS): http://localhost:5228 — works with both launch profiles, `https` and `http`
 
 Trust the dev HTTPS certificate once:
 
@@ -66,19 +53,16 @@ dotnet dev-certs https --trust
 ## 3. Frontend (proxied to API)
 
 ```bash
-cd modernization/frontend
+cd frontend
 npm install
 npm start
 ```
 
 - App: http://localhost:4200  
-- API calls go to `/api/*` → proxied to `https://localhost:7128` (`proxy.conf.json`)
-
-If HTTPS proxy fails, run the API with `--launch-profile http` and use:
-
-```bash
-npm run start:http-api
-```
+- API calls go to `/api/*` → proxied to `http://localhost:5228` (`proxy.conf.json`)
+- Stored pictures come straight from `http://localhost:5228`. The shop's own pictures are in `frontend/public/images`
+- `src/environments/environment.ts` holds these addresses. Published builds use `environment.prod.ts`
+- Google sign-in goes to `https://localhost:7128`, so it needs the `https` launch profile. It returns to port 4200, and so do online payments (`App:FrontendBaseUrl`)
 
 ---
 
