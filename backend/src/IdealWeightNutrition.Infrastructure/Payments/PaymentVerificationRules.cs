@@ -144,6 +144,10 @@ public static class PaymentVerificationRules
     public static bool TamaraIndicatesAuthorised(string? status) =>
         status?.Contains("authorised", StringComparison.OrdinalIgnoreCase) == true;
 
+    /// <summary>Tamara stands behind the payment: it was authorised, or the money was taken already.</summary>
+    public static bool TamaraIndicatesConfirmed(string? status) =>
+        TamaraIndicatesAuthorised(status) || string.Equals(status, "fully_captured", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// A cancellation is acted on only when Tamara's own API (not the webhook body) says the
     /// order was cancelled, declined or expired.

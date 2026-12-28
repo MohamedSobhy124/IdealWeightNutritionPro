@@ -149,6 +149,8 @@ internal sealed class OrderGateway : IOrderGateway
         }
         if (Mentions(status, "cancel"))
             return (true, false, "Cancelled with Tamara.");
+        if (Mentions(status, "declin", "expire"))
+            return (true, false, "This payment is no longer open at Tamara.");
         if (Mentions(status, "approved"))
         {
             return (false, false,

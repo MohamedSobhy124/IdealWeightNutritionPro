@@ -94,6 +94,8 @@ public sealed class GatewayStaffDatabaseTests : IClassFixture<LocalDbFixture>, I
     [Theory]
     [InlineData("authorised", true, false, "Cancelled with Tamara.", 1)]
     [InlineData("canceled", true, false, "Cancelled with Tamara.", 0)]
+    [InlineData("declined", true, false, "This payment is no longer open at Tamara.", 0)]
+    [InlineData("expired", true, false, "This payment is no longer open at Tamara.", 0)]
     [InlineData("approved", false, false, "Tamara cancellation failed: Order cannot be cancelled. Current status: approved.", 0)]
     [InlineData("fully_captured", false, true, "Tamara has already captured this payment (the order shipped). Use a refund instead of cancelling.", 0)]
     [InlineData("fully_refunded", false, true, "Tamara has already captured this payment (the order shipped). Use a refund instead of cancelling.", 0)]

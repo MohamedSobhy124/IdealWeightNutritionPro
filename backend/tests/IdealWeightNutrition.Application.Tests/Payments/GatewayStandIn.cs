@@ -19,7 +19,7 @@ internal sealed class GatewayStandIn : IDisposable
     public const string TabbyPayment = "tabby-payment";
     public const string TamaraOrder = "tamara-order";
 
-    private readonly HttpListener _listener = new();
+    private readonly HttpListener _listener;
     private readonly ConcurrentDictionary<string, Payment> _payments = new();
     private readonly ConcurrentDictionary<string, (int Status, object Answer)> _refusals = new();
 
@@ -27,13 +27,31 @@ internal sealed class GatewayStandIn : IDisposable
 
     public GatewayStandIn()
     {
-        using var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        Url = $"http://localhost:{((IPEndPoint)probe.LocalEndpoint).Port}";
-        probe.Stop();
-        _listener.Prefixes.Add(Url + "/");
-        _listener.Start();
+        (_listener, Url) = Listen();
         _ = Task.Run(ServeAsync);
+    }
+
+    /// <summary>A free port can be reserved by Windows or taken by another test run, so it tries a few.</summary>
+    private static (HttpListener Listener, string Url) Listen()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            using var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var url = $"http://localhost:{((IPEndPoint)probe.LocalEndpoint).Port}";
+            probe.Stop();
+            var listener = new HttpListener();
+            listener.Prefixes.Add(url + "/");
+            try
+            {
+                listener.Start();
+                return (listener, url);
+            }
+            catch (HttpListenerException) when (attempt < 10)
+            {
+                // Its port is not ours. Take the next one.
+            }
+        }
     }
 
     public string Url { get; }
@@ -59,6 +77,8 @@ internal sealed class GatewayStandIn : IDisposable
 
     /// <summary>Requests whose address ends like this get this answer instead.</summary>
     public void Refuse(string pathEnd, int status, object answer) => _refusals[pathEnd] = (status, answer);
+
+    public void StopRefusing(string pathEnd) => _refusals.TryRemove(pathEnd, out _);
 
     public IEnumerable<string> Paths => Calls.Select(c => $"{c.Method} {c.Path}");
 

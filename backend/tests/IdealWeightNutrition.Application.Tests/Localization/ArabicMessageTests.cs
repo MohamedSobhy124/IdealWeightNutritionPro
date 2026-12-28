@@ -23,7 +23,8 @@ public sealed class ArabicMessageTests
     [
         // Order history and notes to the gateway
         "Tamara payment was already captured.", "Tamara payment captured", "Cancelled with ", "Refund for order ",
-        "No card payment was started at Geidea.", "This payment is no longer open at Tabby.", "Checked by staff: not sent.", "Amount: AED ",
+        "No card payment was started at Geidea.", "This payment is no longer open at Tabby.", "This payment is no longer open at Tamara.",
+        "Checked by staff: not sent.", "Amount: AED ",
         "Tamara cancels a payment only after it was authorised.",
         // Set-up mistakes and calls no page makes
         "a decimal column type", "is not configured.", "Geidea requires a public HTTPS callback URL.", "Invalid payload", "Unknown theme",

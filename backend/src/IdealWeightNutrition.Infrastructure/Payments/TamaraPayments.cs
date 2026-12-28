@@ -163,7 +163,9 @@ internal sealed class TamaraPayments
             return (new(PaymentCheckResult.Unclear, $"Tamara order could not be matched to this {target.Kind}."), null);
         }
 
-        if (details.Success && PaymentVerificationRules.TamaraIndicatesApproved(details.Status))
+        if (details.Success
+            && (PaymentVerificationRules.TamaraIndicatesApproved(details.Status)
+                || PaymentVerificationRules.TamaraIndicatesConfirmed(details.Status)))
         {
             if (details.TotalAmount is { } paid && !PaymentVerificationRules.AmountsMatch(target.Amount, paid))
             {
@@ -173,11 +175,9 @@ internal sealed class TamaraPayments
                 return (new(PaymentCheckResult.Unclear, "Tamara payment amount does not match the order total."), details.OrderId);
             }
 
-            // Never cut short from here on: Tamara may already be working on it.
-            if (!PaymentVerificationRules.TamaraIndicatesAuthorised(details.Status))
-                await _clients.Tamara.AuthorizeOrderAsync(tamaraOrderId);
-
-            return (new(PaymentCheckResult.Paid, "Tamara payment approved."), details.OrderId);
+            return (PaymentVerificationRules.TamaraIndicatesConfirmed(details.Status)
+                ? new(PaymentCheckResult.Paid, "Tamara payment approved.")
+                : await ConfirmAsync(target, tamaraOrderId), details.OrderId);
         }
 
         var authorised = await _clients.Tamara.AuthorizeOrderAsync(tamaraOrderId);
@@ -185,6 +185,26 @@ internal sealed class TamaraPayments
             ? new(PaymentCheckResult.Paid, "Tamara payment authorized.")
             : PaymentCheck.ForUnapprovedTamara(
                 details, details.Message ?? authorised.Message ?? "Tamara payment verification failed."), null);
+    }
+
+    /// <summary>
+    /// The customer has finished at Tamara. That is not a payment yet: Tamara drops it after 72 hours
+    /// unless it is authorised. Never cut short, because Tamara may already be working on it.
+    /// </summary>
+    private async Task<PaymentCheck> ConfirmAsync(PaymentTarget target, string tamaraOrderId)
+    {
+        var authorised = await _clients.Tamara.AuthorizeOrderAsync(tamaraOrderId);
+        if (authorised.Success)
+            return new(PaymentCheckResult.Paid, "Tamara payment authorized.");
+
+        // The webhook and the returning customer can ask at the same moment, and an answer can get lost.
+        var now = await _clients.Tamara.GetOrderDetailsAsync(tamaraOrderId);
+        if (now.Success && PaymentVerificationRules.TamaraIndicatesConfirmed(now.Status))
+            return new(PaymentCheckResult.Paid, "Tamara payment authorized.");
+
+        _logger.LogWarning(
+            "Tamara did not confirm the payment of {EntityType} {EntityId}: {Message}", target.Kind, target.Id, authorised.Message);
+        return new(PaymentCheckResult.Unclear, $"The customer finished at Tamara, but Tamara did not confirm the payment: {authorised.Message}");
     }
 
     private async Task<TamaraPaymentResponse> StartAsync(TamaraPaymentRequest request, CancellationToken cancellationToken)

@@ -118,6 +118,7 @@ public sealed class GatewayCallDatabaseTests : IClassFixture<LocalDbFixture>, ID
     [InlineData(Geidea, "InProgress", "Success", 0)]
     [InlineData(Tamara, "new", "approved", 2)] // tries to authorise at every check, and once it is approved
     [InlineData(Tamara, "new", "authorised", 1)]
+    [InlineData(Tamara, "new", "fully_captured", 1)]
     [InlineData(Tabby, "CREATED", "AUTHORIZED", 0)]
     [InlineData(Tabby, "CREATED", "CLOSED", 0)]
     public async Task A_payment_counts_once_the_gateway_confirms_it(string gateway, string open, string paid, int authorised)
@@ -279,6 +280,79 @@ public sealed class GatewayCallDatabaseTests : IClassFixture<LocalDbFixture>, ID
         Assert.Equal(ServicePayments.Approved, (await StoredPurchaseAsync(paidPurchase.Id)).PaymentStatus);
         var lost = await StoredPurchaseAsync(lostPurchase.Id);
         Assert.Equal(("Cancelled", PaymentStatuses.Rejected), (lost.Status, lost.PaymentStatus));
+    }
+
+    // ---- PAY-31: the customer finished at Tamara, and Tamara does not confirm
+
+    [Theory]
+    [InlineData(500, true)]
+    [InlineData(409, true)]
+    [InlineData(500, false)]
+    [InlineData(409, false)]
+    public async Task An_unconfirmed_tamara_payment_waits_until_tamara_confirms_or_ends_it(int refusal, bool confirmedLater)
+    {
+        await using var db = _fixture.CreateContext();
+        var (order, _, _) = await OrderAsync(db, Tamara, minutesOld: 30);
+        var purchase = await PurchaseAsync(db, Tamara, minutesOld: 30);
+        order.SessionId = order.PaymentIntentId = $"tm-{order.Id}";
+        purchase.SessionId = $"tm-{purchase.Id}";
+        await db.SaveChangesAsync();
+        AtTamara("approved");
+        _gateways.Refuse("/authorise", refusal, new { message = "Not now" });
+
+        Assert.False((await Payments(db).HandleTamaraReturnAsync(order.Id, "success", null, null, "guest")).IsPaid);
+        Assert.False((await Payments(db).CompleteServicePurchaseAsync(purchase.Id)).IsPaid);
+        Assert.False((await Payments(db).HandleTamaraWebhookAsync(new() { OrderId = order.SessionId, OrderStatus = "approved" }, $"Bearer {TamaraToken}")).Success);
+        await RunJobAsync();
+        Assert.Equal((OrderStatuses.Pending, PaymentStatuses.Pending), await StateAsync(order.Id));
+        Assert.True((await StoredOrderAsync(order.Id)).StockTaken);
+        Assert.Equal(("Active", PaymentStatuses.Pending), await PurchaseStateAsync(purchase.Id));
+
+        if (confirmedLater)
+            _gateways.StopRefusing("/authorise");
+        else
+            AtTamara("expired");
+        await RunJobAsync();
+
+        Assert.Equal(
+            confirmedLater ? (OrderStatuses.Paid, PaymentStatuses.Paid) : (OrderStatuses.Cancelled, PaymentStatuses.Rejected),
+            await StateAsync(order.Id));
+        Assert.Equal(confirmedLater, (await StoredOrderAsync(order.Id)).StockTaken);
+        Assert.Equal(
+            confirmedLater ? ("Active", ServicePayments.Approved) : ("Cancelled", PaymentStatuses.Rejected),
+            await PurchaseStateAsync(purchase.Id));
+
+        void AtTamara(string status)
+        {
+            Answers(Tamara, order.Id.ToString(), status, order.OrderTotal, order.SessionId);
+            Answers(Tamara, purchase.Id.ToString(), status, purchase.AmountPaid, purchase.SessionId);
+        }
+
+        async Task RunJobAsync()
+        {
+            await using var own = _fixture.CreateContext();
+            await Payments(own).VerifyPendingPaymentsAsync();
+        }
+    }
+
+    /// <summary>The webhook and the customer arrive together: Tamara refuses the second confirmation.</summary>
+    [Fact]
+    public async Task A_payment_that_was_confirmed_in_the_same_moment_is_paid()
+    {
+        await using var db = _fixture.CreateContext();
+        var (order, _, _) = await OrderAsync(db, Tamara);
+        order.SessionId = order.PaymentIntentId = $"tm-{order.Id}";
+        await db.SaveChangesAsync();
+        Answers(Tamara, order.Id.ToString(), "approved", order.OrderTotal, order.SessionId);
+        _gateways.HoldPath = "/authorise";
+
+        var answer = Payments(db).CompleteAsync(order.Id, null, "guest");
+        await _gateways.Held.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        Answers(Tamara, order.Id.ToString(), "authorised", order.OrderTotal, order.SessionId);
+        _gateways.Release.TrySetResult();
+
+        Assert.True((await answer).IsPaid);
+        Assert.Equal((OrderStatuses.Paid, PaymentStatuses.Paid), await StateAsync(order.Id));
     }
 
     // ---- service purchases that were not paid, or late
