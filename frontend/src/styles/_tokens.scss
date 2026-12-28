@@ -12,14 +12,14 @@
   --rgb-brand-200: 163 214 192;
   --rgb-brand-300: 107 186 152;
   --rgb-brand-400: 36 154 114;
-  --rgb-brand-500: 9 100 78;
-  --rgb-brand-600: 8 82 67;
-  --rgb-brand-700: 7 74 60;
-  --rgb-brand-800: 5 58 47;
-  --rgb-brand-900: 8 44 36;
+  --rgb-brand-500: 12 122 92;
+  --rgb-brand-600: 11 106 86;
+  --rgb-brand-700: 11 106 86;
+  --rgb-brand-800: 8 82 67;
+  --rgb-brand-900: 12 61 50;
   /* Solid emerald for primary buttons — same in dark mode, white label. */
-  --rgb-brand-solid: 7 74 60;
-  --rgb-brand-solid-hover: 4 54 44;
+  --rgb-brand-solid: 11 106 86;
+  --rgb-brand-solid-hover: 8 82 67;
   /* Fills that carry white text. Unlike their namesakes they stay the same in
      dark mode, where those turn pale and white text on them disappears. */
   --rgb-berry-solid: 206 52 96;
@@ -28,7 +28,7 @@
   --rgb-citrus-solid: 194 65 12;
   --rgb-danger-solid: 180 35 24;
   /* Deep forest fills (footer, scrims). Does not invert in dark mode. */
-  --rgb-forest-deep: 4 40 33;
+  --rgb-forest-deep: 8 56 46;
   /* "Night" stage — near-black forest for hero, promo and brand bands.
      Never inverts: these bands are dark in both themes. */
   --rgb-night: 9 26 22;
@@ -63,13 +63,6 @@
 
   /* ---- Product image stage ---------------------------------------------- */
   --rgb-stage: 246 248 246;
-
-  /* Offers: yellow blocks with dark text, one red for discounts and low stock, soft green behind photos. */
-  --rgb-deal: 255 228 133;
-  --rgb-deal-fg: 10 43 35;
-  --rgb-deal-red: 190 45 14;
-  --rgb-deal-red-solid: 207 52 16;
-  --rgb-photo: 234 243 238;
 
   /* ---- Contact channel colors ------------------------------------------- */
   --rgb-contact-phone: 23 92 211;
@@ -247,8 +240,8 @@
   --rgb-brand-700: 186 236 214;
   --rgb-brand-800: 210 242 226;
   --rgb-brand-900: 224 246 234;
-  --rgb-brand-solid: 7 74 60;
-  --rgb-brand-solid-hover: 4 54 44;
+  --rgb-brand-solid: 11 106 86;
+  --rgb-brand-solid-hover: 8 82 67;
 
   --rgb-lime: 200 240 78;
   --rgb-lime-soft: 32 48 28;
@@ -275,9 +268,6 @@
   --grad-text: linear-gradient(100deg, rgb(142 222 192) 0%, rgb(94 210 226) 100%);
 
   --rgb-stage: 22 30 26;
-  --rgb-deal-red: 255 148 116;
-  /* Stays light: photos with a white background blend into it. */
-  --rgb-photo: 226 235 230;
 
   --rgb-ink-50: 16 24 22;
   --rgb-ink-100: 22 32 28;

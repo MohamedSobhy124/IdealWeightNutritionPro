@@ -2,6 +2,10 @@
   display: block;
 }
 
+.app-storefront {
+  background: transparent;
+}
+
 .storefront-main {
   position: relative;
   /* The footer starts below the first screen, so a page that is still loading cannot push it down. */

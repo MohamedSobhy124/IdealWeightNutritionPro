@@ -1333,3 +1333,7 @@ Chosen by the owner after seeing part 1.
 **Verified.** 231 frontend tests (1 new) and the production build. The home page at 320 to 1920 px in Arabic and English, dark mode on phone and desktop, and a tap on a goal opening the finder.
 
 **Not verified.** Running flash sales and combos (the test data has none), and the blog photos, which come from another website and did not load in the test browser.
+
+### New look undone (28 December 2026)
+
+The owner asked to undo the whole new look. The four sections above no longer describe the shop: every frontend file is back to the version before "New look, part 1" (commit 8989558). The new look stays in the git history (commits d0a64ca, 3a9c918, 765c9f6 and 36eb076). All earlier fixes stay, and the API and the database were never part of it.

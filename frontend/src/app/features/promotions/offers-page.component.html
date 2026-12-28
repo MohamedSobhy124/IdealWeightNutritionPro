@@ -109,7 +109,6 @@
         @for (p of discounted(); track p.id) {
           @let pricing = cardPricing(p);
           <ui-product-card
-            [imageFirst]="$index < 4"
             density="compact"
             [alwaysShowActions]="true"
             [title]="productTitle(p)"
@@ -123,7 +122,7 @@
             [inWishlist]="isInWishlist(p.id)"
             [busy]="wishlistBusyId() === p.id || quickAddBusyId() === p.id"
             [flashLabel]="t('flashSaleBadge')"
-            [notifyLabel]="t('stockNotifySubscribe')" [outOfStockLabel]="t('outOfStock')"
+            [outOfStockLabel]="t('outOfStock')"
             [quickAddLabel]="quickAddLabel(p)"
             [wishlistLabel]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
             (toggleWishlist)="toggleWishlist($event, p.id)"

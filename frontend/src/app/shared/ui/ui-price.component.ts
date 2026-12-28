@@ -15,7 +15,7 @@ import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
     <span
       class="font-extrabold tracking-tight"
       [class]="sizeClass()"
-      [class.text-deal-red]="onSale()"
+      [class.text-citrus]="onSale()"
       [class.text-ink-900]="!onSale()"
     >{{ price() | iwnCurrency }}</span>
     @if (onSale()) {

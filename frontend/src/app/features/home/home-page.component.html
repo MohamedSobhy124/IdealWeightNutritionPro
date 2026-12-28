@@ -34,7 +34,6 @@
     [inWishlist]="isInWishlist(p.id)"
     [busy]="wishlistBusyId() === p.id || quickAddBusyId() === p.id"
     [quickAddLabel]="quickAddLabel(p)"
-    [notifyLabel]="t('stockNotifySubscribe')"
     [flashLabel]="t('flashSaleBadge')"
     [outOfStockLabel]="t('outOfStock')"
     [wishlistLabel]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
@@ -53,22 +52,17 @@
     <ui-skeleton height="1.75rem" class="mb-3 block max-w-[12rem]" />
     <div class="product-carousel">
       @for (i of [1, 2, 3, 4]; track i) {
-        <ui-skeleton height="16.5rem" class="product-carousel__item" />
+        <ui-skeleton height="17rem" class="product-carousel__item" />
       }
     </div>
   </div>
 </ng-template>
 
 <div class="home-stack ui-fade-in" [attr.aria-label]="t('homeContent')">
-  <!-- Photo banner with four small promotions -->
-  <div class="home-top">
-    <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" [photos]="heroPhotos()" [maxDiscount]="maxDiscount()" />
-    <app-home-promos [tiles]="promoTiles()" />
-  </div>
+  <!-- 1. Banner slider: live offers + store banner -->
+  <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" [showcase]="heroShowcase()" [maxDiscount]="maxDiscount()" />
 
-  <app-home-shortcuts [items]="shortcuts()" />
-
-  <!-- Flash deals (or hot deals) -->
+  <!-- 4. Flash deals (or hot deals) -->
   @if (loadingPromos()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
@@ -80,47 +74,14 @@
     />
   }
 
-  <!-- How to choose: the supplement finder -->
-  <app-home-finder [goals]="goals()" />
-
-  <!-- Favourites: Best sellers / New / On sale -->
+  <!-- 5. Favourites: Best sellers / New / On sale -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
   } @else {
-    <app-home-tabbed-rail [heading]="t('homeShopPicksTitle')" [tabs]="pickTabs()" [cardTemplate]="productCard" />
+    <app-home-tabbed-rail [heading]="t('homeShopPicksTitle')" icon="star" [tabs]="pickTabs()" [cardTemplate]="productCard" />
   }
 
-  <app-home-deal-boxes [boxes]="dealBoxes()" />
-
-  <!-- Bundles -->
-  <app-home-bundles [combos]="combos()" />
-
-  <!-- Buy again (signed in, with orders) or recently viewed -->
-  @if (personalRail(); as rail) {
-    <section class="home-section" [attr.aria-label]="rail.title">
-      <div class="sec-head">
-        <h2 class="sec-title home-title display-title">
-          {{ rail.title }}
-        </h2>
-      </div>
-      <ui-product-rail [label]="rail.title" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
-        @for (p of rail.products; track p.id) {
-          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
-        }
-      </ui-product-rail>
-    </section>
-  }
-
-  <!-- Shop by goal -->
-  @if (goals().length > 1) {
-    @defer (on viewport) {
-      <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
-    } @placeholder {
-      <div class="home-defer-ph home-defer-ph--goals" aria-hidden="true"></div>
-    }
-  }
-
-  <!-- Collections pair -->
+  <!-- 6. Collections pair -->
   @if (!loadingProducts()) {
     <nav class="collections" [attr.aria-label]="t('homeCollectionsLabel')">
       <a class="col-card" data-kind="offers" routerLink="/offers">
@@ -146,26 +107,53 @@
     </nav>
   }
 
-  <!-- Explore departments -->
-  @if (!loadingProducts()) {
-    <app-home-tabbed-rail [heading]="t('homeDepartmentsTitle')" [tabs]="departmentTabs()" [cardTemplate]="productCard" />
+  <!-- 7. Bundles -->
+  <app-home-bundles [combos]="combos()" />
+
+  <!-- 8. Buy again (signed in, with orders) or recently viewed -->
+  @if (personalRail(); as rail) {
+    <section class="home-section" [attr.aria-label]="rail.title">
+      <div class="sec-head">
+        <h2 class="sec-title display-title">
+          <span class="sec-icon" aria-hidden="true"><span class="material-icons">{{ rail.icon }}</span></span>
+          {{ rail.title }}
+        </h2>
+      </div>
+      <ui-product-rail [label]="rail.title" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+        @for (p of rail.products; track p.id) {
+          <ng-container [ngTemplateOutlet]="productCard" [ngTemplateOutletContext]="{ $implicit: p }" />
+        }
+      </ui-product-rail>
+    </section>
+  }
+
+  <!-- 9. Shop by goal -->
+  @if (goals().length > 1) {
+    @defer (on viewport) {
+      <app-home-goals [goals]="goals()" [cardTemplate]="productCard" />
+    } @placeholder {
+      <div class="home-defer-ph home-defer-ph--goals" aria-hidden="true"></div>
+    }
   }
 
   <!-- Newsletter bar (mid-page, away from the footer's own form) -->
   <app-home-newsletter />
+
+  <!-- 10. Explore departments -->
+  @if (!loadingProducts()) {
+    <app-home-tabbed-rail [heading]="t('homeDepartmentsTitle')" icon="category" [tabs]="departmentTabs()" [cardTemplate]="productCard" />
+  }
 
   <!-- Wellness services -->
   @if (services().length > 0) {
     @defer (on viewport) {
       <app-home-services [services]="services()" />
     } @placeholder {
-      <div class="home-defer-ph home-defer-ph--services" aria-hidden="true"></div>
+      <div class="home-defer-ph home-defer-ph--cards" aria-hidden="true"></div>
     }
   }
 
-  <app-home-why [heading]="t('homeSeoWhyTitle')" [points]="seoPoints()" />
-
-  <!-- Reviews strip -->
+  <!-- 11. Reviews strip -->
   @if (loadingReviews() || displayReviews().length > 0) {
     @defer (on viewport) {
       <app-home-reviews [loading]="loadingReviews()" [reviews]="displayReviews()" [summary]="reviewSummary()" [summaryText]="reviewSummary() ? reviewSummaryText(reviewSummary()!) : ''" />
@@ -183,7 +171,7 @@
     }
   }
 
-  <!-- Discover: our stores -->
+  <!-- 12. Discover: our stores -->
   <app-home-discover
     [storeImage]="storePhoto"
   />
@@ -204,6 +192,15 @@
           <li>{{ point }}</li>
         }
       </ul>
+      <h3 class="home-seo__sub">{{ t('homeSeoWhyTitle') }}</h3>
+      <div class="home-seo__grid">
+        @for (point of seoPoints(); track point.title) {
+          <article>
+            <h4>{{ point.title }}</h4>
+            <p>{{ point.lead }}</p>
+          </article>
+        }
+      </div>
       <h3 class="home-seo__sub">{{ t('homeSeoRangeTitle') }}</h3>
       <p>{{ t('homeSeoRangeLead') }}</p>
       <div class="home-seo__grid">
@@ -248,3 +245,6 @@
     (addToCart)="quickViewAdd()"
   />
 }
+
+<!-- Floating supplement finder (first quiz question in a popover) -->
+<app-finder-launcher />

@@ -40,30 +40,20 @@ export interface HomeHeroPromo {
   savings?: number;
 }
 
-/** A shop photo with its own headline and link. */
-export interface HomeHeroPhoto {
-  kind: 'photo';
-  title: string;
-  lead: string;
-  cta: string;
-  link: unknown[];
-  params?: Record<string, string>;
+/** A real product shown floating on the store banner. */
+export interface HomeHeroShowcase {
   image: string;
-  /** Colour of the panel with the words; green without one. */
-  tone?: 'yellow' | 'mint';
-  /** Part of the photo to keep in view (CSS object-position). */
-  position?: string;
+  link: unknown[];
 }
 
 type BannerSlide =
   | { id: string; kind: 'brand' }
-  | ({ id: string } & HomeHeroPromo)
-  | ({ id: string } & HomeHeroPhoto);
+  | ({ id: string } & HomeHeroPromo);
 
 /**
- * Photo banner at the top of the home page: one per live promotion (real flash
- * sales / combos only), then the store banner (admin video or photo) and the
- * shop photos. The words stand on a coloured panel, never on the photo itself.
+ * Compact banner slider at the top of the home page. One banner per live
+ * promotion (real flash sales / combos only) plus the store banner (admin
+ * video or photo) last. Short on phones so products show in the first screen.
  */
 @Component({
   selector: 'app-home-hero',
@@ -80,16 +70,12 @@ export class HomeHeroComponent {
 
   readonly media = input.required<HomeHeroMedia>();
   readonly promos = input<HomeHeroPromo[]>([]);
-  /** More photo banners after the store banner. */
-  readonly photos = input<HomeHeroPhoto[]>([]);
-  /** Best real discount on sale right now (whole %); from 5 it is the store banner's headline. */
+  /** Up to three real products floating on the store banner. */
+  readonly showcase = input<HomeHeroShowcase[]>([]);
+  /** Best real discount on sale right now (whole %); 5+ shows an "Up to N% off" chip. */
   readonly maxDiscount = input(0);
 
   protected readonly intervalMs = 6000;
-
-  protected toneOf(slide: BannerSlide | undefined): string {
-    return (slide?.kind === 'photo' && slide.tone) || 'green';
-  }
 
   /** Reduced-motion users get the still photo and no autoplay; everyone can pause (WCAG 2.2.2). */
   protected readonly reducedMotion =
@@ -105,7 +91,6 @@ export class HomeHeroComponent {
   protected readonly slides = computed<BannerSlide[]>(() => [
     ...this.promos().map((p, i) => ({ ...p, id: `${p.kind}-${i}` })),
     { id: 'brand', kind: 'brand' },
-    ...this.photos().map((p, i) => ({ ...p, id: `photo-${i}` })),
   ]);
   protected readonly active = signal(0);
   private readonly pageVisible = signal(true);

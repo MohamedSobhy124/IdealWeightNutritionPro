@@ -19,7 +19,6 @@ import { CheckoutSummaryComponent } from './checkout/checkout-summary.component'
 import { ProductBoughtTogetherComponent } from './catalogue/product-bought-together.component';
 import { ProductDetailComponent } from './catalogue/product-detail.component';
 import { ShopPageComponent } from './catalogue/shop-page.component';
-import { HomePageComponent } from './home/home-page.component';
 import { OrderTrackingComponent } from './orders/order-tracking.component';
 import { OffersPageComponent } from './promotions/offers-page.component';
 import { ServiceDetailComponent } from './services/service-detail.component';
@@ -38,7 +37,6 @@ async function setUp() {
         { path: 'offers', component: OffersPageComponent },
         { path: 'orders', component: MyOrdersComponent },
         { path: 'track', component: OrderTrackingComponent },
-        { path: 'home', component: HomePageComponent },
         { path: 'cart', component: CartPageComponent },
         { path: 'product/:slug', component: ProductDetailComponent },
         { path: 'services/:id', component: ServiceDetailComponent },
@@ -233,91 +231,6 @@ describe('Cart', () => {
 });
 
 /** CUS-50. The same product can be in the cart twice, with two options. */
-describe('The new shop look', () => {
-  beforeEach(setUp);
-
-  const listItem = (id: number, extra: object = {}) => ({
-    id, slug: `p${id}`, title: `Product ${id}`, titleAr: `منتج ${id}`, price: 100, listPrice: 100, inStock: true, stockQuantity: 5,
-    productType: 'Simple', imageUrl: `/p${id}.webp`, isNew: false, isTrending: false, ...extra,
-  });
-
-  it('the cart suggests popular products that are not in it, and adding one updates the cart', async () => {
-    await open('/cart', CartPageComponent);
-    answer('/cart', { ...cart(cartItem('a')), freeDelivery: { available: true, threshold: 200, qualifies: false, amountRemaining: 190 } });
-    answer('/flash-sales/product-prices', []);
-    answer('/products', { items: [listItem(1), listItem(2)], totalCount: 2, page: 1, pageSize: 16 });
-    const more = () => page().querySelector('.cart-more')!;
-    expect(more().textContent).toContain('Add these to reach free delivery');
-    expect(more().querySelectorAll('ui-product-card').length).withContext('product 1 is in the cart').toBe(1);
-
-    (more().querySelector('.product-card__add') as HTMLElement).click();
-    const added = waiting('/cart/items')[0];
-    expect(added.request.body.productId).toBe(2);
-    added.flush(cart(cartItem('a'), cartItem('b', { productId: 2 })));
-    expect(page().querySelectorAll('.cart-line').length).toBe(2);
-    expect(page().querySelector('.cart-more')).toBeNull();
-  });
-
-  it('the cart stays complete when the suggestions cannot be loaded', async () => {
-    await open('/cart', CartPageComponent);
-    answer('/cart', cart(cartItem('a')));
-    fail('/products', 500);
-    expect(page().querySelectorAll('.cart-line').length).toBe(1);
-    expect(page().querySelector('.cart-more')).toBeNull();
-  });
-
-  it('the product page names the end of a sale only when it can only be that sale', async () => {
-    const sale = (id: number) => ({ id, name: 'S', endDate: '2099-01-01T00:00:00Z', productCount: 1 });
-    for (const [sales, known] of [[[sale(1)], true], [[sale(1), sale(2)], false]] as const) {
-      const product = await open(`/product/x${sales.length}`, ProductDetailComponent);
-      answer(`/products/x${sales.length}`, productBody(7, `x${sales.length}`));
-      answer('/flash-sales/product-prices', [{ productId: 7, flashSalePrice: 5 }]);
-      answer('/flash-sales', [...sales]);
-      expect(product.saleEndsAt() !== null).withContext(`${sales.length} sales`).toBe(known);
-      expect(!!page().querySelector('.pd-flash app-flash-sale-countdown')).toBe(known);
-      await harness.navigateByUrl('/elsewhere');
-    }
-  });
-
-  it('a flavour shows the photo of its own variant', async () => {
-    await open('/product/v', ProductDetailComponent);
-    answer('/products/v', {
-      ...productBody(8, 'v'), productType: 'Variable',
-      options: [{ id: 1, name: 'Flavour', nameAr: '', values: [{ id: 11, value: 'Mint', valueAr: '' }, { id: 12, value: 'Plain', valueAr: '' }] }],
-      variants: [{ id: 1, price: 10, stockQuantity: 1, imageUrl: '/mint.webp', optionValueIds: [11] }, { id: 2, price: 10, stockQuantity: 1, optionValueIds: [12] }],
-    });
-    const chips = [...page().querySelectorAll('.product-option-chip')];
-    expect(chips.map((chip) => !!chip.querySelector('img'))).toEqual([true, false]);
-  });
-
-  it('the home page builds its boxes and tiles from what the shop has', async () => {
-    const home = await open('/home', HomePageComponent);
-    const snacks = { id: 3, name: 'Healthy Foods', nameAr: 'أغذية' };
-    home.categories.set([snacks]);
-    home.categorySections.set([
-      { category: snacks, products: [listItem(1, { price: 40, listPrice: 40 }), listItem(2, { price: 6, listPrice: 6 }), listItem(3, { price: 90, listPrice: 100 }), listItem(4), listItem(5, { price: 1, listPrice: 1, inStock: false })] },
-      { category: { id: 4, name: 'Small', nameAr: '' }, products: [listItem(6), listItem(7)] },
-    ] as never);
-    expect(home.dealBoxes().map((box) => box.id)).withContext('only full boxes').toEqual(['c3']);
-    expect(home.dealBoxes()[0].items.map((item) => item.discount)).toEqual([0, 0, 10, 0]);
-    expect(home.dealBoxes()[0].items.map((item) => item.was)).withContext('old price only with a discount').toEqual([0, 0, 100, 0]);
-    harness.detectChanges();
-    const names = [...page().querySelectorAll('.db__name')].map((el) => el.textContent);
-    expect(names).withContext('names are on the tiles').toEqual(['Product 1', 'Product 2', 'Product 3', 'Product 4']);
-    const tile = home.promoTiles().find((x) => x.id === 'snacks')!;
-    expect(tile.lead).withContext('the sold-out one is cheaper').toContain('6.00');
-
-    home.bestSellers.set([listItem(1), listItem(2), listItem(3), listItem(4), listItem(9, { price: 150 })] as never);
-    const budget = home.dealBoxes().find((box) => box.id === 'budget')!;
-    expect(budget.params).toEqual({ maxPrice: '150' });
-    expect(budget.items.map((item) => item.slug)).toEqual(['p1', 'p2', 'p3', 'p4']);
-
-    expect(home.promoTiles().at(-1)!.id).withContext('no WhatsApp number').toBe('finder');
-    home.whatsapp.set({ enabled: true, phoneNumber: '+971 50 000 0000', defaultMessage: 'Hi', defaultMessageAr: '' });
-    expect(home.promoTiles().at(-1)!.href).toContain('wa.me/971500000000');
-  });
-});
-
 describe('The chosen option', () => {
   beforeEach(setUp);
   const lines = () => cart(

@@ -8,14 +8,6 @@
   align-items: flex-end;
   gap: 0.625rem;
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
-}
-
-/* Someone who reached a button with the keyboard keeps it. */
-:host(.scrolled-away:not(:focus-within)) {
-  opacity: 0;
-  transform: translateY(1rem);
-  visibility: hidden;
 }
 
 :host > * {
@@ -129,10 +121,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :host {
-    transition: none;
-  }
-
   .floating-call-btn,
   .floating-whatsapp-btn {
     animation: none;

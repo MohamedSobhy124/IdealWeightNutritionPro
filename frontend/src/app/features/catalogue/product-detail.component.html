@@ -1,6 +1,13 @@
 @if (loading()) {
-  <div class="ui-fade-in grid gap-4 pb-24 pt-11 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:pb-6">
-    <ui-skeleton height="15rem" class="rounded-xl bg-stage lg:h-[22rem]" />
+  <div class="ui-fade-in grid gap-6 pb-24 lg:grid-cols-2 lg:gap-10 lg:pb-6">
+    <div class="space-y-3">
+      <ui-skeleton height="20rem" class="rounded-[1.75rem] bg-stage sm:h-[28rem]" />
+      <div class="flex gap-2">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <ui-skeleton height="4.5rem" width="4.5rem" class="rounded-2xl bg-stage" />
+        }
+      </div>
+    </div>
     <div class="space-y-4">
       <ui-skeleton height="1.25rem" width="25%" />
       <ui-skeleton height="2.25rem" width="85%" />
@@ -74,168 +81,162 @@
           }
         </div>
 
-        <!-- Name and price: beside the photo on every screen -->
-        <header class="pd-head">
-          <div class="pd-head__top">
-            @if (p.brand) {
-              <span class="pd-brand">{{ brandName(p.brand) }}</span>
-            }
-            <button
-              type="button"
-              class="pd-icon-btn"
-              [class.pd-icon-btn--on]="isInWishlist(p.id)"
-              (click)="toggleWishlist(p)"
-              [disabled]="wishlistBusy()"
-              [attr.aria-pressed]="isInWishlist(p.id)"
-              [attr.aria-label]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
-              [title]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
-            >
-              <span class="material-icons" aria-hidden="true">{{ isInWishlist(p.id) ? 'favorite' : 'favorite_border' }}</span>
-            </button>
-          </div>
-          <h1 class="pd-title display-title">{{ productTitle(p) }}</h1>
-          @if (reviewSummary(); as summary) {
-            @if (summary.reviewCount > 0) {
-              <a href="#product-reviews" class="pd-rating" [attr.aria-label]="summary.averageRating + ' / 5'">
-                <span class="flex" aria-hidden="true">
-                  @for (filled of ratingStars(summary.averageRating); track $index) {
-                    <span class="material-icons" [class.pd-star--off]="!filled">star</span>
+        <!-- Buy box -->
+        <div class="pd-buy-col">
+          <div class="pd-buy ui-card">
+            <header class="space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                @if (p.brand) {
+                  <span class="pd-brand">{{ brandName(p.brand) }}</span>
+                }
+                @if (reviewSummary(); as summary) {
+                  @if (summary.reviewCount > 0) {
+                    <a href="#product-reviews" class="pd-rating" [attr.aria-label]="summary.averageRating + ' / 5'">
+                      <span class="flex" aria-hidden="true">
+                        @for (filled of ratingStars(summary.averageRating); track $index) {
+                          <span class="material-icons" [class.pd-star--off]="!filled">star</span>
+                        }
+                      </span>
+                      <strong class="tabular-nums">{{ summary.averageRating | number: '1.1-1' }}</strong>
+                      <span class="pd-rating__count tabular-nums">({{ summary.reviewCount }} {{ t('reviewsCountLabel') }})</span>
+                    </a>
+                  }
+                }
+              </div>
+              <h1 class="pd-title display-title">{{ productTitle(p) }}</h1>
+            </header>
+
+            <div class="pd-price">
+              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p class="pd-price__now tabular-nums" [class.pd-price__now--sale]="onSale()">{{ displayPrice() | iwnCurrency }}</p>
+                @if (onSale()) {
+                  <p class="pd-price__was tabular-nums">{{ displayListPrice() | iwnCurrency }}</p>
+                }
+              </div>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                @if (onSale()) {
+                  <span class="pd-save">
+                    {{ t('savePercent') }} <span class="tabular-nums">{{ displayListPrice() - displayPrice() | iwnCurrency }}</span>
+                    <span class="pd-save__pct" dir="ltr">-{{ savingsPercent() }}%</span>
+                  </span>
+                }
+                @if (flashPrice(); as flash) {
+                  <span class="pd-flash">
+                    <span class="material-icons" aria-hidden="true">bolt</span>
+                    {{ t('flashSaleBadge') }}
+                    @if (flash.availableQuantity && displayInStock()) {
+                      · <span class="tabular-nums">{{ t('flashLeftAtPrice').replace('{n}', maxQuantity().toString()) }}</span>
+                    }
+                  </span>
+                }
+                <span class="pd-stock" [class.pd-stock--out]="!displayInStock()">
+                  <span class="pd-stock__dot" aria-hidden="true"></span>
+                  {{ displayInStock() ? t('inStock') : t('outOfStock') }}
+                  @if (displayInStock() && displayStockQuantity() > 0 && displayStockQuantity() <= 5) {
+                    · <span class="tabular-nums">{{ displayStockQuantity() }}</span> {{ t('leftInStock') }}
                   }
                 </span>
-                <strong class="tabular-nums">{{ summary.averageRating | number: '1.1-1' }}</strong>
-                <span class="pd-rating__count tabular-nums">({{ summary.reviewCount }} {{ t('reviewsCountLabel') }})</span>
-              </a>
-            }
-          }
-          <div class="pd-price">
-            <p class="pd-price__now tabular-nums" [class.pd-price__now--sale]="onSale()">{{ displayPrice() | iwnCurrency }}</p>
-            @if (onSale()) {
-              <p class="pd-price__was tabular-nums">{{ displayListPrice() | iwnCurrency }}</p>
-            }
-          </div>
-          @if (onSale()) {
-            <p class="pd-save">{{ t('savePercent') }} <span class="tabular-nums">{{ displayListPrice() - displayPrice() | iwnCurrency }}</span></p>
-          }
-        </header>
-
-        <!-- Options and the running sale -->
-        <div class="pd-choose">
-          @if (isVariable(p) && p.options.length) {
-            <div class="space-y-3">
-              @for (option of p.options; track option.id) {
-                <div>
-                  <p class="pd-label">
-                    {{ optionName(option) }}
-                    @if (selectedOptionValues()[option.id]) {
-                      <span class="pd-label__value">{{ optionValueLabel(option, selectedOptionValues()[option.id]) }}</span>
-                    }
-                  </p>
-                  <div class="pd-chips">
-                    @for (value of option.values; track value.id) {
-                      @let state = valueState(p, option.id, value.id);
-                      @let name = locale.pick(value.value, value.valueAr);
-                      <button
-                        type="button"
-                        class="product-option-chip"
-                        [class.product-option-chip--selected]="selectedOptionValues()[option.id] === value.id"
-                        [attr.aria-pressed]="selectedOptionValues()[option.id] === value.id"
-                        [class.product-option-chip--sold-out]="state === 'soldOut'"
-                        [attr.aria-label]="valueLabel(name, state)"
-                        [attr.title]="valueLabel(name, state)"
-                        [disabled]="state === 'none'"
-                        (click)="selectOptionValue(option.id, value.id)"
-                      >
-                        @if (valueImage(p, value.id); as photo) {
-                          <img [src]="catalogue.resolveImageUrl(photo, 80)" alt="" width="36" height="36" loading="lazy" />
-                        }
-                        {{ name }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-          }
-
-          @if (flashPrice(); as flash) {
-            <p class="pd-flash">
-              <span class="material-icons" aria-hidden="true">bolt</span>
-              <span class="pd-flash__text">
-                {{ saleEndsAt() ? t('saleEndsIn') : t('flashSaleBadge') }}
-                @if (flash.availableQuantity && displayInStock()) {
-                  · <span class="tabular-nums">{{ t('flashLeftAtPrice').replace('{n}', maxQuantity().toString()) }}</span>
+                @if (freeDeliveryMeter(); as meter) {
+                  <span class="pd-meter" [class.is-done]="meter.done">
+                    <span class="pd-meter__row">
+                      <span class="material-icons pd-meter__icon" aria-hidden="true">{{ meter.done ? 'celebration' : 'local_shipping' }}</span>
+                      <span class="pd-meter__text">{{ meter.text }}</span>
+                    </span>
+                    <span class="pd-meter__track" aria-hidden="true">
+                      <span class="pd-meter__fill" [style.width.%]="meter.progress * 100"></span>
+                    </span>
+                  </span>
+                } @else if (freeDeliveryText()) {
+                  <span class="pd-free">
+                    <span class="material-icons pd-free__icon" aria-hidden="true">local_shipping</span>
+                    {{ freeDeliveryText() }}
+                  </span>
                 }
-              </span>
-              @if (saleEndsAt(); as ends) {
-                <app-flash-sale-countdown [endDate]="ends" tone="boxes" />
-              }
-            </p>
-          }
-        </div>
+              </div>
+            </div>
 
-        <!-- Buy box -->
-        <div class="pd-buy">
-          <div class="pd-buy__state">
-            <span class="pd-stock" [class.pd-stock--out]="!displayInStock()">
-              <span class="pd-stock__dot" aria-hidden="true"></span>
-              {{ displayInStock() ? t('inStock') : t('outOfStock') }}
-              @if (displayInStock() && displayStockQuantity() > 0 && displayStockQuantity() <= 5) {
-                · <span class="tabular-nums">{{ displayStockQuantity() }}</span> {{ t('leftInStock') }}
-              }
-            </span>
-            @if (freeDeliveryMeter(); as meter) {
-              <span class="pd-meter" [class.is-done]="meter.done">
-                <span class="pd-meter__row">
-                  <span class="material-icons pd-meter__icon" aria-hidden="true">{{ meter.done ? 'celebration' : 'local_shipping' }}</span>
-                  <span class="pd-meter__text">{{ meter.text }}</span>
-                </span>
-                <span class="pd-meter__track" aria-hidden="true">
-                  <span class="pd-meter__fill" [style.width.%]="meter.progress * 100"></span>
-                </span>
-              </span>
-            } @else if (freeDeliveryText()) {
-              <span class="pd-free">
-                <span class="material-icons pd-free__icon" aria-hidden="true">local_shipping</span>
-                {{ freeDeliveryText() }}
-              </span>
+            @if (isVariable(p) && p.options.length) {
+              <div class="space-y-4">
+                @for (option of p.options; track option.id) {
+                  <div>
+                    <p class="pd-label">
+                      {{ optionName(option) }}
+                      @if (selectedOptionValues()[option.id]) {
+                        <span class="pd-label__value">{{ optionValueLabel(option, selectedOptionValues()[option.id]) }}</span>
+                      }
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                      @for (value of option.values; track value.id) {
+                        @let state = valueState(p, option.id, value.id);
+                        @let name = locale.pick(value.value, value.valueAr);
+                        <button
+                          type="button"
+                          class="product-option-chip"
+                          [class.product-option-chip--selected]="selectedOptionValues()[option.id] === value.id"
+                          [attr.aria-pressed]="selectedOptionValues()[option.id] === value.id"
+                          [class.product-option-chip--sold-out]="state === 'soldOut'"
+                          [attr.aria-label]="valueLabel(name, state)"
+                          [attr.title]="valueLabel(name, state)"
+                          [disabled]="state === 'none'"
+                          (click)="selectOptionValue(option.id, value.id)"
+                        >
+                          {{ name }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
             }
-          </div>
-          <div class="pd-actions">
-            <p class="pd-label">{{ t('quantity') }}</p>
-            <div class="pd-cart-row">
-              <div class="pd-qty" dir="ltr">
-                <button type="button" (click)="changeQuantity(-1)" [disabled]="quantity <= 1" [attr.aria-label]="t('decreaseQuantity')">
-                  <span class="material-icons" aria-hidden="true">remove</span>
-                </button>
-                <input type="number" min="1" [max]="maxQuantity()" [(ngModel)]="quantity" class="ui-input-ltr" [attr.aria-label]="t('quantity')" />
-                <button type="button" (click)="changeQuantity(1)" [disabled]="quantity >= maxQuantity()" [attr.aria-label]="t('increaseQuantity')">
-                  <span class="material-icons" aria-hidden="true">add</span>
+
+            <div class="space-y-3">
+              <p class="pd-label">{{ t('quantity') }}</p>
+              <div class="pd-cart-row">
+                <div class="pd-qty" dir="ltr">
+                  <button type="button" (click)="changeQuantity(-1)" [disabled]="quantity <= 1" [attr.aria-label]="t('decreaseQuantity')">
+                    <span class="material-icons" aria-hidden="true">remove</span>
+                  </button>
+                  <input type="number" min="1" [max]="maxQuantity()" [(ngModel)]="quantity" class="ui-input-ltr" [attr.aria-label]="t('quantity')" />
+                  <button type="button" (click)="changeQuantity(1)" [disabled]="quantity >= maxQuantity()" [attr.aria-label]="t('increaseQuantity')">
+                    <span class="material-icons" aria-hidden="true">add</span>
+                  </button>
+                </div>
+                <button type="button" class="ui-btn-gradient ui-btn-lg pd-add" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
+                  <span class="material-icons" aria-hidden="true">add_shopping_cart</span>
+                  {{ adding() ? t('adding') : t('addToCart') }}
                 </button>
               </div>
-              <button type="button" class="ui-btn-primary ui-btn-lg pd-add" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
-                <span class="material-icons" aria-hidden="true">add_shopping_cart</span>
-                {{ adding() ? t('adding') : t('addToCart') }}
-              </button>
+              <div class="flex gap-2">
+                <button type="button" class="ui-btn-secondary ui-btn-lg flex-1" (click)="buyNow(p)" [disabled]="adding() || !displayInStock()">
+                  <span class="material-icons" aria-hidden="true">bolt</span>
+                  {{ t('buyNow') }}
+                </button>
+                <button
+                  type="button"
+                  class="pd-icon-btn"
+                  [class.pd-icon-btn--on]="isInWishlist(p.id)"
+                  (click)="toggleWishlist(p)"
+                  [disabled]="wishlistBusy()"
+                  [attr.aria-pressed]="isInWishlist(p.id)"
+                  [attr.aria-label]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
+                  [title]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
+                >
+                  <span class="material-icons" aria-hidden="true">{{ isInWishlist(p.id) ? 'favorite' : 'favorite_border' }}</span>
+                </button>
+                @if (productWhatsAppUrl(p); as waUrl) {
+                  <a class="pd-icon-btn" [href]="waUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t('askAboutProduct')" [title]="t('askAboutProduct')">
+                    <span class="material-icons" aria-hidden="true">chat</span>
+                  </a>
+                }
+              </div>
             </div>
-            <div class="pd-actions__more">
-              <button type="button" class="ui-btn-secondary ui-btn-lg pd-now" (click)="buyNow(p)" [disabled]="adding() || !displayInStock()">
-                <span class="material-icons" aria-hidden="true">bolt</span>
-                {{ t('buyNow') }}
-              </button>
-              @if (productWhatsAppUrl(p); as waUrl) {
-                <a class="pd-icon-btn" [href]="waUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t('askAboutProduct')" [title]="t('askAboutProduct')">
-                  <span class="material-icons" aria-hidden="true">chat</span>
-                </a>
-              }
-            </div>
-          </div>
 
-          <ul class="pd-trust">
-            <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('trustedOriginals') }}</li>
-            <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('fastDelivery') }}</li>
-            <li><span class="material-icons" aria-hidden="true">lock</span>{{ t('securePayments') }}</li>
-            <li><span class="material-icons" aria-hidden="true">credit_card</span>{{ t('cartDrawerPayLater') }}</li>
-          </ul>
+            <ul class="pd-trust">
+              <li data-tone="brand"><span class="material-icons" aria-hidden="true">verified</span>{{ t('trustedOriginals') }}</li>
+              <li data-tone="sky"><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('fastDelivery') }}</li>
+              <li data-tone="violet"><span class="material-icons" aria-hidden="true">lock</span>{{ t('securePayments') }}</li>
+            </ul>
+          </div>
 
           @if (!displayInStock()) {
             <ui-card class="mt-4 block" [heading]="t('stockNotifyTitle')">
@@ -254,10 +255,6 @@
           }
         </div>
       </div>
-
-      @if (boughtTogetherMain(); as fbtMain) {
-        <app-product-bought-together [main]="fbtMain" [items]="boughtTogetherItems()" />
-      }
 
       <!-- Details tabs -->
       <section class="pd-info ui-card" appReveal>
@@ -296,23 +293,27 @@
         </div>
       </section>
 
+      @if (boughtTogetherMain(); as fbtMain) {
+        <app-product-bought-together [main]="fbtMain" [items]="boughtTogetherItems()" />
+      }
+
       <!-- Why buy from us -->
       <section class="pd-why" [attr.aria-label]="t('whyBuyTitle')">
         <h2 class="pd-why__title display-title">{{ t('whyBuyTitle') }}</h2>
         <ul class="pd-why__grid">
-          <li>
+          <li data-tone="brand">
             <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">verified</span></span>
             <span><strong>{{ t('trustedOriginals') }}</strong><span>{{ t('whyBuyOriginalLead') }}</span></span>
           </li>
-          <li>
+          <li data-tone="sky">
             <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">local_shipping</span></span>
             <span><strong>{{ t('fastDelivery') }}</strong><span>{{ t('whyBuyDeliveryLead') }}</span></span>
           </li>
-          <li>
+          <li data-tone="violet">
             <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">credit_card</span></span>
             <span><strong>{{ t('securePayments') }}</strong><span>{{ t('whyBuyPayLead') }}</span></span>
           </li>
-          <li>
+          <li data-tone="sun">
             <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">storefront</span></span>
             <span><strong>{{ t('homeBenefitBranchesTitle').replace('{n}', '' + storeBranchCount) }}</strong><span>{{ t('whyBuyBranchesLead') }}</span></span>
           </li>
@@ -329,9 +330,10 @@
             [viewAllQueryParams]="p.category ? { categoryId: p.category.id.toString() } : null"
             [viewAllLabel]="t('viewAll')"
           />
-          <ui-product-rail [label]="t('relatedProducts')" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+          <div class="product-carousel">
             @for (item of relatedCards(); track item.id) {
               <ui-product-card
+                class="product-carousel__item"
                 density="compact"
                 [alwaysShowActions]="true"
                 [title]="locale.pick(item.title, item.titleAr)"
@@ -342,7 +344,7 @@
                 [listPrice]="item.listPrice"
                 [flashSale]="item.isFlashSale"
                 [inStock]="item.inStock"
-                [notifyLabel]="t('stockNotifySubscribe')" [outOfStockLabel]="t('outOfStock')"
+                [outOfStockLabel]="t('outOfStock')"
                 [inWishlist]="isInWishlist(item.id)"
                 [busy]="relatedBusyId() === item.id"
                 [quickAddLabel]="t('addToCart')"
@@ -352,7 +354,7 @@
                 (quickAdd)="relatedQuickAdd(item)"
               />
             }
-          </ui-product-rail>
+          </div>
         </section>
       }
 
@@ -364,9 +366,10 @@
             [viewAllQueryParams]="{ brandId: p.brand.id.toString() }"
             [viewAllLabel]="t('viewAll')"
           />
-          <ui-product-rail [label]="t('moreFromBrand').replace('{brand}', brandName(p.brand))" [prevLabel]="t('previousSlide')" [nextLabel]="t('nextSlide')">
+          <div class="product-carousel">
             @for (item of brandCards(); track item.id) {
               <ui-product-card
+                class="product-carousel__item"
                 density="compact"
                 [alwaysShowActions]="true"
                 [title]="locale.pick(item.title, item.titleAr)"
@@ -377,7 +380,7 @@
                 [listPrice]="item.listPrice"
                 [flashSale]="item.isFlashSale"
                 [inStock]="item.inStock"
-                [notifyLabel]="t('stockNotifySubscribe')" [outOfStockLabel]="t('outOfStock')"
+                [outOfStockLabel]="t('outOfStock')"
                 [inWishlist]="isInWishlist(item.id)"
                 [busy]="relatedBusyId() === item.id"
                 [quickAddLabel]="t('addToCart')"
@@ -387,7 +390,7 @@
                 (quickAdd)="relatedQuickAdd(item)"
               />
             }
-          </ui-product-rail>
+          </div>
         </section>
       }
     </article>
@@ -402,7 +405,7 @@
           <p class="pd-bar__was pd-bar__stock">{{ displayInStock() ? t('inStock') : t('outOfStock') }}</p>
         }
       </div>
-      <button type="button" class="ui-btn-primary pd-bar__btn" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
+      <button type="button" class="ui-btn-gradient pd-bar__btn" (click)="addToCart(p)" [disabled]="adding() || !displayInStock()" [attr.aria-busy]="adding()">
         <span class="material-icons" aria-hidden="true">add_shopping_cart</span>
         {{ adding() ? t('adding') : t('addToCart') }}
       </button>

@@ -13,9 +13,8 @@ import {
 } from '@angular/core';
 
 /**
- * Horizontal product slider: two cards and a piece of the next on phones, five
- * in a row on desktop. Cards are projected
- * (each direct child is a slide), so callers keep their own card template. Native scroll-snap does
+ * One-row horizontal product slider. Cards are projected (each direct child is
+ * a slide), so callers keep their own card template. Native scroll-snap does
  * the swiping; desktop gets prev/next arrows that mirror in RTL and disable at
  * either end.
  */
@@ -60,45 +59,40 @@ import {
     :host { display: block; min-width: 0; }
     .rail { position: relative; }
     .rail__track {
-      display: grid;
-      grid-auto-flow: column;
-      grid-auto-columns: max(9.25rem, calc((100% - 1rem) / 2.2));
-      gap: 0.5rem;
+      display: flex;
+      gap: 0.875rem;
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scroll-snap-type: x mandatory;
       scroll-behavior: smooth;
       scrollbar-width: none;
-      padding: 0.125rem 0.125rem 0.25rem;
+      padding: 0.25rem 0.125rem 0.5rem;
       outline: none;
     }
     .rail__track::-webkit-scrollbar { display: none; }
     .rail__track:focus-visible { outline: 2px solid rgb(var(--rgb-brand-500)); outline-offset: 4px; border-radius: 1rem; }
     .rail__track > ::ng-deep * {
-      width: auto;
+      flex: 0 0 calc((100% - 0.875rem * 1.2) / 2.2);
       min-width: 0;
-      max-width: none;
       scroll-snap-align: start;
-      height: 100%;
+      /* Equal-height cards: stretch every slide to the tallest one. A slide's own
+         height:100% can't resolve in a row of auto height, so override it. */
+      align-self: stretch;
+      height: auto;
     }
     @media (min-width: 640px) {
-      .rail__track { grid-auto-columns: calc((100% - 0.625rem * 2) / 3); gap: 0.625rem; }
+      .rail__track > ::ng-deep * { flex-basis: calc((100% - 0.875rem * 2.2) / 3.2); }
     }
     @media (min-width: 1024px) {
-      .rail__track { grid-auto-columns: calc((100% - 0.625rem * 3) / 4); }
-    }
-    @media (min-width: 1280px) {
-      .rail__track { grid-auto-columns: calc((100% - 0.625rem * (var(--rail-columns, 5) - 1)) / var(--rail-columns, 5)); }
-    }
-    @media (min-width: 1760px) {
-      .rail__track { grid-auto-columns: calc((100% - 0.625rem * (var(--rail-columns, 6) - 1)) / var(--rail-columns, 6)); }
+      .rail__track { gap: 1.25rem; }
+      .rail__track > ::ng-deep * { flex-basis: calc((100% - 1.25rem * 3.5) / 4.5); }
     }
     @media (prefers-reduced-motion: reduce) {
       .rail__track { scroll-behavior: auto; }
     }
     .rail__arrow {
       position: absolute;
-      top: calc(50% - 1.375rem);
+      top: 38%;
       z-index: 2;
       display: none;
       height: 2.75rem;

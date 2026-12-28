@@ -492,11 +492,11 @@
   pointer-events: none;
 }
 
-/* Keep cards wide enough for their buttons: as many ~12.5rem columns as fit
+/* Keep cards wide enough for their buttons: as many ~14rem columns as fit
    (the shared sidebar grid would otherwise squeeze 5 columns on wide screens). */
 @media (min-width: 768px) {
   .shop-grid.product-grid {
-    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   }
 }
 

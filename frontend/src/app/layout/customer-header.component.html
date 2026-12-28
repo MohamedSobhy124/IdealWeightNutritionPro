@@ -22,16 +22,27 @@
     }
 
     <a routerLink="/" class="app-brand flex shrink-0 items-center gap-2.5 no-underline" [attr.aria-label]="t('brandName')">
-      <img src="/logo-mark.webp" alt="" width="44" height="44" class="h-11 w-11 object-contain" />
-      <span class="app-brand__word flex flex-col">
+      <img src="/logo-small.webp" alt="" width="40" height="40" class="h-9 w-9 object-contain sm:h-10 sm:w-10" />
+      <span class="app-brand__word hidden sm:flex sm:flex-col">
         <span class="app-brand__name">{{ t('brandName') }}</span>
-        <span class="app-brand__tag hidden sm:block">{{ locale.isArabic() ? 'للتغذية' : 'Nutrition' }}</span>
+        <span class="app-brand__tag">{{ locale.isArabic() ? 'للتغذية' : 'Nutrition' }}</span>
       </span>
     </a>
 
-    <app-search-suggest class="mx-auto hidden w-full max-w-3xl md:block" />
+    <app-search-suggest class="mx-auto hidden w-full max-w-xl md:block" />
 
     <div class="ms-auto flex items-center gap-0.5 sm:gap-1">
+      <button
+        type="button"
+        class="ui-btn-icon md:hidden"
+        (click)="shell.openSearch()"
+        [attr.aria-label]="t('searchAction')"
+        [attr.aria-expanded]="shell.searchOpen()"
+        aria-controls="mobile-search-panel"
+      >
+        <span class="material-icons !text-[22px]" aria-hidden="true">search</span>
+      </button>
+
       <ui-theme-toggle class="max-[359px]:hidden" [ariaLabel]="t('themeToggle')" />
       <button type="button" class="ui-btn-icon" (click)="locale.toggle()" [attr.aria-label]="t('language')">
         <span class="text-sm font-bold">{{ locale.isArabic() ? 'EN' : 'ع' }}</span>
@@ -98,16 +109,23 @@
           }
         </div>
       } @else {
-        <a routerLink="/auth/login" class="app-header__login ms-1 hidden lg:inline-flex">
+        <a routerLink="/auth/login" class="ui-btn-primary ms-1 hidden !min-h-10 !rounded-full !px-5 whitespace-nowrap lg:inline-flex">
           <span class="material-icons !text-[18px]" aria-hidden="true">person_outline</span>{{ t('login') }}
         </a>
       }
     </div>
   </div>
 
-  <div class="app-header__search container md:hidden">
-    <app-search-suggest />
-  </div>
+  @if (shell.searchOpen()) {
+    <div id="mobile-search-panel" class="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 md:hidden" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+      <div class="flex items-start gap-2">
+        <app-search-suggest #mobileSearch class="min-w-0 flex-1" [inline]="true" />
+        <button type="button" class="ui-btn-icon shrink-0" (click)="shell.searchOpen.set(false)" [attr.aria-label]="t('closeMenu')">
+          <span class="material-icons" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </div>
+  }
 
   <nav class="app-desktop-nav hidden lg:block" [attr.aria-label]="t('primaryNavigation')">
     <div class="container flex h-12 items-center gap-0.5">
@@ -126,7 +144,7 @@
         <span class="material-icons app-desktop-nav__caret !text-[18px]" aria-hidden="true">expand_more</span>
       </button>
 
-      <a routerLink="/offers" routerLinkActive="active" class="app-desktop-nav__link app-desktop-nav__link--offer" (mouseenter)="closeMega()">{{ t('navOffers') }}</a>
+      <span class="mx-1.5 h-5 w-px bg-ink-200" aria-hidden="true"></span>
 
       @for (c of nav.categories().slice(0, 5); track c.id) {
         <a
@@ -138,10 +156,17 @@
         >{{ locale.pick(c.name, c.nameAr || c.name) }}</a>
       }
 
-      <div class="contents" (mouseenter)="closeMega()">
-        <a routerLink="/combos" routerLinkActive="active" class="app-desktop-nav__link">{{ t('combos') }}</a>
-        <a routerLink="/services" routerLinkActive="active" class="app-desktop-nav__link">{{ t('navWellnessServices') }}</a>
-        <a routerLink="/blog" routerLinkActive="active" class="app-desktop-nav__link">{{ t('blog') }}</a>
+      <!-- Offers, services and blog: one grouped pill at the end of the bar -->
+      <div class="app-desktop-nav__extras ms-auto" (mouseenter)="closeMega()">
+        <a routerLink="/offers" routerLinkActive="active" class="app-desktop-nav__chip app-desktop-nav__chip--offer">
+          <span class="material-icons" aria-hidden="true">local_fire_department</span>{{ t('navOffers') }}
+        </a>
+        <a routerLink="/services" routerLinkActive="active" class="app-desktop-nav__chip app-desktop-nav__chip--services">
+          <span class="material-icons" aria-hidden="true">self_improvement</span>{{ t('navWellnessServices') }}
+        </a>
+        <a routerLink="/blog" routerLinkActive="active" class="app-desktop-nav__chip app-desktop-nav__chip--blog">
+          <span class="material-icons" aria-hidden="true">menu_book</span>{{ t('blog') }}
+        </a>
       </div>
     </div>
   </nav>

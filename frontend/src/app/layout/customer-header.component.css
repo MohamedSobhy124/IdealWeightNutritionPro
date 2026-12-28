@@ -3,9 +3,12 @@
 }
 
 .app-header {
-  background: rgb(var(--rgb-brand-solid));
-  color: #fff;
-  transition: box-shadow 0.25s ease;
+  border-bottom: 1px solid rgb(var(--rgb-ink-200) / 0.7);
+  /* Token-driven so it follows dark mode (a `.dark` ancestor rule can't match
+     through Angular's emulated encapsulation). */
+  background: rgb(var(--rgb-surface) / 0.9);
+  backdrop-filter: saturate(1.4) blur(16px);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .app-header.app-header--scrolled {
@@ -13,57 +16,16 @@
 }
 
 .app-header__bar {
-  height: 3.75rem;
-}
-
-/* White icons on the green bar; open menus keep their own colours. */
-.app-header__bar > div > .ui-btn-icon,
-.app-header__bar > .ui-btn-icon,
-.app-header__bar .user-menu > .ui-btn-icon,
-.app-header__bar ui-theme-toggle ::ng-deep .ui-btn-icon,
-.app-header__bar app-notification-bell ::ng-deep .notification-bell > .ui-btn-icon {
-  color: #fff;
-}
-.app-header__bar > div > .ui-btn-icon:hover,
-.app-header__bar > .ui-btn-icon:hover,
-.app-header__bar .user-menu > .ui-btn-icon:hover,
-.app-header__bar ui-theme-toggle ::ng-deep .ui-btn-icon:hover,
-.app-header__bar app-notification-bell ::ng-deep .notification-bell > .ui-btn-icon:hover {
-  background: rgb(255 255 255 / 0.14);
-}
-
-.app-header__login {
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border-radius: 0.75rem;
-  background: #fff;
-  color: rgb(var(--rgb-brand-solid));
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.app-header__login:hover {
-  background: rgb(var(--rgb-deal));
-  color: rgb(var(--rgb-deal-fg));
-}
-
-.app-header__search {
-  padding-bottom: 0.625rem;
-}
-
-/* Phones: the logo row scrolls away and the search field stays, so products keep the screen. */
-@media (max-width: 767.98px) {
-  .app-header {
-    top: -3.75rem;
-  }
+  height: 3.5rem;
+  transition: height 0.25s var(--ease-out);
 }
 
 @media (min-width: 640px) {
   .app-header__bar {
-    height: 4.25rem;
+    height: 4.5rem;
+  }
+  .app-header--scrolled .app-header__bar {
+    height: 4rem;
   }
 }
 
@@ -76,7 +38,7 @@
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: #fff;
+  color: rgb(var(--rgb-brand-900));
 }
 
 .app-brand__tag {
@@ -85,7 +47,7 @@
   font-weight: 700;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: rgb(255 255 255 / 0.9);
+  color: rgb(var(--rgb-brand-500));
 }
 
 :host-context([dir='rtl']) .app-brand__name {
@@ -107,17 +69,17 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: rgb(var(--rgb-deal));
+  border: 2px solid rgb(var(--rgb-surface));
+  background: rgb(var(--rgb-brand-solid));
   padding: 0 0.25rem;
   font-size: 10px;
   font-weight: 800;
-  line-height: 18px;
-  color: rgb(var(--rgb-deal-fg));
+  line-height: 15px;
+  color: #fff;
 }
 
 .app-desktop-nav {
-  border-bottom: 1px solid rgb(var(--rgb-ink-200));
-  background: rgb(var(--rgb-surface));
+  border-top: 1px solid rgb(var(--rgb-ink-200) / 0.6);
 }
 
 .app-desktop-nav__link {
@@ -127,7 +89,7 @@
   height: 2.25rem;
   padding: 0 0.8rem;
   border: 0;
-  border-radius: 0.625rem;
+  border-radius: 999px;
   background: transparent;
   font: inherit;
   font-size: 0.875rem;
@@ -150,14 +112,15 @@
 }
 
 .app-desktop-nav__link--mega {
-  color: rgb(var(--rgb-ink-900));
-  padding-inline: 0.7rem 0.5rem;
+  background: rgb(var(--rgb-night));
+  color: #fff;
+  padding-inline: 0.9rem 0.7rem;
 }
 
 .app-desktop-nav__link--mega:hover,
 .app-desktop-nav__link--mega.is-open {
-  background: rgb(var(--rgb-brand-50));
-  color: rgb(var(--rgb-brand-700));
+  background: rgb(var(--rgb-night-2));
+  color: rgb(var(--rgb-lime));
 }
 
 .app-desktop-nav__caret {
@@ -169,20 +132,100 @@
 }
 
 .app-desktop-nav__link--offer {
-  color: rgb(var(--rgb-deal-red));
-  font-weight: 700;
+  color: rgb(var(--rgb-citrus-fg));
 }
 
 .app-desktop-nav__link--offer:hover,
 .app-desktop-nav__link--offer.active {
-  color: rgb(var(--rgb-deal-red));
+  color: rgb(var(--rgb-citrus-fg));
   background: rgb(var(--rgb-citrus-soft));
 }
 
 /* Category links: show 3 on small desktops, all 5 from 1280px, so the bar never overflows. */
 @media (max-width: 1279.98px) {
-  .app-desktop-nav__cat:nth-of-type(n + 5) {
+  .app-desktop-nav__cat:nth-of-type(n + 4) {
     display: none;
+  }
+}
+
+/* End group: Offers · Services · Blog in one soft segmented pill */
+.app-desktop-nav__extras {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgb(var(--rgb-ink-100) / 0.7);
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-ink-200) / 0.6);
+}
+
+.app-desktop-nav__chip {
+  --chip-fg: var(--rgb-ink-700);
+  --chip-icon: var(--rgb-brand-600);
+  --chip-soft: var(--rgb-surface-raised);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 2rem;
+  padding: 0 0.8rem 0 0.65rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgb(var(--chip-fg));
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:host-context([dir='rtl']) .app-desktop-nav__chip {
+  padding: 0 0.65rem 0 0.8rem;
+}
+
+.app-desktop-nav__chip .material-icons {
+  font-size: 17px;
+  color: rgb(var(--chip-icon));
+  transition: transform 0.2s var(--ease-out);
+}
+
+.app-desktop-nav__chip--offer {
+  --chip-fg: var(--rgb-citrus-fg);
+  --chip-icon: var(--rgb-berry);
+  --chip-soft: var(--rgb-citrus-soft);
+}
+
+.app-desktop-nav__chip--services {
+  --chip-icon: var(--rgb-sky-fg);
+  --chip-soft: var(--rgb-sky-soft);
+}
+
+.app-desktop-nav__chip--blog {
+  --chip-icon: var(--rgb-violet-fg);
+  --chip-soft: var(--rgb-violet-soft);
+}
+
+.app-desktop-nav__chip:hover,
+.app-desktop-nav__chip.active {
+  background: rgb(var(--chip-soft));
+  box-shadow: 0 4px 12px -8px rgb(var(--rgb-ink-900) / 0.5);
+}
+
+.app-desktop-nav__chip:hover .material-icons {
+  transform: scale(1.15) rotate(-6deg);
+}
+
+.app-desktop-nav__chip.active {
+  color: rgb(var(--chip-fg));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-desktop-nav__chip,
+  .app-desktop-nav__chip .material-icons {
+    transition: none;
+  }
+
+  .app-desktop-nav__chip:hover .material-icons {
+    transform: none;
   }
 }
 

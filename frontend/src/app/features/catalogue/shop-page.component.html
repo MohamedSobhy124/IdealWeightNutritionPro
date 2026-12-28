@@ -251,7 +251,6 @@
             @let pricing = cardPricing(p);
             @let opts = cardOptions(p);
             <ui-product-card
-              [imageFirst]="$index < 4"
               density="compact"
               [alwaysShowActions]="true"
               [optionChips]="opts.chips"
@@ -275,7 +274,7 @@
               [showQuickView]="true"
               [quickAddLabel]="quickAddLabel(p)"
               [quickViewLabel]="t('quickView')"
-              [notifyLabel]="t('stockNotifySubscribe')" [outOfStockLabel]="t('outOfStock')"
+              [outOfStockLabel]="t('outOfStock')"
               [flashLabel]="t('flashSaleBadge')"
               [wishlistLabel]="isInWishlist(p.id) ? t('removeFromWishlist') : t('addToWishlist')"
               (toggleWishlist)="toggleWishlist($event, p.id)"

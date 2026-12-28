@@ -10,18 +10,13 @@
 .home-stack {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.35rem;
 }
 
 @media (min-width: 1024px) {
   .home-stack {
-    gap: 3.5rem;
+    gap: 2.25rem;
   }
-}
-
-/* A section with nothing to show takes no room. Not the .home-defer-ph boxes: they are empty and load their section. */
-.home-stack > :is(app-home-flash-deals, app-home-deal-boxes, app-home-bundles, app-home-tabbed-rail):empty {
-  display: none;
 }
 
 .home-section {
@@ -29,103 +24,139 @@
   min-width: 0;
 }
 
-.home-top {
-  display: grid;
-  gap: 0.625rem;
-}
-
-@media (min-width: 1024px) {
-  .home-top {
-    grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
-  }
-}
-
-/* ---- Section title (plain, same look as the section components) ---------- */
+/* ---- Section title (compact, same look as the section components) -------- */
 
 .sec-head {
-  margin-bottom: 0.65rem;
-}
-
-.sec-title {
-  margin: 0;
-}
-
-/* ---- Two wide strips: offers and new arrivals ----------------------------- */
-
-.collections {
-  display: grid;
-  gap: 0.625rem;
-}
-
-.col-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 7rem;
-  overflow: hidden;
-  border-radius: 0.75rem;
-  padding: 0.75rem 1rem;
-  text-decoration: none;
+  margin-bottom: 0.65rem;
 }
 
-.col-card[data-kind='offers'] {
-  background: rgb(var(--rgb-brand-solid));
+.sec-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: rgb(var(--rgb-ink-900));
+}
+
+.sec-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.65rem;
+  background: var(--grad-brand);
   color: #fff;
 }
 
+.sec-icon .material-icons {
+  font-size: 1.1rem;
+}
+
+.sec-icon--berry {
+  background: linear-gradient(135deg, rgb(var(--rgb-berry-solid)), rgb(var(--rgb-citrus-solid)));
+}
+
+@media (min-width: 640px) {
+  .sec-title {
+    font-size: 1.375rem;
+  }
+  .sec-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+/* ---- Collections pair ------------------------------------------------------ */
+
+.collections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.col-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 7rem;
+  overflow: hidden;
+  border-radius: 1.1rem;
+  padding: 0.85rem;
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.col-card[data-kind='offers'] {
+  background: var(--grad-warm);
+}
+
 .col-card[data-kind='new'] {
-  background: rgb(var(--rgb-deal));
-  color: rgb(var(--rgb-deal-fg));
-}
-
-.col-card:hover .col-card__go {
-  text-decoration: underline;
-}
-
-.col-card:focus-visible {
-  outline: 2px solid rgb(var(--rgb-brand-500));
-  outline-offset: 2px;
+  background: linear-gradient(135deg, rgb(var(--rgb-sky-solid)) 0%, rgb(var(--rgb-violet-solid)) 100%);
 }
 
 .col-card__body {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  min-width: 0;
+  max-width: 62%;
 }
 
 .col-card__title {
-  font-size: 1.25rem;
+  font-size: 0.95rem;
   font-weight: 800;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .col-card__lead {
-  font-size: 0.8125rem;
-  line-height: 1.45;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .col-card__go {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
+  gap: 0.15rem;
   margin-top: 0.2rem;
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
 .col-card__go .material-icons {
-  font-size: 1.05rem;
+  font-size: 15px;
 }
 
 .col-card__art {
-  flex: none;
-  width: 5.5rem;
-  height: 5.5rem;
+  position: absolute;
+  inset-inline-end: -0.5rem;
+  bottom: -0.5rem;
+  z-index: 0;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.95);
+  transform: rotate(-8deg);
+  box-shadow: 0 12px 24px -14px rgb(0 0 0 / 0.5);
   overflow: hidden;
-  border-radius: 0.6rem;
-  background: #fff;
+}
+
+:host-context([dir='rtl']) .col-card__art {
+  transform: rotate(8deg);
 }
 
 .col-card__art img {
@@ -135,27 +166,46 @@
   padding: 0.35rem;
 }
 
-@media (min-width: 768px) {
+@media (hover: hover) {
+  .col-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 28px -18px rgb(var(--rgb-ink-900) / 0.6);
+  }
+}
+
+.col-card:active {
+  transform: scale(0.98);
+}
+
+@media (min-width: 640px) {
   .collections {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
   .col-card {
     min-height: 9rem;
-    padding: 1rem 1.5rem;
+    padding: 1.25rem 1.5rem;
   }
   .col-card__title {
-    font-size: 1.6rem;
+    font-size: 1.25rem;
+  }
+  .col-card__lead {
+    font-size: 0.8rem;
   }
   .col-card__art {
-    width: 7.5rem;
-    height: 7.5rem;
+    width: 34%;
+    inset-inline-end: 1rem;
+    bottom: 50%;
+    transform: translateY(50%) rotate(-6deg);
+  }
+  :host-context([dir='rtl']) .col-card__art {
+    transform: translateY(50%) rotate(6deg);
   }
 }
 
 /* ---- SEO details ---------------------------------------------------------- */
 
 .home-seo {
-  border-radius: 0.75rem;
+  border-radius: 1.25rem;
   border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
   background: rgb(var(--rgb-surface-raised));
 }
@@ -240,33 +290,45 @@
 
 /* Room for sections that load as they scroll into view: as high as the section, so nothing below jumps. */
 .home-defer-ph {
-  min-height: 17.5rem;
+  min-height: 14.5rem;
 }
 .home-defer-ph--cards {
-  min-height: 22.25rem;
-}
-.home-defer-ph--services {
-  min-height: 22.5rem;
+  min-height: 22rem;
 }
 .home-defer-ph--goals {
-  min-height: 27rem;
+  min-height: 34rem;
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .home-defer-ph {
-    min-height: 15.75rem;
+    min-height: 12rem;
   }
   .home-defer-ph--cards {
-    min-height: 23.5rem;
-  }
-  .home-defer-ph--services {
-    min-height: 27.25rem;
+    min-height: 23rem;
   }
   .home-defer-ph--goals {
-    min-height: 31.5rem;
+    min-height: 35.25rem;
+  }
+}
+@media (min-width: 1280px) {
+  .home-defer-ph--goals {
+    min-height: 37.5rem;
   }
 }
 @media (min-width: 1600px) {
   .home-defer-ph--cards {
     min-height: 25.5rem;
+  }
+  .home-defer-ph--goals {
+    min-height: 42.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .col-card {
+    transition: none;
+  }
+  .col-card:hover,
+  .col-card:active {
+    transform: none;
   }
 }

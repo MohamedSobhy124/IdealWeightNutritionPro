@@ -30,7 +30,10 @@ export interface HomeRailTab {
     @if (visibleTabs().length > 0) {
       <section class="tr" [attr.aria-label]="heading()">
         <div class="tr__head">
-          <h2 class="tr__title home-title display-title">
+          <h2 class="tr__title display-title">
+            @if (icon()) {
+              <span class="tr__icon" aria-hidden="true"><span class="material-icons">{{ icon() }}</span></span>
+            }
             {{ heading() }}
           </h2>
           @if (current(); as tab) {
@@ -84,11 +87,47 @@ export interface HomeRailTab {
   `,
   styles: `
     :host { display: block; min-width: 0; }
-    .tr__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
-    .tr__title { min-width: 0; margin: 0; }
-    .tr__all { display: inline-flex; align-items: center; flex: none; min-height: 2.75rem; color: rgb(var(--rgb-brand-700)); font-size: 0.875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-    .tr__all:hover { text-decoration: underline; }
+    .tr__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.65rem; }
+    .tr__title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 800;
+      line-height: 1.25;
+      color: rgb(var(--rgb-ink-900));
+    }
+    .tr__icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 1.9rem;
+      height: 1.9rem;
+      border-radius: 0.65rem;
+      background: var(--grad-brand);
+      color: #fff;
+    }
+    .tr__icon .material-icons { font-size: 1.1rem; }
+    .tr__all {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      min-height: 2rem;
+      padding: 0.2rem 0.4rem 0.2rem 0.8rem;
+      border-radius: 999px;
+      background: rgb(var(--rgb-brand-500) / 0.1);
+      color: rgb(var(--rgb-brand-700));
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    :host-context([dir='rtl']) .tr__all { padding: 0.2rem 0.8rem 0.2rem 0.4rem; }
     .tr__all .material-icons { font-size: 18px; }
+    .tr__all:hover { background: rgb(var(--rgb-brand-500) / 0.16); }
+
     .tr__tabs {
       display: flex;
       gap: 0.4rem;
@@ -104,30 +143,35 @@ export interface HomeRailTab {
       align-items: center;
       flex: none;
       gap: 0.3rem;
-      min-height: 3rem;
-      padding: 0.3rem 1.15rem;
+      min-height: 2.25rem;
+      padding: 0.3rem 0.9rem;
       border-radius: 999px;
       border: 1px solid rgb(var(--rgb-ink-200));
       background: rgb(var(--rgb-surface-raised));
       color: rgb(var(--rgb-ink-700));
       font: inherit;
-      font-size: 0.9375rem;
+      font-size: 0.8125rem;
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
       transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .tr__tab .material-icons { font-size: 1.3rem; }
+    .tr__tab .material-icons { font-size: 16px; }
     .tr__tab:hover { border-color: rgb(var(--rgb-brand-500) / 0.5); }
     .tr__tab[aria-selected='true'] {
-      border-color: rgb(var(--rgb-brand-solid));
-      background: rgb(var(--rgb-brand-solid));
+      border-color: transparent;
+      background: var(--grad-brand);
       color: #fff;
+      box-shadow: 0 8px 16px -10px rgb(var(--rgb-brand-600) / 0.9);
     }
     .tr__tab:focus-visible { outline: 2px solid rgb(var(--rgb-brand-500)); outline-offset: 2px; }
     .tr__rail { animation: tr-in 0.35s ease both; }
     @keyframes tr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+    @media (min-width: 640px) {
+      .tr__title { font-size: 1.375rem; }
+      .tr__icon { width: 2.25rem; height: 2.25rem; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .tr__rail { animation: none; }
     }
@@ -139,6 +183,7 @@ export class HomeTabbedRailComponent {
   readonly uid = `trail-${HomeTabbedRailComponent.nextId++}`;
 
   readonly heading = input.required<string>();
+  readonly icon = input<string | null>(null);
   readonly tabs = input<HomeRailTab[]>([]);
   readonly cardTemplate = input.required<TemplateRef<unknown>>();
 

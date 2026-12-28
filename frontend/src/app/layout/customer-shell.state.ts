@@ -23,6 +23,7 @@ export class CustomerShellState {
   });
 
   readonly mobileMenuOpen = signal(false);
+  readonly searchOpen = signal(false);
   readonly userMenuOpen = signal(false);
   readonly headerSearch = signal('');
   readonly showBack = signal(!isTopLevelPath(this.router.url));
@@ -40,7 +41,13 @@ export class CustomerShellState {
 
   closeOverlays(): void {
     this.mobileMenuOpen.set(false);
+    this.searchOpen.set(false);
     this.userMenuOpen.set(false);
+  }
+
+  openSearch(): void {
+    this.searchOpen.set(true);
+    this.mobileMenuOpen.set(false);
   }
 
   submitSearch(): void {

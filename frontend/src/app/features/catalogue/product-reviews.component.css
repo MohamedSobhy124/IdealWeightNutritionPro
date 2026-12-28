@@ -78,7 +78,7 @@
   gap: 1rem;
   border-radius: 1.5rem;
   border: 1px solid rgb(var(--rgb-brand-solid) / 0.1);
-  background: rgb(var(--rgb-surface-raised));
+  background: linear-gradient(165deg, rgb(var(--rgb-brand-50)), rgb(var(--rgb-surface-raised)) 60%);
   padding: 1.5rem;
   box-shadow: var(--shadow-card);
 }
@@ -206,7 +206,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: rgb(var(--rgb-brand-solid));
+  background: linear-gradient(90deg, rgb(var(--rgb-brand-500)), rgb(var(--rgb-brand-solid)));
   transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 

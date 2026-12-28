@@ -1,7 +1,8 @@
 @if (services().length > 0) {
   <section class="svc" [attr.aria-label]="t('homeServicesTitle')">
     <div class="svc__head">
-      <h2 class="svc__title home-title display-title">
+      <h2 class="svc__title display-title">
+        <span class="svc__icon" aria-hidden="true"><span class="material-icons">self_improvement</span></span>
         {{ t('homeServicesTitle') }}
       </h2>
       <a class="svc__all" routerLink="/services">
@@ -9,10 +10,10 @@
       </a>
     </div>
     <ul class="svc__row">
-      @for (service of services().slice(0, 4); track service.id) {
+      @for (service of services().slice(0, 4); track service.id; let i = $index) {
         @let onOffer = service.hasActiveOffer && service.salePrice != null;
         <li class="svc__item">
-          <article class="svc-card">
+          <article class="svc-card" [attr.data-tone]="['sky', 'berry', 'violet', 'sun'][i % 4]">
             <a class="svc-card__media" [routerLink]="['/services', service.id]" tabindex="-1" aria-hidden="true">
               @if (service.imageUrl) {
                 <img [src]="catalogue.resolveImageUrl(service.imageUrl, 480)" alt="" loading="lazy" width="480" height="270" />

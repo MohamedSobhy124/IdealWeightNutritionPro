@@ -158,7 +158,7 @@ const PRIORITIES: readonly PriorityChoice[] = [
                   [listPrice]="pricing.listPrice"
                   [flashSale]="pricing.isFlashSale"
                   [flashLabel]="t('flashSaleBadge')"
-                  [notifyLabel]="t('stockNotifySubscribe')" [outOfStockLabel]="t('outOfStock')"
+                  [outOfStockLabel]="t('outOfStock')"
                   [inStock]="p.inStock"
                   [isNew]="p.isNew"
                   [rating]="p.averageRating ?? 0"

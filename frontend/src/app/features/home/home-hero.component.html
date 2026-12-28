@@ -1,6 +1,5 @@
 <section
   class="bn"
-  [attr.data-tone]="toneOf(slides()[active()])"
   [attr.aria-label]="t('homeIntroTitle') + ' ' + t('homeIntroTitleAccent')"
   [attr.aria-roledescription]="slides().length > 1 ? 'carousel' : null"
   (mouseenter)="hovering.set(true)"
@@ -15,7 +14,6 @@
       <div
         class="bn__slide"
         [attr.data-kind]="slide.kind"
-        [attr.data-tone]="toneOf(slide)"
         [class.bn__slide--active]="active() === i"
         [attr.aria-hidden]="active() === i ? null : 'true'"
         [attr.inert]="active() === i ? null : ''"
@@ -25,7 +23,7 @@
       >
         @if (slide.kind === 'brand') {
           <div class="bn__media" aria-hidden="true">
-            <img [src]="media().image" [attr.srcset]="mediaSizes()" sizes="(max-width: 1023px) 100vw, 66vw" alt="" width="1600" height="700" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
+            <img [src]="media().image" [attr.srcset]="mediaSizes()" sizes="100vw" alt="" width="1600" height="700" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
             @if (showVideo()) {
               @defer (when videoTime()) {
                 <video autoplay muted [muted]="true" loop playsinline preload="metadata" (loadeddata)="applyPlayback()">
@@ -33,55 +31,71 @@
                 </video>
               }
             }
+            <span class="bn__scrim"></span>
+            <span class="bn__glow bn__glow--a"></span>
+            <span class="bn__glow bn__glow--b"></span>
           </div>
-          <div class="bn__panel">
-            <div class="bn__copy">
-              @if (maxDiscount() >= 5) {
-                <p class="bn__title">{{ t('homeSlideDealTitle').replace('{n}', '' + maxDiscount()) }}</p>
-                <p class="bn__lead">{{ t('homeSlideDealLead') }}</p>
-              } @else {
-                <p class="bn__title">{{ t('homeIntroTitle') }} {{ t('homeIntroTitleAccent') }}</p>
-                <p class="bn__lead">{{ t('homeHeroEyebrow') }}</p>
+          <div class="bn__copy">
+            @if (maxDiscount() >= 5) {
+              <a class="bn__deal" routerLink="/offers">
+                <span class="material-icons" aria-hidden="true">local_fire_department</span>{{ t('homeHeroUpTo').replace('{n}', '' + maxDiscount()) }}
+              </a>
+            } @else {
+              <span class="bn__tag"><span class="material-icons" aria-hidden="true">verified</span>{{ t('homeHeroEyebrow') }}</span>
+            }
+            <p class="bn__title display-title">
+              {{ t('homeIntroTitle') }} <span class="bn__accent">{{ t('homeIntroTitleAccent') }}</span>
+            </p>
+            <ul class="bn__perks">
+              <li><span class="material-icons" aria-hidden="true">verified</span>{{ t('heroPointOriginal') }}</li>
+              <li><span class="material-icons" aria-hidden="true">local_shipping</span>{{ t('homeHeroPerkDelivery') }}</li>
+              <li><span class="material-icons" aria-hidden="true">credit_card</span>{{ t('homeHeroPerkPay') }}</li>
+            </ul>
+            <div class="bn__ctas">
+              <a routerLink="/shop" class="bn__cta bn__cta--shine">
+                {{ t('shopNow') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a routerLink="/offers" class="bn__cta bn__cta--ghost">
+                <span class="material-icons" aria-hidden="true">local_offer</span>{{ t('navOffers') }}
+              </a>
+            </div>
+          </div>
+          @if (showcase().length > 0) {
+            <div class="bn__stack" aria-hidden="true">
+              @for (item of showcase(); track item.link; let si = $index) {
+                <a [class]="'bn__tile bn__tile--' + si" [routerLink]="item.link" tabindex="-1">
+                  <img [src]="item.image" alt="" width="200" height="200" loading="lazy" />
+                </a>
               }
             </div>
-            <a [routerLink]="maxDiscount() >= 5 ? '/offers' : '/shop'" class="bn__cta">{{ maxDiscount() >= 5 ? t('homeSlideDealCta') : t('shopNow') }}</a>
-          </div>
-        } @else if (slide.kind === 'photo') {
-          <div class="bn__media" aria-hidden="true">
-            <img [src]="slide.image" [style.object-position]="slide.position ?? null" alt="" width="1600" height="700" loading="lazy" />
-          </div>
-          <div class="bn__panel">
-            <div class="bn__copy">
-              <p class="bn__title">{{ slide.title }}</p>
-              <p class="bn__lead">{{ slide.lead }}</p>
-            </div>
-            <a [routerLink]="slide.link" [queryParams]="slide.params ?? null" class="bn__cta">{{ slide.cta }}</a>
-          </div>
+          }
         } @else {
-          <a class="bn__media bn__media--promo" [routerLink]="slide.link" tabindex="-1" aria-hidden="true">
+          <span class="bn__shape bn__shape--a" aria-hidden="true"></span>
+          <span class="bn__shape bn__shape--b" aria-hidden="true"></span>
+          <div class="bn__copy">
+            <span class="bn__tag">
+              <span class="material-icons" aria-hidden="true">{{ slide.kind === 'flash' ? 'bolt' : 'redeem' }}</span>
+              @if (slide.kind === 'flash') {
+                {{ t('flashSaleBadge') }}
+              } @else {
+                {{ slide.savings ? t('homeHeroSave').replace('{n}', '' + slide.savings) : t('homeHeroComboBadge') }}
+              }
+            </span>
+            <p class="bn__title display-title">{{ slide.title }}</p>
+            @if (slide.endDate) {
+              <p class="bn__meta">{{ t('saleEndsIn') }} <app-flash-sale-countdown [endDate]="slide.endDate" tone="inverse" /></p>
+            }
+            <a [routerLink]="slide.link" class="bn__cta">
+              {{ slide.kind === 'flash' ? t('shopSale') : t('viewCombo') }}<span class="material-icons rtl:-scale-x-100" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+          <a class="bn__art" [routerLink]="slide.link" tabindex="-1" aria-hidden="true">
             @if (slide.image) {
-              <img [src]="slide.image" alt="" width="800" height="600" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
+              <img [src]="slide.image" alt="" width="360" height="360" [attr.fetchpriority]="i === 0 ? 'high' : null" [attr.loading]="i === 0 ? null : 'lazy'" />
             } @else {
               <span class="material-icons">{{ slide.kind === 'flash' ? 'bolt' : 'inventory_2' }}</span>
             }
           </a>
-          <div class="bn__panel">
-            <div class="bn__copy">
-              <p class="bn__tag">
-                <span class="material-icons" aria-hidden="true">{{ slide.kind === 'flash' ? 'bolt' : 'redeem' }}</span>
-                @if (slide.kind === 'flash') {
-                  {{ t('flashSaleBadge') }}
-                } @else {
-                  {{ slide.savings ? t('homeHeroSave').replace('{n}', '' + slide.savings) : t('homeHeroComboBadge') }}
-                }
-              </p>
-              <p class="bn__title">{{ slide.title }}</p>
-              @if (slide.endDate) {
-                <p class="bn__lead">{{ t('saleEndsIn') }} <app-flash-sale-countdown [endDate]="slide.endDate" tone="inverse" /></p>
-              }
-            </div>
-            <a [routerLink]="slide.link" class="bn__cta">{{ slide.kind === 'flash' ? t('shopSale') : t('viewCombo') }}</a>
-          </div>
         }
       </div>
     }

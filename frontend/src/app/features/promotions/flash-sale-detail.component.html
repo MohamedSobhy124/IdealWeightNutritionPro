@@ -50,7 +50,7 @@
               [busy]="adding() || wishlistBusyId() === item.productId"
               [flashLabel]="t('flashSaleBadge')"
               [quickAddLabel]="addLabel(item)"
-              [notifyLabel]="t('stockNotifySubscribe')" [outOfStockLabel]="t('outOfStock')"
+              [outOfStockLabel]="t('outOfStock')"
               [wishlistLabel]="t(wishlist.isInWishlist(item.productId) ? 'removeFromWishlist' : 'addToWishlist')"
               (toggleWishlist)="toggleWishlist($event, item.productId)"
               (quickAdd)="addToCart(item)"

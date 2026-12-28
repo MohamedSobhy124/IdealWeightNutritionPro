@@ -1,7 +1,8 @@
 @if (loading() || reviews().length > 0) {
   <section class="home-section" [attr.aria-label]="t('customerReviewsTitle')">
     <div class="reviews__head">
-      <h2 class="reviews__title home-title display-title">
+      <h2 class="reviews__title display-title">
+        <span class="reviews__icon" aria-hidden="true"><span class="material-icons">star</span></span>
         {{ t('customerReviewsTitle') }}
       </h2>
       @if (summary(); as summary) {

@@ -25,8 +25,7 @@ describe('dark mode surfaces', () => {
     return fixture.nativeElement;
   };
   const background = (el: Element) => rgb(getComputedStyle(el).backgroundColor);
-  /** The shop's button green, as set in _tokens.scss. */
-  const solid = () => rgb(getComputedStyle(root).getPropertyValue('--rgb-brand-solid'));
+  const SOLID = [11, 106, 86];
 
   it('draws the checkout steps on a dark card', () => {
     const el = render(UiStepperComponent, {
@@ -34,11 +33,11 @@ describe('dark mode surfaces', () => {
       current: 0,
     });
     expect(Math.max(...background(el.querySelector('.checkout-stepper')!).slice(0, 3))).toBeLessThan(80);
-    expect(background(el.querySelector('.checkout-stepper__dot--current')!)).toEqual(solid());
+    expect(background(el.querySelector('.checkout-stepper__dot--current')!)).toEqual(SOLID);
   });
 
   it('keeps a dark fill under the white timeline tick', () => {
     const el = render(UiTimelineComponent, { items: [{ title: 'Placed', completed: true }] });
-    expect(background(el.querySelector('li > .rounded-full')!)).toEqual(solid());
+    expect(background(el.querySelector('li > .rounded-full')!)).toEqual(SOLID);
   });
 });

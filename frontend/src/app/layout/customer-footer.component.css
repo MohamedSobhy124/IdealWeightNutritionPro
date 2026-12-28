@@ -11,7 +11,10 @@
   padding-top: 2.5rem;
   /* Room for the fixed mobile bottom nav. */
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
-  background: rgb(var(--rgb-forest-deep));
+  background:
+    radial-gradient(ellipse 60% 50% at 100% 0%, rgb(var(--rgb-lime) / 0.1), transparent 70%),
+    radial-gradient(ellipse 70% 60% at 0% 100%, rgb(var(--rgb-brand-solid) / 0.4), transparent 70%),
+    linear-gradient(180deg, rgb(var(--rgb-night-2)), rgb(var(--rgb-night)));
   color: rgb(var(--footer-ink));
 }
 
@@ -60,10 +63,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
-  border-radius: 0.75rem;
+  border-radius: 1.75rem;
   border: 1px solid rgb(var(--footer-ink) / 0.1);
-  background: rgb(var(--footer-ink) / 0.06);
+  background: linear-gradient(135deg, rgb(var(--footer-ink) / 0.08), rgb(var(--footer-ink) / 0.03));
   padding: 1.5rem;
+  backdrop-filter: blur(6px);
 }
 
 @media (min-width: 1024px) {
@@ -351,6 +355,7 @@
   padding-block: 2rem 1.75rem;
 }
 
+/* Gradient border + soft brand wash */
 .ft-trust__card {
   position: relative;
   display: flex;
@@ -358,9 +363,14 @@
   align-items: center;
   gap: 1rem;
   padding: 1.25rem 1rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgb(var(--rgb-ink-200));
-  background: rgb(var(--rgb-surface-raised));
+  border-radius: 1.4rem;
+  border: 1.5px solid transparent;
+  background:
+    radial-gradient(70% 140% at 0% 0%, rgb(var(--rgb-lime) / 0.16), transparent 60%),
+    radial-gradient(60% 140% at 100% 100%, rgb(var(--rgb-sky) / 0.14), transparent 60%),
+    linear-gradient(rgb(var(--rgb-surface-raised)), rgb(var(--rgb-surface-raised))) padding-box,
+    linear-gradient(120deg, rgb(var(--rgb-brand-500)), rgb(var(--rgb-sky)), rgb(var(--rgb-violet)), rgb(var(--rgb-lime))) border-box;
+  box-shadow: 0 22px 44px -34px rgb(var(--rgb-forest-deep) / 0.75);
   text-align: center;
 }
 
@@ -390,8 +400,19 @@
   width: 2.4rem;
   height: 2.4rem;
   border-radius: 0.85rem;
-  background: rgb(var(--rgb-brand-solid));
+  background: var(--grad-brand);
   color: #fff;
+  box-shadow: 0 10px 20px -10px rgb(var(--rgb-brand-600) / 0.9);
+}
+
+/* Slow pulse ring around the shield */
+.ft-trust__lock::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 1.05rem;
+  border: 2px solid rgb(var(--rgb-brand-500) / 0.45);
+  animation: ft-ring 2.6s ease-out infinite;
 }
 
 .ft-trust__lock .material-icons {
@@ -427,6 +448,24 @@
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* A light sweep that runs badge to badge */
+.ft-pay li::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: ft-shine 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ft-pay li:nth-child(2)::after { animation-delay: 0.15s; }
+.ft-pay li:nth-child(3)::after { animation-delay: 0.3s; }
+.ft-pay li:nth-child(4)::after { animation-delay: 0.45s; }
+.ft-pay li:nth-child(5)::after { animation-delay: 0.6s; }
+.ft-pay li:nth-child(6)::after { animation-delay: 0.75s; }
+.ft-pay li:nth-child(7)::after { animation-delay: 0.9s; }
+
 .ft-pay svg {
   display: block;
   width: 3.4rem;
@@ -436,6 +475,16 @@
 .ft-pay li:hover {
   transform: translateY(-3px) scale(1.04);
   box-shadow: 0 14px 22px -12px rgb(var(--rgb-forest-deep) / 0.6), 0 0 0 2px rgb(var(--rgb-brand-500) / 0.55);
+}
+
+@keyframes ft-shine {
+  0%, 70% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+
+@keyframes ft-ring {
+  0% { opacity: 0.9; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.25); }
 }
 
 @media (min-width: 640px) {
@@ -505,6 +554,11 @@
     transition: none;
   }
 
+  .ft-pay li::after,
+  .ft-trust__lock::after {
+    animation: none;
+    opacity: 0;
+  }
 
   .ft-pay li:hover {
     transform: none;

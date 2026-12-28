@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -6,8 +7,10 @@ import {
   HostListener,
   PLATFORM_ID,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -31,6 +34,7 @@ import { CustomerShellState } from './customer-shell.state';
   standalone: true,
   imports: [
     CartBumpDirective,
+    A11yModule,
     RouterLink,
     RouterLinkActive,
     NotificationBellComponent,
@@ -53,6 +57,7 @@ export class CustomerHeaderComponent {
 
   readonly headerScrolled = signal(false);
   readonly megaOpen = signal(false);
+  private readonly mobileSearch = viewChild<CustomerSearchSuggestComponent>('mobileSearch');
   private openTimer?: ReturnType<typeof setTimeout>;
   private closeTimer?: ReturnType<typeof setTimeout>;
 
@@ -77,6 +82,11 @@ export class CustomerHeaderComponent {
     if (isPlatformBrowser(this.platformId)) {
       this.headerScrolled.set(window.scrollY > 6);
     }
+    effect(() => {
+      if (!isPlatformBrowser(this.platformId) || !this.shell.searchOpen()) return;
+      const search = this.mobileSearch();
+      if (search) queueMicrotask(() => search.focus());
+    });
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.closeMega());
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.openTimer);
@@ -139,6 +149,7 @@ export class CustomerHeaderComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.shell.searchOpen()) this.shell.searchOpen.set(false);
     this.closeMega();
   }
 
