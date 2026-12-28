@@ -477,6 +477,7 @@ const EXACT_AR: Record<string, string> = {
   'Promo Limit Passed': 'تجاوز حد رمز الخصم',
   'Payment Not Confirmed': 'لم يتأكد الدفع',
   'Payment Not Completed': 'لم يكتمل الدفع',
+  'Payment Status Corrected': 'تصحيح حالة الدفع',
   'Enter a reason for the forced cancel.': 'أدخل سبب الإلغاء الإجباري.',
   'Invalid refund id.': 'معرّف الاسترداد غير صالح.',
   'This order was changed a moment ago. Reload the page and check it.': 'تغيّر هذا الطلب قبل لحظات. أعد تحميل الصفحة وراجعه.',
