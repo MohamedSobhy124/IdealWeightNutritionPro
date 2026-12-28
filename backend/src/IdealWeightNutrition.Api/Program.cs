@@ -166,7 +166,7 @@ if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(goo
 }
 
 builder.Services.AddApiAuthorization();
-builder.Services.AddFastEndpoints();
+builder.Services.AddApiEndpoints();
 builder.Services.SwaggerDocument(options =>
 {
     options.DocumentSettings = settings =>
@@ -284,7 +284,7 @@ if (showSwagger)
     app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 }
 
-app.UseFastEndpoints(config => config.Endpoints.RoutePrefix = "api");
+app.UseApiEndpoints();
 if (showSwagger)
 {
     app.UseSwaggerGen();

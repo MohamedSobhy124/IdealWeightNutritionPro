@@ -9,16 +9,6 @@ public static class UaeDateTime
 
     public static DateTime Today => Now.Date;
 
-    public static DateTime ToUaeLocal(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(
-            utc.Kind switch
-            {
-                DateTimeKind.Utc => utc,
-                DateTimeKind.Local => utc.ToUniversalTime(),
-                _ => DateTime.SpecifyKind(utc, DateTimeKind.Utc)
-            },
-            Zone);
-
     private static TimeZoneInfo ResolveZone()
     {
         foreach (var id in new[] { "Asia/Dubai", "Arabian Standard Time" })

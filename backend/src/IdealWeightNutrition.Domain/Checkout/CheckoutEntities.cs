@@ -7,7 +7,7 @@ public sealed class City
     public string? NameAr { get; set; }
     public string Emirate { get; set; } = string.Empty;
     public string? EmirateAr { get; set; }
-    public double DeliveryCharge { get; set; }
+    public decimal DeliveryCharge { get; set; }
     public bool IsActive { get; set; }
     public int DisplayOrder { get; set; }
 }
@@ -18,7 +18,7 @@ public sealed class RemoteArea
     public string Name { get; set; } = string.Empty;
     public string? NameAr { get; set; }
     public int CityId { get; set; }
-    public double DeliveryCharge { get; set; }
+    public decimal DeliveryCharge { get; set; }
     public bool IsActive { get; set; }
     public int DisplayOrder { get; set; }
     public City? City { get; set; }
@@ -34,7 +34,7 @@ public sealed class OrderHeader
     public DateTime ShippingDate { get; set; }
     /// <summary>When staff marked the order delivered. Null on older orders without it in their history.</summary>
     public DateTime? DeliveredDate { get; set; }
-    public double OrderTotal { get; set; }
+    public decimal OrderTotal { get; set; }
     public string? OrderStatus { get; set; }
     public string? PaymentStatus { get; set; }
     public string? TrackingNumber { get; set; }
@@ -51,8 +51,8 @@ public sealed class OrderHeader
     public string State { get; set; } = string.Empty;
     public string PostalCode { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public double? OrderSubtotal { get; set; }
-    public double? DiscountAmount { get; set; }
+    public decimal? OrderSubtotal { get; set; }
+    public decimal? DiscountAmount { get; set; }
     public int? PromoCodeId { get; set; }
     public string? PromoCodeText { get; set; }
     /// <summary>True while this order's goods are out of the stock count. Null on orders from before this was recorded.</summary>
@@ -72,7 +72,7 @@ public sealed class OrderDetail
     public int OrderHeaderId { get; set; }
     public int ProductId { get; set; }
     public int Count { get; set; }
-    public double Price { get; set; }
+    public decimal Price { get; set; }
     public int? ProductVariantId { get; set; }
     public int? FlashSaleItemId { get; set; }
     public int? ComboOfferId { get; set; }

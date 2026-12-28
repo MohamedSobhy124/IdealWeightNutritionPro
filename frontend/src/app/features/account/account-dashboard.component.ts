@@ -182,8 +182,8 @@ export class AccountDashboardComponent implements OnInit {
       next: () => {
         this.auth.logout();
       },
-      error: () => {
-        this.toast.error(this.t('deleteAccountFailed'));
+      error: (err) => {
+        this.toast.error(apiErrorMessage(err, this.t('deleteAccountFailed')));
         this.busy.set(false);
       },
     });

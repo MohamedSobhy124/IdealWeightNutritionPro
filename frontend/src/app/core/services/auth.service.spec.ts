@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { authInterceptor } from '../interceptors/auth.interceptor';
-import { AuthService } from './auth.service';
+import { AuthService, REFRESH_LOCK } from './auth.service';
 
 const API = environment.apiBaseUrl;
 const HOUR = 3_600_000;
@@ -46,12 +46,19 @@ describe('AuthService sessions', () => {
         expect(found.length).withContext(`requests to ${path}`).toBe(1);
         return found[0];
       }
-      await settle();
+      await moment();
     }
     throw new Error(`No request to ${path}`);
   }
 
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+  const moment = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+  /** Waits for the renewal's turn at the lock to be over, however busy the computer is. */
+  const settle = async () => {
+    await moment();
+    await navigator.locks.request(REFRESH_LOCK, () => undefined);
+    await moment();
+  };
 
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());

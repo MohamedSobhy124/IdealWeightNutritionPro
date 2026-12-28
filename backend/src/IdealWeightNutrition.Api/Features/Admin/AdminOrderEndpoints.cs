@@ -193,9 +193,9 @@ public sealed class GetAdminOrderEndpoint : EndpointWithoutRequest<AdminOrderDet
 
 public sealed class StartProcessingOrderEndpoint : EndpointWithoutRequest<AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public StartProcessingOrderEndpoint(IAdminOrderService orders) => _orders = orders;
+    public StartProcessingOrderEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -227,9 +227,9 @@ public sealed class StartProcessingOrderEndpoint : EndpointWithoutRequest<AdminO
 
 public sealed class ShipOrderEndpoint : Endpoint<ShipOrderRequest, AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public ShipOrderEndpoint(IAdminOrderService orders) => _orders = orders;
+    public ShipOrderEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -259,9 +259,9 @@ public sealed class ShipOrderEndpoint : Endpoint<ShipOrderRequest, AdminOrderAct
 
 public sealed class MarkOrderDeliveredEndpoint : Endpoint<DeliverOrderRequest, AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public MarkOrderDeliveredEndpoint(IAdminOrderService orders) => _orders = orders;
+    public MarkOrderDeliveredEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -291,9 +291,9 @@ public sealed class MarkOrderDeliveredEndpoint : Endpoint<DeliverOrderRequest, A
 
 public sealed class CollectOrderCashEndpoint : EndpointWithoutRequest<AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public CollectOrderCashEndpoint(IAdminOrderService orders) => _orders = orders;
+    public CollectOrderCashEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -323,9 +323,9 @@ public sealed class CollectOrderCashEndpoint : EndpointWithoutRequest<AdminOrder
 
 public sealed class CancelAdminOrderEndpoint : EndpointWithoutRequest<AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public CancelAdminOrderEndpoint(IAdminOrderService orders) => _orders = orders;
+    public CancelAdminOrderEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -355,9 +355,9 @@ public sealed class CancelAdminOrderEndpoint : EndpointWithoutRequest<AdminOrder
 
 public sealed class RecheckAdminOrderPaymentEndpoint : EndpointWithoutRequest<AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public RecheckAdminOrderPaymentEndpoint(IAdminOrderService orders) => _orders = orders;
+    public RecheckAdminOrderPaymentEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -387,9 +387,9 @@ public sealed class RecheckAdminOrderPaymentEndpoint : EndpointWithoutRequest<Ad
 
 public sealed class ForceCompleteAdminOrderEndpoint : Endpoint<ForceOrderActionRequest, AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public ForceCompleteAdminOrderEndpoint(IAdminOrderService orders) => _orders = orders;
+    public ForceCompleteAdminOrderEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -419,9 +419,9 @@ public sealed class ForceCompleteAdminOrderEndpoint : Endpoint<ForceOrderActionR
 
 public sealed class ForceCancelAdminOrderEndpoint : Endpoint<ForceOrderActionRequest, AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public ForceCancelAdminOrderEndpoint(IAdminOrderService orders) => _orders = orders;
+    public ForceCancelAdminOrderEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -451,9 +451,9 @@ public sealed class ForceCancelAdminOrderEndpoint : Endpoint<ForceOrderActionReq
 
 public sealed class UpdateAdminOrderDetailsEndpoint : Endpoint<UpdateOrderDetailsRequest, AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public UpdateAdminOrderDetailsEndpoint(IAdminOrderService orders) => _orders = orders;
+    public UpdateAdminOrderDetailsEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -510,9 +510,9 @@ public sealed class GetAdminOrderInvoiceEndpoint : EndpointWithoutRequest
 
 public sealed class UpdateAdminOrderLineEndpoint : Endpoint<UpdateOrderLineRequest, AdminOrderActionResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public UpdateAdminOrderLineEndpoint(IAdminOrderService orders) => _orders = orders;
+    public UpdateAdminOrderLineEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {

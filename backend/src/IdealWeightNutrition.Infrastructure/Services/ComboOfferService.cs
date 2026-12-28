@@ -3,6 +3,7 @@ using IdealWeightNutrition.Contracts.Promotions;
 using IdealWeightNutrition.Domain.Catalogue;
 using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
@@ -82,7 +83,6 @@ internal sealed class ComboOfferService : IComboOfferService
     private static ComboOfferSummaryDto MapSummary(ComboOffer combo, Dictionary<int, Product> products)
     {
         var original = CalculateOriginalPrice(combo, products);
-        var comboPrice = (double)combo.ComboPrice;
         var inStock = IsInStock(combo, products);
 
         return new ComboOfferSummaryDto
@@ -92,9 +92,9 @@ internal sealed class ComboOfferService : IComboOfferService
             NameAr = combo.NameAr,
             Description = combo.Description,
             ImageUrl = combo.ImageUrl,
-            ComboPrice = comboPrice,
+            ComboPrice = combo.ComboPrice,
             OriginalPrice = original,
-            SavingsPercent = CalculateSavingsPercent(original, comboPrice),
+            SavingsPercent = Prices.PercentOff(original, combo.ComboPrice),
             StartDate = combo.StartDate,
             EndDate = combo.EndDate,
             ProductCount = combo.Items.Count(i => !i.IsDeleted),
@@ -107,7 +107,6 @@ internal sealed class ComboOfferService : IComboOfferService
     private static ComboOfferDetailDto MapDetail(ComboOffer combo, Dictionary<int, Product> products)
     {
         var original = CalculateOriginalPrice(combo, products);
-        var comboPrice = (double)combo.ComboPrice;
         var inStock = IsInStock(combo, products);
         var maxQty = CalculateMaxQuantity(combo, products);
         var required = combo.RequiredItems();
@@ -141,9 +140,9 @@ internal sealed class ComboOfferService : IComboOfferService
             NameAr = combo.NameAr,
             Description = combo.Description,
             ImageUrl = combo.ImageUrl,
-            ComboPrice = comboPrice,
+            ComboPrice = combo.ComboPrice,
             OriginalPrice = original,
-            SavingsPercent = CalculateSavingsPercent(original, comboPrice),
+            SavingsPercent = Prices.PercentOff(original, combo.ComboPrice),
             StartDate = combo.StartDate,
             EndDate = combo.EndDate,
             MaxQuantity = maxQty,
@@ -159,9 +158,9 @@ internal sealed class ComboOfferService : IComboOfferService
         };
     }
 
-    internal static double CalculateOriginalPrice(ComboOffer combo, Dictionary<int, Product> products)
+    internal static decimal CalculateOriginalPrice(ComboOffer combo, Dictionary<int, Product> products)
     {
-        double total = 0;
+        decimal total = 0;
         foreach (var item in combo.Items.Where(i => !i.IsDeleted))
         {
             if (!products.TryGetValue(item.ProductId, out var product))
@@ -169,7 +168,7 @@ internal sealed class ComboOfferService : IComboOfferService
 
             var unit = item.ProductVariantId is > 0
                 ? product.Variants.FirstOrDefault(v => v.Id == item.ProductVariantId && !v.IsDeleted) is { } variant
-                    ? (double)variant.Price
+                    ? variant.Price
                     : product.ListPrice
                 : product.ListPrice;
 
@@ -178,9 +177,6 @@ internal sealed class ComboOfferService : IComboOfferService
 
         return total;
     }
-
-    internal static double CalculateSavingsPercent(double original, double comboPrice) =>
-        original > 0 ? Math.Round((original - comboPrice) / original * 100, 1) : 0;
 
     /// <summary>Exactly when the cart accepts it, so a combo shown as in stock can be added.</summary>
     internal static bool IsInStock(ComboOffer combo, Dictionary<int, Product> products) =>

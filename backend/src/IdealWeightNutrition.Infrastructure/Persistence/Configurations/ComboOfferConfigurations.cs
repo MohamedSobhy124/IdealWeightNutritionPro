@@ -10,7 +10,9 @@ internal sealed class ComboOfferConfiguration : IEntityTypeConfiguration<ComboOf
     {
         builder.ToTable("ComboOffers");
         builder.HasKey(c => c.Id);
+        builder.HasCreationDate();
         builder.Property(c => c.ComboPrice).HasColumnType("decimal(18,2)");
+        builder.Property(c => c.FreeDeliveryMinimumAmount).HasColumnType("decimal(18,2)");
         builder.HasMany(c => c.Items)
             .WithOne(i => i.ComboOffer)
             .HasForeignKey(i => i.ComboOfferId);
@@ -38,5 +40,6 @@ internal sealed class ComboOfferItemConfiguration : IEntityTypeConfiguration<Com
     {
         builder.ToTable("ComboOfferItems");
         builder.HasKey(i => i.Id);
+        builder.HasCreationDate();
     }
 }

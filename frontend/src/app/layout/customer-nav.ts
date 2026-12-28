@@ -6,15 +6,6 @@ export interface CustomerNavItem {
   exact: boolean;
 }
 
-export const CUSTOMER_PRIMARY_NAV: CustomerNavItem[] = [
-  { labelKey: 'shop', link: '/shop', exact: false },
-  { labelKey: 'navOffers', link: '/offers', exact: false },
-  { labelKey: 'flashSales', link: '/flash-sales', exact: false },
-  { labelKey: 'combos', link: '/combos', exact: false },
-  { labelKey: 'services', link: '/services', exact: false },
-  { labelKey: 'blog', link: '/blog', exact: false },
-];
-
 /** Routes that are bottom-nav destinations, so the mobile header hides the back button. */
 const TOP_LEVEL_PATHS = new Set(['/', '/shop', '/cart', '/wishlist', '/account', '/auth/login']);
 

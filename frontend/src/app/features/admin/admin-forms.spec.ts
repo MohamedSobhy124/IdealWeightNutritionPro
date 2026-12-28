@@ -170,8 +170,16 @@ describe('Offer products', () => {
     fixture.componentInstance.addItem({ productId: 2, productVariantId: 22 });
     const post = http.expectOne(`${api}/combo-offers/4/items`);
     expect(post.request.body.productVariantId).toBe(22);
-    post.flush({ id: 1, productId: 2, productVariantId: 22, productTitle: 'Whey', variantName: 'Chocolate', quantity: 1, isRequired: true });
+    post.flush({ id: 1, productId: 2, productVariantId: 22, productTitle: 'Whey', variantName: 'Chocolate', normalPrice: 45, quantity: 1, isRequired: true });
     expect(text(fixture)).toMatch(/Whey ?Chocolate/);
+
+    // The pack costs 80, one piece 45: not cheaper until a second piece goes in.
+    expect(text(fixture)).toContain('This combo is not cheaper.');
+    const quantity = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('li input[type="number"]')!;
+    quantity.value = '2';
+    quantity.dispatchEvent(new Event('input'));
+    expect(text(fixture)).toContain('these products cost AED 90.00.');
+    expect(text(fixture)).not.toContain('This combo is not cheaper.');
   });
 
   it('tells a missing combo from a failed load, which can be tried again', () => {

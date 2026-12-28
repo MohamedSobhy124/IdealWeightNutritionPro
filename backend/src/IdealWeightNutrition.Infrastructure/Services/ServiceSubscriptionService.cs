@@ -62,9 +62,7 @@ internal sealed class ServiceSubscriptionService : IServiceSubscriptionService
             ServiceType = summary.ServiceType,
             ImageUrl = summary.ImageUrl,
             HasActiveOffer = summary.HasActiveOffer,
-            OfflinePaymentPercent = service.OfflinePaymentPercent.HasValue
-                ? (double)service.OfflinePaymentPercent.Value
-                : null,
+            OfflinePaymentPercent = service.OfflinePaymentPercent,
             ImageUrls = imageUrls,
             ActiveOffers = GetActiveOffers(service, now)
         };
@@ -73,8 +71,7 @@ internal sealed class ServiceSubscriptionService : IServiceSubscriptionService
     private static ServiceSubscriptionSummaryDto MapSummary(ServiceSubscription service, DateTime now)
     {
         var activeOffers = GetActiveOfferEntities(service, now);
-        var price = (double)service.Price;
-        var salePrice = activeOffers.Count > 0 ? (double)ServiceOfferPrices.PriceWith(service.Price, activeOffers[0]) : (double?)null;
+        decimal? salePrice = activeOffers.Count > 0 ? ServiceOfferPrices.PriceWith(service.Price, activeOffers[0]) : null;
 
         return new ServiceSubscriptionSummaryDto
         {
@@ -83,7 +80,7 @@ internal sealed class ServiceSubscriptionService : IServiceSubscriptionService
             TitleAr = service.TitleAr,
             Description = service.Description,
             DescriptionAr = service.DescriptionAr,
-            Price = price,
+            Price = service.Price,
             SalePrice = salePrice,
             ServiceType = service.ServiceType.ToString(),
             ImageUrl = ResolvePrimaryImage(service),
@@ -100,7 +97,7 @@ internal sealed class ServiceSubscriptionService : IServiceSubscriptionService
             {
                 Id = o.Id,
                 DiscountType = o.DiscountType.ToString(),
-                DiscountValue = (double)o.DiscountValue,
+                DiscountValue = o.DiscountValue,
                 StartDate = o.StartDate,
                 EndDate = o.EndDate
             })

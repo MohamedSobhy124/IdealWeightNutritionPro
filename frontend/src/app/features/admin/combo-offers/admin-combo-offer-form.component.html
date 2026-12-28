@@ -102,6 +102,13 @@
           <input class="ui-input" type="number" min="0" [(ngModel)]="displayOrder" name="displayOrder" />
         </ui-form-field>
       </div>
+      @if (boughtSeparately(); as separately) {
+        @if (comboPrice >= separately) {
+          <ui-alert class="mt-4 block" variant="warning" [message]="t('comboNotCheaper').replace('{price}', (separately | iwnCurrency))" />
+        } @else {
+          <p class="mt-3 text-sm text-ink-500">{{ t('comboSeparately').replace('{price}', (separately | iwnCurrency)) }}</p>
+        }
+      }
     </ui-card>
 
     <ui-card [heading]="t('sectionDelivery')">

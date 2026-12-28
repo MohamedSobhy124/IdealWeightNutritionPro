@@ -6,6 +6,7 @@ using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Identity;
 using IdealWeightNutrition.Domain.Services;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Utility;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -14,15 +15,13 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class ServiceCheckoutService : IServiceCheckoutService
 {
-    private const string ServicePaymentApproved = "Approved";
-
     private readonly AppDbContext _db;
     private readonly IPaymentService _payments;
     private readonly IOtpService _otp;
     private readonly IEmailService _email;
     private readonly UserManager<ApplicationUser> _users;
     private readonly IGuestAccountService _guestAccounts;
-    private readonly IInAppNotificationService _inAppNotifications;
+    private readonly IOrderNotificationService _notifications;
     private readonly IPromoCodeService _promoCodes;
     private readonly IPaymentKeyService _paymentKeys;
     private readonly IDateTimeProvider _clock;
@@ -35,7 +34,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         IEmailService email,
         UserManager<ApplicationUser> users,
         IGuestAccountService guestAccounts,
-        IInAppNotificationService inAppNotifications,
+        IOrderNotificationService notifications,
         IPromoCodeService promoCodes,
         IPaymentKeyService paymentKeys,
         IDateTimeProvider clock,
@@ -47,7 +46,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         _email = email;
         _users = users;
         _guestAccounts = guestAccounts;
-        _inAppNotifications = inAppNotifications;
+        _notifications = notifications;
         _promoCodes = promoCodes;
         _paymentKeys = paymentKeys;
         _clock = clock;
@@ -67,13 +66,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
 
     public async Task RequestCheckoutOtpAsync(string email, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(email))
-            throw new InvalidOperationException("Email is required.");
-
         var normalized = email.Trim().ToLowerInvariant();
-        if (!IsValidEmail(normalized))
-            throw new InvalidOperationException("Please enter a valid email address.");
-
         await OtpMailer.SendAsync(
             _otp,
             _email,
@@ -87,13 +80,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
 
     public async Task<CheckoutEmailStatusResponse> GetCheckoutEmailStatusAsync(string email, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(email))
-            throw new InvalidOperationException("Email is required.");
-
         var normalized = email.Trim().ToLowerInvariant();
-        if (!IsValidEmail(normalized))
-            throw new InvalidOperationException("Please enter a valid email address.");
-
         var accountExists = await _otp.IsEmailVerifiedAsync(normalized, OtpPurpose.ServiceCheckout, cancellationToken)
             && await _db.Users.AsNoTracking()
                 .AnyAsync(u => u.Email != null && u.Email.ToLower() == normalized, cancellationToken);
@@ -108,10 +95,10 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         _otp.VerifyOtpAsync(email, otp, OtpPurpose.ServiceCheckout, cancellationToken);
 
     public async Task<PaymentMethodsResponse> GetPaymentMethodsAsync(
-        double amountToPay,
+        decimal amountToPay,
         CancellationToken cancellationToken = default)
     {
-        if (amountToPay <= 0.01)
+        if (amountToPay <= 0.01m)
             return new PaymentMethodsResponse { Methods = [] };
 
         var methods = await _payments.GetAvailableMethodsAsync(amountToPay, cancellationToken);
@@ -129,8 +116,6 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         CreateServicePurchaseRequest request,
         CancellationToken cancellationToken = default)
     {
-        ValidatePurchaseRequest(request);
-
         var email = request.Email.Trim().ToLowerInvariant();
         var isGuest = string.IsNullOrEmpty(userId);
         var emailVerified = !isGuest
@@ -153,7 +138,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         // The customer agreed to a price with this code. Never charge them the higher one silently.
         if (!string.IsNullOrWhiteSpace(request.PromoCode) && pricing.AppliedPromo is null)
             throw new InvalidOperationException(pricing.PromoMessage ?? "This promo code does not apply.");
-        if (request.ExpectedAmount is { } shown && Math.Abs((decimal)shown - pricing.AmountToPay) > 0.01m)
+        if (request.ExpectedAmount is { } shown && Math.Abs(shown - pricing.AmountToPay) >= 0.01m)
             throw new InvalidOperationException("The total has changed. Please check the new amount and try again.");
 
         // Reject a method the customer was not offered (e.g. Tamara/Tabby below their minimum)
@@ -162,7 +147,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         {
             var requested = NormalizePaymentMethod(request.PaymentMethod)
                 ?? throw new InvalidOperationException("Please select a payment method.");
-            var offered = await GetPaymentMethodsAsync((double)pricing.AmountToPay, cancellationToken);
+            var offered = await GetPaymentMethodsAsync(pricing.AmountToPay, cancellationToken);
             var method = offered.Methods.FirstOrDefault(m => m.Id == requested);
             if (method is null || !method.Available)
                 throw new InvalidOperationException(method?.UnavailableReason ?? "This payment method is not available.");
@@ -228,7 +213,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             PromoCodeText = pricing.AppliedPromo?.Code,
             PurchaseDate = _clock.Now,
             Status = "Active",
-            PaymentStatus = isFree ? ServicePaymentApproved : PaymentStatuses.Pending,
+            PaymentStatus = isFree ? ServicePayments.Approved : PaymentStatuses.Pending,
             PaymentIntentId = isFree ? "FREE" : paymentMethod
         };
 
@@ -254,27 +239,15 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             await _otp.ConsumeVerificationAsync(email, OtpPurpose.ServiceCheckout, cancellationToken);
         }
 
-        try
-        {
-            await _inAppNotifications.NotifyAdminsAsync(
-                "New Service Purchase",
-                $"Service purchase #{purchase.Id} for {service.Title} was created.",
-                "ServiceSubscription",
-                relatedId: purchase.Id,
-                cancellationToken: cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to create in-app notification for service purchase #{PurchaseId}", purchase.Id);
-        }
-
+        // Any other purchase is announced once it is paid.
         if (isFree)
         {
+            await _notifications.AnnounceServicePurchaseAsync(purchase.Id, cancellationToken);
             return new CreateServicePurchaseResponse
             {
                 PurchaseId = purchase.Id,
                 PaymentStatus = purchase.PaymentStatus,
-                AmountPaid = (double)purchase.AmountPaid,
+                AmountPaid = purchase.AmountPaid,
                 PaymentMethod = null,
                 RequiresPaymentAction = false,
                 IsPaid = true,
@@ -304,7 +277,7 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         {
             PurchaseId = purchase.Id,
             PaymentStatus = purchase.PaymentStatus,
-            AmountPaid = (double)purchase.AmountPaid,
+            AmountPaid = purchase.AmountPaid,
             PaymentMethod = paymentMethod,
             RequiresPaymentAction = true,
             PaymentSessionId = paymentInit?.SessionId,
@@ -347,21 +320,32 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
         CancellationToken cancellationToken)
     {
         var listPrice = service.Price;
+        var now = _clock.Now;
         // The same offer and price that the service page shows.
-        var offer = ServiceOfferPrices.Active(service, _clock.Now).FirstOrDefault();
+        var offer = ServiceOfferPrices.Active(service, now).FirstOrDefault();
         var totalAmount = offer is null ? listPrice : ServiceOfferPrices.PriceWith(listPrice, offer);
 
         CartPromoDto? appliedPromo = null;
         string? promoMessage = null;
         if (!string.IsNullOrWhiteSpace(request.PromoCode))
         {
+            var offersWithCode = ServiceOfferPrices.WithCode(service, now);
             var promo = await _promoCodes.ValidateForServiceAsync(
-                request.PromoCode, service.Id, totalAmount, offer is not null, customer, cancellationToken);
+                request.PromoCode,
+                new PromoServiceLine(
+                    service.Id,
+                    listPrice,
+                    totalAmount,
+                    offersWithCode.ToDictionary(o => o.Key, o => ServiceOfferPrices.PriceWith(listPrice, o.Value))),
+                customer,
+                cancellationToken);
             promoMessage = promo.Message;
             if (promo.IsValid)
             {
                 appliedPromo = promo.Promo;
-                totalAmount -= (decimal)promo.DiscountAmount;
+                totalAmount -= promo.DiscountAmount;
+                if (offersWithCode.TryGetValue(promo.Promo!.Id, out var offerWithCode))
+                    offer = offerWithCode;
             }
         }
 
@@ -373,11 +357,11 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             && service.ServiceType == ServiceType.Offline
             && service.OfflinePaymentPercent is > 0)
         {
-            minPaymentAmount = Math.Round(totalAmount * (service.OfflinePaymentPercent.Value / 100m), 2, MidpointRounding.AwayFromZero);
+            minPaymentAmount = Prices.Round(totalAmount * service.OfflinePaymentPercent.Value / 100m);
 
             if (request.CustomAmount is > 0)
             {
-                var custom = (decimal)request.CustomAmount.Value;
+                var custom = Prices.Round(request.CustomAmount.Value);
                 if (custom < minPaymentAmount)
                 {
                     throw new InvalidOperationException(
@@ -420,30 +404,17 @@ internal sealed class ServiceCheckoutService : IServiceCheckoutService
             ServiceId = service.Id,
             ServiceTitle = service.Title,
             ServiceTitleAr = service.TitleAr,
-            ListPrice = (double)pricing.ListPrice,
-            DiscountAmount = (double)pricing.DiscountAmount,
-            TotalAmount = (double)pricing.TotalAmount,
-            AmountToPay = (double)pricing.AmountToPay,
-            MinPaymentAmount = pricing.MinPaymentAmount.HasValue ? (double)pricing.MinPaymentAmount.Value : null,
+            ListPrice = pricing.ListPrice,
+            DiscountAmount = pricing.DiscountAmount,
+            TotalAmount = pricing.TotalAmount,
+            AmountToPay = pricing.AmountToPay,
+            MinPaymentAmount = pricing.MinPaymentAmount,
             IsFree = pricing.IsFree,
             ServiceType = service.ServiceType.ToString(),
             AppliedOfferId = pricing.AppliedOfferId,
             AppliedPromoCode = pricing.AppliedPromo?.Code,
             PromoMessage = pricing.PromoMessage
         };
-
-    private static void ValidatePurchaseRequest(CreateServicePurchaseRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Name))
-            throw new InvalidOperationException("Name is required.");
-        if (string.IsNullOrWhiteSpace(request.Email))
-            throw new InvalidOperationException("Email is required.");
-        if (string.IsNullOrWhiteSpace(request.PhoneNumber))
-            throw new InvalidOperationException("Phone number is required.");
-    }
-
-    private static bool IsValidEmail(string email) =>
-        email.Contains('@') && email.Contains('.') && email.Length >= 5;
 
     private static string? NormalizePaymentMethod(string? method)
     {

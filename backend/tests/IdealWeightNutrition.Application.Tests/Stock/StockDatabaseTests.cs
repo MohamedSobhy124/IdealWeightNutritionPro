@@ -9,13 +9,13 @@ using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Identity;
 using IdealWeightNutrition.Domain.Promotions;
-using IdealWeightNutrition.Infrastructure.Options;
+using IdealWeightNutrition.Infrastructure.Payments;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
-using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MsOptions = Microsoft.Extensions.Options.Options;
 
@@ -182,7 +182,7 @@ public sealed class StockDatabaseTests : IClassFixture<LocalDbFixture>
             .SetProperty(o => o.OrderStatus, OrderStatuses.Cancelled)
             .SetProperty(o => o.PaymentStatus, PaymentStatuses.Rejected));
 
-        await Payments(db).VerifyPendingPaymentsAsync();
+        await Payments(db).GetRequiredService<IPaymentService>().VerifyPendingPaymentsAsync();
 
         Assert.Equal(4, await StockAsync(product));
     }
@@ -500,14 +500,14 @@ public sealed class StockDatabaseTests : IClassFixture<LocalDbFixture>
     private async Task PayAsync(int order)
     {
         await using var db = _fixture.CreateContext();
-        await Payments(db).MarkPaidAndFulfillAsync(
+        await Payments(db).GetRequiredService<OrderSettlement>().MarkPaidAsync(
             await db.OrderHeaders.SingleAsync(o => o.Id == order), null, null, CancellationToken.None);
     }
 
     private async Task ExpireAsync(int order)
     {
         await using var db = _fixture.CreateContext();
-        await Payments(db).CancelUnpaidOrderAsync(
+        await Payments(db).GetRequiredService<OrderSettlement>().CancelUnpaidAsync(
             await db.OrderHeaders.SingleAsync(o => o.Id == order), CancellationToken.None, "test: expired");
     }
 
@@ -542,12 +542,8 @@ public sealed class StockDatabaseTests : IClassFixture<LocalDbFixture>
     private static AdminProductService Products(AppDbContext db) =>
         new(db, null!, Variants(db), NoOp<IStockNotificationFulfillmentService>.Create());
 
-    private PaymentService Payments(AppDbContext db) => new(
-        db, NoOp<ICartService>.Create(), Inventory(db), new PromoCodeService(db, new Clock()), new Clock(),
-        MsOptions.Create(new GeideaSettings()), MsOptions.Create(new TamaraSettings()), MsOptions.Create(new TappySettings()),
-        MsOptions.Create(new AppUrlOptions()), MsOptions.Create(new PaymentVerificationOptions()),
-        NoOp<IOrderNotificationService>.Create(), NullLogger<PaymentService>.Instance, NoOp<IOrderAccessTokenService>.Create(),
-        NoOp<IAdminNotificationService>.Create());
+    private ServiceProvider Payments(AppDbContext db) =>
+        TestPayments.Create(db, with => with.AddSingleton<IInventoryService>(Inventory(db)));
 
     private sealed class Clock : IDateTimeProvider
     {

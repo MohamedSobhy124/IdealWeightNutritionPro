@@ -19,7 +19,7 @@ public sealed class ComboOffer
     /// <summary>Whether ordering this combo can qualify for free delivery.</summary>
     public bool AllowFreeDelivery { get; set; }
     /// <summary>Cart subtotal (before promo discount) needed for free delivery when allowed. 0 = always free.</summary>
-    public double FreeDeliveryMinimumAmount { get; set; }
+    public decimal FreeDeliveryMinimumAmount { get; set; }
     public ICollection<ComboOfferItem> Items { get; set; } = new List<ComboOfferItem>();
     public ICollection<ComboOfferImage> Images { get; set; } = new List<ComboOfferImage>();
 

@@ -6,7 +6,7 @@ public sealed class ServiceCheckoutQuoteRequest
     /// <summary>Not needed: the best running offer is always applied.</summary>
     public int? OfferId { get; init; }
     public string? PromoCode { get; init; }
-    public double? CustomAmount { get; init; }
+    public decimal? CustomAmount { get; init; }
 }
 
 public sealed class ServiceCheckoutQuoteResponse
@@ -14,11 +14,11 @@ public sealed class ServiceCheckoutQuoteResponse
     public required int ServiceId { get; init; }
     public required string ServiceTitle { get; init; }
     public string? ServiceTitleAr { get; init; }
-    public required double ListPrice { get; init; }
-    public double DiscountAmount { get; init; }
-    public required double TotalAmount { get; init; }
-    public required double AmountToPay { get; init; }
-    public double? MinPaymentAmount { get; init; }
+    public required decimal ListPrice { get; init; }
+    public decimal DiscountAmount { get; init; }
+    public required decimal TotalAmount { get; init; }
+    public required decimal AmountToPay { get; init; }
+    public decimal? MinPaymentAmount { get; init; }
     public bool IsFree { get; init; }
     public required string ServiceType { get; init; }
     public int? AppliedOfferId { get; init; }
@@ -33,7 +33,7 @@ public sealed class CreateServicePurchaseRequest
     public required string PhoneNumber { get; init; }
     public int? OfferId { get; init; }
     public string? PromoCode { get; init; }
-    public double? CustomAmount { get; init; }
+    public decimal? CustomAmount { get; init; }
     public string? Otp { get; init; }
     public required string PaymentMethod { get; init; }
     public bool CreateAccountForGuest { get; init; }
@@ -42,14 +42,14 @@ public sealed class CreateServicePurchaseRequest
     public bool LinkToExistingAccount { get; init; }
 
     /// <summary>The amount the customer was shown. The purchase is refused when the real one is different.</summary>
-    public double? ExpectedAmount { get; init; }
+    public decimal? ExpectedAmount { get; init; }
 }
 
 public sealed class CreateServicePurchaseResponse
 {
     public required int PurchaseId { get; init; }
     public required string PaymentStatus { get; init; }
-    public required double AmountPaid { get; init; }
+    public required decimal AmountPaid { get; init; }
     public string? PaymentMethod { get; init; }
     public bool RequiresPaymentAction { get; init; }
     public string? PaymentSessionId { get; init; }

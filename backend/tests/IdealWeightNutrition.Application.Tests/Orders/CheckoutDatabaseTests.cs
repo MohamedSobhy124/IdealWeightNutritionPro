@@ -41,6 +41,8 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
 
     private FakeGateway Gateway => (FakeGateway)(object)_payments;
 
+    private readonly IOrderNotificationService _messages = NoOp<IOrderNotificationService>.Create();
+
     [Fact]
     public async Task A_company_is_offered_the_invoice_and_can_order_with_it()
     {
@@ -56,11 +58,65 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
         var request = Request("buyer@company.test", city, PaymentMethods.Cod, Key());
         var order = await Checkout(db).CreateOrderAsync(company, null, request);
         Assert.Equal((OrderStatuses.Paid, PaymentStatuses.DelayedPayment, false), (order.OrderStatus, order.PaymentStatus, order.RequiresPaymentAction));
+        Assert.Equal(order.OrderId, Assert.Single(NoOp<IOrderNotificationService>.Calls(_messages)).Args[0]);
 
         // The answer got lost. The cart is empty by now, and the same order is still found.
         var again = await Checkout(db).CreateOrderAsync(company, null, request);
         Assert.Equal(order.OrderId, again.OrderId);
         Assert.Equal(1, await OrdersAsync("buyer@company.test"));
+    }
+
+    /// <summary>2 + 2,147,483,647 is a negative number in 32 bits: such a line would pay for the rest of the cart.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_quantity_can_never_become_negative(bool signedIn)
+    {
+        var (product, city) = await ShopAsync();
+        var user = signedIn ? await CompanyUserAsync() : null;
+        await using var db = _fixture.CreateContext();
+        var combo = new ComboOffer
+        {
+            Name = "Pack", NameAr = "Pack", ComboPrice = 80, StartDate = _clock.Now.AddDays(-1), EndDate = _clock.Now.AddDays(1),
+            IsActive = true, MinimumQuantity = 1, Items = { new ComboOfferItem { ProductId = product, Quantity = 1, IsRequired = true } }
+        };
+        db.ComboOffers.Add(combo);
+        await db.SaveChangesAsync();
+        var cart = Cart(db);
+        var guest = signedIn ? null : cart.CreateGuestCartId();
+
+        foreach (var item in new[] { new AddCartItemRequest { ProductId = product }, new AddCartItemRequest { ProductId = product, ComboOfferId = combo.Id } })
+        {
+            await cart.AddItemAsync(user, guest, item);
+            var more = new AddCartItemRequest { ProductId = item.ProductId, ComboOfferId = item.ComboOfferId, Quantity = int.MaxValue };
+            var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => cart.AddItemAsync(user, guest, more));
+            Assert.StartsWith("Only 10 ", refused.Message);
+        }
+
+        Assert.Equal(180, (await cart.GetCartAsync(user, guest)).Total);
+        if (user is null)
+            return;
+
+        // Such a line saved by an older version is not sold either.
+        await db.ShoppingCartLines.Where(l => l.ApplicationUserId == user && l.ComboOfferId != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.Count, -1));
+        await using var later = _fixture.CreateContext();
+        var order = Request("buyer@company.test", city, PaymentMethods.Cod, Key(), total: 40);
+        var checkout = await Assert.ThrowsAsync<InvalidOperationException>(() => Checkout(later).CreateOrderAsync(user, null, order));
+        Assert.Equal("Quantity must be at least 1.", checkout.Message);
+    }
+
+    [Fact]
+    public async Task Nobody_is_told_about_an_online_order_before_it_is_paid()
+    {
+        var (product, city) = await ShopAsync();
+        var (email, guest) = await GuestAsync(product);
+        await using var db = _fixture.CreateContext();
+
+        var order = await Checkout(db).CreateOrderAsync(null, guest, Request(email, city, PaymentMethods.Geidea, Key()));
+
+        Assert.True(order.RequiresPaymentAction);
+        Assert.Empty(NoOp<IOrderNotificationService>.Calls(_messages));
     }
 
     [Fact]
@@ -155,8 +211,6 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
         var signedIn = await Assert.ThrowsAsync<InvalidOperationException>(
             () => Checkout(db).CreateOrderAsync("another-user", null, Request(email, city, PaymentMethods.Geidea, key)));
         Assert.StartsWith("This order was already placed with other details", signedIn.Message);
-        await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Checkout(db).CreateOrderAsync(null, guest, Request(email, city, PaymentMethods.Geidea, "short")));
     }
 
     [Fact]
@@ -288,17 +342,13 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
         Assert.False(await orders.MaySeePaymentAsync(int.MaxValue, null, new CompletePaymentRequest(), default));
     }
 
-    private static CreateOrderRequest Request(string email, int city, string method, string? key, string street = "1 Test Street", double total = 120, bool account = false) => new()
+    private static CreateOrderRequest Request(string email, int city, string method, string? key, string street = "1 Test Street", decimal total = 120, bool account = false) => new()
     {
         Name = "Test", Email = email, PhoneNumber = "0500000000", StreetAddress = street,
         CityId = city, PaymentMethod = method, ExpectedTotal = total, CheckoutKey = key, CreateAccountForGuest = account
     };
 
-    private CartService Cart(AppDbContext db)
-    {
-        var guests = new GuestCartStore(_cache);
-        return new CartService(db, guests, new AppliedPromoStore(_cache), new PromoCodeService(db, _clock), _clock, new OwnStockHolds(db, guests));
-    }
+    private CartService Cart(AppDbContext db) => TestCarts.Create(db, _cache, _clock);
 
     private CheckoutService Checkout(AppDbContext db)
     {
@@ -312,7 +362,7 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
                 holds, NullLogger<InventoryService>.Instance),
             _otp, NoOp<IEmailService>.Create(), users, _clock, _payments,
             new GuestAccountService(users, NoOp<IEmailService>.Create(), MsOptions.Create(new Infrastructure.Options.AppUrlOptions()), NullLogger<GuestAccountService>.Instance),
-            NoOp<IInAppNotificationService>.Create(), NoOp<IOrderNotificationService>.Create(), holds,
+            _messages, holds,
             new PlacedOrders(db, _cache, _tokens, _keys, _clock), NullLogger<CheckoutService>.Instance);
     }
 

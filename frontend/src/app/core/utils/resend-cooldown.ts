@@ -1,5 +1,6 @@
 import { DestroyRef, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { apiErrorBody } from './api-error';
 
 /** Server-side minimum gap between verification-code emails (OtpService.SendCooldown). */
 export const OTP_RESEND_SECONDS = 60;
@@ -39,8 +40,8 @@ export function createResendCooldown() {
 export function apiRetryAfterSeconds(error: unknown): number {
   if (!(error instanceof HttpErrorResponse) || error.status !== 429) return 0;
 
-  const fromBody = (error.error as { retryAfterSeconds?: unknown } | null)?.retryAfterSeconds;
-  if (typeof fromBody === 'number' && fromBody > 0) return fromBody;
+  const fromBody = apiErrorBody(error)?.retryAfterSeconds;
+  if (fromBody) return fromBody;
 
   const fromHeader = Number(error.headers?.get('Retry-After'));
   return Number.isFinite(fromHeader) && fromHeader > 0 ? fromHeader : 0;

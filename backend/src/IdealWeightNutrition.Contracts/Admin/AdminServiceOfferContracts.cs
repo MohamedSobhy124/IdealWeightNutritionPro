@@ -14,7 +14,7 @@ public class AdminServiceOfferListItemDto
     public int? PromoCodeId { get; init; }
     public string? PromoCode { get; init; }
     public required AdminServiceDiscountType DiscountType { get; init; }
-    public required double DiscountValue { get; init; }
+    public required decimal DiscountValue { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
     public required bool IsActive { get; init; }
@@ -32,7 +32,7 @@ public sealed class UpsertAdminServiceOfferRequest
     public required int ServiceSubscriptionId { get; init; }
     public int? PromoCodeId { get; init; }
     public AdminServiceDiscountType DiscountType { get; init; }
-    public required double DiscountValue { get; init; }
+    public required decimal DiscountValue { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
     public bool IsActive { get; init; } = true;

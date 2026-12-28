@@ -61,11 +61,6 @@ internal sealed class ReviewService : IReviewService
         SubmitProductReviewRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (request.Rating is < 1 or > 5)
-            throw new InvalidOperationException("Rating must be between 1 and 5.");
-        if (string.IsNullOrWhiteSpace(request.Comment) || request.Comment.Trim().Length < 10)
-            throw new InvalidOperationException("Review must be at least 10 characters.");
-
         var productExists = await _db.Products.AnyAsync(p => p.Id == productId && !p.IsDeleted, cancellationToken);
         if (!productExists)
             throw new InvalidOperationException("Product not found.");
@@ -140,11 +135,6 @@ internal sealed class ReviewService : IReviewService
         SubmitProductReviewRequest request,
         CancellationToken cancellationToken = default)
     {
-        if (request.Rating is < 1 or > 5)
-            throw new InvalidOperationException("Rating must be between 1 and 5.");
-        if (string.IsNullOrWhiteSpace(request.Comment) || request.Comment.Trim().Length < 10)
-            throw new InvalidOperationException("Review must be at least 10 characters.");
-
         var serviceExists = await _db.ServiceSubscriptions.AnyAsync(
             s => s.Id == serviceId && s.IsActive,
             cancellationToken);

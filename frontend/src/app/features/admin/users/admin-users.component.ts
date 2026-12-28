@@ -30,12 +30,7 @@ import { FormPanel } from '../form-panel';
 import { PagedListPage } from '../paged-list-page';
 import { roleLabel } from '../role-label';
 
-/** TEMPORARY: set to true to show "Delete permanently" in the row menu again. */
-const SHOW_HARD_DELETE = false;
-
 type UsersTab = 'admins' | 'customers';
-
-const isCustomerRole = (role: string): boolean => role.toLowerCase() === 'customer';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -155,10 +150,6 @@ export class AdminUsersComponent extends PagedListPage<AdminUserListItem> implem
       user.isActive
         ? { id: 'status', label: this.t('deactivate'), icon: 'block', danger: true, dividerBefore: true }
         : { id: 'status', label: this.t('activate'), icon: 'check_circle', dividerBefore: true },
-      // TEMPORARY: hard delete for cleaning up accounts. Hidden unless the flag is on.
-      ...(SHOW_HARD_DELETE
-        ? [{ id: 'delete', label: this.t('deleteUserPermanently'), icon: 'delete_forever', danger: true }]
-        : []),
     ];
   }
 
@@ -166,32 +157,6 @@ export class AdminUsersComponent extends PagedListPage<AdminUserListItem> implem
     if (id === 'edit') this.openEdit(user);
     if (id === 'password') this.openPassword(user);
     if (id === 'status') void this.toggleStatus(user);
-    if (id === 'delete') void this.hardDelete(user);
-  }
-
-  async hardDelete(user: AdminUserListItem): Promise<void> {
-    const ok = await this.confirmDialog.ask({
-      title: this.t('confirmDeleteUser'),
-      message: `${user.name} (${user.email}). ${this.t('deleteUserMessage')}`,
-      confirmLabel: this.t('deleteUserPermanently'),
-      requireText: user.email,
-      danger: true,
-      icon: 'delete_forever',
-    });
-    if (!ok) return;
-
-    this.busyId.set(user.id);
-    this.usersApi.hardDelete(user.id).subscribe({
-      next: () => {
-        this.toast.success(this.t('userDeleted'));
-        this.busyId.set(null);
-        this.load();
-      },
-      error: (err) => {
-        this.toast.failure(err, this.t('actionFailed'));
-        this.busyId.set(null);
-      },
-    });
   }
 
   openCreate(): void {

@@ -130,11 +130,6 @@ html[dir='rtl'] .display-title {
   color: rgb(var(--rgb-brand-700));
 }
 
-/* ---- Editorial display scale ------------------------------------------- */
-.display-lg { font-size: var(--font-display-lg); }
-.display-md { font-size: var(--font-display-md); }
-.display-sm { font-size: var(--font-display-sm); }
-
 /* Arabic display: Plex Arabic needs more leading and less tracking than Outfit;
    heavier weights keep the headline punch the Latin display face gives. */
 html[dir='rtl'] :is(h1, h2, .display-title) {

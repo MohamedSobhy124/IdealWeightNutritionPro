@@ -1,6 +1,6 @@
 # Full review: Ideal Weight Nutrition
 
-Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 15 were approved on 24 and 25 December 2026; section 9 records what has been fixed since.
+Date: 23 December 2026. Branch `feature/ui-modernization-home-redesign`, commit `48e6887`. The findings below describe that commit. Batches 1 to 16 were approved from 24 December 2026 on; section 9 records what has been fixed since. That was the whole plan. What is still open is listed under the plan in section 7.
 
 ## 1. Summary
 
@@ -42,6 +42,8 @@ Two notes on your brief:
 - `appsettings.Development.local.json` no longer points at the hosted database; that entry is under a disabled key. It still holds payment, email and Google keys next to non-sandbox gateway addresses, so do not run the API with it. `environment.ts` does still point at the hosted API.
 
 **Limits.** No real gateway, email or WhatsApp message was used. No real phone or Safari was used. Speed was measured on one computer without a slow network. The live database, live settings and package vulnerabilities were not checked.
+
+**Added in batch 16.** Your export of the live database (28 December 2026) made it possible to compare its structure with the test copy. The columns were the same, but in the test copy the links between tables were switched off, a leftover of copying the data. They are on now and the checks were repeated. Section 9 says what that showed. From the data itself, only counts, amounts, statuses and dates were looked at, no customer details.
 
 ## 3. Coverage
 
@@ -110,7 +112,8 @@ Every screen below was opened at 375, 768, 1024, 1366 and 1920 px (Arabic, light
 
 - **Customer:** add to cart, guest checkout with email code up to payment, signed-in and company checkout, return from each gateway, failed payment, promo codes, flash and combo pricing, sign-up up to receiving the code, wrong password, expired session, logout, password change, return request by API, invoice access.
 - **Admin:** all 47 list and detail reads as each role; process, ship, deliver, cancel, forced cancel, refund, return completion and rejection; search; moving between records; load failures.
-- **Not run:** saving most admin forms, image and video upload, drag and drop, newsletter sending, real-time notifications, real Google sign-in.
+- **Not run:** saving most admin forms, image and video upload, drag and drop, newsletter sending, real-time notifications, real Google sign-in. Saving the forms and uploading were tried in later batches. Not saving them here is how ADM-35 was missed.
+
 
 ## 4. Confirmed findings
 
@@ -161,6 +164,16 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Evidence:** `FE/features/promotions/flash-sale-countdown.component.ts:89-94` starts a repeating timer on the server; the banner is on every page (`FE/app.component.html:4`). Active combos do the same on combo and offer pages.
 - **Impact:** Critical if the live site uses Node (Render): the store stops answering during a campaign. With static publishing, the build is likely to fail during a campaign (suspected). See question 1.
 - **Fix:** run the countdown only in the browser.
+- **Effort:** S. **Changes:** none.
+
+<a id="pay-27"></a>
+#### PAY-27. A huge quantity makes an order almost free
+
+**Found and fixed in batch 16.**
+- **Where:** cart and checkout, also for guests. **Proof:** Ran on the test copy, with the API from before that batch. Goods for AED 141 were ordered for AED 25, the delivery charge alone.
+- **Evidence:** `SVC/CartService.cs` added a new quantity to the one in the cart without a limit. A number that gets too large turns negative, and a negative line lowers the total.
+- **Impact:** goods for nothing, for anyone who finds it. The code of the old shop adds up in the same way, so the live shop is probably open to it until the new one is published. The live data of 28 December 2026 shows no sign of it: no quantity is below 1 and no order total is 0 or less.
+- **Fix:** quantities cannot turn negative, and checkout refuses a line below 1.
 - **Effort:** S. **Changes:** none.
 
 ### 4.2 High: money, orders and stock
@@ -481,6 +494,15 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 - **Impact:** up to about 30% of a post's text disappears when the text is edited and saved. Until batch 8 it also happened when only the title was changed.
 - **Fix:** load the text through Quill's own HTML converter, with a test on lists. **Effort:** S. **Changes:** none.
 
+#### ADM-35. New brands and combo offers cannot be saved
+
+**Found and fixed in batch 16.**
+- **Where:** new brand, new combo offer, adding a product to a combo offer. **Proof:** Ran. All three ended in an unexpected error on a database with the live structure.
+- **Evidence:** the live tables insist on a creation date and do not fill it in themselves, and the API did not know that column. New products did get a date, but one in the year 1.
+- **Impact:** staff cannot add a brand or set up a combo in the new admin. This was missed in phase 1 and in batch 14: the forms were opened, but no new record was saved, and the tests built their database from the code.
+- **Fix:** the API fills in the date. A test now compares the API with every column the live database insists on.
+- **Effort:** S. **Changes:** none.
+
 #### SEC-02. Employees can refund, change prices and export all customers
 
 **Fixed in batch 11.**
@@ -502,7 +524,7 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | SEC-08 | Admin image upload | **Fixed in batch 11.** An edited image path can delete files outside the image folder (Admin only) | Code. `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:67-76` | Check the path stays inside the folder | S | none |
 | SEC-09 | CSV exports | **Fixed in batch 11.** A customer name starting with "=" runs as a formula in Excel | Code. `SVC/AdminOrderService.cs:333`; `SVC/NewsletterService.cs:123-141`; `FE/shared/ui/ui-data-table.component.ts:863-866` | One safe CSV writer | S | none |
 | SEC-10 | Store and API | **Fixed in batch 11.** No content security policy, while session keys sit in browser storage. No script-injection route was found | Ran (API headers); Code. `frontend/deploy/smarterasp/web.config:271-274` | Add a policy; later move the renewal key to a protected cookie | M | API later |
-| SEC-11 | Git | **Fixed in batch 1, except the live database check.** A data-protection key and two log files are tracked | `API/DataProtection-Keys/key-e820cc9c-….xml`, `API/logs/log-20261124.txt`, `log-20261201.txt` | Remove, ignore, replace the key (see SUS-04) | S | none |
+| SEC-11 | Git | **Fixed in batch 1. The key is not in the live database (checked on 28 December 2026).** A data-protection key and two log files are tracked | `API/DataProtection-Keys/key-e820cc9c-….xml`, `API/logs/log-20261124.txt`, `log-20261201.txt` | Remove, ignore, replace the key (see SUS-04) | S | none |
 | PAY-11 | Return request | **Fixed in batch 10.** The same line can be sent twice: bought 2, returned 4, refund AED 716 | Ran. `SVC/ReturnService.cs:65-83` | Add up quantities per line | S | none |
 | PAY-12 | Returns | **Fixed in batch 10.** The refund amount ignores the promo discount | Code. `SVC/ReturnService.cs:77-99` | Spread the discount across lines | S | Rule |
 | PAY-13 | Returns | **Fixed in batch 10.** A rejected return leaves the order stuck; the customer cannot ask again | Ran. `SVC/ReturnService.cs:226-252` | Restore the earlier status | S | Rule |
@@ -513,8 +535,11 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PAY-18 | Order items | **Fixed in batch 4.** Items can be edited on paid, shipped or refunded orders; total and stock no longer match | Code. `SVC/AdminOrderService.cs:656-700` | Allow only before payment and shipping | S | Rule |
 | PAY-19 | Promo limits | **Fixed in batch 7.** Several unpaid orders can hold the same one-use code, then all be paid | Code. `SVC/PromoCodeService.cs:47-113` | Reserve the use when the order is placed | M | DB, Rule |
 | PAY-20 | Flash price in cart | **Fixed in batch 7.** After a sale ends the cart still shows the sale price, then checkout refuses the order. A corrected flash price is ignored for existing carts | Ran (ended sale); Code (corrected price). `SVC/CartService.cs:694-698`; `SVC/InventoryService.cs:111-125` | Re-read the price on every cart load and tell the customer | S | Rule |
-| PAY-21 | Service purchases | The discount is subtracted twice in VAT and totals; the full amount shows as "paid" while still pending | Code. `SVC/AdminServicePurchaseService.cs:113-115, 267-271`; `SVC/ServiceCheckoutService.cs:209-214` | Use the net total; set the paid amount on payment | S | API |
-| PAY-22 | Reports | VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
+| PAY-21 | Service purchases | **Fixed in batch 16.** The discount is subtracted twice in VAT and totals; the full amount shows as "paid" while still pending | Code. `SVC/AdminServicePurchaseService.cs:113-115, 267-271`; `SVC/ServiceCheckoutService.cs:209-214` | Use the net total; set the paid amount on payment | S | API |
+| PAY-22 | Reports | **Fixed in batch 16.** VAT in the order export differs from the invoice; the profit export ignores discounts and hides products without a cost | Code. `SVC/AdminOrderService.cs:112-168, 325-331` | One shared calculation | M | Rule |
+| PAY-28 | Service payments | **Found and fixed in batch 16.** After a declined payment the promo code stays used. A purchase that was cancelled because the payment was late stays cancelled when the payment does arrive | Ran in tests. `backend/src/IdealWeightNutrition.Infrastructure/Payments/ServicePurchasePayments.cs` | Give the use back; make the paid purchase active again | S | Rule |
+| PAY-29 | Tabby refund and cancel | **Found and fixed in batch 16; still needs one real refund.** Both used the wrong key, the refund left out a required reference, and the cancel address is not in Tabby's documentation. Staff could probably never refund or cancel a Tabby order from the admin, in the old site neither | Code, and Tabby's documentation: [refund](https://docs.tabby.ai/api-reference/payments/refund-a-payment), [close](https://docs.tabby.ai/api-reference/payments/close-a-payment). `backend/src/IdealWeightNutrition.Infrastructure/Payments/TabbyPayments.cs` | Follow the documentation | M | none |
+| PAY-30 | Orders of the old site | **Open, question 17.** Ten orders from December 2025 and January 2026, nine of them paid, carry the gateway's own word as payment status ("CLOSED", "approved", "authorised", "fully_refunded", "Success"). The new admin does not know these words. The orders cannot be shipped or refunded, are missing from the profit file, and can be force-cancelled as if nobody had paid | Counted in the live data of 28 December 2026; ran on the test copy with "CLOSED". `SVC/OrderRules.cs` | One small script that translates the words | S | DB (data) |
 | CUS-11 | Floating call button | **Fixed in batch 3.** It opens `/true`, which is the 404 page | Ran. `FE/shared/contact-floating/contact-floating.component.html:1-4` | Use the call link value | S | none |
 | CUS-12 | Phones, most pages | **Fixed in batch 13.** Call and WhatsApp buttons cover totals, fields and payment choices | Ran ([screenshot](evidence/floating-buttons-cover-checkout.jpg)) | Hide in checkout and account; one smaller button elsewhere | S | none |
 | CUS-13 | Checkout | **Fixed in batch 9.** If delivery cannot be calculated it shows AED 0; fast city changes can apply the wrong areas | Code; AED 0.00 seen during a simulated outage. `FE/features/checkout/checkout-page.component.ts:223-225, 293-323` | Say "not calculated", block the order, cancel old requests | S | none |
@@ -564,8 +589,10 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | PRF-07 | Back-in-stock emails | **Fixed in batch 15.** If the oldest 200 requests are still out of stock, newer ones are never reached | Code. `SVC/StockNotificationFulfillmentService.cs:58-123` | Filter by stock first; save after each email | S | none |
 | SEO-01 | Missing pages | **Fixed in batch 15 for Node hosting.** Missing products, posts and pages answer 200 instead of 404 (they are marked noindex) | Ran. `frontend/src/server.ts:68-80` | Send 404 on Node; static hosting is limited | M | none |
 | SEO-02 | English visitors | **Fixed in batch 15.** Returning English visitors first see Arabic text in the wrong direction | Code. `frontend/src/index.html` | Send them to the English address | M | none |
-| QLT-01 | Validation | Only four request validators exist, all for sign-in | Code. `backend/src/IdealWeightNutrition.Application/Features/Auth/Validators/AuthValidators.cs` | Add validators, starting with checkout | M | API |
-| QLT-02 | Tests | Most money and stock flows have no tests (section 5) | Ran | Add with each fix | M | none |
+| QLT-01 | Validation | **Fixed in batch 16.** Only four request validators exist, all for sign-in | Code. `backend/src/IdealWeightNutrition.Application/Features/Auth/Validators/AuthValidators.cs` | Add validators, starting with checkout | M | API |
+| QLT-02 | Tests | **Fixed in batch 16.** Most money and stock flows have no tests (section 5) | Ran | Add with each fix | M | none |
+| QLT-07 | Arabic | **Found and fixed in batch 16.** About 70 sentences from the API and all notifications in the bell were in English only | Ran. `FE/core/i18n/api-messages.ts` | Add them; a test that finds missing ones | M | none |
+| QLT-08 | No connection | **Found and fixed in batch 16.** Forms in the shop and the admin showed the browser's own English "Failed to fetch"; "Forgot password" said the email was sent although it was not | Ran. `FE/core/utils/api-error.ts` | Use each screen's own words | S | none |
 
 ### 4.6 Low
 
@@ -582,10 +609,10 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | SEC-20 | Uploads | **Fixed in batch 11.** Only the file extension is checked; the old file is deleted before the new one is accepted | `backend/src/IdealWeightNutrition.Infrastructure/Storage/LegacyImageStorage.cs:42-61` | Check the content; swap after success | S | none |
 | SEC-21 | Logs | **Fixed in batch 11.** Customer emails are logged; Development logs whole emails | `SVC/SmtpEmailService.cs:32-118` | Mask | S | none |
 | SEC-22 | Reviews | **Fixed in batch 11.** A reviewer's email can appear as the public name | `SVC/ReviewService.cs:234, 342` | Mask it | S | none |
-| PAY-23 | Money type | Order money is stored as `double`; service percentages are not rounded | `SVC/ServiceCheckoutService.cs:326-360` | Use `decimal`; round to 2 places | L | DB |
-| PAY-24 | Order emails | "New Order Received" goes out before payment; a resent link says "confirmed" for cancelled orders | `SVC/CheckoutService.cs:414`; `SVC/OrderService.cs:155` | Send after payment; neutral wording | S | Rule |
-| PAY-25 | Offer prices | Flash and combo prices can be higher than the normal price | `SVC/AdminFlashSaleService.cs:140`; `SVC/AdminComboOfferService.cs:326` | Warn staff | S | Rule |
-| PAY-26 | Service offers | An offer linked to a promo code applies without the code | `SVC/ServiceCheckoutService.cs:314-329` | Confirm the rule | S | Rule |
+| PAY-23 | Money type | **Fixed in batch 16, except the last step on the live database (a script, see section 9).** Order money is stored as `double`; service percentages are not rounded | `SVC/ServiceCheckoutService.cs:326-360` | Use `decimal`; round to 2 places | L | DB |
+| PAY-24 | Order emails | **Fixed in batch 16.** "New Order Received" goes out before payment; a resent link says "confirmed" for cancelled orders | `SVC/CheckoutService.cs:414`; `SVC/OrderService.cs:155` | Send after payment; neutral wording | S | Rule |
+| PAY-25 | Offer prices | **Fixed in batch 16.** Flash and combo prices can be higher than the normal price | `SVC/AdminFlashSaleService.cs:140`; `SVC/AdminComboOfferService.cs:326` | Warn staff | S | Rule |
+| PAY-26 | Service offers | **Fixed in batch 16.** An offer linked to a promo code applies without the code | `SVC/ServiceCheckoutService.cs:314-329` | Confirm the rule | S | Rule |
 | CUS-33 | Touch targets | **Fixed in batch 13.** Several are under 44 px: drawer buttons 30 to 38, dialog close 40, footer links 22 to 32 high | Ran | Enlarge | S | none |
 | CUS-34 | Shop | **Fixed in batch 13.** Two sort controls on desktop | `FE/features/catalogue/shop-page.component.html:148, 185` | Keep one | S | none |
 | CUS-35 | Shop | **Fixed in batch 13.** Price sort uses the parent price, not the price shown | `SVC/CatalogueService.cs:98-99` | Sort by the shown price | S | none |
@@ -605,12 +632,13 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | ADM-31 | Navigation | **Fixed in batch 14.** The city areas breadcrumb opens a missing page; Back forgets order filters | `ADM/admin-shell.component.ts:298-314`; `ADM/orders/admin-orders.component.ts:146-154` | Correct | S | none |
 | ADM-32 | Keyboard | **Fixed in batch 14.** The user menu and tabs lack labels and arrow keys | `ADM/admin-shell.component.html` | Add | S | none |
 | ADM-33 | Campaign status | **Fixed in batch 14.** Uses the computer's clock, not UAE time | `FE/core/utils/campaign-status.ts:12-20` | Use the server's status | S | API |
+| ADM-36 | Deleting | **Found and fixed in batch 16.** Deleting a promo code that an order or a service offer still names, or a service offer that was bought, ends in an unexpected error | Ran on the test copy with the live links. `SVC/AdminPromoCodeService.cs`; `SVC/AdminServiceOfferService.cs` | Say why it is refused | S | none |
 | PRF-08 | Exports, variants | **Fixed in batch 15.** Exports load everything; variant generation has no limit; "regenerate slugs" changes live addresses | `SVC/AdminProductService.cs:315, 808`; `SVC/AdminProductVariantService.cs:292-311` | Limits and a warning | M | none |
 | SEO-03 | Missing product, denied order | **Fixed in batch 15.** No main heading | Ran | Add a heading | S | none |
-| QLT-03 | Large classes | PaymentService 2,229 lines, TamaraHelper 1,446, AdminOrderService 1,171, CartService 1,147; checkout styles 1,022 | Line counts | Split by gateway and task, after tests exist | L | none |
-| QLT-04 | Error format | Four different formats | Endpoints | Use one | M | API |
-| QLT-05 | Gateway calls | New connection per call; cannot be cancelled | `SVC/PaymentService.cs:1262` | Shared clients | M | none |
-| QLT-06 | Old files | Old site files in `API/wwwroot` (BulkyBook, Identity), a "TEMPORARY" permanent-delete route, unused components and texts, 158 build warnings | `API/wwwroot/`; `SVC/AdminUserService.cs:229` | Remove after checking use | M | API |
+| QLT-03 | Large classes | **Fixed in batch 16.** PaymentService 2,229 lines, TamaraHelper 1,446, AdminOrderService 1,171, CartService 1,147; checkout styles 1,022 | Line counts | Split by gateway and task, after tests exist | L | none |
+| QLT-04 | Error format | **Fixed in batch 16.** Four different formats | Endpoints | Use one | M | API |
+| QLT-05 | Gateway calls | **Fixed in batch 16.** New connection per call; cannot be cancelled | `SVC/PaymentService.cs:1262` | Shared clients | M | none |
+| QLT-06 | Old files | **Fixed in batch 16.** Old site files in `API/wwwroot` (BulkyBook, Identity), a "TEMPORARY" permanent-delete route, unused components and texts, 158 build warnings | `API/wwwroot/`; `SVC/AdminUserService.cs:229` | Remove after checking use | M | API |
 
 ### 4.7 Suspected: needs your input or live access
 
@@ -619,11 +647,11 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | SUS-01 | High | Safari and iPhone guests lose their cart | The committed settings put the store on `idealweightnutrition.ae` and the API on `ftempurl.com`; the cart needs a cookie Safari blocks. `frontend/src/environments/environment.prod.ts:3`; `API/Features/Cart/CartEndpoints.cs:32-33` | Add to cart on an iPhone on the live site |
 | SUS-02 | Critical | The live sign-in key may be a placeholder from the repo | `API/appsettings.json` holds a placeholder-looking key; the docs say to replace it | Question 2 |
 | SUS-03 | High | **Confirmed by Geidea's documentation and changed in batch 6; still needs one real refund.** Card refunds and voids fail on the real gateway | Our order number is sent where Geidea probably expects its own. `SVC/AdminOrderService.cs:766-769, 1010` | One sandbox refund |
-| SUS-04 | High | The key in git could open guest orders | See SEC-11 | Check whether it is in the live database |
+| SUS-04 | High | **Not so: the live data of 28 December 2026 has a different key.** The key in git could open guest orders | See SEC-11 | Check whether it is in the live database |
 | SUS-05 | Medium | Live email is sent without encryption | `Smtp:EnableSsl` is false in `API/appsettings.Production.json` | Check the live settings |
-| SUS-06 | Medium | Customers with orders cannot delete their account | `SVC/AuthService.cs:372-377` | Try on a copy of the live database |
+| SUS-06 | Medium | **Confirmed on the live structure. Since batch 16 the customer is told why; what should happen is question 16.** Customers with orders cannot delete their account | `SVC/AuthService.cs:372-377` | Try on a copy of the live database |
 | SUS-07 | Medium | Live updates do not connect | Relative address in `environment.prod.ts:4` | Check the live browser console |
-| SUS-08 | Medium | Indexes and "no duplicates" rules are missing | Not in `backend/sql` or the model | Compare with the live database |
+| SUS-08 | Medium | **Not so: the live database has 136 indexes and rules against double payment messages, sessions, sign-in names and links. In the data only one stock alert is there twice.** Indexes and "no duplicates" rules are missing | Not in `backend/sql` or the model | Compare with the live database |
 | SUS-09 | Medium | Two open tabs can sign each other out | `FE/core/services/auth.service.ts:118-147` | Two tabs at expiry, after CUS-01 |
 
 ### 4.8 Checked and sound
@@ -645,7 +673,9 @@ Path shorthand: `FE` = `frontend/src/app`, `ADM` = `frontend/src/app/features/ad
 | Frontend tests | 23 passed, 0 failed |
 | Production frontend build | Passes, with size warnings |
 
-**Important flows with no tests:** checkout totals, cart pricing, promo limits, combos and flash sales, stock changes, refunds, cancel and status changes, return completion, payment return addresses, sign-in and session renewal, role access, checkout screens, route guards.
+**After batch 16:** 621 backend tests, 313 of them on a real test database, and 215 frontend tests. Everything in the next line has tests now, except the route guards.
+
+**Important flows with no tests** at the start: checkout totals, cart pricing, promo limits, combos and flash sales, stock changes, refunds, cancel and status changes, return completion, payment return addresses, sign-in and session renewal, role access, checkout screens, route guards.
 
 ## 6. Feature proposals
 
@@ -663,6 +693,8 @@ Ranked by customer value against effort:
 | 6 | **Abandoned cart and unpaid order email** | Interested shoppers leave | Email, cart, admin switch | Cart email and consent; send log | Marketing consent rules | M |
 | 7 | **WhatsApp order updates** | "Where is my order?" calls | Checkout opt-in, admin templates | WhatsApp Business account; message log | Cost per message, template approval, consent | L |
 | 8 | **Loyalty points** | A reason to return | Account, cart, checkout, admin | Tables exist; earn, spend, expire and refund rules | Touches prices and refunds; do last | L |
+
+**From the live data of 28 December 2026:** 150 of the 214 orders were never paid (some may be test orders). That speaks for proposals 1 and 6.
 
 **Dropped:** gift cards (stored money, with legal and accounting work), referrals (easy to abuse until guest limits are fixed), product comparison (small value with about 40 products), automatic subscriptions (needs saved cards; the reminder covers most of it).
 
@@ -687,9 +719,11 @@ Each batch is one commit with tests and before/after checks. **Decision** shows 
 | 13. Customer mobile and states | CUS-08, CUS-12, CUS-16 to CUS-23, CUS-25 to CUS-29, CUS-31 to CUS-45 | API for Arabic names | L |
 | 14. Admin forms and lists | ADM-08 to ADM-10, ADM-14 to ADM-26, ADM-28 to ADM-33 | API, permissions | L |
 | 15. Speed and search | PRF-02 to PRF-08, SEO-01 to SEO-03 | none | L |
-| 16. Reports and clean-up | PAY-21 to PAY-26, QLT-01 to QLT-06 | DB, API | L |
+| 16. Reports and clean-up | PAY-21 to PAY-26, QLT-01 to QLT-06. Found on the way: PAY-27 to PAY-29, ADM-35, ADM-36, QLT-07, QLT-08 | DB, API | L |
 
 Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 is content for you to clean up in the admin.
+
+**Still open after batch 16:** PAY-30 (a small script), what happens to an account with orders (SUS-06), the suspicions that need the live site (SUS-01, 02, 05, 07, 09), one real refund at Geidea (SUS-03) and one at Tabby (PAY-29), and CUS-46.
 
 ## 8. Questions only you can answer
 
@@ -700,13 +734,16 @@ Batches 1 to 3 are the quickest wins. I recommend approving those first. CUS-46 
 5. **Staff.** Should Employees be able to refund, force-cancel, change prices, export customers and moderate reviews? I recommend Admin only, except reviews. (Built as recommended in batch 11.)
 6. **Revenue.** Should it count paid orders plus delivered COD, minus refunds? Include delivery and VAT? (Built in batch 8: yes, with delivery and VAT included, and the dashboard says so. Easy to change.)
 7. **Guest promos (Q5).** Should limits apply to guests by email? I recommend yes. (Built as "yes" in batch 7.)
-8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically? (Built as "yes" in batch 7.)
-9. **Combos.** Are any items marked "required" in the live combos? In the copied data none are.
+8. **Offers.** Should a flash price apply wherever the product is added? Should service offers apply automatically? (Built as "yes" in batch 7.) What should an offer that is linked to a promo code do? (Built in batch 16: it applies only when that code is entered, and then replaces the code's own discount. The two service offers in the live data have no code.)
+9. **Combos.** Are any items marked "required" in the live combos? (Answered by the live data of 28 December 2026: both products of combo 3 are, none in combos 1 and 2. The rule from batch 7 works for both.)
 10. **Company orders.** Should companies see "Cash on delivery" or "Pay on invoice"? (Built in batch 9 as "Pay on invoice", because the code already treats these orders as paid later. It is two texts, easy to change.)
 11. **Returns.** Should "Complete" send the refund automatically, or only record one made elsewhere? Should the 14 days start at delivery? (Built in batches 4 and 10: staff choose for each return whether to send the refund or record one, and the 14 days start at delivery.)
-12. **Tabby and Tamara (Q3).** Should payment be captured at order time or at shipping?
+12. **Tabby and Tamara (Q3).** Should payment be captured (collected) at order time or at shipping? For Tabby, the shop never asks for it, and the old site did not either. Please check whether automatic capture is on in your Tabby account. If it is off, Tabby refuses refunds until the payment is captured, and pays you late.
 13. **Return policy.** The policy page and the help page promise 48 hours after delivery (14 days only for food consulting), but the shop accepts returns for 14 days after delivery, and for 30 days after shipping while an order is not marked delivered. Which is right?
 14. **Damaged goods.** Completing a return puts every item back on sale, also items the customer marked "Opened", "Damaged" or "Defective", and staff do not see that choice on the return page. Should staff choose which items go back in stock?
+15. **VAT.** The invoice shows VAT on the goods, but none on the delivery charge. The profit file counts prices with VAT, and names the VAT in a line of its own. Is that right for your accountant?
+16. **Deleting an account (SUS-06).** The page promises that the account and all personal data are deleted, but the database cannot delete an account with orders. What should happen? I recommend: keep the orders and invoices, and erase the name, contact details and sign-in from the account.
+17. **Old orders (PAY-30).** May I translate the payment status of these ten orders with a small script? Please also look up orders 116, 124, 136 and 137 at Tamara: "approved" and "authorised" can mean that Tamara never paid you. And 19 service purchases from January 2026 are unpaid but still active. The automatic check cannot settle them, because they do not say which gateway was used. Cancel them in the admin if they were never paid.
 
 Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 
@@ -732,7 +769,7 @@ Q1, Q4, Q6 and Q7 in `docs/PAYMENTS-DELIVERY-SEO-PLAN.md` are also still open.
 **For you to do:**
 
 - Check that `Tamara:NotificationToken` on the live API is the real token from the Tamara portal. The old shop accepted any token; the new API refuses a wrong one.
-- The old data-protection key is still in git history. Check whether `key-e820cc9c-6dfc-4f63-bf0c-fcf23aa260dc` is in the live `dbo.DataProtectionKeys` table, and remove it if so. That also ends other data protected with it, such as open password reset links.
+- The old data-protection key is still in git history. Check whether `key-e820cc9c-6dfc-4f63-bf0c-fcf23aa260dc` is in the live `dbo.DataProtectionKeys` table, and remove it if so. That also ends other data protected with it, such as open password reset links. (Checked on 28 December 2026: it is not there.)
 
 ### Batch 2: sessions (24 December 2026)
 
@@ -1116,3 +1153,51 @@ On Node hosting the main part of the home page shows after 0.4 s instead of 2.0 
 - See-through, rotated and animated pictures are sent in full size.
 - Old product links are not redirected after "Regenerate"; the warning says so.
 - When Google Tag Manager is switched on: English visitors who land on an Arabic address are sent on once, so the source of that visit can be lost.
+
+### Batch 16: reports, clean-up and what came up on the way (28 December 2026)
+
+| ID | What changed |
+|---|---|
+| PAY-27 | **Critical, and older than this review.** A quantity cannot turn negative any more, so an order can no longer be had for the price of its delivery. |
+| ADM-35 | New brands and combo offers can be saved, and products can be added to a combo offer. New products get the right date. Texts that are too long for the database get a clear answer instead of an error. |
+| PAY-21 | A service discount is taken off once, in the totals, the VAT and the export. A purchase counts as paid only when its payment is confirmed. After a deposit, customers see what is paid and what is due at the appointment. |
+| PAY-22 | The order export takes the VAT after the discount, like the invoice, and has two new columns at the end: promo discount and delivery. The profit file takes off discounts and refunds, shares a combo over its products, and lists products without a cost. The invoice no longer says "Delivery: Free" when delivery was charged. |
+| PAY-23 | All amounts are calculated exactly, to two decimals. One script stores them that way too; it is run later, by hand (see below). |
+| PAY-24 | Staff hear about an online order when it is paid, not before. Cash and company orders are announced at once. A link that is sent again names the real state of the order, without "confirmed" for a cancelled one. |
+| PAY-25 | Forms and lists of flash sales, combo offers and service offers warn when an offer costs as much as buying normally, or more. It can still be saved. |
+| PAY-26 | An offer linked to a promo code applies only when that code is entered. It then replaces the code's own discount and exclusions. The code's limits, dates and minimum still count. |
+| PAY-28 | After a declined service payment the promo code can be used again. A service that was cancelled because its payment was late is active again when the payment arrives. If staff cancelled it, it stays cancelled. |
+| PAY-29 | Tabby refunds and cancellations follow Tabby's documentation. A payment that Tabby closed without collecting money no longer counts as paid. |
+| QLT-01 | 45 request checks run before anything is saved, with the lengths the database allows and one rule for email addresses. The four old ones never ran. |
+| QLT-02 | 174 new backend tests and 13 new frontend tests. What is sent to Geidea, Tamara and Tabby is compared with saved copies. |
+| QLT-03 | The payment class (2,229 lines) is split by gateway and task; the largest part has 286. The cart went from 1,147 to 400 lines, the orders from 1,171 to 297 and 575, and the Tamara helper from 1,446 to 216. The checkout page has its steps and its summary in parts of their own. |
+| QLT-04 | Every error has one format: `statusCode`, `message`, `errors` by field, and a reference number when it was unexpected. |
+| QLT-05 | Gateway calls share their connections and can be cancelled. Once a gateway has answered, an order step is finished even when the page is closed. |
+| QLT-06 | Removed: 125 files of the old site in `API/wwwroot`, the permanent user delete (deactivating stays), 10 unused components, 164 unused texts and 339 lines of styles. Another 102 files in that folder were not in git: public copies of Bootstrap and jQuery. The build has 0 warnings instead of 151. |
+| QLT-07, 08 | Every sentence and notification has Arabic, also those the old site left in the database. A test fails when one is missing. Without a connection, each screen uses its own words. |
+| ADM-36, SUS-06 | Three deletions that the live database refuses now say why: a promo code that an order or offer still names, a service offer that was bought, and an account with orders. An account with only alerts or notifications can be deleted. |
+
+**API:** one error format, stricter checks, and `DELETE admin/users/{id}` is gone. New fields: `amountRequested` on service purchases, `normalPrice` on offers and their products. New columns stand at the end of the exports. Publish the API and the storefront together. **Settings:** none.
+
+**Database:** `backend/sql/2026-12-money-columns.sql` changes ten columns from `float` to `decimal(18,2)`. The new API works before and after it, so there is no hurry. The old site and older copies of the API stop working the moment it has run. That is why the API never runs it by itself, and why it does nothing until a switch in it is set to 1. On the test copy it took about a second, and no total changed.
+
+**Verified:** 621 backend tests (313 on a real test database) and 215 frontend tests, a full rebuild, and the production build of the shop. The database tests were repeated with the old and the new money columns, and on the structure of the live database. There, 294 of the 313 pass with every link on. The other 19 use test rows without a customer or an order, or first rebuild old columns; 14 of them pass without those links. The six scripts from batches 4 to 10 and the money script ran twice on that structure without an error. 13 payment runs with refunds and cancellations sent the same requests as before, except for the intended changes. The exports were compared line by line, and 94 screens as pictures. The checkout looks exactly the same after the split.
+
+**Two gaps in my earlier checks:**
+- The forms for new brands and combo offers were opened, but nothing new was saved, and the tests build their database from the code. So ADM-35 stayed hidden until the comparison with the live structure.
+- In the test copy the links between tables were switched off, so deletions that the live database refuses looked fine. They are on now. 165 calls to the API, 33 calls with numbers that do not exist, and the 13 payment runs were repeated with them. Only the deletions above failed.
+
+**Not verified:** the real gateways, above all a Tabby refund, and the live server and database. Nothing was run on them.
+
+**For you to do, in this order:**
+1. Make a backup and run the six earlier scripts in `backend/sql` on the live database. The export shows that they have not run there yet. The order is: `2026-12-order-refunds.sql`, `2026-12-stock-reservation.sql`, `2026-12-payment-references.sql`, `2026-12-promo-usage.sql`, `2026-12-checkout-key.sql`, `2026-12-return-window.sql`. Then publish the API and the storefront together.
+2. Look once more for misuse of PAY-27: `SELECT OrderHeaderId, [Count] FROM orderDetails WHERE [Count] < 1`. The export had no such line.
+3. Try one small real refund with Tabby, and check automatic capture there (question 12).
+4. When the old site is switched off for good: make a backup, set the switch in the money script to 1, and run it.
+
+**Left as it is:**
+- The ten old orders and the 19 old service purchases (question 17), and the VAT on delivery (question 15).
+- Some details the gateways get are odd, as in the old site. Every Tabby customer has the same invented birthday. Tamara is told that delivery costs 0, although the total includes it. For a discounted service, Tabby and Tamara get the lower price and the discount as well. Geidea gets the whole phone number as the country code.
+- The profit file shares a combo by what is in it today.
+- `Images .zip` (110 MB, only on this computer) and `Images/services.zip` (4.7 MB, in git) are still in the API's `wwwroot`. Anyone who knows the address can download the second one. Delete them if you do not need them.
+- Emails, exports, and the detail lines in the order history stay in English.

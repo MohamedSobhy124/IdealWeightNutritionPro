@@ -106,10 +106,9 @@ public sealed class AdminListsDatabaseTests(LocalDbFixture fixture) : IClassFixt
         // A product with variants counts with the total of its variants.
         Assert.Equal(most.Id, await FirstAsync("stockQuantity", "desc"));
 
-        foreach (var total in new[] { 20d, 90, 50 })
+        foreach (var total in new[] { 20m, 90, 50 })
             await AddOrderAsync(db, total);
-        var orders = new AdminOrderService(
-            db, new Clock(), null!, null!, null!, null!, null!, null!, null!, null!, NullLogger<AdminOrderService>.Instance);
+        var orders = new AdminOrderService(db, null!, null!);
         var highest = await orders.ListOrdersAsync(new AdminOrderQuery { Search = _tag, Sort = "orderTotal", Dir = "desc", PageSize = 2 });
         Assert.Equal([90, 50], highest.Items.Select(o => o.OrderTotal));
     }
@@ -226,6 +225,37 @@ public sealed class AdminListsDatabaseTests(LocalDbFixture fixture) : IClassFixt
         Assert.False((await combos.GetAsync(combo.Id))!.IsDeleted);
     }
 
+    /// <summary>The live database refuses a brand, a combo or a combo line without this date.</summary>
+    [Fact]
+    public async Task New_rows_carry_the_date_they_were_made()
+    {
+        await using var db = fixture.CreateContext();
+        var catalogue = new AdminCatalogueService(db, null!);
+        var category = await catalogue.CreateCategoryAsync(new UpsertAdminCategoryRequest { Name = _tag, NameAr = _tag });
+        var brand = await catalogue.CreateBrandAsync(new UpsertAdminBrandRequest { Name = _tag, NameAr = _tag });
+        var product = await Products(db).CreateProductAsync(new CreateAdminProductRequest
+        {
+            Title = _tag, TitleAr = _tag, Description = _tag, DescriptionAr = _tag, CategoryId = category.Id, Price = 10
+        });
+        var combos = new AdminComboOfferService(db, null!, new Clock());
+        var combo = await combos.CreateAsync(new UpsertAdminComboOfferRequest
+        {
+            Name = _tag, NameAr = _tag, ComboPrice = 5, StartDate = new Clock().Now.Date, EndDate = new Clock().Now.Date
+        });
+        await combos.AddItemAsync(combo.Id, new AddAdminComboOfferItemRequest { ProductId = product.Id, Quantity = 1 });
+
+        var dates = await db.Database.SqlQuery<DateTime>($"""
+            SELECT CreatedDate AS [Value] FROM Brands WHERE Id = {brand.Id}
+            UNION ALL SELECT CreatedDate FROM Categries WHERE Id = {category.Id}
+            UNION ALL SELECT CreatedDate FROM Products WHERE Id = {product.Id}
+            UNION ALL SELECT CreatedDate FROM ComboOffers WHERE Id = {combo.Id}
+            UNION ALL SELECT CreatedDate FROM ComboOfferItems WHERE ComboOfferId = {combo.Id}
+            """).ToListAsync();
+
+        Assert.Equal(5, dates.Count);
+        Assert.All(dates, date => Assert.InRange(date, new Clock().Now.AddMinutes(-5), new Clock().Now));
+    }
+
     [Fact]
     public async Task Dashboard_stock_numbers_match_the_lists_they_open()
     {
@@ -269,7 +299,7 @@ public sealed class AdminListsDatabaseTests(LocalDbFixture fixture) : IClassFixt
         Title = "Renamed", Price = product.Price, ListPrice = product.ListPrice, Slug = product.SlugEn, Variants = [variant]
     };
 
-    private async Task<Product> AddProductAsync(AppDbContext db, double price = 50, int stock = 10, int[]? variantStocks = null)
+    private async Task<Product> AddProductAsync(AppDbContext db, decimal price = 50, int stock = 10, int[]? variantStocks = null)
     {
         var category = new Category { Name = "Test", NameAr = "Test", Description = "Test", DescriptionAr = "Test" };
         db.Categories.Add(category);
@@ -287,7 +317,7 @@ public sealed class AdminListsDatabaseTests(LocalDbFixture fixture) : IClassFixt
         return product;
     }
 
-    private async Task AddOrderAsync(AppDbContext db, double total)
+    private async Task AddOrderAsync(AppDbContext db, decimal total)
     {
         var user = await AddUserAsync(db, "Test", []);
         db.OrderHeaders.Add(new OrderHeader

@@ -1,40 +1,28 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-/** Extract a user-facing message from FastEndpoints / ASP.NET error payloads. */
+/** The one shape of the API's error answers (ApiError.cs). */
+export interface ApiErrorBody {
+  statusCode: number;
+  /** The first of the sentences below. */
+  message: string;
+  /** Sentences by request field; "generalErrors" holds those about the whole request. */
+  errors: Record<string, string[]>;
+  /** Only with an unexpected error: the number of its details in the server log. */
+  reference?: string;
+  /** Only when the caller has to wait. */
+  retryAfterSeconds?: number;
+}
+
+/** What the API said about an error; undefined when it did not answer or something else did. */
+export function apiErrorBody(error: unknown): Partial<ApiErrorBody> | undefined {
+  // Without a connection there is no status, and "error" is the browser's own: "Failed to fetch".
+  const body: unknown = error instanceof HttpErrorResponse && error.status ? error.error : undefined;
+  return body && typeof body === 'object' ? body : undefined;
+}
+
+/** The sentence to show for a failed request. Unexpected errors say nothing useful, so the screen's own words are used. */
 export function apiErrorMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return fallback;
-  }
-
-  const body = error.error;
-  if (!body || typeof body !== 'object') {
-    return fallback;
-  }
-
-  const errors = (body as { errors?: unknown }).errors;
-  if (Array.isArray(errors)) {
-    const first = errors.find((entry): entry is string => typeof entry === 'string');
-    if (first) return first;
-  }
-
-  if (errors && typeof errors === 'object') {
-    for (const value of Object.values(errors as Record<string, unknown>)) {
-      if (Array.isArray(value)) {
-        const first = value.find((entry): entry is string => typeof entry === 'string');
-        if (first) return first;
-      }
-    }
-  }
-
-  const plainError = (body as { error?: unknown }).error;
-  if (typeof plainError === 'string' && plainError.trim()) {
-    return plainError;
-  }
-
-  const message = (body as { message?: unknown }).message;
-  if (typeof message === 'string' && message !== 'One or more errors occurred!') {
-    return message;
-  }
-
-  return fallback;
+  const body = apiErrorBody(error);
+  if (!body || body.reference) return fallback;
+  return Object.values(body.errors ?? {}).flat()[0] || body.message || fallback;
 }

@@ -10,6 +10,7 @@ internal sealed class CityConfiguration : IEntityTypeConfiguration<City>
     {
         builder.ToTable("Cities");
         builder.HasKey(c => c.Id);
+        builder.Property(c => c.DeliveryCharge).HasColumnType("decimal(18,2)");
     }
 }
 
@@ -19,6 +20,7 @@ internal sealed class RemoteAreaConfiguration : IEntityTypeConfiguration<RemoteA
     {
         builder.ToTable("RemoteAreas");
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.DeliveryCharge).HasColumnType("decimal(18,2)");
         builder.HasOne(r => r.City)
             .WithMany()
             .HasForeignKey(r => r.CityId);
@@ -31,6 +33,9 @@ internal sealed class OrderHeaderConfiguration : IEntityTypeConfiguration<OrderH
     {
         builder.ToTable("orderHeaders");
         builder.HasKey(o => o.Id);
+        builder.Property(o => o.OrderTotal).HasColumnType("decimal(18,2)");
+        builder.Property(o => o.OrderSubtotal).HasColumnType("decimal(18,2)");
+        builder.Property(o => o.DiscountAmount).HasColumnType("decimal(18,2)");
         builder.Property(o => o.ApplicationUserId).HasMaxLength(450);
         builder.Property(o => o.GatewayOrderId).HasMaxLength(100);
         builder.Property(o => o.CheckoutKey).HasMaxLength(64);
@@ -47,6 +52,7 @@ internal sealed class OrderDetailConfiguration : IEntityTypeConfiguration<OrderD
     {
         builder.ToTable("orderDetails");
         builder.HasKey(d => d.Id);
+        builder.Property(d => d.Price).HasColumnType("decimal(18,2)");
         builder.Property(d => d.PromoCodeDiscountAmount).HasColumnType("decimal(18,2)");
         builder.Property(d => d.StockShort).HasDefaultValue(0);
     }

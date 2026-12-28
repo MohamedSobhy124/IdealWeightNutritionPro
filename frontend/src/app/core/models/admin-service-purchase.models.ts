@@ -7,7 +7,9 @@ export interface AdminServicePurchaseListItem {
   customerName: string;
   email?: string | null;
   phone?: string | null;
+  /** After the discount, with VAT. */
   totalAmount: number;
+  /** 0 until the payment is confirmed. */
   amountPaid: number;
   discountAmount: number;
   vatAmount: number;
@@ -18,6 +20,8 @@ export interface AdminServicePurchaseListItem {
 
 export interface AdminServicePurchaseDetail extends AdminServicePurchaseListItem {
   serviceOfferId?: number | null;
+  /** What the customer is asked to pay online: all of it, or a first part for a service in the store. */
+  amountRequested: number;
   paymentIntentId?: string | null;
   /** The number to look this payment up by in the payment provider's portal. */
   gatewayReference?: string | null;

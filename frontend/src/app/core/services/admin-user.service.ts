@@ -51,13 +51,6 @@ export class AdminUserService {
     );
   }
 
-  /** TEMPORARY: permanently deletes the user. */
-  hardDelete(id: string) {
-    return this.http.delete<void>(`${this.baseUrl}/admin/users/${encodeURIComponent(id)}`, {
-      withCredentials: true,
-    });
-  }
-
   setPassword(id: string, newPassword: string) {
     return this.http.put<void>(
       `${this.baseUrl}/admin/users/${encodeURIComponent(id)}/password`,

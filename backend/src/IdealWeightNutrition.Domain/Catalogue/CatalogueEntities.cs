@@ -20,8 +20,8 @@ public sealed class Product
     public string? HealthNotesAr { get; set; }
     public string? Specification { get; set; }
     public string? SpecificationAr { get; set; }
-    public double ListPrice { get; set; }
-    public double Price { get; set; }
+    public decimal ListPrice { get; set; }
+    public decimal Price { get; set; }
     public int CategryId { get; set; }
     public int? BrandId { get; set; }
     public string ImageUrl { get; set; } = string.Empty;
@@ -33,8 +33,8 @@ public sealed class Product
     public bool IsDeleted { get; set; }
     public DateTime CreatedDate { get; set; }
     public bool AllowFreeDelivery { get; set; }
-    public double FreeDeliveryMinimumAmount { get; set; }
-    public double? StoreCost { get; set; }
+    public decimal FreeDeliveryMinimumAmount { get; set; }
+    public decimal? StoreCost { get; set; }
     public DateTime? ExpiryDate { get; set; }
 
     public Category? Category { get; set; }

@@ -16,6 +16,7 @@ import {
 
 } from '../../../core/models/admin-combo-offer.models';
 
+import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
 import { AdminComboOfferService } from '../../../core/services/admin-combo-offer.service';
 import { AdminMediaService } from '../../../core/services/admin-service.service';
 import { CatalogueService } from '../../../core/services/catalogue.service';
@@ -52,6 +53,7 @@ import { OfferProduct, OfferProductPickerComponent } from '../offer-product-pick
     OfferAnnouncementComponent,
     OfferProductPickerComponent,
     FormsModule,
+    IwnCurrencyPipe,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
@@ -144,6 +146,11 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
   isActive = true;
 
 
+
+  /** What the products cost today without the combo. */
+  boughtSeparately(): number {
+    return this.items().reduce((sum, item) => sum + (item.normalPrice ?? 0) * item.quantity, 0);
+  }
 
   variantName(item: AdminComboOfferItem): string {
     return this.locale.pick(item.variantName ?? '', item.variantNameAr || item.variantName || '');

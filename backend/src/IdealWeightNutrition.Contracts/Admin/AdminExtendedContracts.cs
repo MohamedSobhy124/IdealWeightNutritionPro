@@ -109,8 +109,8 @@ public sealed class AddAdminProductOptionValueRequest
 
 public sealed class UpdateAdminProductVariantDetailRequest
 {
-    public double Price { get; init; }
-    public double? ListPrice { get; init; }
+    public decimal Price { get; init; }
+    public decimal? ListPrice { get; init; }
     /// <summary>Sent only when staff changed it; null keeps the current stock.</summary>
     public int? StockQuantity { get; init; }
     /// <summary>The stock the editor showed. The save is refused when it is no longer the current one.</summary>

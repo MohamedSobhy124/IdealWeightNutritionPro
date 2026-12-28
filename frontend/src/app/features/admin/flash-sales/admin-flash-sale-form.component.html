@@ -109,7 +109,13 @@
                   }
                   <p class="mt-0.5 text-xs text-ink-500">
                     {{ item.flashSalePrice | iwnCurrency }} · {{ t('stock') }}: {{ item.flashSaleQuantity }}
+                    @if (item.normalPrice) {
+                      · {{ t('normalPrice') }}: {{ item.normalPrice | iwnCurrency }}
+                    }
                   </p>
+                  @if (item.normalPrice && item.flashSalePrice >= item.normalPrice) {
+                    <p class="mt-1 text-xs font-medium text-warning-fg">{{ t('offerNotCheaper') }}</p>
+                  }
                 </div>
                 <button
                   type="button"

@@ -1,0 +1,12 @@
+{
+  "Method": "POST",
+  "Path": "/merchants/orders/tamara-order/refund",
+  "Authorization": "Bearer tamara-api-token",
+  "Body": {
+    "total_amount": {
+      "currency": "AED",
+      "amount": 12.5
+    },
+    "comment": "Damaged box"
+  }
+}

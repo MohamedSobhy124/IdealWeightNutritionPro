@@ -14,6 +14,11 @@ public sealed class RegisterRequest
     public string? Phone { get; init; }
 }
 
+public sealed class SendRegistrationOtpRequest
+{
+    public required string Email { get; init; }
+}
+
 public sealed class VerifyOtpRequest
 {
     public required string Email { get; init; }

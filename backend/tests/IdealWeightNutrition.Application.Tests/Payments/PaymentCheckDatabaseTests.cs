@@ -14,6 +14,7 @@ using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
 using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MsOptions = Microsoft.Extensions.Options.Options;
 
@@ -155,7 +156,7 @@ public sealed class PaymentCheckDatabaseTests : IClassFixture<LocalDbFixture>, I
 
         await using var db = _fixture.CreateContext();
         var entity = await db.OrderHeaders.SingleAsync(o => o.Id == order.Id);
-        var refund = await Gateway(db).RefundAsync(entity, 12.5m, wholeOrder: false, "reason");
+        var refund = await Gateway(db).RefundAsync(entity, new OrderRefund { Amount = 12.5m }, wholeOrder: false);
 
         Assert.Equal(GatewayRefundOutcome.Sent, refund.Outcome);
         var sent = _geidea.Requests.Single(r => r.Path == "/pgw/api/v2/direct/refund").Body;
@@ -175,7 +176,8 @@ public sealed class PaymentCheckDatabaseTests : IClassFixture<LocalDbFixture>, I
         _geidea.Fail = (503, "down");
 
         await using var db = _fixture.CreateContext();
-        var refund = await Gateway(db).RefundAsync(await db.OrderHeaders.SingleAsync(o => o.Id == order.Id), 100, true, null);
+        var refund = await Gateway(db).RefundAsync(
+            await db.OrderHeaders.SingleAsync(o => o.Id == order.Id), new OrderRefund { Amount = 100 }, wholeOrder: true);
 
         Assert.Equal(GatewayRefundOutcome.Refused, refund.Outcome);
         Assert.DoesNotContain(_geidea.Requests, r => r.Path.EndsWith("/refund"));
@@ -310,23 +312,19 @@ public sealed class PaymentCheckDatabaseTests : IClassFixture<LocalDbFixture>, I
         BaseUrl = _geidea.Url, MerchantPublicKey = "key", MerchantApiPassword = "secret", CallbackUrlOverride = "https://shop.test"
     };
 
-    private OrderGateway Gateway(AppDbContext db) => new(
-        db, MsOptions.Create(Settings), MsOptions.Create(new TamaraSettings()), MsOptions.Create(new TappySettings()),
-        MsOptions.Create(new AppUrlOptions()), NullLogger<OrderGateway>.Instance);
+    private IOrderGateway Gateway(AppDbContext db) =>
+        TestPayments.Create(db, with => with.AddSingleton(MsOptions.Create(Settings))).GetRequiredService<IOrderGateway>();
 
-    private PaymentService Payments(AppDbContext db)
+    private IPaymentService Payments(AppDbContext db)
     {
         var settings = Settings;
         settings.MerchantPublicKey = "00000000-0000-0000-0000-000000000000"; // starting a payment checks the format
-        return new PaymentService(
-            db, NoOp<ICartService>.Create(),
-            new InventoryService(db, _clock, NoOp<IAdminNotificationService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create(),
-                null!, NullLogger<InventoryService>.Instance),
-            new PromoCodeService(db, _clock), _clock,
-            MsOptions.Create(settings), MsOptions.Create(new TamaraSettings()), MsOptions.Create(new TappySettings()),
-            MsOptions.Create(new AppUrlOptions { PublicApiBaseUrl = "https://api.test", FrontendBaseUrl = "https://shop.test" }),
-            MsOptions.Create(new PaymentVerificationOptions()), NoOp<IOrderNotificationService>.Create(), NullLogger<PaymentService>.Instance,
-            new OrderAccessTokenService(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()), _alerts);
+        return TestPayments.Create(db, with => with
+            .AddSingleton<IDateTimeProvider>(_clock)
+            .AddSingleton<IAdminNotificationService>(_alerts)
+            .AddSingleton(MsOptions.Create(settings))
+            .AddSingleton(MsOptions.Create(new AppUrlOptions { PublicApiBaseUrl = "https://api.test", FrontendBaseUrl = "https://shop.test" })))
+            .GetRequiredService<IPaymentService>();
     }
 
     private sealed class TestClock : IDateTimeProvider

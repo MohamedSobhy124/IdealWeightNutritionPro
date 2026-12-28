@@ -1,7 +1,6 @@
 using IdealWeightNutrition.Domain.Catalogue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace IdealWeightNutrition.Infrastructure.Persistence.Configurations;
 
@@ -11,17 +10,13 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     {
         builder.ToTable("Products");
         builder.HasKey(p => p.Id);
+        builder.HasCreationDate();
         builder.Property(p => p.Title).IsRequired();
         builder.Property(p => p.ImageUrl).IsRequired();
-        // The legacy database stores StoreCost as decimal(18,2) while the domain
-        // property is double?; without a conversion EF reads it via GetDouble()
-        // and throws InvalidCastException for non-null values.
-        builder.Property(p => p.StoreCost)
-            .HasConversion(
-                new ValueConverter<double, decimal>(
-                    v => (decimal)v,
-                    v => (double)v))
-            .HasColumnType("decimal(18,2)");
+        builder.Property(p => p.Price).HasColumnType("decimal(18,2)");
+        builder.Property(p => p.ListPrice).HasColumnType("decimal(18,2)");
+        builder.Property(p => p.StoreCost).HasColumnType("decimal(18,2)");
+        builder.Property(p => p.FreeDeliveryMinimumAmount).HasColumnType("decimal(18,2)");
         builder.HasOne(p => p.Category)
             .WithMany()
             .HasForeignKey(p => p.CategryId);
@@ -43,6 +38,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         builder.ToTable("Categries");
         builder.HasKey(c => c.Id);
+        builder.HasCreationDate();
     }
 }
 
@@ -52,6 +48,7 @@ internal sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
     {
         builder.ToTable("Brands");
         builder.HasKey(b => b.Id);
+        builder.HasCreationDate();
     }
 }
 
@@ -70,6 +67,7 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
     {
         builder.ToTable("ProductVariants");
         builder.HasKey(v => v.Id);
+        builder.HasCreationDate();
         builder.Property(v => v.Price).HasColumnType("decimal(18,2)");
         builder.Property(v => v.ListPrice).HasColumnType("decimal(18,2)");
         builder.Property(v => v.Sku).HasColumnName("SKU").HasMaxLength(100);
@@ -82,6 +80,7 @@ internal sealed class ProductOptionConfiguration : IEntityTypeConfiguration<Prod
     {
         builder.ToTable("ProductOptions");
         builder.HasKey(o => o.Id);
+        builder.HasCreationDate();
         builder.Property(o => o.Name).HasMaxLength(100).IsRequired();
         builder.Property(o => o.NameAr).HasMaxLength(100).IsRequired();
         builder.HasMany(o => o.OptionValues)
@@ -96,6 +95,7 @@ internal sealed class ProductOptionValueConfiguration : IEntityTypeConfiguration
     {
         builder.ToTable("ProductOptionValues");
         builder.HasKey(v => v.Id);
+        builder.HasCreationDate();
         builder.Property(v => v.Value).HasMaxLength(100).IsRequired();
         builder.Property(v => v.ValueAr).HasMaxLength(100).IsRequired();
     }

@@ -49,11 +49,6 @@ internal sealed class ReturnService : IReturnService
         string? userId,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(request.Reason))
-            throw new InvalidOperationException("Return reason is required.");
-        if (request.Items.Count == 0)
-            throw new InvalidOperationException("At least one item must be selected for return.");
-
         var order = await ResolveOrderForReturnAsync(request.OrderId, userId, request.AccessToken, cancellationToken);
 
         // One request at a time per order, so two sent together cannot both open a return.
@@ -74,7 +69,7 @@ internal sealed class ReturnService : IReturnService
         {
             OrderDetailId = item.OrderDetailId,
             Quantity = item.Quantity,
-            ReturnPrice = (decimal)orderDetails.First(d => d.Id == item.OrderDetailId).Price,
+            ReturnPrice = orderDetails.First(d => d.Id == item.OrderDetailId).Price,
             ItemReason = item.ItemReason,
             ItemCondition = item.ItemCondition ?? "New"
         }).ToList();

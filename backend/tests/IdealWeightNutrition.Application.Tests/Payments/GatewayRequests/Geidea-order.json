@@ -1,0 +1,25 @@
+{
+  "Method": "POST",
+  "Path": "/payment-intent/api/v2/direct/session",
+  "Authorization": "Basic MDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwOmdlaWRlYS1wYXNzd29yZA==",
+  "Body": {
+    "amount": 353.50,
+    "currency": "AED",
+    "timestamp": "(made at that moment)",
+    "merchantReferenceId": "ORDER",
+    "signature": "(made at that moment)",
+    "paymentOperation": "Pay",
+    "callbackUrl": "https://api.test/Customer/Cart/GeideaCallback?orderId=ORDER&token=(of the guest)",
+    "language": "en",
+    "appearance": {
+      "uiMode": "modal"
+    },
+    "returnUrl": "https://api.test/Customer/Cart/GeideaCallback?orderId=ORDER&token=(of the guest)",
+    "customer": {
+      "email": "mona@example.test",
+      "phoneNumber": "+971501234567",
+      "phoneCountryCode": "+971501234567"
+    },
+    "initiatedBy": "Internet"
+  }
+}

@@ -24,6 +24,8 @@ public sealed class AdminFlashSaleItemDto
     /// <summary>"Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product.</summary>
     public string? VariantName { get; init; }
     public string? VariantNameAr { get; init; }
+    /// <summary>Today's price outside the sale; the cheapest variant's when the item is a product with variants.</summary>
+    public decimal? NormalPrice { get; init; }
     public required decimal FlashSalePrice { get; init; }
     public required int FlashSaleQuantity { get; init; }
     public required int FlashSaleQuantityCreated { get; init; }

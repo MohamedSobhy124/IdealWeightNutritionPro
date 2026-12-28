@@ -71,11 +71,12 @@ public class PaymentCheckRulesTests
     [InlineData(200, "{}", false, true, null)]
     [InlineData(200, "{\"responseCode\":\"999\",\"detailedResponseCode\":\"999\",\"detailedResponseMessage\":\"Request timed out\"}", false, true, null)]
     [InlineData(502, "", false, true, null)]
+    [InlineData(200, "<html>maintenance</html>", false, true, null)]
     public void Refund_answers_are_told_apart(int status, string body, bool success, bool unknown, string? refundId)
     {
-        var refund = GeideaHelper.ReadRefund((HttpStatusCode)status, body, 10m);
+        var refund = GeideaHelper.ReadRefund((HttpStatusCode)status, body);
 
-        Assert.Equal((success, unknown, refundId), (refund.Success, refund.OutcomeUnknown, refund.RefundId));
+        Assert.Equal((success, unknown, refundId), (refund.Success, refund.OutcomeUnknown, refund.Id));
     }
 
     [Theory]
@@ -83,6 +84,44 @@ public class PaymentCheckRulesTests
     [InlineData(200, "{\"responseCode\":\"010\",\"detailedResponseCode\":\"001\"}", true)]
     [InlineData(200, "{\"responseCode\":\"800\",\"detailedResponseMessage\":\"Order is already completed\"}", false)]
     [InlineData(400, "{\"title\":\"invalid\"}", false)]
+    [InlineData(200, "<html>maintenance</html>", false)]
     public void Cancel_answers_are_told_apart(int status, string body, bool success) =>
-        Assert.Equal(success, GeideaHelper.ReadCancel((HttpStatusCode)status, body, "g1").Success);
+        Assert.Equal(success, GeideaHelper.ReadCancel((HttpStatusCode)status, body).Success);
+
+    /// <summary>Tabby says CLOSED for a payment it has taken as well as for one that was cancelled.</summary>
+    [Theory]
+    [InlineData(200, "{\"status\":\"CREATED\",\"captures\":[]}", "open")]
+    [InlineData(200, "{\"status\":\"AUTHORIZED\",\"captures\":[]}", "paid")]
+    [InlineData(200, "{\"status\":\"authorized\"}", "paid")]
+    [InlineData(200, "{\"status\":\"AUTHORIZED\",\"captures\":[{\"amount\":\"60.00\"}]}", "paid and taken")]
+    [InlineData(200, "{\"status\":\"CLOSED\",\"captures\":[{\"amount\":\"100.00\"}]}", "paid and taken")]
+    [InlineData(200, "{\"status\":\"CLOSED\"}", "paid and taken")]
+    [InlineData(200, "{\"status\":\"CLOSED\",\"captures\":[]}", "failed")]
+    [InlineData(200, "{\"status\":\"REJECTED\",\"captures\":[]}", "failed")]
+    [InlineData(200, "{\"status\":\"EXPIRED\",\"captures\":[]}", "failed")]
+    [InlineData(404, "{\"status\":\"error\",\"error\":\"no such payment\"}", "not found")]
+    [InlineData(404, "<html>404 Not Found</html>", "no answer")]
+    [InlineData(200, "<html>maintenance</html>", "no answer")]
+    [InlineData(401, "{\"status\":\"error\",\"error\":\"not authorized\"}", "no answer")]
+    public void Tabby_states_are_told_apart(int status, string body, string expected)
+    {
+        var payment = TappyHelper.ReadPayment((HttpStatusCode)status, body);
+
+        Assert.Equal(expected, payment.NotFound ? "not found"
+            : !payment.Success ? "no answer"
+            : payment.IsPaid ? payment.IsCaptured ? "paid and taken" : "paid"
+            : PaymentVerificationRules.TabbyIndicatesFailure(payment) ? "failed"
+            : "open");
+    }
+
+    [Theory]
+    [InlineData("\"353.50\"", "\"12\"")]
+    [InlineData("353.5", "12")]
+    public void Tabby_may_send_numbers_as_text(string amount, string reference)
+    {
+        var payment = TappyHelper.ReadPayment(
+            HttpStatusCode.OK, $"{{\"status\":\"AUTHORIZED\",\"amount\":{amount},\"order\":{{\"reference_id\":{reference}}}}}");
+
+        Assert.Equal((353.5m, "12"), (payment.Amount, payment.OrderReferenceId));
+    }
 }

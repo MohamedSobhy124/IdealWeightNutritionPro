@@ -171,7 +171,7 @@ public sealed class DeleteAdminServiceOfferEndpoint : EndpointWithoutRequest
         }
         catch (InvalidOperationException ex) when (ex.IsForCaller())
         {
-            ThrowError(ex.Message, StatusCodes.Status404NotFound);
+            ThrowError(ex.Message, StatusCodes.Status400BadRequest);
         }
     }
 }

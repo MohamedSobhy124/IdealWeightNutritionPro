@@ -34,7 +34,7 @@ const REFRESH_LEAD_MS = 60_000;
 /** Wait before trying again after a renewal the server never answered (offline, restarting, busy). */
 const REFRESH_RETRY_MS = 30_000;
 /** One tab renews at a time: they share the refresh token, and the server accepts each one once. */
-const REFRESH_LOCK = 'iwn-refresh';
+export const REFRESH_LOCK = 'iwn-refresh';
 /** setTimeout overflows past ~24.8 days; re-check at least this often. */
 const MAX_TIMER_MS = 2_147_000_000;
 /** Routes that cannot be shown signed out; an expired session on them goes back to login. */

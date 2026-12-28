@@ -183,17 +183,9 @@ public sealed class PaymentReturnEndpointTests : IAsyncLifetime
     public void Return_address_carries_a_valid_token_for_guests_only(string path, string? status, string expected)
     {
         var tokens = new OrderAccessTokenService(new EphemeralDataProtectionProvider());
-        var payments = new PaymentService(
-            null!, null!, null!, null!, null!,
-            MsOptions.Create(new GeideaSettings()),
-            MsOptions.Create(new TamaraSettings()),
-            MsOptions.Create(new TappySettings()),
-            MsOptions.Create(new AppUrlOptions()),
-            MsOptions.Create(new PaymentVerificationOptions()),
-            null!, null!, tokens, null!);
 
-        var guest = payments.BuildOrderReturnUrl("https://api.test", path, new OrderHeader { Id = 7, Email = "guest@example.com" }, status);
-        var account = payments.BuildOrderReturnUrl("https://api.test", path, new OrderHeader { Id = 7, Email = "a@example.com", ApplicationUserId = "u1" }, status);
+        var guest = tokens.ReturnAddress("https://api.test", path, new OrderHeader { Id = 7, Email = "guest@example.com" }, status);
+        var account = tokens.ReturnAddress("https://api.test", path, new OrderHeader { Id = 7, Email = "a@example.com", ApplicationUserId = "u1" }, status);
 
         Assert.Equal(expected, account);
         Assert.StartsWith(expected + "&token=", guest);

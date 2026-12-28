@@ -22,10 +22,10 @@ public sealed class FlashSaleItemDto
     public string? TitleAr { get; init; }
     public required string Slug { get; init; }
     public required string ImageUrl { get; init; }
-    public required double NormalPrice { get; init; }
-    public required double FlashSalePrice { get; init; }
+    public required decimal NormalPrice { get; init; }
+    public required decimal FlashSalePrice { get; init; }
     public required int AvailableQuantity { get; init; }
-    public required double DiscountPercent { get; init; }
+    public required decimal DiscountPercent { get; init; }
     public required string ProductType { get; init; }
 }
 
@@ -45,7 +45,7 @@ public sealed class FlashSaleProductPriceDto
 {
     public required int ProductId { get; init; }
     public int? ProductVariantId { get; init; }
-    public required double FlashSalePrice { get; init; }
+    public required decimal FlashSalePrice { get; init; }
     /// <summary>Units still sold at this price.</summary>
     public int AvailableQuantity { get; init; }
 }

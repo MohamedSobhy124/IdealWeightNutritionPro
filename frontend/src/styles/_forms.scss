@@ -1,17 +1,10 @@
-.form-stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
 .field {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-.field label,
-.inline-form label {
+.field label {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--ink-700);
@@ -134,7 +127,6 @@ legend {
   font-weight: 600;
 }
 
-.check-row,
 label.check {
   display: flex;
   align-items: flex-start;
@@ -143,24 +135,10 @@ label.check {
   font-size: var(--font-size-sm);
 }
 
-.check-row input[type='checkbox'],
-.check-row input[type='radio'],
 label.check input[type='checkbox'] {
   width: auto;
   margin-top: 0.2rem;
   accent-color: var(--color-primary);
-}
-
-.otp-box {
-  padding: var(--space-md);
-  background: var(--color-surface-muted);
-  border-radius: var(--radius-md);
-  margin-bottom: var(--space-md);
-}
-
-.otp-box button {
-  margin-inline-end: var(--space-sm);
-  margin-bottom: var(--space-sm);
 }
 
 /* Input inside a styled wrapper (chip input, search pill): no own chrome. */

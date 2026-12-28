@@ -8,9 +8,9 @@ public class ServicePurchaseSummaryDto
     public string? ServiceTitleAr { get; init; }
     public string? ServiceImageUrl { get; init; }
     public required string ServiceType { get; init; }
-    public double TotalAmount { get; init; }
-    public double AmountPaid { get; init; }
-    public double DiscountAmount { get; init; }
+    public decimal TotalAmount { get; init; }
+    public decimal AmountPaid { get; init; }
+    public decimal DiscountAmount { get; init; }
     public required string PaymentStatus { get; init; }
     public required string Status { get; init; }
     public DateTime PurchaseDate { get; init; }

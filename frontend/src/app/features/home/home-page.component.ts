@@ -48,7 +48,6 @@ import { HomeHeroComponent, HomeHeroMedia, HomeHeroPromo, HomeHeroShowcase } fro
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { itemListSchema } from '../../core/seo/structured-data';
 import { SeoService } from '../../core/services/seo.service';
-import { environment } from '../../../environments/environment';
 import { UiProductCardComponent, UiQuickViewComponent, UiSkeletonComponent, UiProductRailComponent } from '../../shared/ui';
 import { StorefrontNavService } from '../../core/services/storefront-nav.service';
 import { categoryIcon } from '../../core/utils/category-icon';

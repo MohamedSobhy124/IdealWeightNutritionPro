@@ -474,9 +474,20 @@ internal sealed class AuthService : IAuthService
         if (user is null)
             return AuthResult<MessageResponse>.Fail("User not found.", 404);
 
+        // Orders stay for the shop's books, and the database keeps the account they belong to.
+        if (await _db.OrderHeaders.AnyAsync(x => x.ApplicationUserId == userId, cancellationToken)
+            || await _db.ServicePurchases.AnyAsync(x => x.ApplicationUserId == userId, cancellationToken)
+            || await _db.ReturnRequests.AnyAsync(x => x.ApplicationUserId == userId, cancellationToken))
+        {
+            return AuthResult<MessageResponse>.Fail(
+                "An account with orders or services cannot be deleted here. Please contact us.");
+        }
+
         await using var tx = await _db.Database.BeginTransactionAsync(cancellationToken);
         _db.WishlistItems.RemoveRange(_db.WishlistItems.Where(x => x.ApplicationUserId == userId));
         _db.RefreshTokens.RemoveRange(_db.RefreshTokens.Where(x => x.UserId == userId));
+        _db.InAppNotifications.RemoveRange(_db.InAppNotifications.Where(x => x.UserId == userId));
+        _db.StockNotifications.RemoveRange(_db.StockNotifications.Where(x => x.ApplicationUserId == userId));
         await _db.SaveChangesAsync(cancellationToken);
 
         var del = await _userManager.DeleteAsync(user);

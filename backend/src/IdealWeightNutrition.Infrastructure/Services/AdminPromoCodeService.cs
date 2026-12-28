@@ -138,8 +138,16 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken)
             ?? throw new InvalidOperationException("Promo code not found.");
 
-        if (promo.TimesUsed > 0)
+        // A cancelled order gives its use back, but still names the code.
+        if (promo.TimesUsed > 0
+            || await _db.OrderHeaders.AnyAsync(o => o.PromoCodeId == id, cancellationToken)
+            || await _db.ServicePurchases.AnyAsync(p => p.PromoCodeId == id, cancellationToken))
+        {
             throw new InvalidOperationException("Cannot delete a promo code that has been used.");
+        }
+
+        if (await _db.ServiceOffers.AnyAsync(o => o.PromoCodeId == id, cancellationToken))
+            throw new InvalidOperationException("Cannot delete a promo code that belongs to a service offer.");
 
         _db.PromoCodes.Remove(promo);
         await _db.SaveChangesAsync(cancellationToken);
@@ -342,7 +350,7 @@ internal sealed class AdminPromoCodeService : IAdminPromoCodeService
             OrderId = r.OrderId,
             ServicePurchaseId = r.ServicePurchaseId,
             UsedDate = r.UsedDate,
-            DiscountAmount = r.OrderDiscount is null ? r.ServiceDiscount : (decimal)r.OrderDiscount.Value
+            DiscountAmount = r.OrderDiscount ?? r.ServiceDiscount
         }).ToList();
     }
 

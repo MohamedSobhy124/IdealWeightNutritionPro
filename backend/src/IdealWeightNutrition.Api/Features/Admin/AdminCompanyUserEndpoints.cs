@@ -149,23 +149,6 @@ public sealed class SetAdminUserPasswordEndpoint : Endpoint<SetAdminUserPassword
     }
 }
 
-// TEMPORARY: permanent user delete for cleaning up accounts. Prefer deactivation.
-public sealed class DeleteAdminUserEndpoint : EndpointWithoutRequest
-{
-    private readonly IAdminUserService _users;
-    public DeleteAdminUserEndpoint(IAdminUserService users) => _users = users;
-    public override void Configure() { Delete("admin/users/{id}"); Policies(AuthPolicies.Admin); }
-    public override async Task HandleAsync(CancellationToken ct)
-    {
-        var id = Route<string>("id") ?? string.Empty;
-        if (id == User.FindFirstValue(ClaimTypes.NameIdentifier))
-            ThrowError("You cannot delete your own account.", StatusCodes.Status400BadRequest);
-        try { await _users.HardDeleteAsync(id, ct); await Send.NoContentAsync(ct); }
-        catch (KeyNotFoundException ex) { ThrowError(ex.Message, StatusCodes.Status404NotFound); }
-        catch (InvalidOperationException ex) when (ex.IsForCaller()) { ThrowError(ex.Message, StatusCodes.Status400BadRequest); }
-    }
-}
-
 public sealed class ListAdminRolesEndpoint : EndpointWithoutRequest<IReadOnlyList<string>>
 {
     private readonly IAdminUserService _users;

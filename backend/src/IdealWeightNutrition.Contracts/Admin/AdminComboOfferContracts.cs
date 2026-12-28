@@ -7,8 +7,10 @@ public sealed class AdminComboOfferListItemDto
     public required string NameAr { get; init; }
     public required string ImageUrl { get; init; }
     public required decimal ComboPrice { get; init; }
-    public required double OriginalPrice { get; init; }
-    public required double SavingsPercent { get; init; }
+    public required decimal OriginalPrice { get; init; }
+    /// <summary>What the contents cost today when bought one by one.</summary>
+    public required decimal NormalPrice { get; init; }
+    public required decimal SavingsPercent { get; init; }
     public required bool InStock { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
@@ -29,6 +31,8 @@ public sealed class AdminComboOfferItemDto
     /// <summary>"Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product.</summary>
     public string? VariantName { get; init; }
     public string? VariantNameAr { get; init; }
+    /// <summary>Today's price of one piece outside the combo; the cheapest variant's when none is named.</summary>
+    public decimal? NormalPrice { get; init; }
     public required int Quantity { get; init; }
     public required bool IsRequired { get; init; }
     public required int DisplayOrder { get; init; }
@@ -54,7 +58,7 @@ public sealed class AdminComboOfferDetailDto
     public int? MaximumQuantity { get; init; }
     public required int DisplayOrder { get; init; }
     public bool AllowFreeDelivery { get; init; }
-    public double FreeDeliveryMinimumAmount { get; init; }
+    public decimal FreeDeliveryMinimumAmount { get; init; }
     public required IReadOnlyList<AdminComboOfferItemDto> Items { get; init; }
     public IReadOnlyList<AdminComboOfferImageDto> Images { get; init; } = [];
 }
@@ -74,7 +78,7 @@ public sealed class UpsertAdminComboOfferRequest
     public int? MaximumQuantity { get; init; }
     public int DisplayOrder { get; init; }
     public bool AllowFreeDelivery { get; init; }
-    public double FreeDeliveryMinimumAmount { get; init; }
+    public decimal FreeDeliveryMinimumAmount { get; init; }
 }
 
 public sealed class AddAdminComboOfferItemRequest

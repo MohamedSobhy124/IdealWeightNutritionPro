@@ -9,6 +9,7 @@ using IdealWeightNutrition.Api.Features.Admin;
 using IdealWeightNutrition.Api.Features.Payments;
 using IdealWeightNutrition.Api.Http;
 using IdealWeightNutrition.Application.Abstractions;
+using IdealWeightNutrition.Application.Features.Checkout.Validators;
 using IdealWeightNutrition.Application.Tests.Payments;
 using IdealWeightNutrition.Contracts.Auth;
 using IdealWeightNutrition.Infrastructure.Options;
@@ -80,12 +81,7 @@ public sealed class ApiSecurityTests : IAsyncLifetime
         }
 
         builder.Services.AddSingleton(MsOptions.Create(new AppUrlOptions { FrontendBaseUrl = "https://store.test" }));
-        builder.Services.AddFastEndpoints(o =>
-        {
-            o.DisableAutoDiscovery = true;
-            o.Assemblies = [typeof(CompletePaymentEndpoint).Assembly];
-            o.Filter = type => type.Namespace == typeof(ListAdminOrdersRequest).Namespace || type == typeof(CompletePaymentEndpoint);
-        });
+        builder.Services.AddApiEndpoints();
 
         _app = builder.Build();
         _app.UseApiExceptionHandler();
@@ -94,7 +90,8 @@ public sealed class ApiSecurityTests : IAsyncLifetime
         _app.UseAuthorization();
         _app.MapExternalAuthEndpoints();
         _app.MapGet("/fails", () => new[] { "a" }.Single(letter => letter == "b"));
-        _app.UseFastEndpoints(c => c.Endpoints.RoutePrefix = "api");
+        _app.MapGet("/refuses", string () => throw new InvalidOperationException("This order was already sent."));
+        _app.UseApiEndpoints();
         await _app.StartAsync();
         _client.BaseAddress = new Uri(_app.Urls.Single());
     }
@@ -141,7 +138,9 @@ public sealed class ApiSecurityTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.DoesNotContain("Sequence", body);
-        Assert.Matches("^[0-9A-F]{8}$", JsonDocument.Parse(body).RootElement.GetProperty("reference").GetString());
+        var error = await ErrorAsync(response);
+        Assert.Matches("^[0-9A-F]{8}$", error.Reference);
+        Assert.Equal(ApiExceptionHandler.GeneralMessage, error.Message);
     }
 
     [Fact]
@@ -175,8 +174,57 @@ public sealed class ApiSecurityTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
         Assert.NotNull(last.Headers.RetryAfter);
-        Assert.Contains(RateLimitingExtensions.TooManyRequests, await last.Content.ReadAsStringAsync());
+        var error = await ErrorAsync(last);
+        Assert.Equal(RateLimitingExtensions.TooManyRequests, error.Message);
+        Assert.InRange(error.RetryAfterSeconds!.Value, 1, 60);
     }
+
+    /// <summary>A check that no endpoint uses would look like protection and do nothing.</summary>
+    [Fact]
+    public void Every_request_check_runs()
+    {
+        var used = ((IEndpointRouteBuilder)_app).DataSources.SelectMany(s => s.Endpoints)
+            .Select(e => e.Metadata.GetMetadata<EndpointDefinition>()?.ValidatorType).OfType<Type>().ToHashSet();
+        var written = typeof(CreateOrderRequestValidator).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && t.IsAssignableTo(typeof(FluentValidation.IValidator))).ToHashSet();
+
+        Assert.True(written.Count > 30, $"Only {written.Count} checks found.");
+        Assert.Equal(written.OrderBy(t => t.Name), used.OrderBy(t => t.Name));
+    }
+
+    [Theory]
+    [InlineData("""{"name":" ","email":"a@b.test","phoneNumber":"05","streetAddress":"S","cityId":1,"paymentMethod":"COD"}""", "name", "Name is required.")]
+    [InlineData("""{"name":"N","email":"a@b.test","phoneNumber":"05","streetAddress":"S","cityId":"x","paymentMethod":"COD"}""", "cityId", "Check the value of 'cityId'.")]
+    [InlineData("""{"name":"N"}""", "generalErrors", ApiEndpoints.Unreadable)]
+    [InlineData("{", "generalErrors", ApiEndpoints.Unreadable)]
+    [InlineData("", "generalErrors", ApiEndpoints.Unreadable)]
+    public async Task A_wrong_order_is_refused_with_a_sentence_for_the_field(string json, string field, string sentence)
+    {
+        var response = await _client.PostAsync("/api/checkout", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await ErrorAsync(response);
+        Assert.Equal(sentence, error.Message);
+        Assert.Equal([sentence], error.Errors[field]);
+        Assert.DoesNotContain("IdealWeight", await response.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("/refuses", "This order was already sent.")]
+    [InlineData("/api/checkout/cities/x/remote-areas", "Invalid city.")]
+    [InlineData("/api/products?page=x", "Check the value of 'page'.")]
+    public async Task Every_error_has_the_same_shape(string path, string sentence)
+    {
+        var response = await _client.GetAsync(path);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await ErrorAsync(response);
+        Assert.Equal((400, sentence), (error.StatusCode, error.Message));
+        Assert.Equal(sentence, Assert.Single(error.Errors).Value.Single());
+    }
+
+    private static async Task<ApiError> ErrorAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<ApiError>())!;
 
     private Task<HttpResponseMessage> ExchangeAsync(string code, string? verifier) =>
         _client.PostAsJsonAsync("/api/auth/external/exchange", new { code, verifier });

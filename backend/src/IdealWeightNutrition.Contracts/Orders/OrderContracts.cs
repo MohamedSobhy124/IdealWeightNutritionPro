@@ -32,10 +32,10 @@ public sealed class OrderLineDto
     public IReadOnlyList<OrderLineContentDto> Contents { get; init; } = [];
     public required string Slug { get; init; }
     public required int Quantity { get; init; }
-    public required double UnitPrice { get; init; }
-    public required double LineTotal { get; init; }
+    public required decimal UnitPrice { get; init; }
+    public required decimal LineTotal { get; init; }
     /// <summary>The part of the order's promo discount on this line. A return gives back the line without it.</summary>
-    public double PromoDiscount { get; init; }
+    public decimal PromoDiscount { get; init; }
     /// <summary>Staff only: units that were already sold when the payment arrived.</summary>
     public int StockShort { get; init; }
 }
@@ -46,7 +46,7 @@ public sealed class OrderSummaryDto
     public required DateTime OrderDate { get; init; }
     public required string OrderStatus { get; init; }
     public required string PaymentStatus { get; init; }
-    public required double OrderTotal { get; init; }
+    public required decimal OrderTotal { get; init; }
     /// <summary>True when the API will accept a return request for this order right now.</summary>
     public bool CanRequestReturn { get; init; }
 
@@ -61,9 +61,9 @@ public sealed class OrderDto
     public required string OrderStatus { get; init; }
     public required string PaymentStatus { get; init; }
     public string? PaymentMethod { get; init; }
-    public required double OrderTotal { get; init; }
-    public double? OrderSubtotal { get; init; }
-    public required double Shipping { get; init; }
+    public required decimal OrderTotal { get; init; }
+    public decimal? OrderSubtotal { get; init; }
+    public required decimal Shipping { get; init; }
     public required string Name { get; init; }
     public string? Email { get; init; }
     public required string PhoneNumber { get; init; }
@@ -97,7 +97,7 @@ public sealed class AdminOrderListItemDto
     public string? Email { get; init; }
     public required string OrderStatus { get; init; }
     public required string PaymentStatus { get; init; }
-    public required double OrderTotal { get; init; }
+    public required decimal OrderTotal { get; init; }
     public required string City { get; init; }
     public bool IsGuestOrder { get; init; }
 }
@@ -110,11 +110,11 @@ public sealed class AdminOrderDetailDto
     public required string OrderStatus { get; init; }
     public required string PaymentStatus { get; init; }
     public string? PaymentMethod { get; init; }
-    public required double OrderTotal { get; init; }
-    public double? OrderSubtotal { get; init; }
-    public double? DiscountAmount { get; init; }
+    public required decimal OrderTotal { get; init; }
+    public decimal? OrderSubtotal { get; init; }
+    public decimal? DiscountAmount { get; init; }
     public string? PromoCodeText { get; init; }
-    public required double Shipping { get; init; }
+    public required decimal Shipping { get; init; }
     public required string Name { get; init; }
     public string? Email { get; init; }
     public required string PhoneNumber { get; init; }
@@ -181,7 +181,7 @@ public sealed class UpdateOrderLineRequest
 {
     public required int OrderDetailId { get; init; }
     public required int Quantity { get; init; }
-    public required double UnitPrice { get; init; }
+    public required decimal UnitPrice { get; init; }
 }
 
 public sealed class UpdateOrderDetailsRequest

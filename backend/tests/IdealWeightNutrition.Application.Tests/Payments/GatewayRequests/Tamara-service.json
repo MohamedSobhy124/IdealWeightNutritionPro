@@ -1,0 +1,91 @@
+{
+  "Method": "POST",
+  "Path": "/checkout",
+  "Authorization": "Bearer tamara-api-token",
+  "Body": {
+    "description": "Diet plan",
+    "country_code": "AE",
+    "locale": "en_AE",
+    "discount": {
+      "name": "Discount",
+      "amount": {
+        "currency": "AED",
+        "amount": 29.75
+      }
+    },
+    "merchant_url": {
+      "success": "https://api.test/customer/servicesubscription/paymentsuccess?purchaseId=PURCHASE&status=success",
+      "failure": "https://api.test/customer/servicesubscription/paymentsuccess?purchaseId=PURCHASE&status=failure",
+      "cancel": "https://shop.test/services/SERVICE/checkout",
+      "notification": "https://api.test/customer/cart/TamaraWebhook"
+    },
+    "platform": "IdealWeightNutrition.Api",
+    "is_mobile": false,
+    "expires_in_minutes": 0,
+    "payment_type": "PAY_BY_INSTALMENTS",
+    "order_reference_id": "REFERENCE",
+    "consumer": {
+      "first_name": "Omar",
+      "last_name": "Omar",
+      "phone_number": "501234567",
+      "email": "omar@example.test"
+    },
+    "billing_address": {
+      "first_name": "Omar",
+      "last_name": "Omar",
+      "line1": "UAE",
+      "region": "Dubai",
+      "postal_code": "00000",
+      "city": "Dubai",
+      "country_code": "AE",
+      "phone_number": "501234567"
+    },
+    "shipping_address": {
+      "first_name": "Omar",
+      "last_name": "Omar",
+      "line1": "UAE",
+      "region": "Dubai",
+      "postal_code": "00000",
+      "city": "Dubai",
+      "country_code": "AE",
+      "phone_number": "501234567"
+    },
+    "total_amount": {
+      "currency": "AED",
+      "amount": 270.25
+    },
+    "tax_amount": {
+      "currency": "AED",
+      "amount": 0.0
+    },
+    "shipping_amount": {
+      "currency": "AED",
+      "amount": 0.0
+    },
+    "items": [
+      {
+        "reference_id": "SERVICE",
+        "type": "Digital",
+        "name": "Diet plan",
+        "sku": "SERVICE",
+        "quantity": 1,
+        "tax_amount": {
+          "currency": "AED",
+          "amount": 0.0
+        },
+        "total_amount": {
+          "currency": "AED",
+          "amount": 270.25
+        },
+        "unit_price": {
+          "currency": "AED",
+          "amount": 270.25
+        },
+        "discount_amount": {
+          "currency": "AED",
+          "amount": 0.0
+        }
+      }
+    ]
+  }
+}

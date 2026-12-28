@@ -1,0 +1,42 @@
+<nav class="co-steps" [attr.aria-label]="t('checkoutStepsLabel')">
+  <div class="co-steps__compact sm:hidden">
+    <p class="co-steps__count">
+      <span>{{ counter() }}</span>
+      <span class="co-steps__sep" aria-hidden="true">·</span>
+      <strong>{{ t(steps()[current()].labelKey) }}</strong>
+    </p>
+    <div class="co-steps__bar" aria-hidden="true">
+      <span [style.width.%]="((current() + 1) / steps().length) * 100"></span>
+    </div>
+  </div>
+  <div class="co-steps__wide hidden sm:block">
+    <span class="co-steps__track" aria-hidden="true">
+      <span class="co-steps__fill" [style.width.%]="progress()"></span>
+    </span>
+    <ol class="co-steps__list">
+      @for (step of steps(); track step.labelKey; let i = $index) {
+        <li
+          class="co-step"
+          [class.co-step--done]="current() > i"
+          [class.co-step--current]="current() === i"
+          [attr.aria-current]="current() === i ? 'step' : null"
+        >
+          @if (current() > i) {
+            <button type="button" class="co-step__dot" (click)="chosen.emit(i)" [attr.aria-label]="editLabel() + ' · ' + t(step.labelKey)">
+              <span class="material-icons" aria-hidden="true">check</span>
+            </button>
+          } @else {
+            <span class="co-step__dot">
+              @if (current() === i) {
+                <span class="material-icons" aria-hidden="true">{{ step.icon }}</span>
+              } @else {
+                {{ i + 1 }}
+              }
+            </span>
+          }
+          <span class="co-step__label">{{ t(step.labelKey) }}</span>
+        </li>
+      }
+    </ol>
+  </div>
+</nav>

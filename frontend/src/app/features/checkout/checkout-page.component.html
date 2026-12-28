@@ -19,93 +19,6 @@
       <a routerLink="/shop" class="ui-btn-primary">{{ t('continueShopping') }}</a>
     </ui-empty-state>
   } @else {
-    <!-- Shared summary body: line items + totals (desktop aside and mobile disclosure). -->
-    <ng-template #summaryBody>
-      @if (cartItems().length) {
-        <ul class="co-items" [attr.aria-label]="t('items')">
-          @for (item of cartItems(); track item.lineId) {
-            <li class="co-item">
-              <span class="co-item__thumb">
-                @if (item.imageUrl) {
-                  <img [src]="catalogue.resolveImageUrl(item.imageUrl, 80)" [alt]="itemTitle(item)" loading="lazy" decoding="async" />
-                } @else {
-                  <span class="material-icons" aria-hidden="true">inventory_2</span>
-                }
-                <span class="co-item__qty" [attr.aria-label]="t('quantity') + ' ' + item.quantity">{{ item.quantity }}</span>
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="co-item__title">{{ itemTitle(item) }}</span>
-                @if (item.previousUnitPrice) {
-                  <span class="co-item__note">{{ priceChange(item) }}</span>
-                }
-              </span>
-              <span class="co-item__price">{{ item.lineTotal | iwnCurrency }}</span>
-            </li>
-          }
-        </ul>
-      }
-      <dl class="co-rows">
-        <div class="co-row">
-          <dt>{{ t('subtotal') }}</dt>
-          <dd>{{ (quote()?.subtotal ?? cartSubtotal()) | iwnCurrency }}</dd>
-        </div>
-        @if ((quote()?.discount ?? cartDiscount()) > 0) {
-          <div class="co-row co-row--discount">
-            <dt>
-              {{ t('discount') }}
-              @if (appliedPromoCode()) {
-                <span class="co-promo">{{ appliedPromoCode() }}</span>
-              }
-            </dt>
-            <dd>− {{ (quote()?.discount ?? cartDiscount()) | iwnCurrency }}</dd>
-          </div>
-        }
-        <div class="co-row" [class.co-row--discount]="quote()?.isFreeDelivery">
-          <dt>{{ t('shipping') }}</dt>
-          <dd>
-            @if (quote()?.isFreeDelivery) {
-              @if ((quote()?.baseShipping ?? 0) > 0) {
-                <s class="co-was">{{ quote()?.baseShipping | iwnCurrency }}</s>
-              }
-              {{ t('freeShipping') }}
-            } @else {
-              @if (quote(); as q) {
-                {{ q.shipping | iwnCurrency }}
-              } @else {
-                <span class="co-pending">{{ shippingPending() }}</span>
-              }
-            }
-          </dd>
-        </div>
-        <div class="co-row co-row--total">
-          <dt>{{ totalLabel() }}</dt>
-          <dd>{{ orderTotal() | iwnCurrency }}</dd>
-        </div>
-      </dl>
-      @if (quote()?.freeDeliveryAvailable) {
-        <div class="co-free" [class.co-free--done]="quote()?.isFreeDelivery" role="status">
-          <span class="material-icons co-free__icon" aria-hidden="true">local_shipping</span>
-          <div class="co-free__body">
-            <p class="co-free__text">
-              {{ quote()?.isFreeDelivery ? t('freeDeliveryUnlocked') : freeDeliveryRemainingText() }}
-            </p>
-            @if (!quote()?.isFreeDelivery) {
-              <div
-                class="co-free__bar"
-                role="progressbar"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-valuenow]="freeDeliveryProgress()"
-                [attr.aria-label]="freeDeliveryRemainingText()"
-              >
-                <span class="co-free__fill" [style.width.%]="freeDeliveryProgress()"></span>
-              </div>
-            }
-          </div>
-        </div>
-      }
-    </ng-template>
-
     <ng-template #trustBlock>
       <ul class="co-trust">
         <li><span class="material-icons" aria-hidden="true">lock</span>{{ t('securePayments') }}</li>
@@ -138,54 +51,27 @@
           </button>
           @if (summaryOpen()) {
             <div id="co-msum-panel" class="co-msum__panel">
-              <ng-container [ngTemplateOutlet]="summaryBody" />
+              <app-checkout-summary
+                [items]="cartItems()"
+                [quote]="quote()"
+                [subtotal]="cartSubtotal()"
+                [discount]="cartDiscount()"
+                [promoCode]="appliedPromoCode()"
+                [total]="orderTotal()"
+                [totalLabel]="totalLabel()"
+                [shippingPending]="shippingPending()"
+              />
             </div>
           }
         </div>
 
-        <!-- Stepper -->
-        <nav class="co-steps" [attr.aria-label]="t('checkoutStepsLabel')">
-          <div class="co-steps__compact sm:hidden">
-            <p class="co-steps__count">
-              <span>{{ stepCounter() }}</span>
-              <span class="co-steps__sep" aria-hidden="true">·</span>
-              <strong>{{ t(checkoutSteps[checkoutStep()].labelKey) }}</strong>
-            </p>
-            <div class="co-steps__bar" aria-hidden="true">
-              <span [style.width.%]="((checkoutStep() + 1) / checkoutSteps.length) * 100"></span>
-            </div>
-          </div>
-          <div class="co-steps__wide hidden sm:block">
-            <span class="co-steps__track" aria-hidden="true">
-              <span class="co-steps__fill" [style.width.%]="stepProgress()"></span>
-            </span>
-            <ol class="co-steps__list">
-            @for (step of checkoutSteps; track step.labelKey; let i = $index) {
-              <li
-                class="co-step"
-                [class.co-step--done]="checkoutStep() > i"
-                [class.co-step--current]="checkoutStep() === i"
-                [attr.aria-current]="checkoutStep() === i ? 'step' : null"
-              >
-                @if (checkoutStep() > i) {
-                  <button type="button" class="co-step__dot" (click)="goToStep(i)" [attr.aria-label]="c('edit') + ' · ' + t(step.labelKey)">
-                    <span class="material-icons" aria-hidden="true">check</span>
-                  </button>
-                } @else {
-                  <span class="co-step__dot">
-                    @if (checkoutStep() === i) {
-                      <span class="material-icons" aria-hidden="true">{{ step.icon }}</span>
-                    } @else {
-                      {{ i + 1 }}
-                    }
-                  </span>
-                }
-                <span class="co-step__label">{{ t(step.labelKey) }}</span>
-              </li>
-            }
-            </ol>
-          </div>
-        </nav>
+        <app-checkout-steps
+          [steps]="checkoutSteps"
+          [current]="checkoutStep()"
+          [counter]="stepCounter()"
+          [editLabel]="c('edit')"
+          (chosen)="goToStep($event)"
+        />
 
         <div class="co-card">
           @if (checkoutStep() === 0) {
@@ -459,7 +345,16 @@
               <span class="co-summary__count">{{ cartItems().length }}</span>
             }
           </div>
-          <ng-container [ngTemplateOutlet]="summaryBody" />
+          <app-checkout-summary
+            [items]="cartItems()"
+            [quote]="quote()"
+            [subtotal]="cartSubtotal()"
+            [discount]="cartDiscount()"
+            [promoCode]="appliedPromoCode()"
+            [total]="orderTotal()"
+            [totalLabel]="totalLabel()"
+            [shippingPending]="shippingPending()"
+          />
           <ng-container [ngTemplateOutlet]="trustBlock" />
         </div>
       </aside>

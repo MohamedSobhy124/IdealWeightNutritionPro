@@ -186,9 +186,9 @@ public sealed class ReturnDatabaseTests : IClassFixture<LocalDbFixture>
         await using (var db = _fixture.CreateContext())
         {
             if (forced)
-                await Orders(db).ForceCompleteAsync(order.Id, new ForceOrderActionRequest());
+                await Actions(db).ForceCompleteAsync(order.Id, new ForceOrderActionRequest());
             else
-                await Orders(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
+                await Actions(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
         }
 
         var delivered = _clock.Now;
@@ -298,7 +298,7 @@ public sealed class ReturnDatabaseTests : IClassFixture<LocalDbFixture>
     /// <summary>Two of product A at 100 and one of B at 50, paid by card.</summary>
     private async Task<Seeded> SeedAsync(
         string status = OrderStatuses.Delivered,
-        double? discount = null,
+        decimal? discount = null,
         (decimal?, decimal?) shares = default,
         DateTime? shipped = null)
     {
@@ -396,9 +396,9 @@ public sealed class ReturnDatabaseTests : IClassFixture<LocalDbFixture>
         new(db, _clock, inventory ?? Inventory(db), NoOp<IEmailService>.Create(), NoOp<IAdminNotificationService>.Create(),
             Tokens, Refunds(db), Audit(db), _log);
 
-    private AdminOrderService Orders(AppDbContext db) =>
+    private AdminOrderActionService Actions(AppDbContext db) =>
         new(db, _clock, NoOp<IPaymentService>.Create(), NoOp<IOrderNotificationService>.Create(), Inventory(db),
-            new PromoCodeService(db, _clock), _gateway, Refunds(db), Reversal(db), Audit(db), NullLogger<AdminOrderService>.Instance);
+            new PromoCodeService(db, _clock), _gateway, Refunds(db), Reversal(db), Audit(db), NullLogger<AdminOrderActionService>.Instance);
 
     private sealed class TestClock : IDateTimeProvider
     {
@@ -417,9 +417,9 @@ public sealed class ReturnDatabaseTests : IClassFixture<LocalDbFixture>
         public Task<(bool Ok, bool Blocking, string Message)> CancelAsync(OrderHeader order, CancellationToken cancellationToken) =>
             Task.FromResult((true, false, ""));
 
-        public Task<GatewayRefund> RefundAsync(OrderHeader order, decimal amount, bool wholeOrder, string? reason)
+        public Task<GatewayRefund> RefundAsync(OrderHeader order, OrderRefund refund, bool wholeOrder)
         {
-            Sent.Add(amount);
+            Sent.Add(refund.Amount);
             return Task.FromResult(new GatewayRefund(GatewayRefundOutcome.Sent, "r-1"));
         }
     }

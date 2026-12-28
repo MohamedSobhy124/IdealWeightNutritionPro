@@ -86,24 +86,27 @@ public static class ExternalAuthEndpointExtensions
             CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(request.Code) || request.Code.Length > 128)
-                return Results.BadRequest(new { message = "Invalid or expired sign-in code." });
+                return InvalidCode();
 
             var key = LoginCodeKey(request.Code.Trim());
             var json = await cache.GetStringAsync(key, ct);
             if (string.IsNullOrEmpty(json))
-                return Results.BadRequest(new { message = "Invalid or expired sign-in code." });
+                return InvalidCode();
 
             await cache.RemoveAsync(key, ct);
             var waiting = JsonSerializer.Deserialize<WaitingSignIn>(json);
             return waiting is not null && SignInProof.Matches(request.Verifier, waiting.Challenge)
                 ? Results.Ok(waiting.Tokens)
-                : Results.BadRequest(new { message = "Invalid or expired sign-in code." });
+                : InvalidCode();
         })
         .AllowAnonymous()
         .RequireRateLimiting(RateLimitPolicies.Auth);
 
         return app;
     }
+
+    private static IResult InvalidCode() =>
+        Results.BadRequest(ApiError.Of(StatusCodes.Status400BadRequest, "Invalid or expired sign-in code."));
 
     private const string ChallengeItem = "challenge";
 

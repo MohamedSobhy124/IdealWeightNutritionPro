@@ -2,6 +2,9 @@ using System.Text;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Application.Tests.Payments;
 using IdealWeightNutrition.Contracts.Auth;
+using IdealWeightNutrition.Domain.Catalogue;
+using IdealWeightNutrition.Domain.Checkout;
+using IdealWeightNutrition.Domain.Engagement;
 using IdealWeightNutrition.Domain.Identity;
 using IdealWeightNutrition.Domain.Time;
 using IdealWeightNutrition.Infrastructure.Options;
@@ -222,6 +225,45 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
 
         var expires = (await TryLoginAsync(_email, Password)).Value!.ExpiresAt;
         Assert.InRange((expires - DateTime.UtcNow).TotalMinutes, minutes - 1, minutes);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_account_can_be_deleted_unless_it_has_orders(bool hasOrder)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var userId = (await db.Users.SingleAsync(u => u.Email == _email)).Id;
+        var category = new Category { Name = "Test", NameAr = "Test", Description = "Test", DescriptionAr = "Test" };
+        db.Categories.Add(category);
+        await db.SaveChangesAsync();
+        var product = new Product { Title = "Test", TitleAr = "Test", Description = "Test", DescriptionAr = "Test", CategryId = category.Id };
+        db.Products.Add(product);
+        await db.SaveChangesAsync();
+        db.InAppNotifications.Add(new InAppNotification { UserId = userId, Title = "Test", Message = "Test", Type = "Order", Link = "/" });
+        db.StockNotifications.Add(new StockNotification { ApplicationUserId = userId, Email = _email, ProductId = product.Id });
+        if (hasOrder)
+        {
+            db.OrderHeaders.Add(new OrderHeader
+            {
+                ApplicationUserId = userId, Email = _email, Name = "Test", PhoneNumber = "0", StreetAddress = "Test",
+                City = "Dubai", State = "Dubai", PostalCode = "00000", OrderStatus = "Cancelled", PaymentStatus = "Rejected"
+            });
+        }
+
+        await db.SaveChangesAsync();
+
+        var result = await UseAuthAsync(auth => auth.DeletePersonalDataAsync(userId));
+
+        // The live database refuses to let go of an account with orders, alerts or notifications.
+        Assert.Equal(!hasOrder, result.Succeeded);
+        Assert.Equal(
+            hasOrder ? "An account with orders or services cannot be deleted here. Please contact us." : "Account deleted.",
+            result.Value?.Message ?? result.Error);
+        Assert.Equal(hasOrder, await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId));
+        Assert.Equal(hasOrder, await db.InAppNotifications.AnyAsync(n => n.UserId == userId));
+        Assert.Equal(hasOrder, await db.StockNotifications.AnyAsync(n => n.ApplicationUserId == userId));
     }
 
     private Task<AuthResult<AuthTokenResponse>> TryLoginAsync(string email, string password) =>

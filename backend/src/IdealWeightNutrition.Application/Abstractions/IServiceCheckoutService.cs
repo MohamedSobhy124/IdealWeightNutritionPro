@@ -21,7 +21,7 @@ public interface IServiceCheckoutService
         CancellationToken cancellationToken = default);
 
     Task<PaymentMethodsResponse> GetPaymentMethodsAsync(
-        double amountToPay,
+        decimal amountToPay,
         CancellationToken cancellationToken = default);
 
     Task<CreateServicePurchaseResponse> CreatePurchaseAsync(

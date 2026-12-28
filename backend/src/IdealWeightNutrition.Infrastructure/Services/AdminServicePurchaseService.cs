@@ -1,19 +1,16 @@
 using IdealWeightNutrition.Domain.Constants;
-using System.Globalization;
-using System.Text;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Admin;
 using IdealWeightNutrition.Domain.Identity;
 using IdealWeightNutrition.Domain.Services;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
 {
-    private const decimal VatRate = 0.05m;
-
     private readonly AppDbContext _db;
     private readonly IPromoCodeService _promoCodes;
 
@@ -91,6 +88,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             Phone = summary.Phone,
             TotalAmount = summary.TotalAmount,
             AmountPaid = summary.AmountPaid,
+            AmountRequested = summary.AmountRequested,
             DiscountAmount = summary.DiscountAmount,
             VatAmount = summary.VatAmount,
             PaymentStatus = summary.PaymentStatus,
@@ -117,34 +115,23 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
 
         var rows = await MapListAsync(purchases, cancellationToken);
 
-        var csv = new StringBuilder();
-        csv.AppendLine(
-            "Purchase ID,Service Title,Customer Name,Email,Phone,Purchase Date,Total Without VAT,VAT Amount,Total Inc VAT,Discount Amount,Amount Paid,Remaining Amount,Payment Status,Service Status");
-
-        foreach (var row in rows)
-        {
-            var totalIncVat = row.TotalAmount - row.DiscountAmount;
-            var totalWithoutVat = totalIncVat - row.VatAmount;
-            var remaining = row.TotalAmount - row.AmountPaid;
-
-            csv.Append(row.Id).Append(',')
-                .Append(CsvText.Cell(row.ServiceTitle)).Append(',')
-                .Append(CsvText.Cell(row.CustomerName)).Append(',')
-                .Append(CsvText.Cell(row.Email ?? string.Empty)).Append(',')
-                .Append(CsvText.Cell(row.Phone ?? string.Empty)).Append(',')
-                .Append(row.PurchaseDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)).Append(',')
-                .Append(totalWithoutVat.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(row.VatAmount.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(totalIncVat.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(row.DiscountAmount.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(row.AmountPaid.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(remaining.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(CsvText.Cell(row.PaymentStatus)).Append(',')
-                .Append(CsvText.Cell(row.ServiceStatus))
-                .AppendLine();
-        }
-
-        return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+        return CsvText.File(
+            "Purchase ID,Service Title,Customer Name,Email,Phone,Purchase Date,Total Without VAT,VAT Amount,Total Inc VAT,Discount Amount,Amount Paid,Remaining Amount,Payment Status,Service Status",
+            rows.Select(row => CsvText.Row(
+                row.Id,
+                row.ServiceTitle,
+                row.CustomerName,
+                row.Email ?? string.Empty,
+                row.Phone ?? string.Empty,
+                row.PurchaseDate,
+                row.TotalAmount - row.VatAmount,
+                row.VatAmount,
+                row.TotalAmount,
+                row.DiscountAmount,
+                row.AmountPaid,
+                IsClosed(row) ? 0m : row.TotalAmount - row.AmountPaid,
+                row.PaymentStatus,
+                row.ServiceStatus)));
     }
 
     public async Task<AdminServicePurchaseStatisticsDto> GetStatisticsAsync(CancellationToken cancellationToken = default)
@@ -160,7 +147,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
         {
             All = counts.Sum(c => c.Count),
             Pending = Count(PaymentStatuses.Pending),
-            Approved = Count("Approved"),
+            Approved = Count(ServicePayments.Approved),
             Rejected = Count(PaymentStatuses.Rejected)
         };
     }
@@ -182,8 +169,9 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             request.PaymentStatus, purchase.PaymentStatus, PaymentChoices, "Choose a payment status from the list.");
         purchase.Status = Choose(
             request.ServiceStatus, purchase.Status, ServiceChoices, "Choose a service status from the list.");
-        if (request.AmountPaid is not null)
-            purchase.AmountPaid = request.AmountPaid.Value;
+        // Before that it holds the amount to ask for, and a payment that arrives is checked against it.
+        if (request.AmountPaid is { } paid && ServicePayments.IsPaid(purchase.PaymentStatus))
+            purchase.AmountPaid = Prices.Round(paid);
 
         await _db.SaveChangesAsync(cancellationToken);
         await UpdatePromoUseAsync(purchase, cancellationToken);
@@ -193,7 +181,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
             PurchaseId = purchase.Id,
             PaymentStatus = purchase.PaymentStatus,
             ServiceStatus = purchase.Status,
-            AmountPaid = (double)purchase.AmountPaid,
+            AmountPaid = purchase.PaidAmount(),
             Message = "Service purchase updated."
         };
     }
@@ -203,7 +191,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
     /// words, so a typing mistake would quietly break all three.
     /// </summary>
     private static readonly string[] PaymentChoices =
-        [PaymentStatuses.Pending, "Approved", PaymentStatuses.Rejected, PaymentStatuses.Cancelled, PaymentStatuses.Refunded];
+        [PaymentStatuses.Pending, ServicePayments.Approved, PaymentStatuses.Rejected, PaymentStatuses.Cancelled, PaymentStatuses.Refunded];
 
     private static readonly string[] ServiceChoices = ["Active", "Expired", "Suspended", "Cancelled"];
 
@@ -229,7 +217,7 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
         {
             await _promoCodes.ReleaseUsageAsync(use, cancellationToken);
         }
-        else if (purchase.PaymentStatus is "Approved" or PaymentStatuses.Paid)
+        else if (ServicePayments.IsPaid(purchase.PaymentStatus))
         {
             await _promoCodes.RecordUsageAsync(
                 promoId, use, new PromoCustomer(purchase.ApplicationUserId, purchase.GuestEmail), cancellationToken);
@@ -301,7 +289,6 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
         return purchases.Select(p =>
         {
             users.TryGetValue(p.ApplicationUserId ?? string.Empty, out var user);
-            var vat = CalculateVat(p.TotalAmount, p.DiscountAmount);
 
             return new AdminServicePurchaseListItemDto
             {
@@ -311,10 +298,11 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
                 CustomerName = user?.Name ?? p.GuestName ?? "N/A",
                 Email = user?.Email ?? p.GuestEmail,
                 Phone = user?.PhoneNumber ?? p.GuestPhone,
-                TotalAmount = (double)p.TotalAmount,
-                AmountPaid = (double)p.AmountPaid,
-                DiscountAmount = (double)p.DiscountAmount,
-                VatAmount = (double)vat,
+                TotalAmount = p.TotalAmount,
+                AmountPaid = p.PaidAmount(),
+                AmountRequested = p.AmountPaid,
+                DiscountAmount = p.DiscountAmount,
+                VatAmount = Prices.VatIn(p.TotalAmount),
                 PaymentStatus = p.PaymentStatus,
                 ServiceStatus = p.Status,
                 PurchaseDate = p.PurchaseDate
@@ -322,9 +310,8 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
         }).ToList();
     }
 
-    private static decimal CalculateVat(decimal totalAmount, decimal discountAmount)
-    {
-        var taxableAmount = totalAmount - discountAmount;
-        return taxableAmount * (VatRate / (1 + VatRate));
-    }
+    /// <summary>Nothing more is expected for it.</summary>
+    private static bool IsClosed(AdminServicePurchaseListItemDto purchase) =>
+        purchase.PaymentStatus is PaymentStatuses.Rejected or PaymentStatuses.Cancelled or PaymentStatuses.Refunded
+        || purchase.ServiceStatus == "Cancelled";
 }

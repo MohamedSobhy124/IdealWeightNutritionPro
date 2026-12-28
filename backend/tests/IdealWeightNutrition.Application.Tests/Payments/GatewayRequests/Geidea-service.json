@@ -1,0 +1,24 @@
+{
+  "Method": "POST",
+  "Path": "/payment-intent/api/v2/direct/session",
+  "Authorization": "Basic MDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwOmdlaWRlYS1wYXNzd29yZA==",
+  "Body": {
+    "amount": 270.25,
+    "currency": "AED",
+    "timestamp": "(made at that moment)",
+    "merchantReferenceId": "REFERENCE",
+    "signature": "(made at that moment)",
+    "paymentOperation": "Pay",
+    "callbackUrl": "https://api.test/customer/servicesubscription/paymentsuccess?purchaseId=PURCHASE",
+    "language": "en",
+    "appearance": {
+      "uiMode": "modal"
+    },
+    "returnUrl": "https://api.test/customer/servicesubscription/paymentsuccess?purchaseId=PURCHASE",
+    "customer": {
+      "email": "omar@example.test",
+      "phoneNumber": "0501234567"
+    },
+    "initiatedBy": "Internet"
+  }
+}

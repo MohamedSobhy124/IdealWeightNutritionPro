@@ -9,7 +9,7 @@ import { AuthService } from '../core/services/auth.service';
 import { CartService } from '../core/services/cart.service';
 import { LocaleService } from '../core/services/locale.service';
 import { WishlistService } from '../core/services/wishlist.service';
-import { UiModalComponent, UiTabsComponent, UiToastService } from '../shared/ui';
+import { UiModalComponent, UiToastService } from '../shared/ui';
 import { MyOrdersComponent } from './account/my-orders.component';
 import { LoginComponent } from './auth/login.component';
 import { RegisterComponent } from './auth/register.component';
@@ -412,16 +412,21 @@ describe('Keyboard', () => {
   });
 
   /** CUS-38. */
-  it('the left arrow goes to the next tab in Arabic', () => {
+  it('the left arrow goes to the next tab in Arabic', async () => {
     TestBed.inject(LocaleService).setLocale('ar');
-    const fixture = TestBed.createComponent(UiTabsComponent);
-    fixture.componentRef.setInput('tabs', [{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }, { id: 'c', label: 'c' }]);
-    fixture.componentRef.setInput('activeId', 'a');
-    fixture.detectChanges();
-    const picked: string[] = [];
-    fixture.componentInstance.tabChange.subscribe((id) => picked.push(id));
-    const list = (fixture.nativeElement as HTMLElement).querySelector('[role="tablist"]')!;
-    for (const key of ['ArrowLeft', 'ArrowRight']) list.dispatchEvent(new KeyboardEvent('keydown', { key }));
-    expect(picked).toEqual(['b', 'c']);
+    const offers = await open('/offers', OffersPageComponent);
+    answer('/discounted-products', [{ ...productBody(1, 'a'), price: 5 }]);
+    answer('/flash-sales', [{ id: 1, name: 'Sale', endDate: '2030-01-01T00:00:00', productCount: 1 }]);
+    http.match((r) => r.url.includes('/combo')).forEach((r) => r.flush([{ id: 1, name: 'Combo', comboPrice: 5, originalPrice: 10 }]));
+    http.match(() => true).filter((r) => !r.cancelled).forEach((r) => r.flush([]));
+    const press = (key: string) => page().querySelector('[role="tablist"]')!.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    expect(offers.tabs().map((tab) => tab.id)).toEqual(['discounted', 'flash', 'combo']);
+    expect(offers.activeTab()).toBe('discounted');
+
+    press('ArrowLeft');
+    expect(offers.activeTab()).toBe('flash');
+    press('ArrowRight');
+    press('ArrowRight');
+    expect(offers.activeTab()).toBe('combo');
   });
 });

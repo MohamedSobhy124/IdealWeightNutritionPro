@@ -51,7 +51,3 @@ export interface AddCartItemRequest {
   flashSaleItemId?: number;
   comboOfferId?: number;
 }
-
-export interface ApplyPromoRequest {
-  code: string;
-}

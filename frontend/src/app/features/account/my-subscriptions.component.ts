@@ -7,6 +7,7 @@ import { ServiceSubscriptionService } from '../../core/services/service-subscrip
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ServicePurchaseSummary } from '../../core/models/service-purchase.models';
+import { serviceBalance } from '../../core/utils/service-balance';
 import { serviceTypeLabel, statusLabel } from '../../core/utils/status-label';
 import {
   UiBadgeComponent,
@@ -55,6 +56,10 @@ export class MySubscriptionsComponent implements OnInit {
 
   typeLabel(type: string | null | undefined): string {
     return serviceTypeLabel(type, (key) => this.t(key));
+  }
+
+  balance(purchase: ServicePurchaseSummary): string | null {
+    return serviceBalance(purchase, this.locale);
   }
 
   ngOnInit(): void {

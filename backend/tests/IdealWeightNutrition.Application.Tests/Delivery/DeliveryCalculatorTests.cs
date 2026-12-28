@@ -4,7 +4,7 @@ namespace IdealWeightNutrition.Application.Tests.Delivery;
 
 public class DeliveryCalculatorTests
 {
-    private static DeliveryLine Free(double minimum = 0) => new(true, true, minimum);
+    private static DeliveryLine Free(decimal minimum = 0) => new(true, true, minimum);
     private static DeliveryLine NotFree() => new(true, false, 0);
 
     [Fact]
@@ -29,12 +29,12 @@ public class DeliveryCalculatorTests
     [Fact]
     public void All_lines_free_but_below_threshold_pays_and_reports_the_gap()
     {
-        var quote = DeliveryCalculator.Calculate([Free(200)], subtotal: 149.5, baseCharge: 25);
+        var quote = DeliveryCalculator.Calculate([Free(200)], subtotal: 149.5m, baseCharge: 25);
 
         Assert.False(quote.IsFree);
         Assert.True(quote.AllLinesAllowFree);
         Assert.Equal(25, quote.FinalCharge);
-        Assert.Equal(50.5, quote.AmountRemainingForFree);
+        Assert.Equal(50.5m, quote.AmountRemainingForFree);
     }
 
     [Fact]

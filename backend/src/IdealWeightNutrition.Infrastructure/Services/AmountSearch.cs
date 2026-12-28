@@ -8,10 +8,9 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 /// </summary>
 internal static class AmountSearch
 {
-    private const decimal HalfCent = 0.005m;
     private const decimal Largest = 1_000_000_000m;
 
-    public static bool TryParse(string term, out double from, out double to)
+    public static bool TryParse(string term, out decimal from, out decimal to)
     {
         from = to = 0;
         const NumberStyles style = NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands;
@@ -22,8 +21,8 @@ internal static class AmountSearch
         var decimals = point < 0 ? 0 : term.Length - point - 1;
         var step = decimals switch { 0 => 1m, 1 => 0.1m, _ => 0.01m };
 
-        from = (double)(amount - HalfCent);
-        to = (double)(amount + step - HalfCent);
+        from = amount;
+        to = amount + step;
         return true;
     }
 }

@@ -72,7 +72,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
             ServiceSubscriptionId = request.ServiceSubscriptionId,
             PromoCodeId = request.PromoCodeId,
             DiscountType = MapDiscountType(request.DiscountType),
-            DiscountValue = (decimal)request.DiscountValue,
+            DiscountValue = request.DiscountValue,
             StartDate = request.StartDate,
             EndDate = CampaignDates.LastMoment(request.EndDate),
             IsActive = request.IsActive,
@@ -100,7 +100,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
         offer.ServiceSubscriptionId = request.ServiceSubscriptionId;
         offer.PromoCodeId = request.PromoCodeId;
         offer.DiscountType = MapDiscountType(request.DiscountType);
-        offer.DiscountValue = (decimal)request.DiscountValue;
+        offer.DiscountValue = request.DiscountValue;
         offer.StartDate = request.StartDate;
         offer.EndDate = CampaignDates.LastMoment(request.EndDate);
         offer.IsActive = request.IsActive;
@@ -122,6 +122,9 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
     {
         var offer = await _db.Set<ServiceOffer>().FirstOrDefaultAsync(o => o.Id == id, cancellationToken)
             ?? throw new InvalidOperationException("Service offer not found.");
+
+        if (await _db.ServicePurchases.AnyAsync(p => p.ServiceOfferId == id, cancellationToken))
+            throw new InvalidOperationException("Cannot delete an offer that has purchases. Deactivate it instead.");
 
         _db.Set<ServiceOffer>().Remove(offer);
         await _db.SaveChangesAsync(cancellationToken);
@@ -156,7 +159,7 @@ internal sealed class AdminServiceOfferService : IAdminServiceOfferService
             PromoCodeId = o.PromoCodeId,
             PromoCode = o.PromoCodeId is > 0 ? promos.GetValueOrDefault(o.PromoCodeId.Value) : null,
             DiscountType = MapDiscountType(o.DiscountType),
-            DiscountValue = (double)o.DiscountValue,
+            DiscountValue = o.DiscountValue,
             StartDate = o.StartDate,
             EndDate = o.EndDate,
             IsActive = o.IsActive,

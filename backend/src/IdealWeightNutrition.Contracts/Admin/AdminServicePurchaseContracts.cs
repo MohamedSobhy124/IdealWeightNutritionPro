@@ -8,10 +8,14 @@ public class AdminServicePurchaseListItemDto
     public required string CustomerName { get; init; }
     public string? Email { get; init; }
     public string? Phone { get; init; }
-    public required double TotalAmount { get; init; }
-    public required double AmountPaid { get; init; }
-    public required double DiscountAmount { get; init; }
-    public required double VatAmount { get; init; }
+    public required decimal TotalAmount { get; init; }
+    /// <summary>Zero until the payment is confirmed.</summary>
+    public required decimal AmountPaid { get; init; }
+    /// <summary>What the customer is asked to pay online: all of it, or a first part for a service in the store.</summary>
+    public required decimal AmountRequested { get; init; }
+    /// <summary>Already taken off <see cref="TotalAmount"/>.</summary>
+    public required decimal DiscountAmount { get; init; }
+    public required decimal VatAmount { get; init; }
     public required string PaymentStatus { get; init; }
     public required string ServiceStatus { get; init; }
     public required DateTime PurchaseDate { get; init; }
@@ -56,6 +60,7 @@ public sealed class UpdateAdminServicePurchaseRequest
 {
     public string? PaymentStatus { get; init; }
     public string? ServiceStatus { get; init; }
+    /// <summary>Only saved for a purchase that is, or now becomes, paid.</summary>
     public decimal? AmountPaid { get; init; }
 }
 
@@ -64,6 +69,6 @@ public sealed class AdminServicePurchaseActionResponse
     public required int PurchaseId { get; init; }
     public required string PaymentStatus { get; init; }
     public required string ServiceStatus { get; init; }
-    public required double AmountPaid { get; init; }
+    public required decimal AmountPaid { get; init; }
     public required string Message { get; init; }
 }

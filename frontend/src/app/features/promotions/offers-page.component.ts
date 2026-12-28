@@ -126,7 +126,7 @@ export class OffersPageComponent implements OnInit {
     return this.locale.pick(COPY[key].en, COPY[key].ar);
   }
 
-  /** Roving-tabindex keyboard support for the pill tablist (same as ui-tabs). */
+  /** Roving-tabindex keyboard support for the pill tablist. */
   onTabsKeydown(event: KeyboardEvent): void {
     const tabs = this.tabs();
     const current = tabs.findIndex((tab) => tab.id === this.activeTab());

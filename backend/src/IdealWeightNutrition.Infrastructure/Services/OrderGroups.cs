@@ -60,7 +60,7 @@ internal static class OrderGroups
             (o.OrderStatus == null || o.OrderStatus == "" || NotStarted.Contains(o.OrderStatus))
             && ((o.PaymentStatus != null && Settled.Contains(o.PaymentStatus))
                 || (o.PaymentStatus == PaymentStatuses.PartiallyRefunded
-                    && (decimal)o.OrderTotal > (db.OrderRefunds
+                    && Math.Round(o.OrderTotal, 2) > (db.OrderRefunds
                         .Where(r => r.OrderHeaderId == o.Id && r.Status == OrderRefundStatuses.Succeeded)
                         .Sum(r => (decimal?)r.Amount) ?? 0))
                 || ((o.PaymentStatus == null || o.PaymentStatus == "" || o.PaymentStatus == PaymentStatuses.Pending)

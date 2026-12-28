@@ -3,6 +3,7 @@ using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Returns;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -98,7 +99,7 @@ internal sealed class OrderRefundService : IOrderRefundService
 
     public async Task<OrderRefund> RefundAsync(int orderId, RefundCommand command, CancellationToken cancellationToken)
     {
-        var amount = Math.Round(command.Amount, 2, MidpointRounding.AwayFromZero);
+        var amount = Prices.Round(command.Amount);
         var (order, refund, wholeOrder, isRepeat) = await ReserveAsync(orderId, amount, command, cancellationToken);
         if (isRepeat)
             return refund;
@@ -107,7 +108,7 @@ internal sealed class OrderRefundService : IOrderRefundService
         cancellationToken = CancellationToken.None;
         var result = refund.RecordedOnly
             ? new GatewayRefund(GatewayRefundOutcome.Sent, Clean(command.Reference, 200))
-            : await _gateway.RefundAsync(order, amount, wholeOrder, refund.Reason);
+            : await _gateway.RefundAsync(order, refund, wholeOrder);
 
         switch (result.Outcome)
         {
@@ -312,7 +313,7 @@ internal sealed class OrderRefundService : IOrderRefundService
     }
 
     private static decimal Total(OrderHeader order) =>
-        Math.Round((decimal)order.OrderTotal, 2, MidpointRounding.AwayFromZero);
+        Prices.Round(order.OrderTotal);
 
     private static string? Clean(string? value, int maxLength) =>
         string.IsNullOrWhiteSpace(value) ? null : OrderAuditTrail.Truncate(value.Trim(), maxLength);

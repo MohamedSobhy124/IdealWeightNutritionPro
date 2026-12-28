@@ -1,5 +1,5 @@
 import { IwnDatePipe } from '../../core/pipes/iwn-date.pipe';
-import { Component, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { UI, UiKey } from '../../core/i18n/ui-text';
@@ -39,11 +39,31 @@ export class NotificationBellComponent implements OnInit, OnDestroy {
   readonly loading = signal(false);
   readonly busy = signal(false);
 
+  /** Turns the English of the API into Arabic; null when the file could not be loaded. */
+  private readonly toArabic = signal<((text: string) => string | null) | null | undefined>(undefined);
+  /** The list waits for its Arabic, so it never shows up in English first. */
+  readonly waitsForArabic = computed(() => this.locale.isArabic() && this.toArabic() === undefined);
+
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private hubSub: Subscription | null = null;
 
+  constructor() {
+    effect(() => {
+      if (!this.open() || !this.waitsForArabic()) return;
+      import('../../core/i18n/api-messages').then(
+        (file) => this.toArabic.set(file.translateApiMessageToArabic),
+        () => this.toArabic.set(null),
+      );
+    });
+  }
+
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
+  }
+
+  /** Title or sentence of a notification in the reader's language. */
+  text(value: string): string {
+    return (this.locale.isArabic() && this.toArabic()?.(value)) || value;
   }
 
   /** The API sends Bootstrap icon class names; map the notification type to a Material icon + tone instead. */

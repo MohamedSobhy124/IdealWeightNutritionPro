@@ -26,7 +26,6 @@ import {
   type UiTableTab,
 } from '../../../shared/ui';
 import { PagedListPage } from '../paged-list-page';
-import { apiErrorMessage } from '../../../core/utils/api-error';
 
 /** Status tabs: API filter value ('' = all) and the statistics field that counts it. The API groups the rarer statuses. */
 const STATUS_TABS: { value: string; label: AdminUiKey; stat: keyof AdminOrderStatistics }[] = [

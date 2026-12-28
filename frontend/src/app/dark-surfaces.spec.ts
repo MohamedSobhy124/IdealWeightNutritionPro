@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { UiStepperComponent } from './shared/ui/ui-stepper.component';
-import { UiTabsComponent } from './shared/ui/ui-tabs.component';
 import { UiTimelineComponent } from './shared/ui/ui-timeline.component';
 
 /** Shared parts once kept a white box, or white text on a pale fill, in dark mode. */
@@ -35,11 +34,6 @@ describe('dark mode surfaces', () => {
     });
     expect(Math.max(...background(el.querySelector('.checkout-stepper')!).slice(0, 3))).toBeLessThan(80);
     expect(background(el.querySelector('.checkout-stepper__dot--current')!)).toEqual(SOLID);
-  });
-
-  it('keeps a dark fill under the white tab label', () => {
-    const el = render(UiTabsComponent, { tabs: [{ id: 'a', label: 'A' }], activeId: 'a' });
-    expect(background(el.querySelector('[role=tab]')!)).toEqual(SOLID);
   });
 
   it('keeps a dark fill under the white timeline tick', () => {

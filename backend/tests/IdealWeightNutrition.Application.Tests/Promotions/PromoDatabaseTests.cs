@@ -1,5 +1,6 @@
 using IdealWeightNutrition.Api;
 using IdealWeightNutrition.Application.Abstractions;
+using IdealWeightNutrition.Application.Tests.Orders;
 using IdealWeightNutrition.Application.Tests.Payments;
 using IdealWeightNutrition.Contracts.Admin;
 using IdealWeightNutrition.Contracts.Cart;
@@ -167,7 +168,7 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
         var open = await PromoAsync();
 
         var refused = await QuoteAsync(service, closed);
-        Assert.Equal((200d, null, "This promo code does not apply to this service."),
+        Assert.Equal((200m, null, "This promo code does not apply to this service."),
             (refused.TotalAmount, refused.AppliedPromoCode, refused.PromoMessage));
         Assert.Equal(180, (await QuoteAsync(service, open)).TotalAmount);
     }
@@ -230,8 +231,63 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
     {
         var service = await ServiceAsync(400, (ServiceDiscountType.FixedAmount, 60), (ServiceDiscountType.Percentage, 50));
         var quote = await QuoteAsync(service, null);
-        Assert.Equal((200d, 200d, 200d), (quote.TotalAmount, quote.DiscountAmount, quote.AmountToPay));
+        Assert.Equal((200m, 200m, 200m), (quote.TotalAmount, quote.DiscountAmount, quote.AmountToPay));
         Assert.NotNull(quote.AppliedOfferId);
+    }
+
+    // ---- PAY-26: an offer that needs a code
+
+    [Fact]
+    public async Task An_offer_with_a_code_is_only_for_customers_who_enter_it()
+    {
+        var service = await ServiceAsync(200);
+        // Codes for products usually exclude services. The offer names this one, so it counts.
+        var promo = await PromoAsync(noServices: true);
+        var other = await PromoAsync();
+        var offer = await OfferWithCodeAsync(service, promo, percent: 30);
+
+        var plain = await QuoteAsync(service, null);
+        Assert.Equal((200m, null, null), (plain.TotalAmount, plain.AppliedOfferId, plain.AppliedPromoCode));
+        Assert.Equal((180m, null), ((await QuoteAsync(service, other)).TotalAmount, (await QuoteAsync(service, other)).AppliedOfferId));
+
+        // The offer's 30% takes the place of the code's own 10%.
+        var with = await QuoteAsync(service, promo);
+        Assert.Equal((140m, 60m, offer), (with.TotalAmount, with.DiscountAmount, with.AppliedOfferId));
+        Assert.NotNull(with.AppliedPromoCode);
+
+        await using var db = _fixture.CreateContext();
+        var shown = (await new ServiceSubscriptionService(db, _clock).GetActiveAsync(service))!;
+        Assert.Equal((null, false, 0), (shown.SalePrice, shown.HasActiveOffer, shown.ActiveOffers.Count));
+    }
+
+    [Fact]
+    public async Task An_offer_for_everyone_is_never_made_worse_by_a_code()
+    {
+        var service = await ServiceAsync(200, (ServiceDiscountType.Percentage, 40));
+        var promo = await PromoAsync();
+        await OfferWithCodeAsync(service, promo, percent: 30);
+
+        var quote = await QuoteAsync(service, promo);
+
+        Assert.Equal((120m, null, "This promo code does not apply to services that are already on offer."),
+            (quote.TotalAmount, quote.AppliedPromoCode, quote.PromoMessage));
+
+        await OfferWithCodeAsync(service, promo, percent: 50);
+        Assert.Equal(100m, (await QuoteAsync(service, promo)).TotalAmount);
+    }
+
+    [Fact]
+    public async Task A_code_that_is_used_up_does_not_open_its_offer()
+    {
+        var service = await ServiceAsync(200);
+        var promo = await PromoAsync(limit: 1);
+        await OfferWithCodeAsync(service, promo, percent: 30);
+        await ReserveAsync(promo, await OrderAsync("someone@example.test", cod: true), new PromoCustomer(null, "someone@example.test"));
+
+        var quote = await QuoteAsync(service, promo);
+
+        Assert.Equal((200m, null, null), (quote.TotalAmount, quote.AppliedOfferId, quote.AppliedPromoCode));
+        Assert.NotNull(quote.PromoMessage);
     }
 
     // ---- CUS-02 and PAY-20: the cart follows the running flash sale
@@ -247,7 +303,7 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
 
         var line = Assert.Single((await cart.AddItemAsync(null, guest, new AddCartItemRequest { ProductId = product, Quantity = 2 })).Items);
 
-        Assert.Equal((60d, 120d, item, 5, null), (line.UnitPrice, line.LineTotal, line.FlashSaleItemId, line.MaxQuantity, line.PreviousUnitPrice));
+        Assert.Equal((60m, 120m, item, 5, null), (line.UnitPrice, line.LineTotal, line.FlashSaleItemId, line.MaxQuantity, line.PreviousUnitPrice));
         // Coming from the sale page adds to the same line.
         var again = await cart.AddItemAsync(null, guest, new AddCartItemRequest { ProductId = product, FlashSaleItemId = item });
         Assert.Equal(3, Assert.Single(again.Items).Quantity);
@@ -270,20 +326,20 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
         await cart.AddItemAsync(user, guest, new AddCartItemRequest { ProductId = product, Quantity = 2 });
 
         await SetFlashAsync(product, price: 45);
-        Assert.Equal((45d, null), Price(await cart.GetCartAsync(user, guest)));
+        Assert.Equal((45m, null), Price(await cart.GetCartAsync(user, guest)));
         await SetFlashAsync(product, price: 50);
-        Assert.Equal((50d, 45d), Price(await cart.GetCartAsync(user, guest)));
+        Assert.Equal((50m, 45m), Price(await cart.GetCartAsync(user, guest)));
 
         _clock.Now = Now.AddDays(3);
         var ended = await cart.GetCartAsync(user, guest);
-        Assert.Equal((100d, 45d), Price(ended));
-        Assert.Equal((200d, (int?)null), (ended.Total, ended.Items[0].FlashSaleItemId));
+        Assert.Equal((100m, 45m), Price(ended));
+        Assert.Equal((200m, (int?)null), (ended.Total, ended.Items[0].FlashSaleItemId));
 
         // Once the customer changes the line they have seen the price.
         var changed = await cart.UpdateItemAsync(user, guest, ended.Items[0].LineId, new UpdateCartItemRequest { Quantity = 1 });
-        Assert.Equal((100d, null), Price(changed));
+        Assert.Equal((100m, null), Price(changed));
 
-        static (double, double?) Price(CartResponse response) => (response.Items.Single().UnitPrice, response.Items.Single().PreviousUnitPrice);
+        static (decimal, decimal?) Price(CartResponse response) => (response.Items.Single().UnitPrice, response.Items.Single().PreviousUnitPrice);
     }
 
     [Fact]
@@ -297,7 +353,7 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
         await FlashAsync(product, 60, left: 2);
 
         var line = (await cart.GetCartAsync(null, guest)).Items.Single();
-        Assert.Equal((100d, true, 20), (line.UnitPrice, line.InStock, line.MaxQuantity));
+        Assert.Equal((100m, true, 20), (line.UnitPrice, line.InStock, line.MaxQuantity));
         await cart.UpdateItemAsync(null, guest, line.LineId, new UpdateCartItemRequest { Quantity = 3 });
         var two = await cart.UpdateItemAsync(null, guest, line.LineId, new UpdateCartItemRequest { Quantity = 2 });
         Assert.Equal(120, two.Total);
@@ -319,7 +375,7 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
         await cart.AddItemAsync(null, guest, new AddCartItemRequest { ProductId = product, ProductVariantId = variants[0] });
         var both = await cart.AddItemAsync(null, guest, new AddCartItemRequest { ProductId = product, ProductVariantId = variants[1] });
 
-        Assert.Equal([70d, 100d], both.Items.Select(i => i.UnitPrice));
+        Assert.Equal([70m, 100m], both.Items.Select(i => i.UnitPrice));
     }
 
     // ---- PAY-07: the discount comes from what is really paid
@@ -348,14 +404,14 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
         var guest = cart.CreateGuestCartId();
         await cart.AddItemAsync(null, guest, new AddCartItemRequest { ProductId = product });
         var full = await cart.AddItemAsync(null, guest, new AddCartItemRequest { ComboOfferId = combo });
-        Assert.Equal([179d, 600d], full.Items.Select(i => i.LineTotal));
+        Assert.Equal([179m, 600m], full.Items.Select(i => i.LineTotal));
         var code = await db.PromoCodes.Where(p => p.Id == promo).Select(p => p.Code).SingleAsync();
-        Assert.Equal(233.7, (await cart.ApplyPromoAsync(null, guest, new ApplyPromoRequest { Code = code })).Discount, 2);
+        Assert.Equal(233.7m, (await cart.ApplyPromoAsync(null, guest, new ApplyPromoRequest { Code = code })).Discount);
 
         _clock.Now = Now.AddDays(2);
         var ended = await cart.GetCartAsync(null, guest);
 
-        Assert.Equal((179d, 53.7d, 125.3d), (ended.Subtotal, ended.Discount, Math.Round(ended.Total, 2)));
+        Assert.Equal((179m, 53.7m, 125.3m), (ended.Subtotal, ended.Discount, ended.Total));
     }
 
     // ---- ADM-05 and the script
@@ -426,11 +482,7 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
 
     private PromoCodeService Promos(AppDbContext db) => new(db, _clock);
 
-    private CartService Cart(AppDbContext db)
-    {
-        var guests = new GuestCartStore(_cache);
-        return new CartService(db, guests, new AppliedPromoStore(_cache), Promos(db), _clock, new OwnStockHolds(db, guests));
-    }
+    private CartService Cart(AppDbContext db) => TestCarts.Create(db, _cache, _clock);
 
     private async Task ReserveAsync(int promo, int order, PromoCustomer customer)
     {
@@ -520,7 +572,20 @@ public sealed class PromoDatabaseTests : IClassFixture<LocalDbFixture>
         return service.Id;
     }
 
-    private async Task<int> ProductAsync(double price, params decimal[] variants)
+    private async Task<int> OfferWithCodeAsync(int service, int promo, decimal percent)
+    {
+        await using var db = _fixture.CreateContext();
+        var offer = new ServiceOffer
+        {
+            ServiceSubscriptionId = service, PromoCodeId = promo, DiscountType = ServiceDiscountType.Percentage, DiscountValue = percent,
+            IsActive = true, StartDate = Now.AddDays(-1), EndDate = Now.AddDays(1)
+        };
+        db.Add(offer);
+        await db.SaveChangesAsync();
+        return offer.Id;
+    }
+
+    private async Task<int> ProductAsync(decimal price, params decimal[] variants)
     {
         await using var db = _fixture.CreateContext();
         var tag = Tag();

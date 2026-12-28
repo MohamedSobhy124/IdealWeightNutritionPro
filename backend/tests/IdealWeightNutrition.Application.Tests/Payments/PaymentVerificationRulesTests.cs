@@ -10,7 +10,7 @@ namespace IdealWeightNutrition.Application.Tests.Payments;
 public class TabbyVerdictTests
 {
     private static TappyPaymentStatusResponse Paid(string? reference = "42", decimal? amount = 100m, string status = "AUTHORIZED") =>
-        new() { Success = true, IsPaid = true, Status = status, OrderReferenceId = reference, Amount = amount, TransactionId = "pay_1" };
+        new() { Success = true, IsPaid = true, Status = status, OrderReferenceId = reference, Amount = amount, PaymentId = "pay_1" };
 
     [Fact]
     public void Paid_payment_for_this_order_with_matching_amount_is_accepted()

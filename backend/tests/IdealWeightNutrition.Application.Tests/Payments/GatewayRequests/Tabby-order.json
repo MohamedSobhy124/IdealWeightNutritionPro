@@ -1,0 +1,61 @@
+{
+  "Method": "POST",
+  "Path": "/api/v2/checkout",
+  "Authorization": "Bearer tabby-public-key",
+  "Body": {
+    "payment": {
+      "amount": "353.50",
+      "currency": "AED",
+      "description": "Order #ORDER",
+      "buyer": {
+        "name": "Mona Al Ali",
+        "email": "mona@example.test",
+        "phone": "971501234567",
+        "dob": "1990-01-20"
+      },
+      "shipping_address": {
+        "city": "Dubai",
+        "address": "12 Palm Street",
+        "zip": ""
+      },
+      "order": {
+        "reference_id": "ORDER",
+        "updated_at": "(made at that moment)",
+        "tax_amount": "0.00",
+        "shipping_amount": "0.00",
+        "discount_amount": "20.00",
+        "items": [
+          {
+            "reference_id": "PRODUCT1",
+            "title": "Whey protein",
+            "description": "Whey protein",
+            "quantity": 2,
+            "unit_price": "150.00",
+            "discount_amount": "0.00",
+            "image_url": "https://shop.test/images/whey.webp",
+            "product_url": "https://shop.test/product/whey",
+            "category": "General"
+          },
+          {
+            "reference_id": "PRODUCT2",
+            "title": "Shaker",
+            "description": "Shaker",
+            "quantity": 1,
+            "unit_price": "48.50",
+            "discount_amount": "0.00",
+            "image_url": "https://shop.test/favicon.ico",
+            "product_url": "https://shop.test/product/shaker",
+            "category": "General"
+          }
+        ]
+      }
+    },
+    "lang": "en",
+    "merchant_code": "tabby-shop",
+    "merchant_urls": {
+      "success": "https://api.test/customer/cart/TappyCallback?orderId=ORDER&token=(of the guest)",
+      "cancel": "https://shop.test/checkout",
+      "failure": "https://shop.test/checkout"
+    }
+  }
+}

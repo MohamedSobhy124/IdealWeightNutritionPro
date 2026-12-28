@@ -290,7 +290,7 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
         product.ProductType = ProductType.Variable;
         var added = new List<(ProductVariant Variant, List<ProductOptionValue> Values)>();
         var skipped = 0;
-        var basePrice = (decimal)product.Price;
+        var basePrice = product.Price;
 
         foreach (var combo in combinations)
         {
@@ -305,7 +305,7 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             {
                 ProductId = productId,
                 Price = basePrice,
-                ListPrice = (decimal?)product.ListPrice,
+                ListPrice = product.ListPrice,
                 StockQuantity = 0,
                 MinimumStockAlert = product.MinimumStockAlert,
                 IsDeleted = false
@@ -363,14 +363,14 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
 
         var previousStock = variant.StockQuantity;
 
-        variant.Price = (decimal)request.Price;
+        variant.Price = request.Price;
         variant.StockQuantity = StockChangedException.Resolve(
             previousStock, request.StockQuantity, request.ExpectedStockQuantity);
         variant.MinimumStockAlert = request.MinimumStockAlert;
         variant.Sku = string.IsNullOrWhiteSpace(request.Sku) ? null : request.Sku.Trim();
         variant.ExpiryDate = request.ExpiryDate;
         if (request.ListPrice is >= 0)
-            variant.ListPrice = (decimal)request.ListPrice.Value;
+            variant.ListPrice = request.ListPrice.Value;
 
         await _db.SaveChangesAsync(cancellationToken);
         await _db.SumVariantStockAsync(productId, cancellationToken);
@@ -446,8 +446,8 @@ internal sealed class AdminProductVariantService : IAdminProductVariantService
             Sku = variant.Sku,
             VariantName = variantName,
             ImageUrl = variant.ImageUrl,
-            Price = (double)variant.Price,
-            ListPrice = variant.ListPrice is null ? null : (double)variant.ListPrice,
+            Price = variant.Price,
+            ListPrice = variant.ListPrice is null ? null : variant.ListPrice,
             StockQuantity = variant.StockQuantity,
             MinimumStockAlert = variant.MinimumStockAlert,
             ExpiryDate = variant.ExpiryDate,

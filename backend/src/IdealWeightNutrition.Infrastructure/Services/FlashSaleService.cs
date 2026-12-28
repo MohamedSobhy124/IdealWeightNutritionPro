@@ -2,6 +2,7 @@ using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Contracts.Promotions;
 using IdealWeightNutrition.Domain.Catalogue;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
@@ -83,7 +84,7 @@ internal sealed class FlashSaleService : IFlashSaleService
             {
                 ProductId = i.ProductId,
                 ProductVariantId = i.ProductVariantId,
-                FlashSalePrice = (double)i.FlashSalePrice,
+                FlashSalePrice = i.FlashSalePrice,
                 AvailableQuantity = i.FlashSaleQuantity
             })
             .ToListAsync(cancellationToken);
@@ -110,10 +111,6 @@ internal sealed class FlashSaleService : IFlashSaleService
             return null;
 
         var normalPrice = ResolveNormalPrice(product, item.ProductVariantId);
-        var flashPrice = (double)item.FlashSalePrice;
-        var discount = normalPrice > 0
-            ? Math.Round((normalPrice - flashPrice) / normalPrice * 100, 1)
-            : 0;
 
         var image = product.Images.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.ImageUrl ?? product.ImageUrl;
 
@@ -127,20 +124,20 @@ internal sealed class FlashSaleService : IFlashSaleService
             Slug = product.GetSlug(),
             ImageUrl = image,
             NormalPrice = normalPrice,
-            FlashSalePrice = flashPrice,
+            FlashSalePrice = item.FlashSalePrice,
             AvailableQuantity = item.FlashSaleQuantity,
-            DiscountPercent = discount,
+            DiscountPercent = Prices.PercentOff(normalPrice, item.FlashSalePrice),
             ProductType = product.ProductType.ToString()
         };
     }
 
-    private static double ResolveNormalPrice(Product product, int? variantId)
+    private static decimal ResolveNormalPrice(Product product, int? variantId)
     {
         if (variantId is > 0)
         {
             var variant = product.Variants.FirstOrDefault(v => v.Id == variantId && !v.IsDeleted);
             if (variant is not null)
-                return (double)variant.Price;
+                return variant.Price;
         }
 
         return product.Price;

@@ -29,7 +29,6 @@ import {
   UiPageHeaderComponent,
   UiSkeletonComponent,
   type UiFormError,
-  type UiFormSection,
 } from '../../../shared/ui';
 import { AdminProductContentFieldsComponent } from './admin-product-content-fields.component';
 import { previewSlug, SLUG_MAX_LENGTH, stockEdit, TITLE_AR_MAX_LENGTH } from './product-form.utils';
@@ -126,26 +125,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   newValueOrder: Record<number, number> = {};
 
   // ---- Form layout, dirty state, validation -----------------------------
-  readonly sections = computed<UiFormSection[]>(() => {
-    const errors = this.formErrors();
-    const count = (ids: string[]) => errors.filter((e) => e.fieldId && ids.includes(e.fieldId)).length;
-    const list: UiFormSection[] = [
-      { id: 'pd-basic', label: this.t('sectionBasicInfo'), errors: count(['pd-title', 'pd-title-ar', 'pd-slug', 'pd-category', 'pd-desc', 'pd-desc-ar']) },
-      { id: 'pd-pricing', label: this.t('sectionPricing'), errors: count(['pd-price', 'pd-list', 'pd-stock']) },
-      { id: 'pd-status', label: this.t('sectionVisibility') },
-    ];
-    if (this.product()?.productType === 'Simple') {
-      list.push({ id: 'pd-variant-setup', label: this.t('sectionVariantSetup') });
-    } else {
-      list.push({ id: 'pd-options', label: this.t('productOptions') });
-      if (this.variants().length) {
-        list.push({ id: 'pd-variants', label: this.t('variants'), errors: errors.filter((e) => e.fieldId?.startsWith('v-')).length });
-      }
-    }
-    list.push({ id: 'pd-images', label: this.t('images') });
-    return list;
-  });
-
   discountPercent(): number {
     if (!this.listPrice || this.price >= this.listPrice) return 0;
     return Math.round((1 - this.price / this.listPrice) * 100);

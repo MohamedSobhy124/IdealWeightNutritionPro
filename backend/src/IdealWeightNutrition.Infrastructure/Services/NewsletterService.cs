@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.RegularExpressions;
 using IdealWeightNutrition.Application.Abstractions;
+using IdealWeightNutrition.Application.Validation;
 using IdealWeightNutrition.Contracts.Newsletter;
 using IdealWeightNutrition.Domain.Engagement;
 using IdealWeightNutrition.Infrastructure.Persistence;
@@ -15,7 +15,7 @@ using Microsoft.Extensions.Options;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
 
-internal sealed partial class NewsletterService(
+internal sealed class NewsletterService(
     AppDbContext db,
     IDateTimeProvider clock,
     IEmailService email,
@@ -41,7 +41,7 @@ internal sealed partial class NewsletterService(
         CancellationToken cancellationToken = default)
     {
         var normalized = NormalizeEmail(email);
-        if (!IsValidEmail(normalized))
+        if (!EmailText.IsValid(normalized))
             throw new InvalidOperationException("Please enter a valid email address.");
 
         var existing = await _db.NewsletterSubscriptions
@@ -201,7 +201,7 @@ internal sealed partial class NewsletterService(
         CancellationToken cancellationToken = default)
     {
         var normalized = NormalizeEmail(address);
-        if (!IsValidEmail(normalized))
+        if (!EmailText.IsValid(normalized))
             throw new InvalidOperationException("Please enter a valid email address.");
 
         if (await _db.NewsletterSubscriptions.AsNoTracking()
@@ -282,9 +282,4 @@ internal sealed partial class NewsletterService(
         $"newsletter-link:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(address)))}";
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
-
-    private static bool IsValidEmail(string email) => EmailRegex().IsMatch(email);
-
-    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.IgnoreCase)]
-    private static partial Regex EmailRegex();
 }

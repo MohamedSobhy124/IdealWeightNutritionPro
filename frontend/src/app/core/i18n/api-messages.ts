@@ -1,9 +1,12 @@
+import { statusLabel } from '../utils/status-label';
+import { UI } from './ui-text';
+
 /**
- * Arabic for the messages the API sends in English (validation errors, not-found, success notes).
- * The locale interceptor applies this to every response, so screens show server text in the
- * reader's language. Unknown messages are returned unchanged.
+ * Arabic for the messages the API sends in English (validation errors, not-found, success notes,
+ * notifications). The locale interceptor applies this to every response, so screens show server text
+ * in the reader's language. Unknown messages are returned unchanged.
  *
- * Keep in step with the backend strings (ThrowError / InvalidOperationException / Message = ...).
+ * Keep in step with the backend strings: ArabicMessageTests in the backend fails when one is missing.
  * Payment-gateway diagnostics (Geidea, Tamara, Tabby internals) stay in English on purpose.
  */
 
@@ -19,8 +22,13 @@ const EXACT_AR: Record<string, string> = {
     'البريد الإلكتروني أو كلمة المرور غير صحيحة. بعد عدة محاولات خاطئة يتوقف تسجيل الدخول لمدة 15 دقيقة.',
   'Too many requests. Please wait a minute and try again.': 'طلبات كثيرة جدًا. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.',
   'An unexpected error occurred. Please try again later.': 'حدث خطأ غير متوقع. يرجى المحاولة لاحقًا.',
+  'The request could not be read. Check the values and try again.': 'تعذرت قراءة الطلب. تحقق من القيم ثم حاول مرة أخرى.',
   'Account deleted.': 'تم حذف الحساب.',
+  'Account is deactivated. Please contact support.': 'تم إيقاف هذا الحساب. يرجى التواصل مع خدمة العملاء.',
+  'Account is deactivated.': 'تم إيقاف هذا الحساب.',
   'User not found.': 'المستخدم غير موجود.',
+  'An account with orders or services cannot be deleted here. Please contact us.':
+    'لا يمكن حذف حساب لديه طلبات أو خدمات من هنا. يرجى التواصل معنا.',
   'Invalid refresh token.': 'انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.',
   'Invalid reset link.': 'رابط إعادة التعيين غير صالح.',
   'Password changed successfully.': 'تم تغيير كلمة المرور بنجاح.',
@@ -61,6 +69,7 @@ const EXACT_AR: Record<string, string> = {
   'Quantity must be at least 1.': 'يجب أن تكون الكمية 1 على الأقل.',
   'Quantity must be greater than zero.': 'يجب أن تكون الكمية أكبر من صفر.',
   'Product not found.': 'المنتج غير موجود.',
+  'No new variants created.': 'لم تُنشأ متغيرات جديدة.',
   'Product variant not found.': 'خيار المنتج غير موجود.',
   'Variant not found.': 'الخيار غير موجود.',
   'Cannot combine flash sale and combo offer on one line.': 'لا يمكن الجمع بين عرض محدود وباقة في السطر نفسه.',
@@ -97,10 +106,6 @@ const EXACT_AR: Record<string, string> = {
   'This promo code has expired.': 'انتهت صلاحية رمز الخصم.',
   'This promo code has reached its usage limit.': 'وصل رمز الخصم إلى الحد الأقصى للاستخدام.',
   'You have already used this promo code the maximum number of times.': 'لقد استخدمت رمز الخصم هذا الحد الأقصى من المرات.',
-  'This promo code has reached its usage limit. It was removed from your cart. Please check the new total.':
-    'وصل رمز الخصم إلى الحد الأقصى للاستخدام، وتمت إزالته من سلتك. يرجى مراجعة الإجمالي الجديد.',
-  'You have already used this promo code the maximum number of times. It was removed from your cart. Please check the new total.':
-    'لقد استخدمت رمز الخصم هذا الحد الأقصى من المرات، وتمت إزالته من سلتك. يرجى مراجعة الإجمالي الجديد.',
   'This promo code does not apply to services that are already on offer.': 'لا ينطبق رمز الخصم على الخدمات التي عليها عرض بالفعل.',
   'The total has changed. Please check the new amount and try again.': 'تغيّر الإجمالي. يرجى مراجعة المبلغ الجديد والمحاولة مرة أخرى.',
   'No items in your cart are eligible for this promo code.': 'لا توجد منتجات في سلتك مؤهلة لرمز الخصم هذا.',
@@ -111,6 +116,7 @@ const EXACT_AR: Record<string, string> = {
   'Promo code not found.': 'رمز الخصم غير موجود.',
   'This promo code already exists.': 'رمز الخصم هذا موجود بالفعل.',
   'Cannot delete a promo code that has been used.': 'لا يمكن حذف رمز خصم تم استخدامه.',
+  'Cannot delete a promo code that belongs to a service offer.': 'لا يمكن حذف رمز خصم مرتبط بعرض خدمة.',
 
   // ── Checkout, delivery, payment
   'Name is required.': 'الاسم مطلوب.',
@@ -126,16 +132,27 @@ const EXACT_AR: Record<string, string> = {
   'Please select a delivery area.': 'يرجى اختيار منطقة التوصيل.',
   'Remote area not found.': 'المنطقة غير موجودة.',
   'Payment method is required.': 'طريقة الدفع مطلوبة.',
+  'Invalid checkout key.': 'مفتاح الطلب غير صالح. أعد تحميل الصفحة وحاول مرة أخرى.',
   'Please select a payment method.': 'يرجى اختيار طريقة الدفع.',
   'Unsupported online payment method.': 'طريقة الدفع الإلكتروني غير مدعومة.',
   'Unsupported payment method for services.': 'طريقة الدفع غير مدعومة للخدمات.',
   'This email belongs to a company account. Please sign in to place the order.': 'هذا البريد تابع لحساب شركة. يرجى تسجيل الدخول لتأكيد الطلب.',
   'Your order is already being placed. Please wait a moment and try again.': 'جارٍ تأكيد طلبك بالفعل. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.',
   'This order was already placed with other details. Please refresh the page and try again.': 'تم تقديم هذا الطلب من قبل ببيانات مختلفة. يرجى تحديث الصفحة والمحاولة مرة أخرى.',
+  'This payment method is not available.': 'طريقة الدفع هذه غير متاحة.',
+  'Card payments are not configured.': 'الدفع بالبطاقة غير متاح حاليًا.',
+  'Tamara is disabled.': 'الدفع عبر تمارا غير متاح.',
+  'Tamara is not configured.': 'الدفع عبر تمارا غير متاح.',
+  'Tamara is not available for this order amount.': 'الدفع عبر تمارا غير متاح لمبلغ هذا الطلب.',
+  'Tamara is temporarily unavailable.': 'الدفع عبر تمارا غير متاح مؤقتًا.',
+  'Tabby is disabled.': 'الدفع عبر تابي غير متاح.',
+  'Tabby is not configured.': 'الدفع عبر تابي غير متاح.',
   'Tabby payment is not available.': 'الدفع عبر تابي غير متاح.',
   'Tamara payment is not available.': 'الدفع عبر تمارا غير متاح.',
   'Tabby payment was not completed.': 'لم يكتمل الدفع عبر تابي.',
-  'Tabby payment was rejected': 'تم رفض الدفع عبر تابي.',
+  'This amount is below the minimum for Tabby. Please choose another payment method.': 'هذا المبلغ أقل من الحد الأدنى للدفع عبر تابي. يرجى اختيار طريقة دفع أخرى.',
+  'This amount is above your limit with Tabby. Please choose another payment method.': 'هذا المبلغ أعلى من الحد المتاح لك لدى تابي. يرجى اختيار طريقة دفع أخرى.',
+  'Tabby cannot approve this payment. Please choose another payment method.': 'لا يمكن لتابي الموافقة على هذا الدفع. يرجى اختيار طريقة دفع أخرى.',
   'Payment was not completed.': 'لم تكتمل عملية الدفع.',
   'Payment already completed.': 'تم الدفع مسبقًا.',
   'Payment verified successfully': 'تم التحقق من الدفع بنجاح.',
@@ -161,21 +178,51 @@ const EXACT_AR: Record<string, string> = {
     'إذا تطابق طلب مع هذه البيانات، فقد أرسلنا إلى بريدك رابطًا آمنًا لعرضه.',
   'Invoice not found.': 'الفاتورة غير موجودة.',
   'Order cancelled.': 'تم إلغاء الطلب.',
-  'Order is already cancelled.': 'الطلب ملغى بالفعل.',
-  'Order is already delivered.': 'تم توصيل الطلب بالفعل.',
+  'Order marked as processing.': 'تم نقل الطلب إلى المعالجة.',
+  'Order marked as shipped.': 'تم تسجيل شحن الطلب.',
+  'Order marked as delivered.': 'تم تسجيل توصيل الطلب.',
+  'Order force-completed.': 'تم إكمال الطلب إجباريًا.',
+  'Order force-cancelled.': 'تم إلغاء الطلب إجباريًا.',
+  'Order details updated.': 'تم تحديث بيانات الطلب.',
+  'Order line updated.': 'تم تحديث عنصر الطلب.',
+  'No changes to save.': 'لا توجد تغييرات لحفظها.',
+  'Payment status rechecked.': 'تمت إعادة فحص حالة الدفع.',
   'Order line not found.': 'عنصر الطلب غير موجود.',
   'Order authorized and marked paid.': 'تم تفويض الطلب وتسجيله كمدفوع.',
   'Cancelled orders cannot be edited.': 'لا يمكن تعديل الطلبات الملغاة.',
-  'Cancelled orders cannot be processed.': 'لا يمكن معالجة الطلبات الملغاة.',
-  'Cancelled orders cannot be refunded.': 'لا يمكن استرداد مبالغ الطلبات الملغاة.',
-  'Cancelled orders cannot be shipped.': 'لا يمكن شحن الطلبات الملغاة.',
-  'Delivered orders cannot be moved back to processing.': 'لا يمكن إعادة الطلبات المُسلَّمة إلى المعالجة.',
-  'Only shipped orders can be marked as delivered.': 'يمكن تسجيل التوصيل للطلبات المشحونة فقط.',
   'Only paid orders can be refunded.': 'يمكن استرداد مبالغ الطلبات المدفوعة فقط.',
-  'Shipped or delivered orders cannot be cancelled. Use a refund instead.':
-    'لا يمكن إلغاء الطلبات المشحونة أو المُسلَّمة. استخدم الاسترداد بدلًا من ذلك.',
-  'Refund amount cannot exceed order total.': 'لا يمكن أن يتجاوز مبلغ الاسترداد إجمالي الطلب.',
+  'A refund for this order is in progress or needs checking. Finish it first.':
+    'يوجد استرداد لهذا الطلب قيد التنفيذ أو يحتاج إلى مراجعة. أكمله أولًا.',
+  'This order is not paid, or its payment was refunded or cancelled.':
+    'هذا الطلب غير مدفوع، أو تم استرداد مبلغه أو إلغاء دفعته.',
+  'Part of this order was already refunded. Refund the rest instead of cancelling.':
+    'سبق استرداد جزء من مبلغ هذا الطلب. أعد الباقي للعميل بدلًا من إلغاء الطلب.',
+  'The customer has paid for this order. Refund it instead, so the money goes back.':
+    'دفع العميل مبلغ هذا الطلب. استخدم الاسترداد بدلًا من الإلغاء ليعود المبلغ إليه.',
+  'The payment for this order was refunded or cancelled.': 'تم استرداد مبلغ هذا الطلب أو إلغاء دفعته.',
+  'Items can only be changed on orders that are not paid online or already paid.':
+    'لا يمكن تعديل العناصر في الطلبات المدفوعة أو التي تُدفع إلكترونيًا.',
+  'This order is already fully refunded.': 'سبق استرداد مبلغ هذا الطلب بالكامل.',
   'Refund amount must be greater than 0.': 'يجب أن يكون مبلغ الاسترداد أكبر من صفر.',
+  'Refund not found.': 'الاسترداد غير موجود.',
+  'This refund does not need checking.': 'لا يحتاج هذا الاسترداد إلى مراجعة.',
+  'Refund confirmed.': 'تم تأكيد الاسترداد.',
+  'Refund marked as not sent. You can try again.': 'تم تسجيل أن الاسترداد لم يُرسل. يمكنك المحاولة مرة أخرى.',
+  'Enter the reference of the refund you made.': 'أدخل الرقم المرجعي للاسترداد الذي أجريته.',
+  'This order has no online payment to refund. Give the money back another way and record it.':
+    'لا توجد دفعة إلكترونية لاستردادها في هذا الطلب. أعد المبلغ بطريقة أخرى ثم سجّله.',
+  'An earlier refund on this order has no recorded amount. Check it in the gateway portal and record it first.':
+    'يوجد استرداد سابق لهذا الطلب دون مبلغ مسجّل. تحقق منه في بوابة الدفع وسجّله أولًا.',
+  'Tamara has not captured this payment yet (the order has not shipped). Partial refunds are only possible after shipping; cancel the order instead.':
+    'لم تسحب تمارا هذا المبلغ بعد لأن الطلب لم يُشحن. الاسترداد الجزئي ممكن بعد الشحن فقط؛ يمكنك إلغاء الطلب بدلًا من ذلك.',
+  'Tabby has not captured this payment yet, so it cannot give back a part of it. Capture it in the Tabby dashboard first, or cancel the order.':
+    'لم تسحب تابي هذا المبلغ بعد، لذلك لا يمكن رد جزء منه. اسحبه من لوحة تحكم تابي أولًا، أو ألغِ الطلب.',
+  'Tamara has already captured this payment (the order shipped). Use a refund instead of cancelling.':
+    'سحبت تمارا هذا المبلغ بالفعل لأن الطلب شُحن. استخدم الاسترداد بدلًا من الإلغاء.',
+  'Tabby has already taken this payment. Refund the order instead of cancelling it.':
+    'تم سحب هذا المبلغ عبر تابي. أعد المبلغ للعميل بدلًا من إلغاء الطلب.',
+  'Tamara is not configured or the order has no Tamara reference.': 'تمارا غير مُعدّة، أو لا يحتوي الطلب على رقم تمارا المرجعي.',
+  'Tabby is not configured or the order has no Tabby reference.': 'تابي غير مُعدّة، أو لا يحتوي الطلب على رقم تابي المرجعي.',
   'Refund amount must be greater than 0': 'يجب أن يكون مبلغ الاسترداد أكبر من صفر.',
   'Refund processed successfully.': 'تمت معالجة الاسترداد بنجاح.',
   'Refund processed successfully': 'تمت معالجة الاسترداد بنجاح.',
@@ -192,6 +239,11 @@ const EXACT_AR: Record<string, string> = {
   'Return marked as received.': 'تم تسجيل استلام المرتجع.',
   'Return completed and refund recorded.': 'اكتمل الإرجاع وتم تسجيل الاسترداد.',
   'Return completed and refund sent.': 'اكتمل الإرجاع وتم إرسال مبلغ الاسترداد.',
+  'Return completed. This order is on account, so no refund was made.': 'اكتمل الإرجاع. هذا الطلب على الحساب، لذلك لم يُرد أي مبلغ.',
+  'Return completed. The order was already fully refunded.': 'اكتمل الإرجاع. سبق استرداد مبلغ الطلب بالكامل.',
+  'A return request already exists for this order.': 'يوجد طلب إرجاع لهذا الطلب بالفعل.',
+  'Only shipped or delivered orders can be returned.': 'يمكن إرجاع الطلبات المشحونة أو المُسلَّمة فقط.',
+  'The return window for this order has passed.': 'انتهت مدة الإرجاع لهذا الطلب.',
   'This return was already completed.': 'تم إكمال هذا الإرجاع من قبل.',
   'The refund for this return was already made or needs checking, so the return can only be completed.':
     'تم استرداد مبلغ هذا الإرجاع أو يحتاج إلى مراجعة، لذلك يمكن إكماله فقط.',
@@ -231,6 +283,7 @@ const EXACT_AR: Record<string, string> = {
   'Service purchase updated.': 'تم تحديث اشتراك الخدمة.',
   'Service purchase authorized and marked paid.': 'تم تفويض الاشتراك وتسجيله كمدفوع.',
   'Cannot delete a service that has purchases. Deactivate it instead.': 'لا يمكن حذف خدمة لها اشتراكات. عطّلها بدلًا من ذلك.',
+  'Cannot delete an offer that has purchases. Deactivate it instead.': 'لا يمكن حذف عرض له اشتراكات. عطّله بدلًا من ذلك.',
 
   // ── Newsletter & notifications
   'Subscription not found.': 'لم يتم العثور على اشتراك بهذا البريد.',
@@ -335,8 +388,11 @@ const EXACT_AR: Record<string, string> = {
   'Email, name, password, and role are required.': 'البريد الإلكتروني والاسم وكلمة المرور والدور مطلوبة.',
   'You cannot remove the Admin role from your own account.': 'لا يمكنك إزالة دور المدير من حسابك.',
   'You cannot deactivate your own account.': 'لا يمكنك إيقاف حسابك.',
-  'You cannot delete your own account.': 'لا يمكنك حذف حسابك.',
   'New password is required.': 'كلمة المرور الجديدة مطلوبة.',
+  'Current password is required.': 'كلمة المرور الحالية مطلوبة.',
+  'Password is required.': 'كلمة المرور مطلوبة.',
+  'Verification code is required.': 'رمز التحقق مطلوب.',
+  'This link is not complete. Open it from the email again.': 'هذا الرابط غير مكتمل. افتحه من البريد الإلكتروني مرة أخرى.',
   'Email, name, and role are required.': 'البريد الإلكتروني والاسم والدور مطلوبة.',
   'Only an offer that is live now can be announced.': 'يمكن الإعلان فقط عن عرض سارٍ الآن.',
   'Add products before you announce this offer.': 'أضف المنتجات قبل الإعلان عن هذا العرض.',
@@ -375,6 +431,25 @@ const EXACT_AR: Record<string, string> = {
   'Invalid return id.': 'معرّف طلب الإرجاع غير صالح.',
   'Invalid review id.': 'معرّف التقييم غير صالح.',
 
+  // ── Notifications (their sentences are in the patterns below)
+  'New Order Received': 'طلب جديد',
+  'Order Confirmed': 'تم تأكيد الطلب',
+  'Order Delivered': 'تم توصيل الطلب',
+  'New Return Request': 'طلب إرجاع جديد',
+  'New Service Purchase': 'اشتراك خدمة جديد',
+  'Paid Order Is Short of Stock': 'طلب مدفوع ينقصه مخزون',
+  'Payments Need Checking': 'مدفوعات تحتاج إلى مراجعة',
+  'Product out of stock': 'نفد منتج من المخزون',
+  'Low stock alert': 'تنبيه: مخزون منخفض',
+  'Daily stock digest': 'ملخص المخزون اليومي',
+  'Expiring products': 'منتجات تقترب صلاحيتها من الانتهاء',
+  // Written by the old site, still in the list
+  'Return Request Update': 'تحديث طلب الإرجاع',
+  'Product Out of Stock': 'نفد منتج من المخزون',
+  'Low Stock Alert': 'تنبيه: مخزون منخفض',
+  'Product Variant Out of Stock': 'نفد خيار من المخزون',
+  'Variant Low Stock Alert': 'تنبيه: مخزون منخفض لأحد الخيارات',
+
   // ── Order history
   'Start Processing': 'بدء التجهيز',
   'Ship Order': 'شحن الطلب',
@@ -407,6 +482,70 @@ const EXACT_AR: Record<string, string> = {
   'This order was changed a moment ago. Reload the page and check it.': 'تغيّر هذا الطلب قبل لحظات. أعد تحميل الصفحة وراجعه.',
 };
 
+/** Fields in "… must be … or less.", the limits of the request checks (InputRules.cs). A backend test keeps this complete. */
+const FIELDS_AR: Record<string, string> = {
+  'Additional notes': 'ملاحظات إضافية',
+  Amount: 'المبلغ',
+  'Amount paid': 'المبلغ المدفوع',
+  'Arabic author': 'اسم الكاتب بالعربية',
+  'Arabic category': 'التصنيف بالعربية',
+  'Arabic description': 'الوصف بالعربية',
+  'Arabic meta description': 'وصف SEO بالعربية',
+  'Arabic meta keywords': 'كلمات SEO بالعربية',
+  'Arabic name': 'الاسم بالعربية',
+  'Arabic title': 'العنوان بالعربية',
+  'Arabic value': 'القيمة بالعربية',
+  Area: 'المنطقة',
+  Author: 'اسم الكاتب',
+  Carrier: 'شركة الشحن',
+  Category: 'التصنيف',
+  City: 'المدينة',
+  'Combo price': 'سعر الباقة',
+  'Delivery charge': 'رسوم التوصيل',
+  Description: 'الوصف',
+  'Discount value': 'قيمة الخصم',
+  Emirate: 'الإمارة',
+  'Flash sale price': 'سعر العرض المحدود',
+  'Flash sale quantity': 'كمية العرض المحدود',
+  'Free delivery minimum amount': 'الحد الأدنى للتوصيل المجاني',
+  'Image address': 'رابط الصورة',
+  'Image description': 'وصف الصورة',
+  'Item condition': 'حالة المنتج',
+  'Item reason': 'سبب إرجاع المنتج',
+  'List price': 'السعر الأصلي',
+  'Maximum discount amount': 'الحد الأقصى للخصم',
+  'Meta description': 'وصف SEO',
+  'Meta keywords': 'كلمات SEO',
+  'Minimum order amount': 'الحد الأدنى للطلب',
+  Name: 'الاسم',
+  Notes: 'الملاحظات',
+  'Phone number': 'رقم الهاتف',
+  'Postal code': 'الرمز البريدي',
+  Price: 'السعر',
+  'Promo code': 'كود الخصم',
+  Quantity: 'الكمية',
+  'Refund amount': 'مبلغ الاسترداد',
+  'Return reason': 'سبب الإرجاع',
+  Review: 'التقييم',
+  SKU: 'SKU',
+  Slug: 'الرابط المختصر',
+  Source: 'المصدر',
+  'Stock quantity': 'كمية المخزون',
+  'Store cost': 'تكلفة المتجر',
+  'Street address': 'عنوان الشارع',
+  Title: 'العنوان',
+  'Tracking number': 'رقم التتبع',
+  'Unit price': 'سعر الوحدة',
+  Value: 'القيمة',
+};
+
+const limit = (field: string, most: string) => `الحد الأقصى لخانة «${FIELDS_AR[field] ?? field}» هو ${most}.`;
+
+/** "AED 1,204.50", or "¤1,204.50" as the old site wrote it. */
+const amount = (text: string) =>
+  `${(/\d[\d.,٫٬]*/.exec(text)?.[0] ?? text).replace(/٬/g, ',').replace('٫', '.')} درهم`;
+const inLine = (product: string, variant?: string) => (variant ? `«${product}» (${variant.trim()})` : `«${product}»`);
+
 /** Sentences with numbers or names in them. */
 const PATTERNS_AR: { pattern: RegExp; ar: (m: RegExpMatchArray) => string }[] = [
   { pattern: /^Please wait (\d+) seconds? before requesting another code\.?$/i, ar: (m) => `يرجى الانتظار ${m[1]} ثانية قبل طلب رمز جديد.` },
@@ -420,20 +559,108 @@ const PATTERNS_AR: { pattern: RegExp; ar: (m: RegExpMatchArray) => string }[] = 
   { pattern: /^Only (\d+) item\(s\) available for this flash sale\.?$/i, ar: (m) => `يتوفر ${m[1]} فقط من هذا المنتج في العرض المحدود.` },
   { pattern: /^Only (\d+) combo\(s\) available\.?$/i, ar: (m) => `يتوفر ${m[1]} فقط من هذه الباقة.` },
   { pattern: /^Only (\d+) item\(s\) available in stock\.?$/i, ar: (m) => `يتوفر ${m[1]} فقط في المخزون.` },
-  { pattern: /^Arabic title must be (\d+) characters or less\.?$/i, ar: (m) => `يجب ألا يتجاوز العنوان بالعربية ${m[1]} حرفًا.` },
-  { pattern: /^Slug must be (\d+) characters or less\.?$/i, ar: (m) => `يجب ألا يتجاوز الرابط المختصر ${m[1]} حرفًا.` },
+  {
+    // The reason comes first: "This promo code has reached its usage limit."
+    pattern: /^(.+?)\.? It was removed from your cart\. Please check the new total\.$/,
+    ar: (m) => `${(translateApiMessageToArabic(`${m[1]}.`) ?? m[1]).replace(/\.$/, '')}، وتمت إزالته من سلتك. يرجى مراجعة الإجمالي الجديد.`,
+  },
+  // The names of the products and combos are in quotes.
+  { pattern: /^Only (\d+) item\(s\) of "(.+)" are available at the flash sale price\.$/, ar: (m) => `يتوفر ${m[1]} فقط من «${m[2]}» بسعر العرض المحدود.` },
+  { pattern: /^Only (\d+) item\(s\) of "(.+)" are available\.$/, ar: (m) => `يتوفر ${m[1]} فقط من «${m[2]}».` },
+  { pattern: /^Only (\d+) combo\(s\) of "(.+)" are available\.$/, ar: (m) => `يتوفر ${m[1]} فقط من الباقة «${m[2]}».` },
+  { pattern: /^"(.+)" is out of stock\.$/, ar: (m) => `«${m[1]}» غير متوفر حاليًا.` },
+  { pattern: /^"(.+)" is no longer available\.$/, ar: (m) => `«${m[1]}» لم يعد متاحًا.` },
+  { pattern: /^"(.+)" variant is no longer available\.$/, ar: (m) => `الخيار المحدد من «${m[1]}» لم يعد متاحًا.` },
+  { pattern: /^"(.+)" combo offer is no longer available\.$/, ar: (m) => `الباقة «${m[1]}» لم تعد متاحة.` },
+  { pattern: /^"(.+)" combo offer has ended\.$/, ar: (m) => `انتهى عرض الباقة «${m[1]}».` },
+  { pattern: /^"(.+)" flash sale offer is no longer available\.$/, ar: (m) => `العرض المحدود على «${m[1]}» لم يعد متاحًا.` },
+  { pattern: /^"(.+)" flash sale has ended\.$/, ar: (m) => `انتهى العرض المحدود على «${m[1]}».` },
+  {
+    pattern: /^Amount must be at least AED ([\d.,]+) \(([\d.,]+)% of total\)\.$/,
+    ar: (m) => `يجب ألا يقل المبلغ عن ${m[1]} درهم (${m[2]}% من الإجمالي).`,
+  },
+  { pattern: /^Amount cannot exceed AED ([\d.,]+)\.$/, ar: (m) => `يجب ألا يزيد المبلغ على ${m[1]} درهم.` },
+  {
+    pattern: /^Stock changed to (-?\d+) while you were editing, so nothing was saved\. Check the count and save again\.$/,
+    ar: (m) => `تغيّر المخزون إلى ${m[1]} أثناء التعديل، لذلك لم يُحفظ شيء. راجع العدد ثم احفظ مرة أخرى.`,
+  },
+  // 200 حرف, but 50 حرفًا.
+  { pattern: /^(.+) must be (\d+) characters or less\.$/, ar: (m) => limit(m[1], `${m[2]} ${m[2].endsWith('00') ? 'حرف' : 'حرفًا'}`) },
+  { pattern: /^(.+) must be 1,000,000 or less\.$/, ar: (m) => limit(m[1], '1,000,000') },
+  { pattern: /^Check the value of '(.+)'\.$/, ar: (m) => `تحقق من قيمة '${m[1]}'.` },
   { pattern: /^Option '(.+)' has no values\.?$/i, ar: (m) => `الخيار '${m[1]}' لا يحتوي على قيم.` },
   {
     pattern: /^These options make (\d+) variants\. The limit is (\d+)\. Remove some values first\.?$/i,
     ar: (m) => `هذه الخيارات تنتج ${m[1]} متغيرًا، والحد الأقصى ${m[2]}. احذف بعض القيم أولًا.`,
   },
+  {
+    pattern: /^This is not possible while the order is "(.+)"\.$/,
+    ar: (m) => `لا يمكن تنفيذ ذلك وحالة الطلب «${statusLabel(m[1], (key) => UI[key].ar)}».`,
+  },
+  { pattern: /^Only AED ([\d.,]+) is left to refund on this order\.$/, ar: (m) => `المبلغ المتبقي للاسترداد في هذا الطلب هو ${m[1]} درهم فقط.` },
+  { pattern: /^(\w+) refused the refund\.$/, ar: (m) => `رفضت ${m[1]} الاسترداد.` },
+  { pattern: /^(\w+) refused the refund: (.+)$/s, ar: (m) => `رفضت ${m[1]} الاسترداد: ${m[2]}` },
+  {
+    pattern: /^(\w+) did not confirm the refund, so it may or may not have been sent\. Check it in the \w+ portal, then confirm the result on the order page\.$/,
+    ar: (m) => `لم تؤكد ${m[1]} الاسترداد، فقد يكون أُرسل أو لم يُرسل. تحقق منه في بوابة ${m[1]}، ثم أكّد النتيجة في صفحة الطلب.`,
+  },
+  {
+    pattern: /^Geidea did not confirm the payment of this order, so no refund was sent: (.+)$/s,
+    ar: (m) => `لم تؤكد Geidea دفع هذا الطلب، لذلك لم يُرسل أي استرداد: ${m[1]}`,
+  },
+  { pattern: /^Refunds for payment method '(.+)' cannot be sent\.$/, ar: (m) => `لا يمكن إرسال الاسترداد لطريقة الدفع '${m[1]}'.` },
+  { pattern: /^(\w+) cancellation (?:failed|error): (.+)$/s, ar: (m) => `تعذر الإلغاء لدى ${m[1]}: ${m[2]}` },
+  { pattern: /^Check this payment in the Geidea portal: (.+)$/s, ar: (m) => `تحقق من هذه الدفعة في بوابة Geidea: ${m[1]}` },
+  {
+    pattern: /^Tamara reports this order as "(.+)", so it cannot be shipped\. Check the order in the Tamara dashboard\.$/,
+    ar: (m) => `حالة هذا الطلب لدى تمارا هي «${m[1]}»، لذلك لا يمكن شحنه. راجع الطلب في لوحة تحكم تمارا.`,
+  },
+  { pattern: /^Tamara payment capture failed, so the order was not shipped: (.+)$/s, ar: (m) => `تعذر سحب المبلغ من تمارا، لذلك لم يُشحن الطلب: ${m[1]}` },
+  { pattern: /^Created (\d+) variant\(s\), skipped (\d+) existing\.$/, ar: (m) => `المتغيرات الجديدة: ${m[1]}. الموجودة من قبل: ${m[2]}.` },
   { pattern: /^Order line (\d+) not found\.?$/i, ar: (m) => `عنصر الطلب ${m[1]} غير موجود.` },
   { pattern: /^(\w+) user created successfully\.?$/i, ar: (m) => `تم إنشاء مستخدم (${m[1]}) بنجاح.` },
   {
     pattern: /^Successfully regenerated slugs for (\d+) out of (\d+) products\.?$/i,
     ar: (m) => `تم إنشاء الروابط المختصرة لـ ${m[1]} من أصل ${m[2]} منتج.`,
   },
-  { pattern: /^Tabby payment rejected: (.+)$/i, ar: (m) => `تم رفض الدفع عبر تابي: ${m[1]}` },
+
+  // Notifications, the old site's among them
+  {
+    pattern: /^New order #(\d+) has been placed by (.+)\. Total: (.+)$/,
+    ar: (m) => `طلب جديد رقم ${m[1]} من ${m[2]}. الإجمالي: ${amount(m[3])}.`,
+  },
+  { pattern: /^Your order #(\d+) has been confirmed\. Total: (.+)$/, ar: (m) => `تم تأكيد طلبك رقم ${m[1]}. الإجمالي: ${amount(m[2])}.` },
+  { pattern: /^Your order #(\d+) has been delivered(?:\.| successfully!)$/, ar: (m) => `تم توصيل طلبك رقم ${m[1]}.` },
+  { pattern: /^Return request #(\d+) has been submitted for order #(\d+)$/i, ar: (m) => `طلب إرجاع رقم ${m[1]} للطلب رقم ${m[2]}.` },
+  {
+    pattern: /^Your return request #(\d+) status has been updated to: (.+)$/,
+    ar: (m) => `طلب الإرجاع رقم ${m[1]}: ${statusLabel(m[2], (key) => UI[key].ar)}.`,
+  },
+  {
+    pattern: /^Service purchase #(\d+) for (.*) by (.+)\. Paid: AED ([\d.,]+)$/,
+    ar: (m) => `اشتراك رقم ${m[1]} في «${m[2].trim()}» من ${m[3]}. المدفوع: ${m[4]} درهم.`,
+  },
+  { pattern: /^Service purchase #(\d+) for (.*) was created\.$/, ar: (m) => `اشتراك رقم ${m[1]} في «${m[2].trim()}».` },
+  {
+    pattern: /^Order #(\d+) was paid, but these items were already sold: (.+)\.$/,
+    ar: (m) => `تم دفع الطلب رقم ${m[1]}، لكن هذه المنتجات بيعت بالفعل: ${m[2]}.`,
+  },
+  {
+    pattern: /^No clear answer from the payment provider: (.+)\.$/,
+    ar: (m) => `لا يوجد رد واضح من شركة الدفع: ${m[1].replace(/Order #/g, 'الطلب رقم ').replace(/Service purchase #/g, 'اشتراك الخدمة رقم ').replace(/, /g, '، ')}.`,
+  },
+  { pattern: /^'(.+)' is out of stock\.$/, ar: (m) => `نفد «${m[1]}» من المخزون.` },
+  { pattern: /^'(.+)' is low: (\d+) unit\(s\) left \(alert at (\d+)\)\.$/, ar: (m) => `مخزون «${m[1]}» منخفض: المتبقي ${m[2]} (حد التنبيه ${m[3]}).` },
+  {
+    pattern: /^'(.+?)'(?:, Variant : (.+))? is now OUT OF STOCK and cannot be ordered\.$/,
+    ar: (m) => `نفد ${inLine(m[1], m[2])} من المخزون.`,
+  },
+  {
+    pattern: /^'(.+?)'(?:, Variant : (.+))? has only (-?\d+) units left \(Alert threshold: (\d+)\)$/,
+    ar: (m) => `مخزون ${inLine(m[1], m[2])} منخفض: المتبقي ${m[3]} (حد التنبيه ${m[4]}).`,
+  },
+  { pattern: /^(\d+) product line\(s\) are out of stock or below alert threshold\.$/, ar: (m) => `عدد المنتجات النافدة أو الأقل من حد التنبيه: ${m[1]}.` },
+  { pattern: /^(\d+) product\(s\) expire within (\d+) days\.$/, ar: (m) => `عدد المنتجات التي تنتهي صلاحيتها خلال ${m[2]} يومًا: ${m[1]}.` },
 
   // ASP.NET Identity (registration / password change)
   { pattern: /^Passwords must be at least (\d+) characters\.?$/i, ar: (m) => `يجب ألا تقل كلمة المرور عن ${m[1]} أحرف.` },

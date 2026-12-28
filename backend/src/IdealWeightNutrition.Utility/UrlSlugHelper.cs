@@ -8,13 +8,16 @@ namespace IdealWeightNutrition.Utility
 {
     public static class UrlSlugHelper
     {
+        /// <summary>The column Products.SlugEn holds no more.</summary>
+        private const int MaxLength = 100;
+
         /// <summary>
         /// Generates a URL-friendly slug from a product name
         /// </summary>
         /// <param name="text">The text to convert to a slug</param>
         /// <param name="maxLength">Maximum length of the slug (default: 100 for better SEO)</param>
         /// <returns>URL-friendly slug</returns>
-        public static string GenerateSlug(string text, int maxLength = 100)
+        public static string GenerateSlug(string text, int maxLength = MaxLength)
         {
             if (string.IsNullOrWhiteSpace(text))
                 return string.Empty;
@@ -83,7 +86,7 @@ namespace IdealWeightNutrition.Utility
             while (slugSet.Contains(slug))
             {
                 var suffix = $"-{counter}";
-                var maxBaseLength = 200 - suffix.Length;
+                var maxBaseLength = MaxLength - suffix.Length;
                 var truncatedBase = baseSlug.Length > maxBaseLength 
                     ? baseSlug.Substring(0, maxBaseLength).TrimEnd('-')
                     : baseSlug;

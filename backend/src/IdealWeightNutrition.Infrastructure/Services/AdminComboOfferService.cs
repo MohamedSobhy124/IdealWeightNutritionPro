@@ -4,6 +4,7 @@ using IdealWeightNutrition.Contracts.Admin;
 using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Storage;
+using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
@@ -49,7 +50,9 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
                 ImageUrl = c.ImageUrl,
                 ComboPrice = c.ComboPrice,
                 OriginalPrice = original,
-                SavingsPercent = ComboOfferService.CalculateSavingsPercent(original, (double)c.ComboPrice),
+                NormalPrice = c.Items.Sum(i =>
+                    products.TryGetValue(i.ProductId, out var product) ? OfferProduct.PriceOf(product, i.ProductVariantId) * i.Quantity : 0),
+                SavingsPercent = Prices.PercentOff(original, c.ComboPrice),
                 InStock = ComboOfferService.IsInStock(c, products),
                 StartDate = c.StartDate,
                 EndDate = c.EndDate,
@@ -217,10 +220,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         _db.ComboOfferItems.Add(item);
         await _db.SaveChangesAsync(cancellationToken);
 
-        var product = await _db.Products.AsNoTracking()
-            .FirstAsync(p => p.Id == request.ProductId, cancellationToken);
-
-        return MapItem(item, product.Title, await VariantNamesAsync([item.ProductVariantId], cancellationToken));
+        return MapItem(item, await OfferProduct.LoadAsync(_db, [(item.ProductId, item.ProductVariantId)], cancellationToken));
     }
 
     public async Task RemoveItemAsync(int itemId, CancellationToken cancellationToken = default)
@@ -252,11 +252,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         item.IsRequired = request.IsRequired;
         await _db.SaveChangesAsync(cancellationToken);
 
-        var title = await _db.Products.AsNoTracking()
-            .Where(p => p.Id == item.ProductId)
-            .Select(p => p.Title)
-            .FirstOrDefaultAsync(cancellationToken) ?? $"Product #{item.ProductId}";
-        return MapItem(item, title, await VariantNamesAsync([item.ProductVariantId], cancellationToken));
+        return MapItem(item, await OfferProduct.LoadAsync(_db, [(item.ProductId, item.ProductVariantId)], cancellationToken));
     }
 
     public async Task<AdminComboOfferImageDto> AddImageAsync(
@@ -266,6 +262,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         string? imageInfo,
         CancellationToken cancellationToken = default)
     {
+        var description = UploadedMedia.Description(imageInfo);
         var combo = await _db.ComboOffers.Include(c => c.Images)
             .FirstOrDefaultAsync(c => c.Id == comboOfferId && !c.IsDeleted, cancellationToken)
             ?? throw new InvalidOperationException("Combo offer not found.");
@@ -276,7 +273,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             ComboOfferId = combo.Id,
             ImageUrl = imageUrl,
             DisplayOrder = combo.Images.Count == 0 ? 0 : combo.Images.Max(i => i.DisplayOrder) + 1,
-            ImageInfo = string.IsNullOrWhiteSpace(imageInfo) ? null : imageInfo.Trim()
+            ImageInfo = description
         };
         _db.ComboOfferImages.Add(image);
 
@@ -350,20 +347,15 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             throw new InvalidOperationException("Minimum quantity must be at least 1.");
         if (request.MaximumQuantity is <= 0)
             throw new InvalidOperationException("Maximum quantity must be greater than 0 when set.");
-        if (request.FreeDeliveryMinimumAmount < 0 || double.IsNaN(request.FreeDeliveryMinimumAmount))
+        if (request.FreeDeliveryMinimumAmount < 0)
             throw new InvalidOperationException("Free delivery minimum amount must be 0 or greater.");
     }
 
     private async Task<AdminComboOfferDetailDto> MapDetailAsync(ComboOffer combo, CancellationToken cancellationToken)
     {
         var items = combo.Items.Where(i => !i.IsDeleted).ToList();
-        var productIds = items.Select(i => i.ProductId).Distinct().ToList();
-        var products = productIds.Count == 0
-            ? new Dictionary<int, string>()
-            : await _db.Products.AsNoTracking()
-                .Where(p => productIds.Contains(p.Id))
-                .ToDictionaryAsync(p => p.Id, p => p.Title, cancellationToken);
-        var variants = await VariantNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
+        var products = await OfferProduct.LoadAsync(
+            _db, items.Select(i => (i.ProductId, i.ProductVariantId)).ToList(), cancellationToken);
 
         return new AdminComboOfferDetailDto
         {
@@ -386,7 +378,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             FreeDeliveryMinimumAmount = combo.FreeDeliveryMinimumAmount,
             Items = items
                 .OrderBy(i => i.DisplayOrder)
-                .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}"), variants))
+                .Select(i => MapItem(i, products))
                 .ToList(),
             Images = combo.Images
                 .OrderBy(i => i.DisplayOrder)
@@ -396,25 +388,22 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
         };
     }
 
-    private Task<Dictionary<int, (string? En, string? Ar)>> VariantNamesAsync(
-        IEnumerable<int?> ids, CancellationToken cancellationToken) =>
-        OrderLineNames.LoadVariantNamesAsync(
-            _db, ids.OfType<int>().Where(id => id > 0).Distinct().ToList(), cancellationToken);
-
-    private static AdminComboOfferItemDto MapItem(
-        ComboOfferItem item,
-        string productTitle,
-        Dictionary<int, (string? En, string? Ar)> variants) => new()
+    private static AdminComboOfferItemDto MapItem(ComboOfferItem item, Func<int, int?, OfferProduct> products)
     {
-        Id = item.Id,
-        ProductId = item.ProductId,
-        ProductVariantId = item.ProductVariantId,
-        ProductTitle = productTitle,
-        VariantName = variants.GetValueOrDefault(item.ProductVariantId ?? 0).En,
-        VariantNameAr = variants.GetValueOrDefault(item.ProductVariantId ?? 0).Ar,
-        Quantity = item.Quantity,
-        IsRequired = item.IsRequired,
-        DisplayOrder = item.DisplayOrder,
-        IsDeleted = item.IsDeleted
-    };
+        var product = products(item.ProductId, item.ProductVariantId);
+        return new AdminComboOfferItemDto
+        {
+            Id = item.Id,
+            ProductId = item.ProductId,
+            ProductVariantId = item.ProductVariantId,
+            ProductTitle = product.Title,
+            VariantName = product.VariantName,
+            VariantNameAr = product.VariantNameAr,
+            NormalPrice = product.NormalPrice,
+            Quantity = item.Quantity,
+            IsRequired = item.IsRequired,
+            DisplayOrder = item.DisplayOrder,
+            IsDeleted = item.IsDeleted
+        };
+    }
 }

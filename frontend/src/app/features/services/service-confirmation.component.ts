@@ -8,6 +8,7 @@ import { ServiceSubscriptionService } from '../../core/services/service-subscrip
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { ServicePurchaseDetail } from '../../core/models/service-purchase.models';
+import { serviceBalance } from '../../core/utils/service-balance';
 import { buildServicePurchaseTimeline } from '../../core/utils/service-timeline';
 import { serviceTypeLabel, statusLabel } from '../../core/utils/status-label';
 import { UiBadgeComponent, UiCardComponent, UiEmptyStateComponent, UiPageHeaderComponent, UiSkeletonComponent, UiTimelineComponent, statusVariant } from '../../shared/ui';
@@ -53,6 +54,10 @@ export class ServiceConfirmationComponent implements OnInit {
 
   timelineItems(purchase: ServicePurchaseDetail) {
     return buildServicePurchaseTimeline(purchase, (key) => this.t(key));
+  }
+
+  balance(purchase: ServicePurchaseDetail): string | null {
+    return serviceBalance(purchase, this.locale);
   }
 
   /** Guests do not receive the purchase record. Payment already succeeded to reach this page. */

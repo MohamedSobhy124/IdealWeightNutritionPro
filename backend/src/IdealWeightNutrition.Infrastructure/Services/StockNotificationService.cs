@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using IdealWeightNutrition.Application.Abstractions;
+using IdealWeightNutrition.Application.Validation;
 using IdealWeightNutrition.Contracts.Stock;
 using IdealWeightNutrition.Domain.Catalogue;
 using IdealWeightNutrition.Domain.Engagement;
@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
 
-internal sealed partial class StockNotificationService : IStockNotificationService
+internal sealed class StockNotificationService : IStockNotificationService
 {
     private readonly AppDbContext _db;
     private readonly IDateTimeProvider _clock;
@@ -51,7 +51,7 @@ internal sealed partial class StockNotificationService : IStockNotificationServi
             throw new InvalidOperationException("This product is currently in stock.");
 
         var normalizedEmail = email?.Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(normalizedEmail) || !IsValidEmail(normalizedEmail))
+        if (normalizedEmail is null || !EmailText.IsValid(normalizedEmail))
             throw new InvalidOperationException("A valid email address is required.");
 
         var existing = await _db.StockNotifications.FirstOrDefaultAsync(
@@ -106,9 +106,4 @@ internal sealed partial class StockNotificationService : IStockNotificationServi
             Message = "We will notify you when this product is back in stock."
         };
     }
-
-    private static bool IsValidEmail(string email) => EmailRegex().IsMatch(email);
-
-    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.IgnoreCase)]
-    private static partial Regex EmailRegex();
 }

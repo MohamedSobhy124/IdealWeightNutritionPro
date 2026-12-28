@@ -103,13 +103,13 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         _gateway.Outcome = GatewayRefundOutcome.Sent;
         await Assert.ThrowsAsync<InvalidOperationException>(() => RefundAsync(order, 100));
         await using var db = _fixture.CreateContext();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Orders(db).StartProcessingAsync(order.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Actions(db).StartProcessingAsync(order.Id));
         var detail = await Orders(db).GetOrderAsync(order.Id, isAdmin: true);
         Assert.Empty(detail!.AllowedActions);
         var refund = Assert.Single(detail.Refunds);
         Assert.Equal(OrderRefundStatuses.NeedsCheck, refund.Status);
 
-        await Orders(db).ResolveRefundAsync(order.Id, refund.Id, new ResolveRefundRequest { WasSent = wasSent });
+        await Actions(db).ResolveRefundAsync(order.Id, refund.Id, new ResolveRefundRequest { WasSent = wasSent });
 
         Assert.Equal(paymentStatus, (await StateAsync(order)).Payment);
         Assert.Equal(wasSent ? 0 : 1, (await Orders(db).GetOrderAsync(order.Id, isAdmin: true))!.AllowedActions.Count(a => a == OrderActions.Refund));
@@ -126,10 +126,10 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         await db.SaveChangesAsync();
         var answer = new ResolveRefundRequest { WasSent = false };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Orders(db).ResolveRefundAsync(order.Id, refund.Id, answer));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Actions(db).ResolveRefundAsync(order.Id, refund.Id, answer));
         _clock.Now += OrderRefundService.StuckAfter + TimeSpan.FromSeconds(1);
         Assert.Equal(OrderRefundStatuses.NeedsCheck, Assert.Single((await Orders(db).GetOrderAsync(order.Id, isAdmin: true))!.Refunds).Status);
-        await Orders(db).ResolveRefundAsync(order.Id, refund.Id, answer);
+        await Actions(db).ResolveRefundAsync(order.Id, refund.Id, answer);
 
         await RefundAsync(order, 100);
     }
@@ -190,7 +190,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         var order = await SeedAsync();
         await using var db = _fixture.CreateContext();
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Orders(db).ForceCancelAsync(order.Id, new ForceOrderActionRequest { Reason = "x" }));
+            () => Actions(db).ForceCancelAsync(order.Id, new ForceOrderActionRequest { Reason = "x" }));
         Assert.Equal((OrderStatuses.Paid, PaymentStatuses.Paid), await StateAsync(order));
     }
 
@@ -200,9 +200,9 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         var order = await SeedAsync(OrderStatuses.Pending, PaymentStatuses.Pending);
         await using var db = _fixture.CreateContext();
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Orders(db).ForceCancelAsync(order.Id, new ForceOrderActionRequest { Reason = " " }));
+            () => Actions(db).ForceCancelAsync(order.Id, new ForceOrderActionRequest { Reason = " " }));
 
-        await Orders(db).ForceCancelAsync(order.Id, new ForceOrderActionRequest { Reason = "duplicate" });
+        await Actions(db).ForceCancelAsync(order.Id, new ForceOrderActionRequest { Reason = "duplicate" });
 
         Assert.Equal((OrderStatuses.Cancelled, PaymentStatuses.Cancelled), await StateAsync(order));
         Assert.Equal(1, _gateway.Cancels);
@@ -215,12 +215,39 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         var order = await SeedAsync(OrderStatuses.Pending, PaymentStatuses.Pending);
         await using var db = _fixture.CreateContext();
 
-        await Orders(db).ForceCompleteAsync(order.Id, new ForceOrderActionRequest());
+        await Actions(db).ForceCompleteAsync(order.Id, new ForceOrderActionRequest());
 
         Assert.Equal((OrderStatuses.Delivered, PaymentStatuses.Paid), await StateAsync(order));
         Assert.Equal(StockAfterOrder - 2, await StockAsync(order));
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Orders(db).ForceCompleteAsync(order.Id, new ForceOrderActionRequest()));
+            () => Actions(db).ForceCompleteAsync(order.Id, new ForceOrderActionRequest()));
+    }
+
+    /// <summary>The gateway has done its part by then, so the order must not stay behind.</summary>
+    [Theory]
+    [InlineData("cancel", OrderStatuses.Cancelled, PaymentStatuses.Cancelled, 10)]
+    [InlineData("force cancel", OrderStatuses.Cancelled, PaymentStatuses.Cancelled, StockAfterOrder)]
+    [InlineData("ship", OrderStatuses.Shipped, PaymentStatuses.Paid, StockAfterOrder)]
+    public async Task A_step_is_finished_when_staff_close_the_page_after_the_gateway_answered(
+        string step, string orderStatus, string paymentStatus, int stock)
+    {
+        var order = step == "force cancel" ? await SeedAsync(OrderStatuses.Pending, PaymentStatuses.Pending) : await SeedAsync();
+        using var page = new CancellationTokenSource();
+        _gateway.Answered = page.Cancel;
+
+        await using (var db = _fixture.CreateContext())
+        {
+            await (step switch
+            {
+                "cancel" => Actions(db).CancelOrderAsync(order.Id, page.Token),
+                "ship" => Actions(db).ShipOrderAsync(order.Id, new ShipOrderRequest { Carrier = "Aramex", TrackingNumber = "1" }, page.Token),
+                _ => Actions(db).ForceCancelAsync(order.Id, new ForceOrderActionRequest { Reason = "x" }, page.Token)
+            });
+        }
+
+        Assert.True(page.IsCancellationRequested);
+        Assert.Equal((orderStatus, paymentStatus), await StateAsync(order));
+        Assert.Equal(stock, await StockAsync(order));
     }
 
     [Fact]
@@ -231,7 +258,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
         var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(async _ =>
         {
             await using var db = _fixture.CreateContext();
-            try { await Orders(db).CancelOrderAsync(order.Id); return true; }
+            try { await Actions(db).CancelOrderAsync(order.Id); return true; }
             catch (InvalidOperationException) { return false; }
         }));
 
@@ -391,7 +418,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
     {
         var order = await SeedAsync(OrderStatuses.Shipped, PaymentStatuses.Pending, PaymentMethods.Cod);
         await using (var db = _fixture.CreateContext())
-            await Orders(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
+            await Actions(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
         Assert.Equal((OrderStatuses.Delivered, PaymentStatuses.Paid), await StateAsync(order));
 
         await RefundAsync(order, 40);
@@ -404,13 +431,13 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
     {
         var order = await SeedAsync(OrderStatuses.Shipped, PaymentStatuses.Pending, PaymentMethods.Cod);
         await using (var db = _fixture.CreateContext())
-            await Orders(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest { CashCollected = false });
+            await Actions(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest { CashCollected = false });
         Assert.Equal((OrderStatuses.Delivered, PaymentStatuses.Pending), await StateAsync(order));
 
         var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(async _ =>
         {
             await using var db = _fixture.CreateContext();
-            try { await Orders(db).CollectCashAsync(order.Id); return 1; }
+            try { await Actions(db).CollectCashAsync(order.Id); return 1; }
             catch (InvalidOperationException) { return 0; }
         }));
 
@@ -425,7 +452,7 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
     {
         var order = await SeedAsync(OrderStatuses.Shipped, payment, method);
         await using (var db = _fixture.CreateContext())
-            await Orders(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
+            await Actions(db).MarkDeliveredAsync(order.Id, new DeliverOrderRequest());
         Assert.Equal((OrderStatuses.Delivered, payment), await StateAsync(order));
     }
 
@@ -499,13 +526,13 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
     private async Task RefundAsync(Seeded order, RefundOrderRequest request)
     {
         await using var db = _fixture.CreateContext();
-        await Orders(db).RefundOrderAsync(order.Id, request);
+        await Actions(db).RefundOrderAsync(order.Id, request);
     }
 
-    private async Task EditAsync(Seeded order, int quantity, double price = 50, bool isAdmin = true)
+    private async Task EditAsync(Seeded order, int quantity, decimal price = 50, bool isAdmin = true)
     {
         await using var db = _fixture.CreateContext();
-        await Orders(db).UpdateOrderLineAsync(
+        await Actions(db).UpdateOrderLineAsync(
             order.Id, new UpdateOrderLineRequest { OrderDetailId = order.LineId, Quantity = quantity, UnitPrice = price }, isAdmin);
     }
 
@@ -542,9 +569,11 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
     private OrderRefundService Refunds(AppDbContext db) =>
         new(db, _clock, _gateway, Reversal(db), Audit(db), NullLogger<OrderRefundService>.Instance);
 
-    private AdminOrderService Orders(AppDbContext db) =>
+    private AdminOrderService Orders(AppDbContext db) => new(db, _gateway, Refunds(db));
+
+    private AdminOrderActionService Actions(AppDbContext db) =>
         new(db, _clock, NoOp<IPaymentService>.Create(), NoOp<IOrderNotificationService>.Create(), Inventory(db),
-            new PromoCodeService(db, _clock), _gateway, Refunds(db), Reversal(db), Audit(db), NullLogger<AdminOrderService>.Instance);
+            new PromoCodeService(db, _clock), _gateway, Refunds(db), Reversal(db), Audit(db), NullLogger<AdminOrderActionService>.Instance);
 
     private sealed class TestClock : IDateTimeProvider
     {
@@ -559,26 +588,31 @@ public sealed class RefundDatabaseTests : IClassFixture<LocalDbFixture>
 
         public GatewayRefundOutcome Outcome { get; set; } = GatewayRefundOutcome.Sent;
         public TimeSpan Delay { get; set; }
+        public Action? Answered { get; set; }
         public int Cancels => _cancels;
         /// <summary>Every amount that left, or may have left, for the customer.</summary>
         public IReadOnlyList<decimal> Sent { get { lock (_sent) return _sent.ToList(); } }
 
-        public Task<string?> CaptureOnShippingAsync(OrderHeader order, string carrier, DateTime shippedAt, CancellationToken cancellationToken) =>
-            Task.FromResult<string?>(null);
+        public Task<string?> CaptureOnShippingAsync(OrderHeader order, string carrier, DateTime shippedAt, CancellationToken cancellationToken)
+        {
+            Answered?.Invoke();
+            return Task.FromResult<string?>(null);
+        }
 
         public Task<(bool Ok, bool Blocking, string Message)> CancelAsync(OrderHeader order, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref _cancels);
+            Answered?.Invoke();
             return Task.FromResult((true, false, "Cancelled."));
         }
 
         public bool CanRefund(OrderHeader order) => OrderRules.IsOnlineMethod(order.PaymentMethod);
 
-        public async Task<GatewayRefund> RefundAsync(OrderHeader order, decimal amount, bool wholeOrder, string? reason)
+        public async Task<GatewayRefund> RefundAsync(OrderHeader order, OrderRefund refund, bool wholeOrder)
         {
             await Task.Delay(Delay);
             if (Outcome != GatewayRefundOutcome.Refused)
-                lock (_sent) _sent.Add(amount);
+                lock (_sent) _sent.Add(refund.Amount);
             return new GatewayRefund(Outcome, "r1", "message");
         }
     }

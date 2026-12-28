@@ -4,7 +4,7 @@ import { Observable, catchError, from, map, of, switchMap, throwError } from 'rx
 import { LocaleService } from '../services/locale.service';
 
 /** Response fields that carry human-readable text from the API. */
-const MESSAGE_FIELDS = ['message', 'error', 'promoMessage'] as const;
+const MESSAGE_FIELDS = ['message', 'promoMessage'] as const;
 
 /**
  * Sends the reader's language to the API and, because the API answers in English, translates the
@@ -83,15 +83,13 @@ function translateMessages(source: Record<string, unknown>, translate: Translate
     if (field in copy) copy[field] = tr(copy[field]);
   }
 
-  // FastEndpoints / ASP.NET: errors is a string[] or { field: string[] }.
+  // The sentences of an error, by field (ApiErrorBody).
   const errors = copy['errors'];
-  if (Array.isArray(errors)) {
-    copy['errors'] = errors.map(tr);
-  } else if (errors && typeof errors === 'object') {
+  if (errors && typeof errors === 'object') {
     copy['errors'] = Object.fromEntries(
       Object.entries(errors as Record<string, unknown>).map(([key, value]) => [
         key,
-        Array.isArray(value) ? value.map(tr) : tr(value),
+        Array.isArray(value) ? value.map(tr) : value,
       ])
     );
   }

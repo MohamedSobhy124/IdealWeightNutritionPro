@@ -14,6 +14,9 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class CatalogueService : ICatalogueService
 {
+    /// <summary>Above every price; the price filter accepts nothing higher.</summary>
+    private const decimal HighestPrice = 1_000_000_000m;
+
     internal const string CategoriesCacheKey = "catalogue:categories";
     internal const string BrandsCacheKey = "catalogue:brands";
 
@@ -76,15 +79,15 @@ internal sealed class CatalogueService : ICatalogueService
         // as ResolveDisplayPricing, expressed so EF can translate it).
         if (query.MinPrice is > 0 || query.MaxPrice is > 0)
         {
-            var min = query.MinPrice is > 0 ? (double)query.MinPrice.Value : double.MinValue;
-            var max = query.MaxPrice is > 0 ? (double)query.MaxPrice.Value : double.MaxValue;
+            var min = Math.Clamp(query.MinPrice ?? 0, 0, HighestPrice);
+            var max = query.MaxPrice is > 0 ? Math.Min(query.MaxPrice.Value, HighestPrice) : HighestPrice;
             productsQuery = productsQuery
                 .Select(p => new
                 {
                     Product = p,
                     DisplayPrice = p.ProductType == ProductType.Variable
                                    && p.Variants.Any(v => !v.IsDeleted && v.StockQuantity > 0)
-                        ? (double)p.Variants
+                        ? p.Variants
                             .Where(v => !v.IsDeleted && v.StockQuantity > 0)
                             .Min(v => v.Price)
                         : p.Price
@@ -191,8 +194,8 @@ internal sealed class CatalogueService : ICatalogueService
                 {
                     Id = v.Id,
                     Sku = v.Sku,
-                    Price = (double)v.Price,
-                    ListPrice = v.ListPrice is null ? null : (double)v.ListPrice,
+                    Price = v.Price,
+                    ListPrice = v.ListPrice is null ? null : v.ListPrice,
                     StockQuantity = v.StockQuantity,
                     ImageUrl = v.ImageUrl,
                     OptionValueIds = optionValueMap.TryGetValue(v.Id, out var ids) ? ids : []
@@ -310,7 +313,7 @@ internal sealed class CatalogueService : ICatalogueService
                         && v.StockQuantity > 0
                         && v.ListPrice is > 0
                         && v.ListPrice > v.Price)
-                    .Select(v => (double)((v.ListPrice!.Value - v.Price) / v.ListPrice.Value))
+                    .Select(v => (v.ListPrice!.Value - v.Price) / v.ListPrice.Value)
                     .DefaultIfEmpty(0)
                     .Max();
 
@@ -453,9 +456,9 @@ internal sealed class CatalogueService : ICatalogueService
     }
 
     /// <summary>The price on the product card: same rule as <see cref="ResolveDisplayPricing"/>, for the database.</summary>
-    private static readonly System.Linq.Expressions.Expression<Func<Product, double>> DisplayPrice = p =>
+    private static readonly System.Linq.Expressions.Expression<Func<Product, decimal>> DisplayPrice = p =>
         p.ProductType == ProductType.Variable && p.Variants.Any(v => !v.IsDeleted && v.StockQuantity > 0)
-            ? (double)p.Variants.Where(v => !v.IsDeleted && v.StockQuantity > 0).Min(v => v.Price)
+            ? p.Variants.Where(v => !v.IsDeleted && v.StockQuantity > 0).Min(v => v.Price)
             : p.Price;
 
     /// <summary>
@@ -679,13 +682,13 @@ internal sealed class CatalogueService : ICatalogueService
         };
     }
 
-    private static (double price, bool inStock) ResolvePriceAndStock(Product p)
+    private static (decimal price, bool inStock) ResolvePriceAndStock(Product p)
     {
         var (price, _, inStock, _) = ResolveDisplayPricing(p);
         return (price, inStock);
     }
 
-    private static (double price, double listPrice, bool inStock, int? displayVariantId) ResolveDisplayPricing(Product p)
+    private static (decimal price, decimal listPrice, bool inStock, int? displayVariantId) ResolveDisplayPricing(Product p)
     {
         if (p.ProductType == ProductType.Variable)
         {
@@ -694,10 +697,8 @@ internal sealed class CatalogueService : ICatalogueService
                 return (p.Price, p.ListPrice, false, null);
 
             var bestVariant = inStockVariants.MinBy(v => v.Price)!;
-            var listPrice = bestVariant.ListPrice is > 0
-                ? (double)bestVariant.ListPrice
-                : p.ListPrice;
-            return ((double)bestVariant.Price, listPrice, true, bestVariant.Id);
+            var listPrice = bestVariant.ListPrice is > 0 ? bestVariant.ListPrice.Value : p.ListPrice;
+            return (bestVariant.Price, listPrice, true, bestVariant.Id);
         }
 
         return (p.Price, p.ListPrice, p.StockQuantity > 0, null);

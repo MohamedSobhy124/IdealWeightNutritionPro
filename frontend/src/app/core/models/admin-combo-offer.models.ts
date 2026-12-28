@@ -8,6 +8,8 @@ export interface AdminComboOfferListItem {
   imageUrl: string;
   comboPrice: number;
   originalPrice: number;
+  /** What the contents cost today when bought one by one. */
+  normalPrice: number;
   savingsPercent: number;
   startDate: string;
   endDate: string;
@@ -26,6 +28,8 @@ export interface AdminComboOfferItem {
   /** "Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product. */
   variantName?: string;
   variantNameAr?: string;
+  /** Today's price of one piece outside the combo. */
+  normalPrice?: number;
   quantity: number;
   isRequired: boolean;
   displayOrder: number;

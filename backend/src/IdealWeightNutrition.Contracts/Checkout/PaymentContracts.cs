@@ -9,7 +9,7 @@ public sealed class PaymentMethodOptionDto
     public required bool Available { get; init; }
     public string? UnavailableReason { get; init; }
     public string? UnavailableReasonCode { get; init; }
-    public double? MinimumAmount { get; init; }
+    public decimal? MinimumAmount { get; init; }
 }
 
 public sealed class PaymentMethodsResponse

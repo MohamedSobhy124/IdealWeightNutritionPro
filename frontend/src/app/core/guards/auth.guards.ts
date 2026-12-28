@@ -72,9 +72,6 @@ export const staffGuard: CanActivateFn = (_route, state) => {
   );
 };
 
-/** @deprecated Use staffGuard */
-export const adminGuard = staffGuard;
-
 export const adminOnlyGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);

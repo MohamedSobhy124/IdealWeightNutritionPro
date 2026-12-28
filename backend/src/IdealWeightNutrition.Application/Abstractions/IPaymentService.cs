@@ -9,7 +9,7 @@ namespace IdealWeightNutrition.Application.Abstractions;
 public interface IPaymentService
 {
     Task<PaymentMethodsResponse> GetAvailableMethodsAsync(
-        double orderTotal,
+        decimal orderTotal,
         CancellationToken cancellationToken = default);
 
     Task<PaymentInitiationResult> InitiateAsync(

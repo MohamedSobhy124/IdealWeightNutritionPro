@@ -11,13 +11,9 @@ public interface IPromoCodeService
         PromoCustomer customer,
         CancellationToken cancellationToken = default);
 
-    /// <param name="amount">What the service costs after its own offer.</param>
-    /// <param name="isDiscounted">The price already includes a service offer.</param>
     Task<PromoValidationResult> ValidateForServiceAsync(
         string code,
-        int serviceId,
-        decimal amount,
-        bool isDiscounted,
+        PromoServiceLine service,
         PromoCustomer customer,
         CancellationToken cancellationToken = default);
 
@@ -43,6 +39,13 @@ public interface IPromoCodeService
     /// </summary>
     Task<int> ReleaseUsageAsync(PromoUse use, CancellationToken cancellationToken = default);
 }
+
+/// <summary>The service that a code is used on.</summary>
+/// <param name="ListPrice">Without any offer.</param>
+/// <param name="Price">With the offer that everyone gets.</param>
+/// <param name="PricesWithCode">The price with an offer that needs a code, by the id of that code.</param>
+public sealed record PromoServiceLine(
+    int Id, decimal ListPrice, decimal Price, IReadOnlyDictionary<int, decimal> PricesWithCode);
 
 /// <summary>Who is using a code. A guest is known by email.</summary>
 /// <param name="EmailVerified">The customer proved that the email is theirs.</param>
@@ -72,8 +75,8 @@ public sealed class PromoCartLine
     public int? ProductVariantId { get; init; }
     public int? FlashSaleItemId { get; init; }
     public int? ComboOfferId { get; init; }
-    public required double UnitPrice { get; init; }
+    public required decimal UnitPrice { get; init; }
     public required int Quantity { get; init; }
-    public required double ListPrice { get; init; }
-    public required double ProductListPrice { get; init; }
+    public required decimal ListPrice { get; init; }
+    public required decimal ProductListPrice { get; init; }
 }

@@ -133,7 +133,7 @@ internal sealed class PlacedOrders(
         && order.Name == request.Name.Trim()
         && order.PhoneNumber == request.PhoneNumber.Trim()
         && order.StreetAddress == request.StreetAddress.Trim()
-        && (request.ExpectedTotal is not { } total || Math.Abs(total - order.OrderTotal) <= 0.01);
+        && (request.ExpectedTotal is not { } total || Math.Abs(total - order.OrderTotal) < 0.01m);
 
     private static string CacheKey(int orderId) => $"checkout-payment:{orderId}";
 }

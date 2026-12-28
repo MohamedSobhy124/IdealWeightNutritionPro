@@ -25,7 +25,7 @@ import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { unconfirmedPaymentText } from '../../../core/utils/unconfirmed-payment';
-import { SERVICE_PAYMENT_STATUSES, SERVICE_STATUSES, statusChoices } from './service-purchase-status';
+import { isPaidService, SERVICE_PAYMENT_STATUSES, SERVICE_STATUSES, statusChoices } from './service-purchase-status';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,6 +92,7 @@ export class AdminServicePurchaseDetailComponent implements OnInit {
   }
 
   readonly statusVariant = statusVariant;
+  readonly isPaid = isPaidService;
   readonly paymentChoices = computed(() => statusChoices(SERVICE_PAYMENT_STATUSES, this.purchase()?.paymentStatus ?? ''));
   readonly serviceChoices = computed(() => statusChoices(SERVICE_STATUSES, this.purchase()?.serviceStatus ?? ''));
 
@@ -123,6 +124,13 @@ export class AdminServicePurchaseDetailComponent implements OnInit {
     });
   }
 
+  /** For a payment that staff confirm, start from what the customer was asked to pay. */
+  choosePayment(status: string): void {
+    this.paymentStatus = status;
+    const p = this.purchase()!;
+    this.amountPaid = this.isPaid(status) && !this.isPaid(p.paymentStatus) ? p.amountRequested : p.amountPaid;
+  }
+
   async save(): Promise<void> {
     const p = this.purchase();
     if (!p) return;
@@ -141,7 +149,11 @@ export class AdminServicePurchaseDetailComponent implements OnInit {
 
     this.saving.set(true);
     this.purchasesApi
-      .update(p.id, { paymentStatus: this.paymentStatus, serviceStatus: this.serviceStatus, amountPaid: this.amountPaid })
+      .update(p.id, {
+        paymentStatus: this.paymentStatus,
+        serviceStatus: this.serviceStatus,
+        amountPaid: this.isPaid(this.paymentStatus) ? this.amountPaid : undefined,
+      })
       .subscribe({
         next: () => {
           this.toast.success(this.t('saved'));

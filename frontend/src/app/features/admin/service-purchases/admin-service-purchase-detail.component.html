@@ -49,8 +49,16 @@
             </div>
             <div>
               <dt class="text-xs font-medium uppercase tracking-wide text-ink-400">{{ t('amountPaid') }}</dt>
-              <dd class="mt-0.5 font-semibold text-success-fg">{{ p.amountPaid | iwnCurrency }}</dd>
+              <dd class="mt-0.5 font-semibold" [class]="p.amountPaid > 0 ? 'text-success-fg' : 'text-ink-700'">
+                {{ p.amountPaid | iwnCurrency }}
+              </dd>
             </div>
+            @if (p.paymentStatus === 'Pending') {
+              <div>
+                <dt class="text-xs font-medium uppercase tracking-wide text-ink-400">{{ t('amountRequested') }}</dt>
+                <dd class="mt-0.5 text-ink-700">{{ p.amountRequested | iwnCurrency }}</dd>
+              </div>
+            }
             @if (p.offerSummary) {
               <div class="sm:col-span-2">
                 <dt class="text-xs font-medium uppercase tracking-wide text-ink-400">{{ t('appliedOffer') }}</dt>
@@ -97,7 +105,7 @@
           }
           <div class="space-y-3">
             <ui-form-field [label]="t('paymentStatus')">
-              <select class="ui-select" [(ngModel)]="paymentStatus" name="paymentStatus">
+              <select class="ui-select" [ngModel]="paymentStatus" (ngModelChange)="choosePayment($event)" name="paymentStatus">
                 @for (status of paymentChoices(); track status) {
                   <option [value]="status">{{ labelStatus(status) }}</option>
                 }
@@ -110,9 +118,11 @@
                 }
               </select>
             </ui-form-field>
-            <ui-form-field [label]="t('amountPaid')">
-              <input type="number" min="0" step="0.01" class="ui-input" [(ngModel)]="amountPaid" name="amountPaid" />
-            </ui-form-field>
+            @if (isPaid(paymentStatus)) {
+              <ui-form-field [label]="t('amountPaid')">
+                <input type="number" min="0" step="0.01" class="ui-input" [(ngModel)]="amountPaid" name="amountPaid" />
+              </ui-form-field>
+            }
           </div>
           <button type="button" class="ui-btn-primary ui-btn-sm mt-3" (click)="save()" [disabled]="saving()">
             {{ saving() ? t('saving') : t('saveChanges') }}

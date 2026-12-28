@@ -1,0 +1,83 @@
+@if (items().length) {
+  <ul class="co-items" [attr.aria-label]="t('items')">
+    @for (item of items(); track item.lineId) {
+      <li class="co-item">
+        <span class="co-item__thumb">
+          @if (item.imageUrl) {
+            <img [src]="catalogue.resolveImageUrl(item.imageUrl, 80)" [alt]="itemTitle(item)" loading="lazy" decoding="async" />
+          } @else {
+            <span class="material-icons" aria-hidden="true">inventory_2</span>
+          }
+          <span class="co-item__qty" [attr.aria-label]="t('quantity') + ' ' + item.quantity">{{ item.quantity }}</span>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="co-item__title">{{ itemTitle(item) }}</span>
+          @if (item.previousUnitPrice) {
+            <span class="co-item__note">{{ priceChange(item) }}</span>
+          }
+        </span>
+        <span class="co-item__price">{{ item.lineTotal | iwnCurrency }}</span>
+      </li>
+    }
+  </ul>
+}
+<dl class="co-rows">
+  <div class="co-row">
+    <dt>{{ t('subtotal') }}</dt>
+    <dd>{{ (quote()?.subtotal ?? subtotal()) | iwnCurrency }}</dd>
+  </div>
+  @if (discountNow() > 0) {
+    <div class="co-row co-row--discount">
+      <dt>
+        {{ t('discount') }}
+        @if (promoCode()) {
+          <span class="co-promo">{{ promoCode() }}</span>
+        }
+      </dt>
+      <dd>− {{ discountNow() | iwnCurrency }}</dd>
+    </div>
+  }
+  <div class="co-row" [class.co-row--discount]="quote()?.isFreeDelivery">
+    <dt>{{ t('shipping') }}</dt>
+    <dd>
+      @if (quote()?.isFreeDelivery) {
+        @if ((quote()?.baseShipping ?? 0) > 0) {
+          <s class="co-was">{{ quote()?.baseShipping | iwnCurrency }}</s>
+        }
+        {{ t('freeShipping') }}
+      } @else {
+        @if (quote(); as q) {
+          {{ q.shipping | iwnCurrency }}
+        } @else {
+          <span class="co-pending">{{ shippingPending() }}</span>
+        }
+      }
+    </dd>
+  </div>
+  <div class="co-row co-row--total">
+    <dt>{{ totalLabel() }}</dt>
+    <dd>{{ total() | iwnCurrency }}</dd>
+  </div>
+</dl>
+@if (quote()?.freeDeliveryAvailable) {
+  <div class="co-free" [class.co-free--done]="quote()?.isFreeDelivery" role="status">
+    <span class="material-icons co-free__icon" aria-hidden="true">local_shipping</span>
+    <div class="co-free__body">
+      <p class="co-free__text">
+        {{ quote()?.isFreeDelivery ? t('freeDeliveryUnlocked') : freeDeliveryRemainingText() }}
+      </p>
+      @if (!quote()?.isFreeDelivery) {
+        <div
+          class="co-free__bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="freeDeliveryProgress()"
+          [attr.aria-label]="freeDeliveryRemainingText()"
+        >
+          <span class="co-free__fill" [style.width.%]="freeDeliveryProgress()"></span>
+        </div>
+      }
+    </div>
+  </div>
+}

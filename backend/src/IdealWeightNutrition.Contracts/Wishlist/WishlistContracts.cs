@@ -9,8 +9,8 @@ public sealed class WishlistItemDto
     public string? TitleAr { get; init; }
     public required string Slug { get; init; }
     public required string ImageUrl { get; init; }
-    public required double Price { get; init; }
-    public required double ListPrice { get; init; }
+    public required decimal Price { get; init; }
+    public required decimal ListPrice { get; init; }
     public required bool InStock { get; init; }
     public required string ProductType { get; init; }
 }

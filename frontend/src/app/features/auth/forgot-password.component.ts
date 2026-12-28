@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
+import { apiErrorMessage } from '../../core/utils/api-error';
 import { UiFormFieldComponent, UiPageHeaderComponent } from '../../shared/ui';
 
 @Component({
@@ -43,7 +44,7 @@ export class ForgotPasswordComponent {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(err.error?.errors?.[0] ?? this.t('resetEmailSent'));
+        this.error.set(apiErrorMessage(err, this.t('orderLinkNotSent')));
         this.loading.set(false);
       },
     });

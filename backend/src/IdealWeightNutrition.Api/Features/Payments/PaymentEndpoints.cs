@@ -459,7 +459,7 @@ public sealed class GetPaymentMethodsEndpoint : EndpointWithoutRequest<PaymentMe
 
     public override async Task HandleAsync(CancellationToken ct)
     {
-        if (!double.TryParse(Query<string>("total"), out var total) || total < 0)
+        if (!decimal.TryParse(Query<string>("total"), out var total) || total < 0)
         {
             ThrowError("Query parameter 'total' is required.", StatusCodes.Status400BadRequest);
             return;

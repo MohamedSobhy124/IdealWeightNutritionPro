@@ -48,12 +48,35 @@ describe('Admin offers', () => {
 
     const page = text();
     for (const expected of ['Whey', '41', 'Creatine', '37']) expect(page).toContain(expected);
+    expect(page).not.toContain(component.t('offerNotCheaper'));
+
+    component.addItem({ productId: 3 });
+    http.expectNone(`${url}/items`); // The price field is empty again.
+    component.itemPrice = 60;
+    component.addItem({ productId: 3 });
+    http.expectOne(`${url}/items`).flush({ ...item(3, 'Shaker', 1), flashSalePrice: 60, normalPrice: 60 });
+    expect(text()).toContain(component.t('offerNotCheaper'));
+  });
+
+  it('marks a combo that costs no less than its products', () => {
+    const { component, text } = open(AdminComboOffersComponent);
+    const combo = (normalPrice: number, itemCount = 2) => ({
+      id: 1, name: 'Combo', imageUrl: '', comboPrice: 80, originalPrice: 100, normalPrice, savingsPercent: 20, itemCount, inStock: true, ...dates,
+    });
+    const list = (r: { url: string }) => r.url === `${environment.apiBaseUrl}/admin/combo-offers`;
+    http.expectOne(list).flush([combo(80)]);
+    expect(text()).toContain(component.t('offerNotCheaper'));
+    for (const fine of [combo(80.01), combo(0, 0)]) {
+      component.load();
+      http.expectOne(list).flush([fine]);
+      expect(text()).not.toContain(component.t('offerNotCheaper'));
+    }
   });
 
   it('marks only the combos that are really out of stock', () => {
     const { component, text } = open(AdminComboOffersComponent);
     const combo = (id: number, inStock: boolean) => ({
-      id, name: `Combo ${id}`, imageUrl: '', comboPrice: 80, originalPrice: 100, savingsPercent: 20, itemCount: 63, inStock, ...dates,
+      id, name: `Combo ${id}`, imageUrl: '', comboPrice: 80, originalPrice: 100, normalPrice: 100, savingsPercent: 20, itemCount: 63, inStock, ...dates,
     });
     http.expectOne((r) => r.url === `${environment.apiBaseUrl}/admin/combo-offers`).flush([combo(1, true)]);
     expect(text()).toContain('63');

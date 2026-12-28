@@ -7,15 +7,15 @@ public sealed class ComboOfferSummaryDto
     public string? NameAr { get; init; }
     public string? Description { get; init; }
     public required string ImageUrl { get; init; }
-    public required double ComboPrice { get; init; }
-    public required double OriginalPrice { get; init; }
-    public required double SavingsPercent { get; init; }
+    public required decimal ComboPrice { get; init; }
+    public required decimal OriginalPrice { get; init; }
+    public required decimal SavingsPercent { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
     public required int ProductCount { get; init; }
     public required bool InStock { get; init; }
     public bool AllowFreeDelivery { get; init; }
-    public double FreeDeliveryMinimumAmount { get; init; }
+    public decimal FreeDeliveryMinimumAmount { get; init; }
 }
 
 public sealed class ComboOfferLineItemDto
@@ -38,15 +38,15 @@ public sealed class ComboOfferDetailDto
     public string? NameAr { get; init; }
     public string? Description { get; init; }
     public required string ImageUrl { get; init; }
-    public required double ComboPrice { get; init; }
-    public required double OriginalPrice { get; init; }
-    public required double SavingsPercent { get; init; }
+    public required decimal ComboPrice { get; init; }
+    public required decimal OriginalPrice { get; init; }
+    public required decimal SavingsPercent { get; init; }
     public required DateTime StartDate { get; init; }
     public required DateTime EndDate { get; init; }
     public required int MaxQuantity { get; init; }
     public required bool InStock { get; init; }
     public bool AllowFreeDelivery { get; init; }
-    public double FreeDeliveryMinimumAmount { get; init; }
+    public decimal FreeDeliveryMinimumAmount { get; init; }
     public required IReadOnlyList<ComboOfferLineItemDto> Items { get; init; }
     public IReadOnlyList<ComboOfferImageDto> Images { get; init; } = [];
 }

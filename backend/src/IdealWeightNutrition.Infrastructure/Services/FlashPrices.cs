@@ -54,9 +54,9 @@ internal sealed class FlashPrices
     /// The lowest running price of this product, or null when none is below its normal price. A sale
     /// item without a variant counts for every variant, as it is shown on the product cards.
     /// </summary>
-    public FlashPrice? Best(int productId, int? variantId, double normalPrice) =>
+    public FlashPrice? Best(int productId, int? variantId, decimal normalPrice) =>
         _byProduct[productId]
-            .Where(p => (p.VariantId is null || p.VariantId == variantId) && (double)p.Price < normalPrice)
+            .Where(p => (p.VariantId is null || p.VariantId == variantId) && p.Price < normalPrice)
             .OrderBy(p => p.Price)
             .ThenBy(p => p.ItemId)
             .FirstOrDefault();

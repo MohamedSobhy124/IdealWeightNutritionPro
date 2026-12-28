@@ -42,12 +42,15 @@
               <ui-badge [variant]="statusVariant(purchase.paymentStatus)">{{ labelStatus(purchase.paymentStatus) }}</ui-badge>
             </div>
             <p class="mt-3 flex flex-wrap items-baseline gap-2">
-              <span class="text-lg font-bold text-ink-900">{{ purchase.amountPaid | iwnCurrency }}</span>
+              <span class="text-lg font-bold text-ink-900">{{ purchase.totalAmount | iwnCurrency }}</span>
               @if (purchase.discountAmount > 0) {
-                <span class="text-sm text-ink-600 line-through">{{ purchase.totalAmount | iwnCurrency }}</span>
+                <span class="text-sm text-ink-600 line-through">{{ purchase.totalAmount + purchase.discountAmount | iwnCurrency }}</span>
                 <span class="subscription-discount text-sm font-medium">− {{ purchase.discountAmount | iwnCurrency }}</span>
               }
             </p>
+            @if (balance(purchase); as balance) {
+              <p class="mt-1 text-sm text-ink-600">{{ balance }}</p>
+            }
             <a class="ui-btn-secondary ui-btn-sm mt-4 inline-flex w-full justify-center" [routerLink]="['/services/confirmation', purchase.id]">
               {{ t('viewDetails') }}
             </a>

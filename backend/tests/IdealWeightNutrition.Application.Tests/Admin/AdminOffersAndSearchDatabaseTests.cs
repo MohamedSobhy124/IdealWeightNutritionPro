@@ -6,8 +6,10 @@ using IdealWeightNutrition.Domain.Catalogue;
 using IdealWeightNutrition.Domain.Identity;
 using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Promotions;
+using IdealWeightNutrition.Domain.Services;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace IdealWeightNutrition.Application.Tests.Admin;
@@ -29,7 +31,7 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
     public async Task Product_search_matches_the_price(string term, bool found)
     {
         await using var db = _fixture.CreateContext();
-        var product = await AddProductAsync(db, price: 204.5);
+        var product = await AddProductAsync(db, price: 204.5m);
 
         var result = await Products(db).ListProductsAsync(pageSize: 100, search: term);
 
@@ -53,7 +55,7 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
     public async Task Order_search_matches_the_total(string term, bool found)
     {
         await using var db = _fixture.CreateContext();
-        var order = await AddOrderAsync(db, 1250.75);
+        var order = await AddOrderAsync(db, 1250.75m);
 
         var result = await Orders(db).ListOrdersAsync(new AdminOrderQuery { Search = term, PageSize = 100 });
 
@@ -129,10 +131,107 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
         Assert.False(list.Single(c => c.Id == scarce.Id).InStock);
     }
 
+    /// <summary>PAY-25: so that staff see when an offer is not cheaper.</summary>
+    [Fact]
+    public async Task Offers_show_what_their_products_cost_outside_the_offer()
+    {
+        await using var db = _fixture.CreateContext();
+        var simple = await AddProductAsync(db, price: 50);
+        var variable = await AddProductAsync(db, price: 99);
+        variable.ProductType = ProductType.Variable;
+        var small = new ProductVariant { ProductId = variable.Id, Price = 30, StockQuantity = 5 };
+        var large = new ProductVariant { ProductId = variable.Id, Price = 45, StockQuantity = 5 };
+        db.AddRange(small, large, new ProductVariant { ProductId = variable.Id, Price = 5, IsDeleted = true });
+        var sale = new FlashSale { Name = _tag, StartDate = DateTime.UtcNow, EndDate = DateTime.UtcNow.AddDays(1), IsActive = true };
+        db.FlashSales.Add(sale);
+        await db.SaveChangesAsync();
+        AddAdminFlashSaleItemRequest Sale(int product, int? variant = null) =>
+            new() { ProductId = product, ProductVariantId = variant, FlashSalePrice = 60, FlashSaleQuantity = 1 };
+
+        Assert.Equal(50, (await FlashSales(db).AddItemAsync(sale.Id, Sale(simple.Id))).NormalPrice);
+        await FlashSales(db).AddItemAsync(sale.Id, Sale(variable.Id, large.Id));
+        await FlashSales(db).AddItemAsync(sale.Id, Sale(variable.Id));
+        // For all variants at once the cheapest one counts.
+        Assert.Equal([50m, 45m, 30m], (await FlashSales(db).GetAsync(sale.Id))!.Items.Select(i => i.NormalPrice));
+
+        var combo = await AddComboAsync(db);
+        await Combos(db).AddItemAsync(combo.Id, Item(simple.Id, 2));
+        await Combos(db).AddItemAsync(combo.Id, new AddAdminComboOfferItemRequest { ProductId = variable.Id, ProductVariantId = large.Id, Quantity = 1 });
+        Assert.Equal([50m, 45m], (await Combos(db).GetAsync(combo.Id))!.Items.Select(i => i.NormalPrice));
+        await using var fresh = _fixture.CreateContext();
+        Assert.Equal(145, (await Combos(fresh).ListAsync(includeDeleted: false)).Single(c => c.Id == combo.Id).NormalPrice);
+    }
+
+    // The live database refuses these deletes, which used to end in an unexpected error.
+
+    [Theory]
+    [InlineData("order", "Cannot delete a promo code that has been used.")]
+    [InlineData("purchase", "Cannot delete a promo code that has been used.")]
+    [InlineData("offer", "Cannot delete a promo code that belongs to a service offer.")]
+    [InlineData(null, null)]
+    public async Task A_promo_code_that_is_named_somewhere_is_not_deleted(string? by, string? reason)
+    {
+        await using var db = _fixture.CreateContext();
+        // Not used: the order it was used for is cancelled, so its use was given back.
+        var promo = new PromoCode { Code = $"{_tag}{by}", Description = "", EndDate = DateTime.UtcNow.AddDays(1) };
+        db.PromoCodes.Add(promo);
+        await db.SaveChangesAsync();
+        if (by == "order")
+            (await AddOrderAsync(db, 99)).PromoCodeId = promo.Id;
+        if (by == "purchase")
+            (await AddPurchaseAsync(db)).PromoCodeId = promo.Id;
+        if (by == "offer")
+            (await AddServiceOfferAsync(db)).PromoCodeId = promo.Id;
+        await db.SaveChangesAsync();
+
+        var refusal = await Record.ExceptionAsync(() => new AdminPromoCodeService(db, new Clock()).DeleteAsync(promo.Id));
+
+        Assert.Equal(reason, refusal?.Message);
+        Assert.Equal(reason is not null, await db.PromoCodes.AsNoTracking().AnyAsync(p => p.Id == promo.Id));
+    }
+
+    [Fact]
+    public async Task A_service_offer_with_purchases_is_not_deleted()
+    {
+        await using var db = _fixture.CreateContext();
+        var purchase = await AddPurchaseAsync(db);
+        var offers = new AdminServiceOfferService(db, new Clock());
+
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => offers.DeleteAsync(purchase.ServiceOfferId!.Value));
+
+        Assert.Equal("Cannot delete an offer that has purchases. Deactivate it instead.", refusal.Message);
+        Assert.True(await db.ServiceOffers.AsNoTracking().AnyAsync(o => o.Id == purchase.ServiceOfferId));
+    }
+
+    private static async Task<ServicePurchase> AddPurchaseAsync(AppDbContext db)
+    {
+        var offer = await AddServiceOfferAsync(db);
+        var purchase = new ServicePurchase
+        {
+            ServiceSubscriptionId = offer.ServiceSubscriptionId, ServiceOfferId = offer.Id,
+            GuestName = "Guest", GuestEmail = "guest@example.test", GuestPhone = "0",
+            TotalAmount = 90, DiscountAmount = 10, PaymentStatus = "Rejected", Status = "Cancelled", PurchaseDate = DateTime.UtcNow
+        };
+        db.ServicePurchases.Add(purchase);
+        await db.SaveChangesAsync();
+        return purchase;
+    }
+
+    private static async Task<ServiceOffer> AddServiceOfferAsync(AppDbContext db)
+    {
+        var offer = new ServiceOffer
+        {
+            ServiceSubscription = new ServiceSubscription { Title = "Plan", Price = 100 }, EndDate = DateTime.UtcNow.AddDays(1)
+        };
+        db.ServiceOffers.Add(offer);
+        await db.SaveChangesAsync();
+        return offer;
+    }
+
     private static AddAdminComboOfferItemRequest Item(int productId, int quantity) =>
         new() { ProductId = productId, Quantity = quantity, IsRequired = true };
 
-    private async Task<Product> AddProductAsync(AppDbContext db, double price = 50, int stock = 10)
+    private async Task<Product> AddProductAsync(AppDbContext db, decimal price = 50, int stock = 10)
     {
         var category = new Category { Name = "Test", NameAr = "Test", Description = "Test", DescriptionAr = "Test" };
         db.Categories.Add(category);
@@ -159,7 +258,7 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
         return combo;
     }
 
-    private async Task<OrderHeader> AddOrderAsync(AppDbContext db, double total)
+    private async Task<OrderHeader> AddOrderAsync(AppDbContext db, decimal total)
     {
         var email = $"{Guid.NewGuid():N}@example.com";
         var user = new ApplicationUser { UserName = email, Email = email, Name = "Test" };
@@ -187,7 +286,7 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
 
     private static AdminOrderService Orders(AppDbContext db) =>
         // Searching uses the database only.
-        new(db, new Clock(), null!, null!, null!, null!, null!, null!, null!, null!, NullLogger<AdminOrderService>.Instance);
+        new(db, null!, null!);
 
     private sealed class Clock : IDateTimeProvider
     {

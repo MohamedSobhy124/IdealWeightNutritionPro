@@ -57,6 +57,9 @@
     @if (item.originalPrice > item.comboPrice) {
       <span class="block whitespace-nowrap text-xs text-ink-400"><span class="line-through">{{ item.originalPrice | iwnCurrency }}</span> · −{{ item.savingsPercent | number: '1.0-0' }}%</span>
     }
+    @if (item.itemCount && item.comboPrice >= item.normalPrice) {
+      <span class="block text-xs font-medium text-warning-fg">{{ t('offerNotCheaper') }}</span>
+    }
   </ng-template>
 
   <ng-template uiCell="itemCount" let-row>

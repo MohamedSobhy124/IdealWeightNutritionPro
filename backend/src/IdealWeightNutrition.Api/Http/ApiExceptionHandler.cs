@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using IdealWeightNutrition.Application.Abstractions;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 
 namespace IdealWeightNutrition.Api.Http;
 
@@ -19,37 +18,29 @@ internal static class ApiExceptionHandler
     private static async Task HandleAsync(HttpContext context)
     {
         var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-        if (exception is OtpSendException otpError)
+        switch (exception)
         {
-            // Fallback only: OTP endpoints catch this themselves (see OtpSendErrorResponse).
-            await otpError.WriteResponseAsync(context, context.RequestAborted);
-            return;
+            case OtpSendException otpError:
+                // Fallback only: OTP endpoints catch this themselves (see OtpSendErrorResponse).
+                await otpError.WriteResponseAsync(context, context.RequestAborted);
+                return;
+            case BadHttpRequestException badRequest:
+                await ApiError.Of(badRequest.StatusCode, ApiEndpoints.Unreadable).WriteAsync(context, context.RequestAborted);
+                return;
+            case not null when exception.IsForCaller():
+                await ApiError.Of(StatusCodes.Status400BadRequest, exception.Message).WriteAsync(context, context.RequestAborted);
+                return;
         }
 
-        var forCaller = exception?.IsForCaller() == true;
-        var status = forCaller ? StatusCodes.Status400BadRequest : StatusCodes.Status500InternalServerError;
-        var problem = new ProblemDetails
-        {
-            Status = status,
-            Title = forCaller ? exception!.Message : GeneralMessage,
-            Detail = forCaller ? exception!.Message : null
-        };
-
-        if (!forCaller)
-        {
-            var reference = NewReference();
-            problem.Extensions["reference"] = reference;
-            context.RequestServices.GetRequiredService<ILoggerFactory>()
-                .CreateLogger("IdealWeightNutrition.Api.Errors")
-                .LogError(
-                    exception,
-                    "Error reference {Reference}: {Method} {Path}",
-                    reference, context.Request.Method, context.Request.Path);
-        }
-
-        context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(
-            problem, (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json");
+        var reference = NewReference();
+        context.RequestServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("IdealWeightNutrition.Api.Errors")
+            .LogError(
+                exception,
+                "Error reference {Reference}: {Method} {Path}",
+                reference, context.Request.Method, context.Request.Path);
+        await ApiError.Of(StatusCodes.Status500InternalServerError, GeneralMessage, reference)
+            .WriteAsync(context, context.RequestAborted);
     }
 
     public static string NewReference() => Convert.ToHexString(RandomNumberGenerator.GetBytes(4));

@@ -8,7 +8,7 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class ServicePurchaseService : IServicePurchaseService
 {
-    private static readonly string[] PaidStatuses = ["Approved", PaymentStatuses.Paid];
+    private static readonly string[] PaidStatuses = [ServicePayments.Approved, PaymentStatuses.Paid];
 
     private readonly AppDbContext _db;
 
@@ -80,9 +80,9 @@ internal sealed class ServicePurchaseService : IServicePurchaseService
             ServiceTitleAr = service?.TitleAr,
             ServiceImageUrl = service?.ImageUrl,
             ServiceType = service?.ServiceType.ToString() ?? "Online",
-            TotalAmount = (double)purchase.TotalAmount,
-            AmountPaid = (double)purchase.AmountPaid,
-            DiscountAmount = (double)purchase.DiscountAmount,
+            TotalAmount = purchase.TotalAmount,
+            AmountPaid = purchase.AmountPaid,
+            DiscountAmount = purchase.DiscountAmount,
             PaymentStatus = purchase.PaymentStatus,
             Status = purchase.Status,
             PurchaseDate = purchase.PurchaseDate

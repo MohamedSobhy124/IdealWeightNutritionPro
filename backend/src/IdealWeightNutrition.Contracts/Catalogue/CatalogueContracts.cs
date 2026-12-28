@@ -6,8 +6,8 @@ public sealed class ProductListItemDto
     public required string Slug { get; init; }
     public required string Title { get; init; }
     public required string TitleAr { get; init; }
-    public required double Price { get; init; }
-    public required double ListPrice { get; init; }
+    public required decimal Price { get; init; }
+    public required decimal ListPrice { get; init; }
     public required bool InStock { get; init; }
     public required string ImageUrl { get; init; }
     public int? CategoryId { get; init; }
@@ -59,8 +59,8 @@ public sealed class ProductDetailDto
     public string? HealthNotesAr { get; init; }
     public string? Specification { get; init; }
     public string? SpecificationAr { get; init; }
-    public required double Price { get; init; }
-    public required double ListPrice { get; init; }
+    public required decimal Price { get; init; }
+    public required decimal ListPrice { get; init; }
     public required bool InStock { get; init; }
     public required int StockQuantity { get; init; }
     public required string ProductType { get; init; }
@@ -70,7 +70,7 @@ public sealed class ProductDetailDto
     public bool IsNew { get; init; }
     public bool IsTrending { get; init; }
     public bool AllowFreeDelivery { get; init; }
-    public double FreeDeliveryMinimumAmount { get; init; }
+    public decimal FreeDeliveryMinimumAmount { get; init; }
     public IReadOnlyList<StorefrontProductOptionDto> Options { get; init; } = [];
     public IReadOnlyList<StorefrontProductVariantDto> Variants { get; init; } = [];
 }
@@ -94,8 +94,8 @@ public sealed class StorefrontProductVariantDto
 {
     public required int Id { get; init; }
     public string? Sku { get; init; }
-    public required double Price { get; init; }
-    public double? ListPrice { get; init; }
+    public required decimal Price { get; init; }
+    public decimal? ListPrice { get; init; }
     public required int StockQuantity { get; init; }
     public string? ImageUrl { get; init; }
     public required IReadOnlyList<int> OptionValueIds { get; init; }

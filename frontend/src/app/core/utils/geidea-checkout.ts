@@ -69,7 +69,7 @@ export function loadGeideaCheckout(): Promise<void> {
 /**
  * Opens the Geidea payment popup. Always settles: resolves on success, rejects
  * with GeideaCancelledError when closed, GeideaUnavailableError when the popup
- * cannot be shown, or a plain Error when Geidea reports a failed payment.
+ * cannot be shown, or a plain Error with Geidea's own words (if any) when the payment failed.
  */
 export function startGeideaPayment(sessionId: string): Promise<void> {
   return loadGeideaCheckout().then(
@@ -90,7 +90,7 @@ export function startGeideaPayment(sessionId: string): Promise<void> {
                   ? error
                   : (error as { message?: string; detailedResponseMessage?: string })?.detailedResponseMessage ??
                     (error as { message?: string })?.message ??
-                    'Geidea payment failed.';
+                    '';
               reject(new Error(message));
             },
             () => reject(new GeideaCancelledError()),

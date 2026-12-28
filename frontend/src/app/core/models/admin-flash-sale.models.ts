@@ -22,6 +22,8 @@ export interface AdminFlashSaleItem {
   /** "Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product. */
   variantName?: string;
   variantNameAr?: string;
+  /** Today's price outside the sale. */
+  normalPrice?: number;
   flashSalePrice: number;
   flashSaleQuantity: number;
 }

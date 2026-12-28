@@ -175,7 +175,8 @@ describe('Admin offers list', () => {
 describe('Service purchase', () => {
   const url = 'service-purchases/5';
   const purchase = (paymentStatus: string) => ({
-    id: 5, paymentStatus, serviceStatus: 'Pending', amountPaid: 0, totalAmount: 100, purchaseDate: '2026-12-01T00:00:00',
+    id: 5, paymentStatus, serviceStatus: 'Pending', amountPaid: paymentStatus === 'Approved' ? 40 : 0, amountRequested: 40, totalAmount: 100,
+    purchaseDate: '2026-12-01T00:00:00',
   });
 
   it('offers known statuses, keeps an old one, and confirms a payment change', async () => {
@@ -191,6 +192,31 @@ describe('Service purchase', () => {
     question.and.resolveTo(true);
     await page.save();
     expect(http.expectOne((r) => r.method === 'PUT').request.body.paymentStatus).toBe('Approved');
+  });
+
+  it('asks for the paid amount only when the purchase is paid', async () => {
+    const fixture = open(AdminServicePurchaseDetailComponent, {}, 5);
+    const page = fixture.componentInstance;
+    const field = () => fixture.nativeElement.querySelector('input[name="amountPaid"]');
+    ask(url).flush(purchase('Pending'));
+    fixture.detectChanges();
+    expect(field()).toBeNull();
+    expect(text(fixture)).toContain('To be paid online');
+
+    page.choosePayment('Approved');
+    expect(page.amountPaid).toBe(40);
+    page.choosePayment('Rejected');
+    expect(page.amountPaid).toBe(0);
+    spyOn(TestBed.inject(UiConfirmService), 'ask').and.resolveTo(true);
+    await page.save();
+    const put = http.expectOne((r) => r.method === 'PUT');
+    expect(put.request.body.amountPaid).toBeUndefined();
+    put.flush(null);
+
+    ask(url).flush(purchase('Approved'));
+    fixture.detectChanges();
+    expect(field()).not.toBeNull();
+    expect(text(fixture)).not.toContain('To be paid online');
   });
 });
 

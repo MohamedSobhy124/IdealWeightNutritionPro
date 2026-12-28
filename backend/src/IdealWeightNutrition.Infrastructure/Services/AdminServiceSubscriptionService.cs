@@ -36,7 +36,7 @@ internal sealed class AdminServiceSubscriptionService : IAdminServiceSubscriptio
                 Id = s.Id,
                 Title = s.Title,
                 TitleAr = s.TitleAr,
-                Price = (double)s.Price,
+                Price = s.Price,
                 ServiceType = s.ServiceType.ToString(),
                 ImageUrl = s.ImageUrl,
                 IsActive = s.IsActive,
@@ -70,7 +70,7 @@ internal sealed class AdminServiceSubscriptionService : IAdminServiceSubscriptio
             TitleAr = request.TitleAr?.Trim(),
             Description = request.Description?.Trim(),
             DescriptionAr = request.DescriptionAr?.Trim(),
-            Price = (decimal)request.Price,
+            Price = request.Price,
             ServiceType = ParseServiceType(request.ServiceType),
             OfflinePaymentPercent = ResolveOfflinePercent(request),
             IsActive = request.IsActive,
@@ -100,7 +100,7 @@ internal sealed class AdminServiceSubscriptionService : IAdminServiceSubscriptio
         service.TitleAr = request.TitleAr?.Trim();
         service.Description = request.Description?.Trim();
         service.DescriptionAr = request.DescriptionAr?.Trim();
-        service.Price = (decimal)request.Price;
+        service.Price = request.Price;
         service.ServiceType = ParseServiceType(request.ServiceType);
         service.OfflinePaymentPercent = ResolveOfflinePercent(request);
         service.IsActive = request.IsActive;
@@ -217,7 +217,7 @@ internal sealed class AdminServiceSubscriptionService : IAdminServiceSubscriptio
         if (request.OfflinePaymentPercent is null or <= 0 or > 100)
             throw new InvalidOperationException("Offline payment percent must be between 1 and 100.");
 
-        return (decimal)request.OfflinePaymentPercent.Value;
+        return request.OfflinePaymentPercent.Value;
     }
 
     private static void ValidateRequest(UpsertAdminServiceRequest request)
@@ -235,10 +235,10 @@ internal sealed class AdminServiceSubscriptionService : IAdminServiceSubscriptio
         TitleAr = service.TitleAr,
         Description = service.Description,
         DescriptionAr = service.DescriptionAr,
-        Price = (double)service.Price,
+        Price = service.Price,
         ServiceType = service.ServiceType.ToString(),
         OfflinePaymentPercent = service.OfflinePaymentPercent.HasValue
-            ? (double)service.OfflinePaymentPercent.Value
+            ? service.OfflinePaymentPercent.Value
             : null,
         ImageUrl = service.ImageUrl,
         IsActive = service.IsActive,

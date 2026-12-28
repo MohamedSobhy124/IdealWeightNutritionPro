@@ -198,11 +198,11 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
         await db.SaveChangesAsync();
         var before = await RevenueAsync(db);
 
-        await Orders(db).MarkDeliveredAsync(delivered.Id, new DeliverOrderRequest());
+        await Actions(db).MarkDeliveredAsync(delivered.Id, new DeliverOrderRequest());
         Assert.Equal(before + 100, await RevenueAsync(db));
-        await Orders(db).CollectCashAsync(collectedLater.Id);
+        await Actions(db).CollectCashAsync(collectedLater.Id);
         Assert.Equal(before + 200, await RevenueAsync(db));
-        await Orders(db).ForceCompleteAsync(forced.Id, new ForceOrderActionRequest());
+        await Actions(db).ForceCompleteAsync(forced.Id, new ForceOrderActionRequest());
         Assert.Equal(before + 300, await RevenueAsync(db));
     }
 
@@ -268,11 +268,67 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
         Assert.Equal(2, returned.Contents.Count);
 
         var email = new CapturedEmail();
-        await Notifications(db, email).SendOrderConfirmationAsync(order.Id);
+        await Notifications(db, email).AnnounceOrderAsync(order.Id);
         Assert.Contains("Whey &lt;Gold&gt; (Flavour: Chocolate / Size: 2 kg)", email.Body);
         Assert.Contains("Starter pack", email.Body);
         Assert.Contains("Each contains: 1 x Whey &lt;Gold&gt; (Flavour: Chocolate / Size: 2 kg), 6 x Protein bar", email.Body);
         Assert.True(email.Attachment is { Length: > 0 });
+    }
+
+    // ---- PAY-24
+
+    [Theory]
+    [InlineData(OrderStatuses.Cancelled, PaymentStatuses.Cancelled, PaymentMethods.Geidea, "Cancelled", false)]
+    [InlineData(OrderStatuses.Pending, PaymentStatuses.Pending, PaymentMethods.Tabby, "Waiting for payment", false)]
+    [InlineData(OrderStatuses.Pending, PaymentStatuses.Pending, PaymentMethods.Cod, "Pending", true)]
+    [InlineData(OrderStatuses.PreparingShipping, PaymentStatuses.Paid, PaymentMethods.Geidea, "Preparing shipment", true)]
+    [InlineData(OrderStatuses.Refunded, PaymentStatuses.Refunded, PaymentMethods.Geidea, "Refunded", true)]
+    public async Task A_link_that_is_sent_again_says_what_the_order_is_now(
+        string status, string payment, string method, string says, bool withInvoice)
+    {
+        await using var db = _fixture.CreateContext();
+        var order = Order(status, payment, method);
+        order.Email = "guest@example.test";
+        db.OrderHeaders.Add(order);
+        await db.SaveChangesAsync();
+        var email = new CapturedEmail();
+        var bell = NoOp<IInAppNotificationService>.Create();
+
+        await Notifications(db, email, bell).SendOrderLinkAsync(order.Id);
+
+        Assert.Equal($"Your order #{order.Id} - Ideal Weight", email.Subject);
+        Assert.Contains($"· {says}</p>", email.Body);
+        Assert.Contains("Here is the link to your order", email.Body);
+        Assert.DoesNotContain("Thank you", email.Body);
+        Assert.Equal(withInvoice, email.Attachment is { Length: > 0 });
+        Assert.Equal(withInvoice, email.Body.Contains("invoice is attached"));
+        Assert.Empty(NoOp<IInAppNotificationService>.Calls(bell));
+    }
+
+    [Fact]
+    public async Task A_new_order_is_told_to_staff_and_confirmed_to_the_customer()
+    {
+        await using var db = _fixture.CreateContext();
+        var order = Order(OrderStatuses.Paid, PaymentStatuses.Paid, PaymentMethods.Geidea);
+        db.OrderHeaders.Add(order);
+        await db.SaveChangesAsync();
+        var email = new CapturedEmail();
+        var bell = NoOp<IInAppNotificationService>.Create();
+
+        // Staff hear about an order without an email address too.
+        await Notifications(db, email, bell).AnnounceOrderAsync(order.Id);
+        Assert.Equal("New Order Received", Assert.Single(NoOp<IInAppNotificationService>.Calls(bell)).Args[0]);
+        Assert.Equal("", email.Subject);
+
+        order.Email = "guest@example.test";
+        await db.SaveChangesAsync();
+        await Notifications(db, email, bell).AnnounceOrderAsync(order.Id);
+        Assert.Equal($"Order Confirmation #{order.Id} - Ideal Weight", email.Subject);
+        Assert.Contains("Thank you for your order", email.Body);
+
+        // An order that does not exist, or a mail server that is down, stops nothing.
+        await Notifications(db, email, bell).AnnounceOrderAsync(int.MaxValue);
+        await Notifications(db, null!, bell).AnnounceOrderAsync(order.Id);
     }
 
     // ---- helpers
@@ -316,7 +372,7 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
     private static async Task<int> CountAsync(AppDbContext db, AdminOrderQuery query) =>
         (await Orders(db).ListOrdersAsync(query)).TotalCount;
 
-    private static async Task<double> RevenueAsync(AppDbContext db)
+    private static async Task<decimal> RevenueAsync(AppDbContext db)
     {
         AdminDashboardDto dashboard = await new AdminDashboardService(db, Clock).GetDashboardAsync();
         return dashboard.RevenueToday;
@@ -334,17 +390,19 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
     private static OrderRefundService Refunds(AppDbContext db) =>
         new(db, Clock, NoOp<IOrderGateway>.Create(), Reversal(db), Audit(db), NullLogger<OrderRefundService>.Instance);
 
-    private static AdminOrderService Orders(AppDbContext db) =>
+    private static AdminOrderService Orders(AppDbContext db) => new(db, NoOp<IOrderGateway>.Create(), Refunds(db));
+
+    private static AdminOrderActionService Actions(AppDbContext db) =>
         new(db, Clock, NoOp<IPaymentService>.Create(), NoOp<IOrderNotificationService>.Create(), Inventory(db),
             new PromoCodeService(db, Clock), NoOp<IOrderGateway>.Create(), Refunds(db), Reversal(db), Audit(db),
-            NullLogger<AdminOrderService>.Instance);
+            NullLogger<AdminOrderActionService>.Instance);
 
     private static ReturnService Returns(AppDbContext db) =>
         new(db, Clock, Inventory(db), NoOp<IEmailService>.Create(), NoOp<IAdminNotificationService>.Create(),
             NoOp<IOrderAccessTokenService>.Create(), Refunds(db), Audit(db), NullLogger<ReturnService>.Instance);
 
-    private static OrderNotificationService Notifications(AppDbContext db, IEmailService email) =>
-        new(db, email, NoOp<IInAppNotificationService>.Create(), null!, new ConfigurationBuilder().Build(),
+    private static OrderNotificationService Notifications(AppDbContext db, IEmailService email, IInAppNotificationService? bell = null) =>
+        new(db, email, bell ?? NoOp<IInAppNotificationService>.Create(), null!, new ConfigurationBuilder().Build(),
             NullLogger<OrderNotificationService>.Instance, NoOp<IOrderAccessTokenService>.Create(),
             Microsoft.Extensions.Options.Options.Create(new AppUrlOptions { FrontendBaseUrl = "https://shop.example.test" }));
 
@@ -356,12 +414,13 @@ public sealed class StaffOrderViewDatabaseTests : IClassFixture<LocalDbFixture>
 
     private sealed class CapturedEmail : IEmailService
     {
+        public string Subject { get; private set; } = "";
         public string Body { get; private set; } = "";
         public byte[]? Attachment { get; private set; }
 
         public Task SendAsync(string to, string subject, string htmlBody, CancellationToken cancellationToken = default)
         {
-            Body = htmlBody;
+            (Subject, Body) = (subject, htmlBody);
             return Task.CompletedTask;
         }
 

@@ -28,7 +28,7 @@
             }
           </select>
         </ui-form-field>
-        <ui-form-field [label]="t('promoCodeOptional')">
+        <ui-form-field [label]="t('promoCodeOptional')" [hint]="t('serviceOfferCodeHint')">
           <select class="ui-select" [(ngModel)]="promoCodeId" name="promoCodeId">
             <option [ngValue]="null">{{ t('none') }}</option>
             @for (promo of promos(); track promo.id) {

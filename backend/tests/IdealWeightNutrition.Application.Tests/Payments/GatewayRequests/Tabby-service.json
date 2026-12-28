@@ -1,0 +1,50 @@
+{
+  "Method": "POST",
+  "Path": "/api/v2/checkout",
+  "Authorization": "Bearer tabby-public-key",
+  "Body": {
+    "payment": {
+      "amount": "270.25",
+      "currency": "AED",
+      "description": "Diet plan",
+      "buyer": {
+        "name": "Omar",
+        "email": "omar@example.test",
+        "phone": "0501234567",
+        "dob": "1990-01-20"
+      },
+      "shipping_address": {
+        "city": "Dubai",
+        "address": "UAE",
+        "zip": "00000"
+      },
+      "order": {
+        "reference_id": "REFERENCE",
+        "updated_at": "(made at that moment)",
+        "tax_amount": "0.00",
+        "shipping_amount": "0.00",
+        "discount_amount": "29.75",
+        "items": [
+          {
+            "reference_id": "SERVICE",
+            "title": "Diet plan",
+            "description": "Four weeks",
+            "quantity": 1,
+            "unit_price": "270.25",
+            "discount_amount": "0.00",
+            "image_url": "https://cdn.test/plan.webp",
+            "product_url": "https://shop.test/services/SERVICE",
+            "category": "Services"
+          }
+        ]
+      }
+    },
+    "lang": "en",
+    "merchant_code": "tabby-shop",
+    "merchant_urls": {
+      "success": "https://api.test/customer/servicesubscription/paymentsuccess?purchaseId=PURCHASE",
+      "cancel": "https://shop.test/services/SERVICE/checkout",
+      "failure": "https://shop.test/services/SERVICE/checkout"
+    }
+  }
+}

@@ -46,6 +46,14 @@ internal static class UploadedMedia
             tooLarge,
             cancellationToken);
 
+    /// <summary>The text shown with a picture. Its columns hold 500 characters.</summary>
+    public static string? Description(string? text) => text?.Trim() switch
+    {
+        null or "" => null,
+        { Length: > 500 } => throw new InvalidOperationException("Image description must be 500 characters or less."),
+        var description => description
+    };
+
     public static string? ImageExtension(byte[] header) => header switch
     {
         [0xFF, 0xD8, 0xFF, ..] => ".jpg",

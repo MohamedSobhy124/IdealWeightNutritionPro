@@ -264,14 +264,14 @@ internal sealed class AdminProductService : IAdminProductService
                 var variant = product.Variants.FirstOrDefault(v => v.Id == variantUpdate.Id && !v.IsDeleted)
                     ?? throw new InvalidOperationException("Variant not found.");
 
-                variant.Price = (decimal)variantUpdate.Price;
+                variant.Price = variantUpdate.Price;
                 variant.StockQuantity = StockChangedException.Resolve(
                     variant.StockQuantity, variantUpdate.StockQuantity, variantUpdate.ExpectedStockQuantity);
                 variant.MinimumStockAlert = variantUpdate.MinimumStockAlert;
                 variant.Sku = NullIfBlank(variantUpdate.Sku);
                 variant.ExpiryDate = variantUpdate.ExpiryDate;
                 if (variantUpdate.ListPrice is >= 0)
-                    variant.ListPrice = (decimal)variantUpdate.ListPrice.Value;
+                    variant.ListPrice = variantUpdate.ListPrice.Value;
             }
         }
 
@@ -418,6 +418,7 @@ internal sealed class AdminProductService : IAdminProductService
         string? imageInfo,
         CancellationToken cancellationToken)
     {
+        var description = UploadedMedia.Description(imageInfo);
         var product = await _db.Products
             .Include(p => p.Images)
             .FirstOrDefaultAsync(p => p.Id == productId, cancellationToken)
@@ -440,7 +441,7 @@ internal sealed class AdminProductService : IAdminProductService
             ProductId = product.Id,
             ImageUrl = imageUrl,
             DisplayOrder = displayOrder,
-            ImageInfo = string.IsNullOrWhiteSpace(imageInfo) ? null : imageInfo.Trim()
+            ImageInfo = description
         };
 
         if (string.IsNullOrEmpty(product.ImageUrl))
@@ -502,7 +503,7 @@ internal sealed class AdminProductService : IAdminProductService
         var image = product.Images.FirstOrDefault(i => i.Id == imageId)
             ?? throw new InvalidOperationException("Image not found.");
 
-        image.ImageInfo = string.IsNullOrWhiteSpace(imageInfo) ? null : imageInfo.Trim();
+        image.ImageInfo = UploadedMedia.Description(imageInfo);
         await _db.SaveChangesAsync(cancellationToken);
     }
 
@@ -601,8 +602,8 @@ internal sealed class AdminProductService : IAdminProductService
                         Sku = v.Sku,
                         VariantName = variantName,
                         ImageUrl = v.ImageUrl,
-                        Price = (double)v.Price,
-                        ListPrice = v.ListPrice is null ? null : (double)v.ListPrice,
+                        Price = v.Price,
+                        ListPrice = v.ListPrice is null ? null : v.ListPrice,
                         StockQuantity = v.StockQuantity,
                         MinimumStockAlert = v.MinimumStockAlert,
                         ExpiryDate = v.ExpiryDate,
@@ -676,35 +677,31 @@ internal sealed class AdminProductService : IAdminProductService
             .AsAsyncEnumerable()
             .WithCancellation(cancellationToken);
 
-        var csv = new StringBuilder();
-        csv.AppendLine(
-            "Product ID,Title (EN),Title (AR),Category,Price,List Price,Store Cost,Profit,Profit %,Stock Quantity,Is New,Is Trending,Is Deleted,Created Date");
-
+        var rows = new List<string>();
         await foreach (var product in products)
         {
-            var storeCost = product.StoreCost ?? 0;
-            var profit = CalculateExportProfit(product.Price, product.StoreCost);
-            var profitPercentage = CalculateExportProfitPercentage(product.Price, product.StoreCost);
-            var category = product.Category ?? string.Empty;
-
-            csv.Append(product.Id).Append(',')
-                .Append(CsvText.Cell(product.Title)).Append(',')
-                .Append(CsvText.Cell(product.TitleAr)).Append(',')
-                .Append(CsvText.Cell(category)).Append(',')
-                .Append(product.Price.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(product.ListPrice.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(storeCost.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(profit.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(profitPercentage.ToString("F2", CultureInfo.InvariantCulture)).Append(',')
-                .Append(product.StockQuantity).Append(',')
-                .Append(product.IsNew ? "Yes" : "No").Append(',')
-                .Append(product.IsTrending ? "Yes" : "No").Append(',')
-                .Append(product.IsDeleted ? "Yes" : "No").Append(',')
-                .Append(product.CreatedDate.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))
-                .AppendLine();
+            decimal? cost = product.StoreCost is > 0 ? product.StoreCost : null;
+            var profit = product.Price - cost;
+            rows.Add(CsvText.Row(
+                product.Id,
+                product.Title,
+                product.TitleAr,
+                product.Category ?? string.Empty,
+                product.Price,
+                product.ListPrice,
+                cost,
+                profit,
+                product.Price > 0 ? profit / product.Price * 100 : null,
+                product.StockQuantity,
+                product.IsNew,
+                product.IsTrending,
+                product.IsDeleted,
+                product.CreatedDate));
         }
 
-        return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+        return CsvText.File(
+            "Product ID,Title (EN),Title (AR),Category,Price,List Price,Store Cost,Profit,Profit %,Stock Quantity,Is New,Is Trending,Is Deleted,Created Date",
+            rows);
     }
 
     public async Task<RegenerateProductSlugsResponse> RegenerateAllProductSlugsAsync(
@@ -844,21 +841,6 @@ internal sealed class AdminProductService : IAdminProductService
             (p.Title != null && p.Title.ToLower().Contains(term)) ||
             (p.TitleAr != null && p.TitleAr.ToLower().Contains(term)) ||
             (p.Category != null && p.Category.Name != null && p.Category.Name.ToLower().Contains(term)) ||
-            (isAmount && p.Price >= from && p.Price < to));
-    }
-
-    private static double CalculateExportProfit(double price, double? storeCost)
-    {
-        if (storeCost is null or <= 0)
-            return 0;
-        return price - storeCost.Value;
-    }
-
-    private static double CalculateExportProfitPercentage(double price, double? storeCost)
-    {
-        if (storeCost is null or <= 0 || price <= 0)
-            return 0;
-        var profit = price - storeCost.Value;
-        return profit / price * 100;
+            (isAmount && Math.Round(p.Price, 2) >= from && Math.Round(p.Price, 2) < to));
     }
 }

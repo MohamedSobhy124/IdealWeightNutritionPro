@@ -191,10 +191,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
         _db.FlashSaleItems.Add(item);
         await _db.SaveChangesAsync(cancellationToken);
 
-        var product = await _db.Products.AsNoTracking()
-            .FirstAsync(p => p.Id == request.ProductId, cancellationToken);
-
-        return MapItem(item, product.Title, await VariantNamesAsync([item.ProductVariantId], cancellationToken));
+        return MapItem(item, await OfferProduct.LoadAsync(_db, [(item.ProductId, item.ProductVariantId)], cancellationToken));
     }
 
     public async Task RemoveItemAsync(int itemId, CancellationToken cancellationToken = default)
@@ -238,13 +235,8 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
     private async Task<AdminFlashSaleDetailDto> MapDetailAsync(FlashSale sale, CancellationToken cancellationToken)
     {
         var items = sale.Items.Where(i => !i.IsDeleted).ToList();
-        var productIds = items.Select(i => i.ProductId).Distinct().ToList();
-        var products = productIds.Count == 0
-            ? new Dictionary<int, string>()
-            : await _db.Products.AsNoTracking()
-                .Where(p => productIds.Contains(p.Id))
-                .ToDictionaryAsync(p => p.Id, p => p.Title, cancellationToken);
-        var variants = await VariantNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
+        var products = await OfferProduct.LoadAsync(
+            _db, items.Select(i => (i.ProductId, i.ProductVariantId)).ToList(), cancellationToken);
 
         return new AdminFlashSaleDetailDto
         {
@@ -262,31 +254,28 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
             CreatedDate = sale.CreatedDate,
             Items = items
                 .OrderBy(i => i.AddedDate)
-                .Select(i => MapItem(i, products.GetValueOrDefault(i.ProductId, $"Product #{i.ProductId}"), variants))
+                .Select(i => MapItem(i, products))
                 .ToList()
         };
     }
 
-    private Task<Dictionary<int, (string? En, string? Ar)>> VariantNamesAsync(
-        IEnumerable<int?> ids, CancellationToken cancellationToken) =>
-        OrderLineNames.LoadVariantNamesAsync(
-            _db, ids.OfType<int>().Where(id => id > 0).Distinct().ToList(), cancellationToken);
-
-    private static AdminFlashSaleItemDto MapItem(
-        FlashSaleItem item,
-        string productTitle,
-        Dictionary<int, (string? En, string? Ar)> variants) => new()
+    private static AdminFlashSaleItemDto MapItem(FlashSaleItem item, Func<int, int?, OfferProduct> products)
     {
-        Id = item.Id,
-        ProductId = item.ProductId,
-        ProductVariantId = item.ProductVariantId,
-        ProductTitle = productTitle,
-        VariantName = variants.GetValueOrDefault(item.ProductVariantId ?? 0).En,
-        VariantNameAr = variants.GetValueOrDefault(item.ProductVariantId ?? 0).Ar,
-        FlashSalePrice = item.FlashSalePrice,
-        FlashSaleQuantity = item.FlashSaleQuantity,
-        FlashSaleQuantityCreated = item.FlashSaleQuantityCreated,
-        AddedDate = item.AddedDate,
-        IsDeleted = item.IsDeleted
-    };
+        var product = products(item.ProductId, item.ProductVariantId);
+        return new AdminFlashSaleItemDto
+        {
+            Id = item.Id,
+            ProductId = item.ProductId,
+            ProductVariantId = item.ProductVariantId,
+            ProductTitle = product.Title,
+            VariantName = product.VariantName,
+            VariantNameAr = product.VariantNameAr,
+            NormalPrice = product.NormalPrice,
+            FlashSalePrice = item.FlashSalePrice,
+            FlashSaleQuantity = item.FlashSaleQuantity,
+            FlashSaleQuantityCreated = item.FlashSaleQuantityCreated,
+            AddedDate = item.AddedDate,
+            IsDeleted = item.IsDeleted
+        };
+    }
 }

@@ -9,7 +9,7 @@ public sealed class AdminDashboardDto
     /// Money received today for orders (paid online, or cash collected) minus refunds made today.
     /// Includes delivery and VAT. Company orders on account count once they are paid.
     /// </summary>
-    public required double RevenueToday { get; init; }
+    public required decimal RevenueToday { get; init; }
     public required int PendingReturns { get; init; }
     public required int ActiveReturns { get; init; }
     public required int LowStockProducts { get; init; }

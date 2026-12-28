@@ -1,0 +1,10 @@
+{
+  "Method": "POST",
+  "Path": "/api/v2/payments/tabby-payment/refunds",
+  "Authorization": "Bearer tabby-secret-key",
+  "Body": {
+    "amount": "12.50",
+    "reference_id": "refund-7",
+    "reason": "Damaged box"
+  }
+}

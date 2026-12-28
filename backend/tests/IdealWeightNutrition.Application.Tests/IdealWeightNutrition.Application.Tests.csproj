@@ -20,6 +20,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\sql\2026-12-money-columns.sql" LogicalName="money-columns.sql" />
+    <EmbeddedResource Include="..\..\..\frontend\src\app\core\i18n\api-messages.ts" LogicalName="api-messages.ts" />
+    <EmbeddedResource Include="Payments\GatewayRequests\*.json" LogicalName="GatewayRequests.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\IdealWeightNutrition.Application\IdealWeightNutrition.Application.csproj" />
     <ProjectReference Include="..\..\src\IdealWeightNutrition.Infrastructure\IdealWeightNutrition.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\IdealWeightNutrition.Api\IdealWeightNutrition.Api.csproj" />

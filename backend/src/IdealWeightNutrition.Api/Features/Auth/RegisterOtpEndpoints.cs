@@ -60,8 +60,3 @@ public sealed class VerifyRegistrationOtpEndpoint : Endpoint<VerifyOtpRequest, M
         await Send.OkAsync(result.Value!, ct);
     }
 }
-
-public sealed class SendRegistrationOtpRequest
-{
-    public required string Email { get; init; }
-}

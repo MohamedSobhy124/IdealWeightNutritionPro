@@ -1,4 +1,5 @@
 using IdealWeightNutrition.Application.Abstractions;
+using IdealWeightNutrition.Application.Tests.Orders;
 using IdealWeightNutrition.Application.Tests.Payments;
 using IdealWeightNutrition.Contracts.Cart;
 using IdealWeightNutrition.Contracts.Catalogue;
@@ -265,7 +266,7 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
 
     private static string Tag() => Guid.NewGuid().ToString("N");
 
-    private static Product Product(string title, double price = 10, int stock = 10, ProductType type = ProductType.Simple) => new()
+    private static Product Product(string title, decimal price = 10, int stock = 10, ProductType type = ProductType.Simple) => new()
     {
         Title = title, Description = "", Price = price, ListPrice = price, StockQuantity = stock, ProductType = type,
         Category = new Category { Name = "c" }, Brand = new Brand { Name = "b" }
@@ -298,11 +299,7 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
         (await new CatalogueService(db, _cache, MsOptions.Create(new CacheOptions()))
             .ListProductsAsync(new ProductQueryRequest { Search = search, SortBy = sort })).Items;
 
-    private CartService Cart(AppDbContext db)
-    {
-        var guests = new GuestCartStore(_cache);
-        return new CartService(db, guests, new AppliedPromoStore(_cache), new PromoCodeService(db, _clock), _clock, new OwnStockHolds(db, guests));
-    }
+    private CartService Cart(AppDbContext db) => TestCarts.Create(db, _cache, _clock);
 
     private sealed class Clock : IDateTimeProvider
     {

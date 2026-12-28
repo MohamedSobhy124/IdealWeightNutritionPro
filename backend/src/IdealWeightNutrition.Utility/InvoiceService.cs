@@ -30,10 +30,14 @@ namespace IdealWeightNutrition.Utility
         public string? State { get; set; }
         public string? PhoneNumber { get; set; }
         public string? Email { get; set; }
-        public double OrderTotal { get; set; }
-        public double? OrderSubtotal { get; set; }
-        public double? DiscountAmount { get; set; }
+        /// <summary>The lines before the promo code, with VAT.</summary>
+        public decimal Goods { get; set; }
+        public decimal Discount { get; set; }
         public string? PromoCodeText { get; set; }
+        /// <summary>The VAT in the goods after the discount.</summary>
+        public decimal Vat { get; set; }
+        public decimal Delivery { get; set; }
+        public decimal Total { get; set; }
     }
 
     public sealed class InvoiceLine
@@ -42,7 +46,7 @@ namespace IdealWeightNutrition.Utility
         /// <summary>Smaller text under the name, for example what a combo contains.</summary>
         public string? Details { get; set; }
         public int Count { get; set; }
-        public double Price { get; set; }
+        public decimal Price { get; set; }
     }
 
     public sealed class InvoiceService
@@ -300,11 +304,9 @@ namespace IdealWeightNutrition.Utility
                 // Items
                 foreach (var item in orderLines)
                 {
-                    var vatRate = 0.05m;
-
-                    var priceInclVat = (decimal)item.Price * item.Count;
-                    var vatAmountPerUnit = priceInclVat * (vatRate / (1 + vatRate));
-                    var priceExclVat = priceInclVat - vatAmountPerUnit;
+                    var priceInclVat = item.Price * item.Count;
+                    var vat = Prices.VatIn(priceInclVat);
+                    var priceExclVat = priceInclVat - vat;
 
                     table.Cell().Element(CellStyle).Column(description =>
                     {
@@ -314,8 +316,8 @@ namespace IdealWeightNutrition.Utility
                     });
                     table.Cell().Element(CellStyle).AlignCenter().Text(item.Count.ToString()).FontSize(7);
                     table.Cell().Element(CellStyle).AlignCenter().Text($"AED {priceExclVat:N2}").FontSize(7);
-                    table.Cell().Element(CellStyle).AlignCenter().Text($"{vatRate * 100:F2}%").FontSize(9);
-                    table.Cell().Element(CellStyle).AlignCenter().Text($"AED {vatAmountPerUnit:N2}").FontSize(7);
+                    table.Cell().Element(CellStyle).AlignCenter().Text($"{Prices.VatRate * 100:F2}%").FontSize(9);
+                    table.Cell().Element(CellStyle).AlignCenter().Text($"AED {vat:N2}").FontSize(7);
                     table.Cell().Element(CellStyle).AlignRight().Text($"AED {priceInclVat:N2}").FontSize(7);
                 }
             });
@@ -330,78 +332,40 @@ namespace IdealWeightNutrition.Utility
                 .PaddingHorizontal(5);
         }
 
-        private void ComposeSummary(IContainer container, InvoiceOrder orderHeader)
+        /// <summary>The rows add up: goods, less the discount, are the subtotal and its VAT; with delivery that is the total.</summary>
+        private static void ComposeSummary(IContainer container, InvoiceOrder order)
         {
             container.Column(column =>
             {
                 column.Spacing(5);
 
-                var vatRate = 0.05m;
-
-                var subtotalInclVat = (decimal)(orderHeader.OrderSubtotal ?? orderHeader.OrderTotal);
-                var discount = (decimal)(orderHeader.DiscountAmount ?? 0);
-
-                var taxableAmountInclVat = subtotalInclVat - discount;
-
-                var vatAmount = taxableAmountInclVat * vatRate / (1 + vatRate);
-                var subtotalExclVat = taxableAmountInclVat - vatAmount;
-
-                column.Item().AlignRight().Row(row =>
+                void Row(string label, string amount, string? color = null) => column.Item().AlignRight().Row(row =>
                 {
-                    row.ConstantItem(150).Text("Subtotal:").FontSize(10).FontColor(Colors.Grey.Darken1);
-                    row.ConstantItem(100).AlignRight().Text($"AED {subtotalExclVat:N2}").FontSize(10);
+                    row.ConstantItem(150).Text(label).FontSize(10).FontColor(color ?? Colors.Grey.Darken1);
+                    var text = row.ConstantItem(100).AlignRight().Text(amount).FontSize(10);
+                    if (color is not null)
+                        text.FontColor(color);
                 });
 
-                // Discount (if any)
-                if (orderHeader.DiscountAmount.HasValue && orderHeader.DiscountAmount.Value > 0)
+                if (order.Discount > 0)
                 {
-                    column.Item().AlignRight().Row(row =>
-                    {
-                        row.ConstantItem(150).Text("Discount:").FontSize(10).FontColor(Colors.Green.Darken2);
-                        row.ConstantItem(100).AlignRight().Text($"- AED {orderHeader.DiscountAmount.Value:N2}").FontSize(10).FontColor(Colors.Green.Darken2);
-                    });
-
-                    if (!string.IsNullOrEmpty(orderHeader.PromoCodeText))
-                    {
-                        column.Item().AlignRight().Row(row =>
-                        {
-                            row.ConstantItem(150).Text($"Promo Code ({orderHeader.PromoCodeText}):").FontSize(9).FontColor(Colors.Grey.Darken1);
-                            row.ConstantItem(100);
-                        });
-                    }
+                    Row("Items incl VAT:", $"AED {order.Goods:N2}");
+                    Row(
+                        string.IsNullOrEmpty(order.PromoCodeText) ? "Discount:" : $"Discount ({order.PromoCodeText}):",
+                        $"- AED {order.Discount:N2}",
+                        Colors.Green.Darken2);
                 }
 
-                column.Item().AlignRight().Row(row =>
-                {
-                    row.ConstantItem(150).Text($"VAT ({vatRate * 100}%):").FontSize(10).FontColor(Colors.Grey.Darken1);
-                    row.ConstantItem(100).AlignRight().Text($"AED {vatAmount:N2}").FontSize(10);
-                });
+                Row(
+                    order.Discount > 0 ? "Subtotal excl VAT:" : "Subtotal:",
+                    $"AED {Math.Max(0, order.Goods - order.Discount) - order.Vat:N2}");
+                Row($"VAT ({Prices.VatRate * 100}%):", $"AED {order.Vat:N2}");
+                Row("Delivery:", order.Delivery > 0 ? $"AED {order.Delivery:N2}" : "Free");
 
-                decimal? deliveryAmount = null;
-                if (orderHeader.OrderSubtotal.HasValue && orderHeader.OrderSubtotal.Value > 0)
-                {
-                    deliveryAmount = (decimal)orderHeader.OrderTotal - (decimal)orderHeader.OrderSubtotal.Value;
-                }
-                if (deliveryAmount.HasValue && deliveryAmount.Value > 0)
-                {
-                    column.Item().AlignRight().Row(row =>
-                    {
-                        row.ConstantItem(150).Text("Delivery:").FontSize(10).FontColor(Colors.Grey.Darken1);
-                        row.ConstantItem(100).AlignRight().Text($"AED {deliveryAmount:N2}").FontSize(10);
-                    });
-                }
-                else
-                {
-                    column.Item().AlignRight().Row(row =>
-                    {
-                        row.ConstantItem(150).Text("Delivery:").FontSize(10).FontColor(Colors.Grey.Darken1);
-                        row.ConstantItem(100).AlignRight().Text("Free").FontSize(10);
-                    });
-                }
                 column.Item().PaddingTop(10).AlignRight().Row(row =>
                 {
                     row.ConstantItem(150).Text("Total Amount:").FontSize(12).Bold().FontColor(Colors.Blue.Darken3);
-                    row.ConstantItem(100).AlignRight().Text($"AED {orderHeader.OrderTotal:N2}").FontSize(12).Bold().FontColor(Colors.Blue.Darken3);
+                    row.ConstantItem(100).AlignRight().Text($"AED {order.Total:N2}").FontSize(12).Bold().FontColor(Colors.Blue.Darken3);
                 });
             });
         }

@@ -19,10 +19,7 @@ public interface IAdminUserService
     Task<CreateAdminUserResponse> CreateAsync(CreateAdminUserRequest request, CancellationToken cancellationToken = default);
     Task<AdminUserListItemDto> UpdateAsync(string userId, UpdateAdminUserRequest request, CancellationToken cancellationToken = default);
     Task SetStatusAsync(string userId, bool isActive, CancellationToken cancellationToken = default);
-    Task SetPasswordAsync(string userId, string newPassword, CancellationToken cancellationToken = default);
-    /// <summary>TEMPORARY: permanently removes the user. Orders, returns and service purchases are kept but unlinked.</summary>
-    Task HardDeleteAsync(string userId, CancellationToken cancellationToken = default);
-}
+    Task SetPasswordAsync(string userId, string newPassword, CancellationToken cancellationToken = default);}
 
 public interface IAdminProductVariantService
 {

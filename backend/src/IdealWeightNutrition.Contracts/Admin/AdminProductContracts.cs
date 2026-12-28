@@ -19,8 +19,8 @@ public sealed class AdminProductListItemDto
     public required string Title { get; init; }
     public required string Slug { get; init; }
     public required string ImageUrl { get; init; }
-    public required double Price { get; init; }
-    public required double ListPrice { get; init; }
+    public required decimal Price { get; init; }
+    public required decimal ListPrice { get; init; }
     public required int StockQuantity { get; init; }
     public required string ProductType { get; init; }
     public string? CategoryName { get; init; }
@@ -46,8 +46,8 @@ public sealed class AdminProductVariantDto
     public string? Sku { get; init; }
     public required string? VariantName { get; init; }
     public string? ImageUrl { get; init; }
-    public required double Price { get; init; }
-    public double? ListPrice { get; init; }
+    public required decimal Price { get; init; }
+    public decimal? ListPrice { get; init; }
     public required int StockQuantity { get; init; }
     public required int MinimumStockAlert { get; init; }
     public DateTime? ExpiryDate { get; init; }
@@ -71,15 +71,15 @@ public sealed class AdminProductDetailDto
     /// <summary>The stored slug (null when none was ever set; Slug then falls back to the id).</summary>
     public string? SlugEn { get; init; }
     public required string ImageUrl { get; init; }
-    public required double Price { get; init; }
-    public required double ListPrice { get; init; }
-    public double? StoreCost { get; init; }
+    public required decimal Price { get; init; }
+    public required decimal ListPrice { get; init; }
+    public decimal? StoreCost { get; init; }
     public required int StockQuantity { get; init; }
     public required int MinimumStockAlert { get; init; }
     public required bool IsNew { get; init; }
     public required bool IsTrending { get; init; }
     public required bool AllowFreeDelivery { get; init; }
-    public required double FreeDeliveryMinimumAmount { get; init; }
+    public required decimal FreeDeliveryMinimumAmount { get; init; }
     public required string ProductType { get; init; }
     public int CategoryId { get; init; }
     public int? BrandId { get; init; }
@@ -95,12 +95,12 @@ public sealed class AdminProductDetailDto
 public sealed class UpdateAdminProductVariantRequest
 {
     public int Id { get; init; }
-    public double Price { get; init; }
+    public decimal Price { get; init; }
     /// <summary>Sent only when staff changed it; null keeps the current stock.</summary>
     public int? StockQuantity { get; init; }
     /// <summary>The stock the editor showed. The save is refused when it is no longer the current one.</summary>
     public int? ExpectedStockQuantity { get; init; }
-    public double? ListPrice { get; init; }
+    public decimal? ListPrice { get; init; }
     public int MinimumStockAlert { get; init; } = 5;
     public string? Sku { get; init; }
     public DateTime? ExpiryDate { get; init; }
@@ -123,9 +123,9 @@ public sealed class UpdateAdminProductRequest
     public int? CategoryId { get; init; }
     /// <summary>Applied only when CategoryId is sent; null or 0 clears the brand.</summary>
     public int? BrandId { get; init; }
-    public double Price { get; init; }
-    public double ListPrice { get; init; }
-    public double? StoreCost { get; init; }
+    public decimal Price { get; init; }
+    public decimal ListPrice { get; init; }
+    public decimal? StoreCost { get; init; }
     /// <summary>Sent only when staff changed it; null keeps the current stock.</summary>
     public int? StockQuantity { get; init; }
     /// <summary>The stock the editor showed. The save is refused when it is no longer the current one.</summary>
@@ -134,7 +134,7 @@ public sealed class UpdateAdminProductRequest
     public bool IsNew { get; init; }
     public bool IsTrending { get; init; }
     public bool AllowFreeDelivery { get; init; }
-    public double FreeDeliveryMinimumAmount { get; init; }
+    public decimal FreeDeliveryMinimumAmount { get; init; }
     public bool IsDeleted { get; init; }
     public DateTime? ExpiryDate { get; init; }
     public IReadOnlyList<UpdateAdminProductVariantRequest>? Variants { get; init; }
@@ -157,15 +157,15 @@ public sealed class CreateAdminProductRequest
     public string? Slug { get; init; }
     public required int CategoryId { get; init; }
     public int? BrandId { get; init; }
-    public double Price { get; init; }
-    public double ListPrice { get; init; }
-    public double? StoreCost { get; init; }
+    public decimal Price { get; init; }
+    public decimal ListPrice { get; init; }
+    public decimal? StoreCost { get; init; }
     public int StockQuantity { get; init; }
     public int MinimumStockAlert { get; init; } = 5;
     public bool IsNew { get; init; }
     public bool IsTrending { get; init; }
     public bool AllowFreeDelivery { get; init; }
-    public double FreeDeliveryMinimumAmount { get; init; }
+    public decimal FreeDeliveryMinimumAmount { get; init; }
     public DateTime? ExpiryDate { get; init; }
 }
 

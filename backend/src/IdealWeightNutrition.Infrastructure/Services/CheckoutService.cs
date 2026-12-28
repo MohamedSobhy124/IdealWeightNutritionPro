@@ -24,7 +24,6 @@ internal sealed class CheckoutService : ICheckoutService
     private readonly IDateTimeProvider _clock;
     private readonly IPaymentService _payments;
     private readonly IGuestAccountService _guestAccounts;
-    private readonly IInAppNotificationService _inAppNotifications;
     private readonly IOrderNotificationService _orderNotifications;
     private readonly ILogger<CheckoutService> _logger;
 
@@ -42,7 +41,6 @@ internal sealed class CheckoutService : ICheckoutService
         IDateTimeProvider clock,
         IPaymentService payments,
         IGuestAccountService guestAccounts,
-        IInAppNotificationService inAppNotifications,
         IOrderNotificationService orderNotifications,
         OwnStockHolds ownHolds,
         PlacedOrders placedOrders,
@@ -60,7 +58,6 @@ internal sealed class CheckoutService : ICheckoutService
         _clock = clock;
         _payments = payments;
         _guestAccounts = guestAccounts;
-        _inAppNotifications = inAppNotifications;
         _orderNotifications = orderNotifications;
         _logger = logger;
     }
@@ -129,13 +126,7 @@ internal sealed class CheckoutService : ICheckoutService
 
     public async Task RequestCheckoutOtpAsync(string email, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(email))
-            throw new InvalidOperationException("Email is required.");
-
         var normalized = email.Trim().ToLowerInvariant();
-        if (!IsValidEmail(normalized))
-            throw new InvalidOperationException("Please enter a valid email address.");
-
         await OtpMailer.SendAsync(
             _otp,
             _email,
@@ -149,13 +140,7 @@ internal sealed class CheckoutService : ICheckoutService
 
     public async Task<CheckoutEmailStatusResponse> GetCheckoutEmailStatusAsync(string email, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(email))
-            throw new InvalidOperationException("Email is required.");
-
         var normalized = email.Trim().ToLowerInvariant();
-        if (!IsValidEmail(normalized))
-            throw new InvalidOperationException("Please enter a valid email address.");
-
         var hasPreviousOrder = await HasPreviousOrderAsync(normalized, cancellationToken);
         var accountExists = await _otp.IsEmailVerifiedAsync(normalized, OtpPurpose.Checkout, cancellationToken)
             && await _db.Users.AsNoTracking()
@@ -181,7 +166,7 @@ internal sealed class CheckoutService : ICheckoutService
         _otp.VerifyOtpAsync(email, otp, OtpPurpose.Checkout, cancellationToken);
 
     public async Task<PaymentMethodsResponse> GetPaymentMethodsAsync(
-        double orderTotal,
+        decimal orderTotal,
         string? userId,
         CancellationToken cancellationToken = default)
     {
@@ -218,7 +203,7 @@ internal sealed class CheckoutService : ICheckoutService
     /// </summary>
     private async Task EnsurePaymentMethodAllowedAsync(
         string paymentMethod,
-        double orderTotal,
+        decimal orderTotal,
         string? userId,
         CancellationToken cancellationToken)
     {
@@ -257,8 +242,6 @@ internal sealed class CheckoutService : ICheckoutService
         CreateOrderRequest request,
         CancellationToken cancellationToken = default)
     {
-        ValidateOrderRequest(request);
-
         if (request.CheckoutKey is not { } key)
             return await PlaceOrderAsync(userId, guestCartId, request, cancellationToken);
 
@@ -337,7 +320,7 @@ internal sealed class CheckoutService : ICheckoutService
         var now = _clock.Now;
 
         // A sale can end while the customer is checking out. They agree to the new total first.
-        if (request.ExpectedTotal is { } shown && Math.Abs(shown - total) > 0.01)
+        if (request.ExpectedTotal is { } shown && Math.Abs(shown - total) >= 0.01m)
             throw new InvalidOperationException("The total has changed. Please check the new amount and try again.");
 
         // Validate before any side effects (guest account creation, order rows).
@@ -374,7 +357,7 @@ internal sealed class CheckoutService : ICheckoutService
 
         var (orderStatus, paymentStatus) = await ResolveStatusesAsync(orderUserId, cancellationToken);
         var paymentMethod = NormalizePaymentMethod(request.PaymentMethod);
-        var isOnlinePayment = IsOnlinePayment(paymentMethod);
+        var isOnlinePayment = OrderRules.IsOnlineMethod(paymentMethod);
 
         if (isOnlinePayment && await IsCompanyUserAsync(orderUserId, cancellationToken))
             throw new InvalidOperationException("This email belongs to a company account. Please sign in to place the order.");
@@ -498,20 +481,7 @@ internal sealed class CheckoutService : ICheckoutService
             await _otp.ConsumeVerificationAsync(email, OtpPurpose.Checkout, cancellationToken);
         }
 
-        try
-        {
-            await _inAppNotifications.NotifyAdminsAsync(
-                "New Order Received",
-                $"New order #{order.Id} has been placed by {order.Name}. Total: AED {order.OrderTotal:N2}",
-                "Order",
-                order.Id,
-                cancellationToken: cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to create in-app notification for order #{OrderId}", order.Id);
-        }
-
+        // An online order is announced once it is paid.
         PaymentInitiationResult? paymentInit = null;
         if (isOnlinePayment)
         {
@@ -531,21 +501,11 @@ internal sealed class CheckoutService : ICheckoutService
         else
         {
             await _cart.ClearCartAsync(userId, guestCartId, cancellationToken);
-            try
-            {
-                await _orderNotifications.SendOrderConfirmationAsync(order.Id, cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to send order confirmation for order #{OrderId}", order.Id);
-            }
+            await _orderNotifications.AnnounceOrderAsync(order.Id, cancellationToken);
         }
 
         return await _placedOrders.RememberAsync(order, paymentInit, accountCreated, accountLinked, cancellationToken);
     }
-
-    private static bool IsOnlinePayment(string paymentMethod) =>
-        paymentMethod is PaymentMethods.Geidea or PaymentMethods.Tamara or PaymentMethods.Tabby;
 
     private static string NormalizePaymentMethod(string method)
     {
@@ -581,26 +541,6 @@ internal sealed class CheckoutService : ICheckoutService
         return (OrderStatuses.Pending, PaymentStatuses.Pending);
     }
 
-    private static void ValidateOrderRequest(CreateOrderRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.Name))
-            throw new InvalidOperationException("Name is required.");
-        if (string.IsNullOrWhiteSpace(request.Email))
-            throw new InvalidOperationException("Email is required.");
-        if (!IsValidEmail(request.Email.Trim().ToLowerInvariant()))
-            throw new InvalidOperationException("Please enter a valid email address.");
-        if (string.IsNullOrWhiteSpace(request.PhoneNumber))
-            throw new InvalidOperationException("Phone number is required.");
-        if (string.IsNullOrWhiteSpace(request.StreetAddress))
-            throw new InvalidOperationException("Street address is required.");
-        if (request.CityId <= 0)
-            throw new InvalidOperationException("City is required.");
-        if (string.IsNullOrWhiteSpace(request.PaymentMethod))
-            throw new InvalidOperationException("Payment method is required.");
-        if (request.CheckoutKey is { } key && !(key.Length is >= 16 and <= 64 && key.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
-            throw new InvalidOperationException("Invalid checkout key.");
-    }
-
     private async Task<Contracts.Cart.CartResponse> RequireNonEmptyCartAsync(
         string? userId,
         string? guestCartId,
@@ -609,6 +549,8 @@ internal sealed class CheckoutService : ICheckoutService
         var cart = await _cart.GetCartAsync(userId, guestCartId, cancellationToken);
         if (cart.Items.Count == 0)
             throw new InvalidOperationException("Your cart is empty.");
+        if (cart.Items.Any(i => i.Quantity < 1))
+            throw new InvalidOperationException("Quantity must be at least 1.");
 
         return cart;
     }
@@ -650,7 +592,7 @@ internal sealed class CheckoutService : ICheckoutService
 
     private async Task<DeliveryQuote> QuoteDeliveryAsync(
         IReadOnlyList<Contracts.Cart.CartItemDto> items,
-        double subtotal,
+        decimal subtotal,
         City city,
         RemoteArea? remoteArea,
         CancellationToken cancellationToken)
@@ -705,7 +647,4 @@ internal sealed class CheckoutService : ICheckoutService
                 : products.GetValueOrDefault(i.ProductId, DeliveryLine.Missing))
             .ToList();
     }
-
-    private static bool IsValidEmail(string email) =>
-        email.Contains('@') && email.Contains('.') && email.Length >= 5;
 }

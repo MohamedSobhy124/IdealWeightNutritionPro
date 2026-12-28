@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.RateLimiting;
@@ -29,10 +28,11 @@ public static class RateLimitingExtensions
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (rejected, cancellationToken) =>
             {
-                var response = rejected.HttpContext.Response;
-                if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait))
-                    response.Headers.RetryAfter = Math.Ceiling(wait.TotalSeconds).ToString(CultureInfo.InvariantCulture);
-                await response.WriteAsJsonAsync(new { message = TooManyRequests }, cancellationToken);
+                rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait);
+                await ApiError.Of(
+                        StatusCodes.Status429TooManyRequests, TooManyRequests,
+                        retryAfterSeconds: (int)Math.Ceiling(wait.TotalSeconds))
+                    .WriteAsync(rejected.HttpContext, cancellationToken);
             };
 
             foreach (var (policy, permits) in PerMinute)

@@ -18,7 +18,7 @@ internal static class PaymentOwnership
     public static async Task<bool> GeideaPaymentIsTakenAsync(
         this AppDbContext db, OrderHeader order, string? geideaOrderId, CancellationToken cancellationToken)
     {
-        var amount = (decimal)order.OrderTotal;
+        var amount = order.OrderTotal;
         return await db.ServicePurchases.AnyAsync(
                 p => p.Id == order.Id
                     && p.GatewayReference == null
@@ -33,13 +33,12 @@ internal static class PaymentOwnership
     public static async Task<bool> GeideaPaymentIsTakenAsync(
         this AppDbContext db, ServicePurchase purchase, string? geideaOrderId, CancellationToken cancellationToken)
     {
-        var amount = (double)purchase.AmountPaid;
-        var tolerance = (double)Tolerance;
+        var amount = purchase.AmountPaid;
         return (purchase.GatewayReference is null
                 && await db.OrderHeaders.AnyAsync(
                     o => o.Id == purchase.Id
                         && o.PaymentMethod == PaymentMethods.Geidea
-                        && o.OrderTotal >= amount - tolerance && o.OrderTotal <= amount + tolerance,
+                        && o.OrderTotal >= amount - Tolerance && o.OrderTotal <= amount + Tolerance,
                     cancellationToken))
             || (geideaOrderId is not null
                 && (await db.OrderHeaders.AnyAsync(o => o.GatewayOrderId == geideaOrderId, cancellationToken)

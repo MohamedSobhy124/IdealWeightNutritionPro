@@ -221,9 +221,9 @@ public sealed class CancelReturnEndpoint : Endpoint<CancelReturnRequest, ReturnA
 
 public sealed class RefundOrderEndpoint : Endpoint<RefundOrderRequest, RefundOrderResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public RefundOrderEndpoint(IAdminOrderService orders) => _orders = orders;
+    public RefundOrderEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {
@@ -253,9 +253,9 @@ public sealed class RefundOrderEndpoint : Endpoint<RefundOrderRequest, RefundOrd
 
 public sealed class ResolveRefundEndpoint : Endpoint<ResolveRefundRequest, RefundOrderResponse>
 {
-    private readonly IAdminOrderService _orders;
+    private readonly IAdminOrderActionService _orders;
 
-    public ResolveRefundEndpoint(IAdminOrderService orders) => _orders = orders;
+    public ResolveRefundEndpoint(IAdminOrderActionService orders) => _orders = orders;
 
     public override void Configure()
     {

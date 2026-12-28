@@ -3,6 +3,7 @@ using IdealWeightNutrition.Contracts.Cart;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Infrastructure.Persistence;
+using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
@@ -39,24 +40,22 @@ internal sealed class PromoCodeService : IPromoCodeService
         if (eligibleSubtotal <= 0)
             return Invalid("No items in your cart are eligible for this promo code.");
 
-        if (promo.MinimumOrderAmount is > 0 && (decimal)eligibleSubtotal < promo.MinimumOrderAmount)
+        if (promo.MinimumOrderAmount is > 0 && eligibleSubtotal < promo.MinimumOrderAmount)
         {
             return Invalid($"Minimum order amount of {promo.MinimumOrderAmount:0.##} AED is required for eligible items.");
         }
 
-        var discount = CalculateDiscount(promo, (decimal)eligibleSubtotal);
+        var discount = CalculateDiscount(promo, eligibleSubtotal);
         return discount <= 0
             ? Invalid("This promo code does not apply to your cart.")
             : Valid(promo, discount, PromoShares.Split(
                 discount,
-                lines.Select(l => IsEligible(l, promo) ? (decimal)(l.UnitPrice * l.Quantity) : 0).ToList()));
+                lines.Select(l => IsEligible(l, promo) ? l.UnitPrice * l.Quantity : 0).ToList()));
     }
 
     public async Task<PromoValidationResult> ValidateForServiceAsync(
         string code,
-        int serviceId,
-        decimal amount,
-        bool isDiscounted,
+        PromoServiceLine service,
         PromoCustomer customer,
         CancellationToken cancellationToken = default)
     {
@@ -68,16 +67,20 @@ internal sealed class PromoCodeService : IPromoCodeService
         if (promo is null)
             return Invalid(refusal!);
 
-        if (promo.ExcludeAllServices || promo.ExcludedServiceSubscriptions.Any(e => e.ServiceSubscriptionId == serviceId))
+        // An offer of this service that needs this code takes the place of the code's own discount and exclusions.
+        decimal? offerPrice = service.PricesWithCode.TryGetValue(promo.Id, out var price) ? price : null;
+
+        if (offerPrice is null
+            && (promo.ExcludeAllServices || promo.ExcludedServiceSubscriptions.Any(e => e.ServiceSubscriptionId == service.Id)))
             return Invalid("This promo code does not apply to this service.");
 
-        if (promo.ExcludeDiscountedItems && isDiscounted)
+        if (offerPrice is null ? promo.ExcludeDiscountedItems && service.Price < service.ListPrice : offerPrice >= service.Price)
             return Invalid("This promo code does not apply to services that are already on offer.");
 
-        if (promo.MinimumOrderAmount is > 0 && amount < promo.MinimumOrderAmount)
+        if (promo.MinimumOrderAmount is > 0 && service.Price < promo.MinimumOrderAmount)
             return Invalid($"Minimum amount of AED {promo.MinimumOrderAmount:0.##} is required.");
 
-        var discount = CalculateDiscount(promo, amount);
+        var discount = service.Price - offerPrice ?? CalculateDiscount(promo, service.Price);
         return discount <= 0 ? Invalid("This promo code does not apply.") : Valid(promo, discount);
     }
 
@@ -306,14 +309,14 @@ internal sealed class PromoCodeService : IPromoCodeService
         {
             IsValid = true,
             Message = "Promo code applied.",
-            DiscountAmount = (double)discount,
+            DiscountAmount = discount,
             LineDiscounts = lineDiscounts ?? [],
             Promo = new CartPromoDto
             {
                 Id = promo.Id,
                 Code = promo.Code,
                 Description = promo.Description,
-                DiscountAmount = (double)discount
+                DiscountAmount = discount
             }
         };
 
@@ -326,7 +329,7 @@ internal sealed class PromoCodeService : IPromoCodeService
         if (promo.MaximumDiscountAmount is > 0)
             discount = Math.Min(discount, promo.MaximumDiscountAmount.Value);
 
-        return Math.Min(Math.Round(discount, 2, MidpointRounding.AwayFromZero), amount);
+        return Math.Min(Prices.Round(discount), amount);
     }
 
     private static bool IsEligible(PromoCartLine line, PromoCode promo)

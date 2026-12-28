@@ -64,5 +64,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         });
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        MoneyTypeMapping.Apply(modelBuilder);
     }
 }

@@ -1,0 +1,6 @@
+{
+  "Method": "POST",
+  "Path": "/api/v2/payments/tabby-payment/close",
+  "Authorization": "Bearer tabby-secret-key",
+  "Body": null
+}

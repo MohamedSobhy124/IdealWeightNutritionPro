@@ -44,7 +44,7 @@ internal sealed class AdminDashboardService : IAdminDashboardService
                         && (o.PaymentStatus == PaymentStatuses.Paid
                             || o.PaymentStatus == PaymentStatuses.PartiallyRefunded
                             || o.PaymentStatus == PaymentStatuses.Refunded))
-                    .Sum(o => (double?)o.OrderTotal),
+                    .Sum(o => (decimal?)o.OrderTotal),
                 RefundedToday = _db.OrderRefunds
                     .Where(r => r.Status == OrderRefundStatuses.Succeeded
                         && r.CompletedAt >= todayStart && r.CompletedAt < tomorrowStart)
@@ -105,7 +105,7 @@ internal sealed class AdminDashboardService : IAdminDashboardService
         return new AdminDashboardDto
         {
             OrdersToday = counts.OrdersToday,
-            RevenueToday = Math.Round((counts.ReceivedToday ?? 0) - (double)(counts.RefundedToday ?? 0), 2),
+            RevenueToday = (counts.ReceivedToday ?? 0) - (counts.RefundedToday ?? 0),
             PendingReturns = counts.PendingReturns,
             ActiveReturns = counts.ActiveReturns,
             LowStockProducts = counts.LowStock,
@@ -119,7 +119,7 @@ internal sealed class AdminDashboardService : IAdminDashboardService
             PendingStockNotifications = counts.PendingStockNotifications,
             ServicePurchasesTotal = servicePurchaseCounts.Sum(c => c.Count),
             ServicePurchasesPending = CountPurchases("Pending"),
-            ServicePurchasesApproved = CountPurchases("Approved"),
+            ServicePurchasesApproved = CountPurchases(ServicePayments.Approved),
             ServicePurchasesRejected = CountPurchases("Rejected"),
             OrdersTotal = orderStatusCounts.Sum(c => c.Count),
             OrdersReadyToProcess = counts.ReadyToProcess,

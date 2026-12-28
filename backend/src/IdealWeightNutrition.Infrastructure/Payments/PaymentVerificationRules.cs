@@ -60,6 +60,14 @@ public static class PaymentVerificationRules
         return (true, result.Message);
     }
 
+    /// <summary>True only when Tabby itself says that the payment was rejected, cancelled or has expired.</summary>
+    public static bool TabbyIndicatesFailure(TappyPaymentStatusResponse result) =>
+        result is { Success: true, IsPaid: false, Status: { } status }
+        && (result.IsCancelled
+            || status.Contains("reject", StringComparison.OrdinalIgnoreCase)
+            || status.Contains("expire", StringComparison.OrdinalIgnoreCase)
+            || status.Contains("cancel", StringComparison.OrdinalIgnoreCase));
+
     // ---------------------------------------------------------------- Tamara
 
     /// <summary>
@@ -128,6 +136,13 @@ public static class PaymentVerificationRules
         apiCallSucceeded
         && !string.IsNullOrEmpty(orderReferenceId)
         && string.Equals(orderReferenceId.Trim(), expectedReference, StringComparison.Ordinal);
+
+    /// <summary>The customer finished at Tamara; the payment may still need our authorisation.</summary>
+    public static bool TamaraIndicatesApproved(string? status) =>
+        status?.Contains("approved", StringComparison.OrdinalIgnoreCase) == true || TamaraIndicatesAuthorised(status);
+
+    public static bool TamaraIndicatesAuthorised(string? status) =>
+        status?.Contains("authorised", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// A cancellation is acted on only when Tamara's own API (not the webhook body) says the

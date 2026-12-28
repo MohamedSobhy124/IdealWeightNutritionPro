@@ -6,7 +6,7 @@ public sealed class CityDto
     public required string Name { get; init; }
     public string? NameAr { get; init; }
     public required string Emirate { get; init; }
-    public required double DeliveryCharge { get; init; }
+    public required decimal DeliveryCharge { get; init; }
 }
 
 public sealed class RemoteAreaDto
@@ -15,7 +15,7 @@ public sealed class RemoteAreaDto
     public required int CityId { get; init; }
     public required string Name { get; init; }
     public string? NameAr { get; init; }
-    public required double DeliveryCharge { get; init; }
+    public required decimal DeliveryCharge { get; init; }
 }
 
 public sealed class ShippingQuoteRequest
@@ -26,23 +26,23 @@ public sealed class ShippingQuoteRequest
 
 public sealed class ShippingQuoteResponse
 {
-    public required double Subtotal { get; init; }
-    public double Discount { get; init; }
-    public required double Shipping { get; init; }
-    public required double Total { get; init; }
+    public required decimal Subtotal { get; init; }
+    public decimal Discount { get; init; }
+    public required decimal Shipping { get; init; }
+    public required decimal Total { get; init; }
     public required string CityName { get; init; }
     public string? AreaName { get; init; }
 
     /// <summary>Delivery charge before any free-delivery rule (city or remote-area charge).</summary>
-    public double BaseShipping { get; init; }
+    public decimal BaseShipping { get; init; }
     /// <summary>The order currently ships for free.</summary>
     public bool IsFreeDelivery { get; init; }
     /// <summary>Every item in the cart allows free delivery, so a threshold applies.</summary>
     public bool FreeDeliveryAvailable { get; init; }
     /// <summary>Subtotal (before promo discount) needed for free delivery; null when not available.</summary>
-    public double? FreeDeliveryThreshold { get; init; }
+    public decimal? FreeDeliveryThreshold { get; init; }
     /// <summary>How much more subtotal unlocks free delivery; 0 when already free or not available.</summary>
-    public double AmountRemainingForFreeDelivery { get; init; }
+    public decimal AmountRemainingForFreeDelivery { get; init; }
 }
 
 public sealed class CheckoutOtpRequest
@@ -86,7 +86,7 @@ public sealed class CreateOrderRequest
     public bool LinkToExistingAccount { get; init; }
 
     /// <summary>The total the customer was shown. The order is refused when the real one is different.</summary>
-    public double? ExpectedTotal { get; init; }
+    public decimal? ExpectedTotal { get; init; }
 
     /// <summary>
     /// A random value for this order (16 to 64 letters, digits or dashes). Sending the same order again
@@ -100,7 +100,7 @@ public sealed class CreateOrderResponse
     public required int OrderId { get; init; }
     public required string OrderStatus { get; init; }
     public required string PaymentStatus { get; init; }
-    public required double OrderTotal { get; init; }
+    public required decimal OrderTotal { get; init; }
     public string? PaymentMethod { get; init; }
     public bool RequiresPaymentAction { get; init; }
     public string? PaymentSessionId { get; init; }

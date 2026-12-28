@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using IdealWeightNutrition.Application.Abstractions;
 using IdealWeightNutrition.Domain.Catalogue;
@@ -5,14 +6,13 @@ using IdealWeightNutrition.Domain.Checkout;
 using IdealWeightNutrition.Domain.Constants;
 using IdealWeightNutrition.Domain.Identity;
 using IdealWeightNutrition.Domain.Promotions;
-using IdealWeightNutrition.Infrastructure.Options;
+using IdealWeightNutrition.Domain.Services;
+using IdealWeightNutrition.Infrastructure.Payments;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
-using IdealWeightNutrition.Utility;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.Logging.Abstractions;
-using MsOptions = Microsoft.Extensions.Options.Options;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace IdealWeightNutrition.Application.Tests.Payments;
 
@@ -48,7 +48,25 @@ public sealed class LocalDbFixture : IAsyncLifetime
             System.Text.RegularExpressions.RegexOptions.Multiline);
         foreach (var batch in batches.Where(b => !string.IsNullOrWhiteSpace(b)))
             await db.Database.ExecuteSqlRawAsync(batch);
+
+        // Every database test can also run on the columns as they are before 2026-12-money-columns.sql.
+        if (Environment.GetEnvironmentVariable("IWN_TEST_FLOAT_MONEY") == "1")
+            await UseFloatMoneyAsync(db);
     }
+
+    /// <summary>The types the amounts have in the older database.</summary>
+    internal static Task UseFloatMoneyAsync(AppDbContext db) => db.Database.ExecuteSqlRawAsync("""
+        ALTER TABLE Products ALTER COLUMN Price float NOT NULL;
+        ALTER TABLE Products ALTER COLUMN ListPrice float NOT NULL;
+        ALTER TABLE Products ALTER COLUMN FreeDeliveryMinimumAmount float NOT NULL;
+        ALTER TABLE ComboOffers ALTER COLUMN FreeDeliveryMinimumAmount float NOT NULL;
+        ALTER TABLE Cities ALTER COLUMN DeliveryCharge float NOT NULL;
+        ALTER TABLE RemoteAreas ALTER COLUMN DeliveryCharge float NOT NULL;
+        ALTER TABLE orderHeaders ALTER COLUMN OrderTotal float NOT NULL;
+        ALTER TABLE orderHeaders ALTER COLUMN OrderSubtotal float NULL;
+        ALTER TABLE orderHeaders ALTER COLUMN DiscountAmount float NULL;
+        ALTER TABLE orderDetails ALTER COLUMN Price float NOT NULL;
+        """);
 
     public async Task DisposeAsync()
     {
@@ -74,11 +92,12 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
 
         // Eight "requests" (return page, webhook, background job...) confirm at once,
         // each with its own DbContext like real scoped requests.
+        var messages = NoOp<IOrderNotificationService>.Create();
         var attempts = Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
         {
             await using var db = _fixture.CreateContext();
             var order = await db.OrderHeaders.SingleAsync(o => o.Id == seed.OrderId);
-            await CreatePaymentService(db).MarkPaidAndFulfillAsync(order, null, null, CancellationToken.None);
+            await Settlement(db, messages).MarkPaidAsync(order, null, null, CancellationToken.None);
         }));
         await Task.WhenAll(attempts);
 
@@ -90,6 +109,33 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
         Assert.Equal(1, await check.PromoCodeUsages.CountAsync(u => u.OrderId == seed.OrderId));
         Assert.Equal(1, (await check.PromoCodes.AsNoTracking().SingleAsync(p => p.Id == seed.PromoId)).TimesUsed);
         Assert.Equal(1, await check.OrderAuditLogs.CountAsync(a => a.OrderHeaderId == seed.OrderId && a.Action == "Payment Confirmed"));
+        // Staff and the customer hear about it once, now that it is paid.
+        var (method, args) = Assert.Single(NoOp<IOrderNotificationService>.Calls(messages));
+        Assert.Equal((nameof(IOrderNotificationService.AnnounceOrderAsync), seed.OrderId), (method, args[0]));
+    }
+
+    [Fact]
+    public async Task A_paid_service_is_announced_once()
+    {
+        await using var db = _fixture.CreateContext();
+        var purchase = new ServicePurchase
+        {
+            ServiceSubscription = new ServiceSubscription { Title = "Plan", Price = 100 }, GuestName = "G", TotalAmount = 100, AmountPaid = 100,
+            PaymentStatus = PaymentStatuses.Pending, Status = "Active", PurchaseDate = DateTime.UtcNow
+        };
+        db.ServicePurchases.Add(purchase);
+        await db.SaveChangesAsync();
+        var messages = NoOp<IOrderNotificationService>.Create();
+
+        await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
+        {
+            await using var own = _fixture.CreateContext();
+            await Services(own, messages).GetRequiredService<ServicePurchasePayments>().MarkPaidAsync(
+                await own.ServicePurchases.SingleAsync(p => p.Id == purchase.Id), CancellationToken.None);
+        })));
+
+        var (method, args) = Assert.Single(NoOp<IOrderNotificationService>.Calls(messages));
+        Assert.Equal((nameof(IOrderNotificationService.AnnounceServicePurchaseAsync), purchase.Id), (method, args[0]));
     }
 
     [Fact]
@@ -105,11 +151,11 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
         await using (var webhookDb = _fixture.CreateContext())
         {
             var order = await webhookDb.OrderHeaders.SingleAsync(o => o.Id == seed.OrderId);
-            await CreatePaymentService(webhookDb).MarkPaidAndFulfillAsync(order, null, null, CancellationToken.None);
+            await Settlement(webhookDb).MarkPaidAsync(order, null, null, CancellationToken.None);
         }
 
         // ...and the job, still holding its stale copy, tries to cancel it.
-        await CreatePaymentService(jobDb).CancelUnpaidOrderAsync(staleOrder, CancellationToken.None, "test: expired");
+        await Settlement(jobDb).CancelUnpaidAsync(staleOrder, CancellationToken.None, "test: expired");
 
         await using var check = _fixture.CreateContext();
         var stored = await check.OrderHeaders.AsNoTracking().SingleAsync(o => o.Id == seed.OrderId);
@@ -127,7 +173,7 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
         await using (var db = _fixture.CreateContext())
         {
             var order = await db.OrderHeaders.SingleAsync(o => o.Id == seed.OrderId);
-            await CreatePaymentService(db).MarkPaidAndFulfillAsync(order, null, null, CancellationToken.None);
+            await Settlement(db).MarkPaidAsync(order, null, null, CancellationToken.None);
         }
 
         await using var check = _fixture.CreateContext();
@@ -148,7 +194,7 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
         await using (var db = _fixture.CreateContext())
         {
             var order = await db.OrderHeaders.SingleAsync(o => o.Id == seed.OrderId);
-            await CreatePaymentService(db).MarkPaidAndFulfillAsync(order, null, null, CancellationToken.None);
+            await Settlement(db).MarkPaidAsync(order, null, null, CancellationToken.None);
         }
 
         await using var check = _fixture.CreateContext();
@@ -180,7 +226,7 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
         await using (var db = _fixture.CreateContext())
         {
             var order = await db.OrderHeaders.SingleAsync(o => o.Id == seed.OrderId);
-            await CreatePaymentService(db).CancelUnpaidOrderAsync(order, CancellationToken.None, "test: expired");
+            await Settlement(db).CancelUnpaidAsync(order, CancellationToken.None, "test: expired");
         }
 
         await using var after = _fixture.CreateContext();
@@ -274,31 +320,11 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
     private static Task<int> StockAsync(AppDbContext db, int productId) =>
         db.Products.AsNoTracking().Where(p => p.Id == productId).Select(p => p.StockQuantity).SingleAsync();
 
-    private static PaymentService CreatePaymentService(AppDbContext db)
-    {
-        var clock = new FixedClock();
-        return new PaymentService(
-            db,
-            NoOp<ICartService>.Create(),
-            new InventoryService(
-                db,
-                clock,
-                NoOp<IAdminNotificationService>.Create(),
-                NoOp<IStockNotificationFulfillmentService>.Create(),
-                null!,
-                NullLogger<InventoryService>.Instance),
-            new PromoCodeService(db, clock),
-            clock,
-            MsOptions.Create(new GeideaSettings()),
-            MsOptions.Create(new TamaraSettings()),
-            MsOptions.Create(new TappySettings()),
-            MsOptions.Create(new AppUrlOptions()),
-            MsOptions.Create(new PaymentVerificationOptions()),
-            NoOp<IOrderNotificationService>.Create(),
-            NullLogger<PaymentService>.Instance,
-            new OrderAccessTokenService(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider()),
-            NoOp<IAdminNotificationService>.Create());
-    }
+    private static ServiceProvider Services(AppDbContext db, IOrderNotificationService? messages = null) =>
+        TestPayments.Create(db, with => with.AddSingleton(messages ?? NoOp<IOrderNotificationService>.Create()));
+
+    private static OrderSettlement Settlement(AppDbContext db, IOrderNotificationService? messages = null) =>
+        Services(db, messages).GetRequiredService<OrderSettlement>();
 
     private sealed class FixedClock : IDateTimeProvider
     {
@@ -310,10 +336,16 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
 /// <summary>Interface stand-in whose methods do nothing and return completed tasks / defaults.</summary>
 public class NoOp<T> : DispatchProxy where T : class
 {
+    private readonly ConcurrentQueue<(string Method, object?[] Args)> _calls = new();
+
     public static T Create() => DispatchProxy.Create<T, NoOp<T>>();
+
+    /// <summary>What a stand-in was asked to do.</summary>
+    public static IReadOnlyList<(string Method, object?[] Args)> Calls(T stub) => [.. ((NoOp<T>)(object)stub)._calls];
 
     protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
     {
+        _calls.Enqueue((targetMethod!.Name, args ?? []));
         var returnType = targetMethod!.ReturnType;
         if (returnType == typeof(void))
             return null;

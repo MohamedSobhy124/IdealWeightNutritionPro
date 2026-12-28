@@ -85,12 +85,6 @@ public sealed class TrackOrderEndpoint : Endpoint<TrackOrderRequest, TrackOrderR
 
     public override async Task HandleAsync(TrackOrderRequest req, CancellationToken ct)
     {
-        if (req.OrderId <= 0 || string.IsNullOrWhiteSpace(req.Email))
-        {
-            ThrowError("Order id and email are required.", StatusCodes.Status400BadRequest);
-            return;
-        }
-
         await _orders.ResendOrderLinkAsync(req, ct);
 
         await Send.ResponseAsync(

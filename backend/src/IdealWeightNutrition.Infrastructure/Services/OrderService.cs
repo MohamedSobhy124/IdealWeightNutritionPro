@@ -152,7 +152,7 @@ internal sealed class OrderService : IOrderService
 
         try
         {
-            await _notifications.SendOrderConfirmationAsync(order.Id, cancellationToken);
+            await _notifications.SendOrderLinkAsync(order.Id, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -187,13 +187,12 @@ internal sealed class OrderService : IOrderService
                 Quantity = d.Count,
                 UnitPrice = d.Price,
                 LineTotal = d.Price * d.Count,
-                PromoDiscount = (double)promoShares[d.Id]
+                PromoDiscount = promoShares[d.Id]
             };
         }).ToList();
 
-        var subtotal = order.OrderSubtotal ?? items.Sum(i => i.LineTotal);
+        var amounts = OrderAmounts.Of(order);
         var hasActiveReturn = (await ActiveReturnOrderIdsAsync([order.Id], cancellationToken)).Count > 0;
-        var shipping = Math.Max(0, order.OrderTotal - subtotal + (order.DiscountAmount ?? 0));
 
         return new OrderDto
         {
@@ -203,8 +202,8 @@ internal sealed class OrderService : IOrderService
             PaymentStatus = order.PaymentStatus ?? "Pending",
             PaymentMethod = order.PaymentMethod,
             OrderTotal = order.OrderTotal,
-            OrderSubtotal = subtotal,
-            Shipping = shipping,
+            OrderSubtotal = amounts.Goods,
+            Shipping = amounts.Delivery,
             Name = order.Name,
             Email = order.Email,
             PhoneNumber = order.PhoneNumber,

@@ -247,7 +247,7 @@ export class ServiceCheckoutPageComponent implements OnInit {
   sendOtp(): void {
     this.otpBusy.set(true);
     this.checkout.sendOtp(this.email.trim()).subscribe({
-      next: (res) => {
+      next: () => {
         this.resendCooldown.start(OTP_RESEND_SECONDS);
         this.otpMessage.set(this.t('otpCodeSent'));
         this.otpBusy.set(false);

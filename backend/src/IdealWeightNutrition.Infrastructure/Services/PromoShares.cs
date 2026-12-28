@@ -1,24 +1,34 @@
 using IdealWeightNutrition.Domain.Checkout;
+using IdealWeightNutrition.Utility;
 
 namespace IdealWeightNutrition.Infrastructure.Services;
 
 /// <summary>Which part of a promo discount belongs to which line, so a return gives back what was paid.</summary>
 internal static class PromoShares
 {
-    /// <summary>Shares the discount out in proportion to the amounts. The shares add up to it exactly.</summary>
-    public static IReadOnlyList<decimal> Split(decimal discount, IReadOnlyList<decimal> amounts)
-    {
-        var total = amounts.Sum();
-        if (total <= 0 || discount <= 0)
-            return amounts.Select(_ => 0m).ToList();
+    /// <summary>Shares the discount out in proportion to the amounts. No share is more than its amount.</summary>
+    public static IReadOnlyList<decimal> Split(decimal discount, IReadOnlyList<decimal> amounts) =>
+        Share(Math.Clamp(discount, 0, Math.Max(0, amounts.Sum())), amounts);
 
-        discount = Math.Min(discount, total);
-        var shares = new List<decimal>(amounts.Count);
-        decimal amountSoFar = 0, sharedSoFar = 0;
-        foreach (var amount in amounts)
+    /// <summary>
+    /// Shares an amount out in proportion to the weights, or evenly when they are all zero. The shares
+    /// add up to it exactly.
+    /// </summary>
+    public static IReadOnlyList<decimal> Share(decimal amount, IReadOnlyList<decimal> weights)
+    {
+        var total = weights.Sum();
+        if (total <= 0)
         {
-            amountSoFar += amount;
-            var share = Round(discount * amountSoFar / total) - sharedSoFar;
+            weights = weights.Select(_ => 1m).ToList();
+            total = weights.Count;
+        }
+
+        var shares = new List<decimal>(weights.Count);
+        decimal weightSoFar = 0, sharedSoFar = 0;
+        foreach (var weight in weights)
+        {
+            weightSoFar += weight;
+            var share = Prices.Round(amount * weightSoFar / total) - sharedSoFar;
             sharedSoFar += share;
             shares.Add(share);
         }
@@ -35,7 +45,7 @@ internal static class PromoShares
     {
         var lines = details.OrderBy(d => d.Id).ToList();
         var amounts = lines.Select(LineAmount).ToList();
-        var discount = Math.Min(Round((decimal)(order.DiscountAmount ?? 0)), amounts.Sum());
+        var discount = Math.Min(Prices.Round(order.DiscountAmount ?? 0), amounts.Sum());
 
         var recorded = lines.Select(d => d.PromoCodeDiscountAmount ?? 0).ToList();
         var isUsable = recorded.Sum() == discount && recorded.Zip(amounts).All(p => p.First >= 0 && p.First <= p.Second);
@@ -45,9 +55,7 @@ internal static class PromoShares
 
     /// <summary>What the customer paid for some units of a line.</summary>
     public static decimal PaidFor(OrderDetail line, decimal lineDiscount, int units) =>
-        Round((decimal)line.Price * units) - Round(lineDiscount * units / line.Count);
+        Prices.Round(line.Price * units) - Prices.Round(lineDiscount * units / line.Count);
 
-    private static decimal LineAmount(OrderDetail line) => Round((decimal)line.Price * line.Count);
-
-    private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    private static decimal LineAmount(OrderDetail line) => Prices.Round(line.Price * line.Count);
 }

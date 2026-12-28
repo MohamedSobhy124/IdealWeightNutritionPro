@@ -7,13 +7,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
-import { CatalogueService } from '../../core/services/catalogue.service';
 import { CheckoutDraftService, cartContents } from '../../core/services/checkout-draft.service';
 import { CheckoutService } from '../../core/services/checkout.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { IwnCurrencyPipe } from '../../core/pipes/iwn-currency.pipe';
-import { cartPriceChange } from '../../core/utils/cart-price-change';
-import { formatIwnCurrency } from '../../core/utils/iwn-currency';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { paymentMethodLabelKey, paymentUnavailableReasonKey } from '../../core/i18n/payment-labels';
 import {
@@ -29,6 +26,8 @@ import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '
 
 import { CartItem, CartResponse } from '../../core/models/cart.models';
 import { UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiPageHeaderComponent, UiSheetSelectComponent, UiSkeletonComponent } from '../../shared/ui';
+import { CheckoutStep, CheckoutStepsComponent } from './checkout-steps.component';
+import { CheckoutSummaryComponent } from './checkout-summary.component';
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -59,14 +58,13 @@ type CopyKey = keyof typeof COPY;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterLink, FormsModule, NgTemplateOutlet, IwnCurrencyPipe, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiSheetSelectComponent],
+  imports: [RouterLink, FormsModule, NgTemplateOutlet, IwnCurrencyPipe, UiPageHeaderComponent, UiSkeletonComponent, UiEmptyStateComponent, UiFormFieldComponent, UiOtpInputComponent, UiSheetSelectComponent, CheckoutStepsComponent, CheckoutSummaryComponent],
   templateUrl: './checkout-page.component.html',
   styleUrl: './checkout-page.component.css',
 })
 export class CheckoutPageComponent implements OnInit {
   private readonly checkout = inject(CheckoutService);
   private readonly cartService = inject(CartService);
-  readonly catalogue = inject(CatalogueService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -126,7 +124,7 @@ export class CheckoutPageComponent implements OnInit {
   /** Set when Continue is pressed on a step that is still incomplete. */
   private readonly attemptedStep = signal<number | null>(null);
 
-  readonly checkoutSteps: { icon: string; labelKey: UiKey }[] = [
+  readonly checkoutSteps: CheckoutStep[] = [
     { icon: 'person', labelKey: 'checkoutStepContact' },
     { icon: 'local_shipping', labelKey: 'checkoutStepDelivery' },
     { icon: 'credit_card', labelKey: 'checkoutStepPayment' },
@@ -138,8 +136,6 @@ export class CheckoutPageComponent implements OnInit {
   readonly summaryOpen = signal(false);
   readonly cartItems = computed<CartItem[]>(() => this.cartService.cart()?.items ?? []);
   readonly appliedPromoCode = computed(() => this.cartService.cart()?.appliedPromo?.code ?? null);
-  /** Fill of the stepper line, 0-100. */
-  readonly stepProgress = computed(() => (this.checkoutStep() / (this.checkoutSteps.length - 1)) * 100);
   readonly stepCounter = computed(() =>
     this.c('stepOf')
       .replace('{n}', String(this.checkoutStep() + 1))
@@ -156,10 +152,6 @@ export class CheckoutPageComponent implements OnInit {
 
   c(key: CopyKey): string {
     return this.locale.pick(COPY[key].en, COPY[key].ar);
-  }
-
-  itemTitle(item: CartItem): string {
-    return this.locale.pick(item.title, item.titleAr);
   }
 
   paymentDescription(methodId: string): string {
@@ -188,21 +180,6 @@ export class CheckoutPageComponent implements OnInit {
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);
   }
-
-  /** 0–100: how close the subtotal is to the free-delivery threshold. */
-  readonly freeDeliveryProgress = computed(() => {
-    const q = this.quote();
-    const threshold = q?.freeDeliveryThreshold ?? 0;
-    if (!q?.freeDeliveryAvailable || threshold <= 0) return 100;
-    return Math.min(100, Math.max(0, Math.round((q.subtotal / threshold) * 100)));
-  });
-
-  readonly freeDeliveryRemainingText = computed(() =>
-    this.t('freeDeliveryRemaining').replace(
-      '{amount}',
-      formatIwnCurrency(this.quote()?.amountRemainingForFreeDelivery ?? 0, this.locale),
-    ),
-  );
 
   readonly cityOptions = computed(() => {
     this.locale.locale();
@@ -428,10 +405,6 @@ export class CheckoutPageComponent implements OnInit {
     });
   }
 
-  priceChange(item: CartItem): string {
-    return cartPriceChange(item, this.locale);
-  }
-
   private showCartTotals(cart: CartResponse): void {
     this.cartSubtotal.set(cart.subtotal);
     this.cartDiscount.set(cart.discount ?? 0);
@@ -593,7 +566,7 @@ export class CheckoutPageComponent implements OnInit {
     this.otpBusy.set(true);
     this.otpMessage.set(null);
     this.checkout.sendOtp(this.email).subscribe({
-      next: (res) => {
+      next: () => {
         this.resendCooldown.start(OTP_RESEND_SECONDS);
         this.otpMessage.set(this.t('otpCodeSent'));
         this.otpBusy.set(false);
@@ -611,7 +584,7 @@ export class CheckoutPageComponent implements OnInit {
     this.otpBusy.set(true);
     const normalized = this.normalizedEmail();
     this.checkout.verifyOtp(this.email, this.otp).subscribe({
-      next: (res) => {
+      next: () => {
         this.codeVerifiedFor.set(normalized);
         this.verifiedAt = Date.now();
         this.saveDraft();

@@ -2,7 +2,7 @@ namespace IdealWeightNutrition.Infrastructure.Delivery;
 
 /// <summary>Free-delivery settings of one cart line (a product or a combo offer).</summary>
 /// <param name="Found">False when the product/combo no longer exists; such a line never allows free delivery.</param>
-public sealed record DeliveryLine(bool Found, bool AllowFreeDelivery, double FreeDeliveryMinimumAmount)
+public sealed record DeliveryLine(bool Found, bool AllowFreeDelivery, decimal FreeDeliveryMinimumAmount)
 {
     public static readonly DeliveryLine Missing = new(false, false, 0);
 }
@@ -15,12 +15,12 @@ public sealed record DeliveryLine(bool Found, bool AllowFreeDelivery, double Fre
 /// <param name="FinalCharge">What the customer pays for delivery.</param>
 /// <param name="AmountRemainingForFree">How much more subtotal unlocks free delivery; 0 when free or not possible.</param>
 public sealed record DeliveryQuote(
-    double BaseCharge,
+    decimal BaseCharge,
     bool AllLinesAllowFree,
-    double? Threshold,
+    decimal? Threshold,
     bool IsFree,
-    double FinalCharge,
-    double AmountRemainingForFree);
+    decimal FinalCharge,
+    decimal AmountRemainingForFree);
 
 /// <summary>
 /// The single delivery-charge rule used by both the checkout quote and order creation.
@@ -33,7 +33,7 @@ public sealed record DeliveryQuote(
 /// </summary>
 public static class DeliveryCalculator
 {
-    public static DeliveryQuote Calculate(IReadOnlyCollection<DeliveryLine> lines, double subtotal, double baseCharge)
+    public static DeliveryQuote Calculate(IReadOnlyCollection<DeliveryLine> lines, decimal subtotal, decimal baseCharge)
     {
         baseCharge = Math.Max(0, baseCharge);
 
@@ -43,7 +43,7 @@ public static class DeliveryCalculator
 
         var threshold = Math.Max(0, lines.Max(l => l.FreeDeliveryMinimumAmount));
         var isFree = subtotal >= threshold;
-        var remaining = isFree ? 0 : Math.Round(threshold - subtotal, 2);
+        var remaining = isFree ? 0 : threshold - subtotal;
 
         return new DeliveryQuote(baseCharge, true, threshold, isFree, isFree ? 0 : baseCharge, remaining);
     }

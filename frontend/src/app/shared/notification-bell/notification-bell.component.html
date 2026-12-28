@@ -44,7 +44,7 @@
       </div>
 
       <!-- Body -->
-      @if (loading() && items().length === 0) {
+      @if (waitsForArabic() || (loading() && items().length === 0)) {
         <ul class="m-0 list-none p-2" aria-busy="true" [attr.aria-label]="t('loading')">
           @for (row of [1, 2, 3]; track row) {
             <li class="flex items-start gap-3 px-2 py-3">
@@ -83,13 +83,13 @@
 
                 <span class="min-w-0 flex-1">
                   <span class="flex items-start gap-2">
-                    <span class="line-clamp-2 flex-1 text-sm font-semibold leading-snug text-ink-900">{{ item.title }}</span>
+                    <span class="line-clamp-2 flex-1 text-sm font-semibold leading-snug text-ink-900">{{ text(item.title) }}</span>
                     @if (!item.isRead) {
                       <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-600" [attr.aria-label]="t('unread')"></span>
                     }
                   </span>
                   @if (item.message) {
-                    <span class="mt-0.5 block text-xs leading-relaxed text-ink-600 line-clamp-2">{{ item.message }}</span>
+                    <span class="mt-0.5 block text-xs leading-relaxed text-ink-600 line-clamp-2">{{ text(item.message) }}</span>
                   }
                   <time class="mt-1.5 block text-[11px] font-medium text-ink-500" [attr.datetime]="item.createdAt" [title]="item.createdAt | iwnDate: 'dateTime'">
                     {{ timeAgo(item.createdAt) }}

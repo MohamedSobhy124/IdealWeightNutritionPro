@@ -62,7 +62,7 @@ public interface ICheckoutService
     /// offered only to company accounts, which cannot pay online.
     /// </summary>
     Task<Contracts.Checkout.PaymentMethodsResponse> GetPaymentMethodsAsync(
-        double orderTotal,
+        decimal orderTotal,
         string? userId,
         CancellationToken cancellationToken = default);
     /// <summary>Null when the caller did not show that the order is theirs, or it does not exist.</summary>
