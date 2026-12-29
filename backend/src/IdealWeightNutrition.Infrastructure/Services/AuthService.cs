@@ -388,6 +388,14 @@ internal sealed class AuthService : IAuthService
             return AuthResult<MessageResponse>.Fail(message);
         }
 
+        // The link came by email, so this is the owner: wrong tries before it no longer keep them out.
+        // An account that staff deactivated stays closed.
+        if (!AdminUserService.IsDeactivated(user))
+        {
+            await _userManager.SetLockoutEndDateAsync(user, null);
+            await _userManager.ResetAccessFailedCountAsync(user);
+        }
+
         await RevokeSessionsAsync(user.Id, null, cancellationToken);
 
         return AuthResult<MessageResponse>.Ok(new MessageResponse

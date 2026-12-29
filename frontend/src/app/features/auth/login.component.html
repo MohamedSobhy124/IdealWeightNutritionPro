@@ -69,11 +69,11 @@
             </p>
           }
 
-          <button type="submit" class="ui-btn-gradient ui-btn-lg ap-submit" [disabled]="loading()" [attr.aria-busy]="loading()">
+          <button type="submit" class="ui-btn-gradient ui-btn-lg ap-submit" [disabled]="loading() || cooldown.remaining() > 0" [attr.aria-busy]="loading()">
             @if (loading()) {
               <span class="material-icons animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
             }
-            {{ t('signIn') }}
+            {{ t('signIn') }}@if (cooldown.remaining() > 0) { ({{ cooldown.remaining() }}s) }
             @if (!loading()) {
               <span class="material-icons text-[18px] rtl:rotate-180" aria-hidden="true">arrow_forward</span>
             }

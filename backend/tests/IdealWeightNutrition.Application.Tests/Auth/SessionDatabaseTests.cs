@@ -183,19 +183,52 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
     public async Task Resetting_the_password_ends_every_session()
     {
         var token = await LoginAsync();
+
+        await ResetPasswordAsync();
+
+        Assert.Null(await RenewAsync(token));
+        Assert.Equal(0, await ActiveSessionsAsync());
+    }
+
+    /// <summary>CUS-60. "You can sign in now" was not true while wrong tries still paused the account.</summary>
+    [Fact]
+    public async Task Resetting_the_password_ends_the_pause_after_wrong_tries()
+    {
+        for (var i = 0; i < 5; i++)
+            await TryLoginAsync(_email, "Wrong-Passw0rd");
+        Assert.False((await TryLoginAsync(_email, Password)).Succeeded);
+
+        await ResetPasswordAsync();
+
+        Assert.True((await TryLoginAsync(_email, NewPassword)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Resetting_the_password_does_not_open_a_deactivated_account()
+    {
+        await AsUserManager(async users =>
+        {
+            var user = (await users.FindByEmailAsync(_email))!;
+            await users.SetLockoutEnabledAsync(user, true);
+            return await users.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+        });
+
+        await ResetPasswordAsync();
+
+        Assert.Equal(423, (await TryLoginAsync(_email, NewPassword)).StatusCode);
+    }
+
+    private async Task ResetPasswordAsync()
+    {
         var reset = await AsUserManager(async users =>
             await users.GeneratePasswordResetTokenAsync((await users.FindByEmailAsync(_email))!));
-
         var result = await UseAuthAsync(auth => auth.ResetPasswordAsync(new ResetPasswordRequest
         {
             Email = _email,
             Token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(reset)),
             Password = NewPassword
         }));
-
         Assert.True(result.Succeeded, result.Error);
-        Assert.Null(await RenewAsync(token));
-        Assert.Equal(0, await ActiveSessionsAsync());
     }
 
     private async Task<string?> LoginAsync()

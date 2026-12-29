@@ -7,6 +7,7 @@ import { LocaleService } from '../../core/services/locale.service';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 import { UiFormFieldComponent, UiPasswordFieldComponent } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 import { safeReturnUrl } from '../../core/utils/return-url';
 
 /** Shared, view-only copy for the auth screens (login + register). */
@@ -77,6 +78,8 @@ export class LoginComponent implements OnInit {
   readonly loading = signal(false);
   readonly attempted = signal(false);
   readonly error = signal<string | null>(null);
+  /** Runs after too many tries, when the API refuses every sign-in for a moment. */
+  readonly cooldown = createResendCooldown();
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -122,7 +125,7 @@ export class LoginComponent implements OnInit {
 
   submit(): void {
     this.attempted.set(true);
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.cooldown.remaining() > 0) return;
     this.loading.set(true);
     this.error.set(null);
 
@@ -136,6 +139,7 @@ export class LoginComponent implements OnInit {
       },
       error: (err) => {
         this.error.set(apiErrorMessage(err, this.t('loginFailed')));
+        this.cooldown.start(apiRetryAfterSeconds(err));
         this.loading.set(false);
       },
       complete: () => this.loading.set(false),

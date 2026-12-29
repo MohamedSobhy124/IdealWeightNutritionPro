@@ -6,7 +6,7 @@ import { apiErrorBody } from './api-error';
 export const OTP_RESEND_SECONDS = 60;
 
 /**
- * Countdown for "Send code" buttons. Call from a component field initializer (needs DestroyRef).
+ * Countdown for "Send code" and "Sign in" buttons. Call from a component field initializer (needs DestroyRef).
  * `remaining()` is the number of seconds left; 0 means the button can be used.
  */
 export function createResendCooldown() {

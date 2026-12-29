@@ -377,6 +377,29 @@ describe('Signing in', () => {
     expect(waiting('/auth/login').length).toBe(1);
   });
 
+  /** CUS-60. */
+  it('counts down on the button after too many tries', async () => {
+    const login = await open('/auth/login', LoginComponent);
+    const submit = () => page().querySelector('.ap-submit') as HTMLButtonElement;
+    login.form.setValue({ email: 'a@example.test', password: 'wrong' });
+    jasmine.clock().install();
+    try {
+      login.submit();
+      waiting('/auth/login')[0].flush({ message: 'Too many', retryAfterSeconds: 2 }, { status: 429, statusText: 'x' });
+      expect([submit().disabled, submit().textContent!.includes('(2s)')]).toEqual([true, true]);
+      login.submit();
+      expect(waiting('/auth/login').length).toBe(0);
+
+      jasmine.clock().tick(2000);
+      expect([submit().disabled, submit().textContent!.includes('s)')]).toEqual([false, false]);
+      login.submit();
+      waiting('/auth/login')[0].flush({ message: 'Wrong' }, { status: 401, statusText: 'x' });
+      expect(submit().disabled).toBeFalse();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
   it('asks for a new code when the email is changed after checking it', async () => {
     const register = await open('/auth/register', RegisterComponent);
     const email = register.form.controls.email;
