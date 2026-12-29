@@ -4,6 +4,7 @@ import express from 'express';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PAGE_STATUS } from './app/core/seo/page-status';
+import { isBrowserOnlyPage } from './browser-only-pages';
 import bootstrap from './main.server';
 import { resolveLegacyRedirect } from './legacy-redirects';
 import { SECURITY_HEADERS, useSharedEventReplay } from './security-headers';
@@ -12,6 +13,7 @@ import { createBackendProxy, resolveBackendUrl } from './server-proxy';
 const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
 const indexHtml = join(serverDistFolder, 'index.server.html');
+const emptyPageHtml = join(browserDistFolder, 'index.csr.html');
 
 /**
  * Hosts allowed to be server-rendered (SSRF protection in @angular/ssr). Without this list
@@ -69,6 +71,19 @@ app.get(
     index: 'index.html'
   }),
 );
+
+/**
+ * Private pages: send the start page undrawn, as the static site does. Drawn here, they would
+ * show a guest's page, and Angular leaves parts of it beside the real one.
+ */
+app.get('**', (req, res, next) => {
+  if (!isBrowserOnlyPage(req.path)) {
+    next();
+    return;
+  }
+  res.set({ 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex, follow' });
+  res.sendFile(emptyPageHtml, { cacheControl: false });
+});
 
 /**
  * Handle all other requests by rendering the Angular application.
