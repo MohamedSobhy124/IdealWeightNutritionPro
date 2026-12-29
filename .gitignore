@@ -30,6 +30,9 @@ data/
 .env
 .env.local
 
+# Exports of the live database: structure and customer data
+backend/sql/DB_Create*.sql
+
 # Runtime storefront settings (seasonal theme)
 backend/src/IdealWeightNutrition.Api/App_Data/
 

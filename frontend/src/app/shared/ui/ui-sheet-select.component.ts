@@ -59,8 +59,10 @@ export interface UiSheetOption {
             <li>
               <button
                 type="button"
-                class="flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-start text-sm"
+                class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border-0 px-3 text-start text-sm text-ink-900 [font-family:inherit]"
                 [class.bg-brand-50]="same(opt.value, value())"
+                [class.bg-transparent]="!same(opt.value, value())"
+                [class.hover:bg-ink-100]="!same(opt.value, value())"
                 [class.font-semibold]="same(opt.value, value())"
                 [attr.aria-current]="same(opt.value, value()) ? 'true' : null"
                 (click)="choose(opt)"

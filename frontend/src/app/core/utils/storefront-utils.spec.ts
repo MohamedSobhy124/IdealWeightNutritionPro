@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { LocaleService } from '../services/locale.service';
 import { coversForms } from '../../shared/contact-floating/contact-floating.component';
 import { cartLineStock, oneFewer } from './cart-line-stock';
+import { cityLabel } from './city-label';
 import { formatIwnDate } from './iwn-date';
 import { isNotFound } from './load-failure';
 import { orderLineName } from './order-line-name';
@@ -115,5 +116,14 @@ describe('Storefront helpers', () => {
       expect(coversForms(path)).withContext(path).toBeTrue();
     }
     for (const path of ['/', '/shop', '/product/cart', '/services/3', '/offers', '/track']) expect(coversForms(path)).withContext(path).toBeFalse();
+  });
+});
+
+/** CUS-52 */
+describe('City names at checkout', () => {
+  it('name the emirate only when it adds something', () => {
+    expect(cityLabel({ name: 'Al Ain', emirate: 'Abu Dhabi' }, 'Al Ain')).toBe('Al Ain (Abu Dhabi)');
+    expect(cityLabel({ name: 'Dubai ', emirate: 'dubai' }, 'Dubai')).toBe('Dubai');
+    expect(cityLabel({ name: 'Dubai', nameAr: 'دبي', emirate: 'Dubai' }, 'دبي')).toBe('دبي');
   });
 });

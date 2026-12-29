@@ -321,6 +321,40 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
         Assert.Equal("بروتين", Assert.Single((await returns.GetReturnAsync(id, user.Id, null))!.Items).ProductTitleAr);
     }
 
+    // ---- CUS-54
+
+    [Fact]
+    public async Task A_flash_sale_compares_with_what_the_options_cost()
+    {
+        await using var db = _fixture.CreateContext();
+        // The product row of a variable product keeps an old price that no customer sees.
+        var variable = Product(Tag(), price: 272, type: ProductType.Variable);
+        var dear = new ProductVariant { Price = 320, StockQuantity = 3 };
+        variable.Variants.Add(dear);
+        variable.Variants.Add(new ProductVariant { Price = 300, StockQuantity = 3 });
+        variable.Variants.Add(new ProductVariant { Price = 210, StockQuantity = 3, IsDeleted = true });
+        var simple = Product(Tag(), price: 250);
+        db.AddRange(variable, simple);
+        await db.SaveChangesAsync();
+        FlashSaleItem Item(int productId, int? variantId = null) => new()
+        {
+            ProductId = productId, ProductVariantId = variantId, FlashSalePrice = 200, FlashSaleQuantity = 5, FlashSaleQuantityCreated = 5
+        };
+        var sale = new FlashSale
+        {
+            Name = "Sale", StartDate = _clock.Now.AddDays(-1), EndDate = _clock.Now.AddDays(1), IsActive = true,
+            Items = { Item(variable.Id), Item(variable.Id, dear.Id), Item(simple.Id) }
+        };
+        db.Add(sale);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var shown = (await new FlashSaleService(db, _clock).GetActiveAsync(sale.Id))!.Items;
+
+        // All options: the cheapest one on sale. One option: its own price. No options: the product's price.
+        Assert.Equal([(300m, 33.3m), (320m, 37.5m), (250m, 20m)], shown.OrderBy(i => i.Id).Select(i => (i.NormalPrice, i.DiscountPercent)));
+    }
+
     // ---- helpers
 
     private static string Tag() => Guid.NewGuid().ToString("N");

@@ -112,7 +112,7 @@ internal sealed class FlashSaleService : IFlashSaleService
         if (!products.TryGetValue(item.ProductId, out var product))
             return null;
 
-        var normalPrice = ResolveNormalPrice(product, item.ProductVariantId);
+        var normalPrice = OfferProduct.PriceOf(product, item.ProductVariantId);
 
         var image = product.Images.OrderBy(i => i.DisplayOrder).FirstOrDefault()?.ImageUrl ?? product.ImageUrl;
 
@@ -131,17 +131,5 @@ internal sealed class FlashSaleService : IFlashSaleService
             DiscountPercent = Prices.PercentOff(normalPrice, item.FlashSalePrice),
             ProductType = product.ProductType.ToString()
         };
-    }
-
-    private static decimal ResolveNormalPrice(Product product, int? variantId)
-    {
-        if (variantId is > 0)
-        {
-            var variant = product.Variants.FirstOrDefault(v => v.Id == variantId && !v.IsDeleted);
-            if (variant is not null)
-                return variant.Price;
-        }
-
-        return product.Price;
     }
 }

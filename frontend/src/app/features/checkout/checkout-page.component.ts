@@ -22,6 +22,7 @@ import {
 } from '../../core/models/checkout.models';
 import { GeideaCancelledError, GeideaUnavailableError, startGeideaPayment } from '../../core/utils/geidea-checkout';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { cityLabel } from '../../core/utils/city-label';
 import { OTP_RESEND_SECONDS, apiRetryAfterSeconds, createResendCooldown } from '../../core/utils/resend-cooldown';
 
 import { CartItem, CartResponse } from '../../core/models/cart.models';
@@ -198,8 +199,7 @@ export class CheckoutPageComponent implements OnInit {
   });
 
   cityLabel(city: City): string {
-    const name = this.locale.pick(city.name, city.nameAr);
-    return `${name} (${city.emirate})`;
+    return cityLabel(city, this.locale.pick(city.name, city.nameAr));
   }
 
   areaLabel(area: RemoteArea): string {
