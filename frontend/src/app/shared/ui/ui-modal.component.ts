@@ -157,6 +157,7 @@ export class UiModalComponent {
 
   protected readonly headingId = `ui-modal-heading-${++UiModalComponent.seq}`;
   private locked = false;
+  private inBody = false;
   private opener: HTMLElement | null = null;
 
   constructor() {
@@ -164,9 +165,11 @@ export class UiModalComponent {
       // Moving a focused element makes the browser drop its focus, so a panel that is already open gets it back.
       const active = this.document.activeElement as HTMLElement | null;
       this.document.body.appendChild(this.host.nativeElement);
+      this.inBody = true;
       if (active && this.host.nativeElement.contains(active)) active.focus();
       else if (this.open()) this.focusPanel();
     });
+    effect(() => this.open() && this.bringToFront());
     effect(() => this.setScrollLock(this.open()));
     effect(() => (this.open() ? this.rememberOpener() : this.returnFocus()));
     inject(DestroyRef).onDestroy(() => {
@@ -176,6 +179,13 @@ export class UiModalComponent {
       // (e.g. a quick view inside an @if): remove it ourselves or an empty panel stays on screen.
       if (this.isBrowser) this.host.nativeElement.remove();
     });
+  }
+
+  /** Panels share one layer, so the last one in <body> is in front: a list opened from a side panel must cover it. */
+  private bringToFront(): void {
+    const host = this.host.nativeElement as HTMLElement;
+    // Before the first render there is nothing to do: it moves the panel to the end itself.
+    if (this.inBody && this.document.body.lastElementChild !== host) this.document.body.appendChild(host);
   }
 
   private focusPanel(): void {
@@ -222,7 +232,7 @@ export class UiModalComponent {
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(event: Event): void {
     // A question on top of a side panel closes alone.
-    if (!this.open() || UiModalComponent.stack.at(-1) !== this) return;
+    if (event.defaultPrevented || !this.open() || UiModalComponent.stack.at(-1) !== this) return;
     event.preventDefault();
     this.closed.emit();
   }

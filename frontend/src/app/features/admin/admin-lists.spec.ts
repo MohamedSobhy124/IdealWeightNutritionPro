@@ -1,4 +1,4 @@
-import { Component, Type, viewChild } from '@angular/core';
+import { Component, Type, viewChild, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -267,6 +267,32 @@ class TwoPanelsComponent {
 }
 
 @Component({
+  imports: [UiModalComponent],
+  template: `
+    <ui-modal [open]="panel()" heading="Filters">
+      <div><ui-modal [open]="list()" heading="List">y</ui-modal></div>
+    </ui-modal>
+  `,
+})
+class ListInPanelComponent {
+  readonly panel = signal(false);
+  readonly list = signal(false);
+}
+
+/** The list hears Escape first, as in the shop filters. */
+@Component({
+  imports: [UiModalComponent],
+  template: `
+    <ui-modal [open]="list()" heading="List" (closed)="list.set(false)">y</ui-modal>
+    <ui-modal [open]="panel()" heading="Filters" (closed)="panel.set(false)">x</ui-modal>
+  `,
+})
+class ListBeforePanelComponent {
+  readonly panel = signal(false);
+  readonly list = signal(false);
+}
+
+@Component({
   imports: [UiDataTableComponent],
   template: `
     <ui-data-table [columns]="columns" [rows]="rows" [serverTotal]="serverTotal" [selectable]="true"
@@ -293,6 +319,37 @@ describe('Shared table and panels', () => {
     fixture.detectChanges();
     escape();
     expect(fixture.componentInstance.closed).toEqual(['question', 'panel']);
+    fixture.destroy();
+  });
+
+  /** CUS-57. A list inside the filter panel opened behind it. */
+  it('shows the panel opened last in front of the others', () => {
+    const fixture = TestBed.createComponent(ListInPanelComponent);
+    fixture.detectChanges();
+    const order = () => [...document.querySelectorAll('ui-modal h2')].map((heading) => heading.textContent!.trim());
+    fixture.componentInstance.panel.set(true);
+    fixture.detectChanges();
+    fixture.componentInstance.list.set(true);
+    fixture.detectChanges();
+    expect(order()).toEqual(['Filters', 'List']);
+    fixture.componentInstance.panel.set(false);
+    fixture.detectChanges();
+    fixture.componentInstance.panel.set(true);
+    fixture.detectChanges();
+    expect(order()).toEqual(['List', 'Filters']);
+    fixture.destroy();
+  });
+
+  it('closes only the front panel when the page updates between two listeners', () => {
+    const fixture = TestBed.createComponent(ListBeforePanelComponent);
+    fixture.autoDetectChanges();
+    fixture.componentInstance.panel.set(true);
+    fixture.detectChanges();
+    fixture.componentInstance.list.set(true);
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(fixture.componentInstance.list()).toBeFalse();
+    expect(fixture.componentInstance.panel()).toBeTrue();
     fixture.destroy();
   });
 
