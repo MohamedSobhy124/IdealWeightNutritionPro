@@ -39,6 +39,7 @@ internal sealed class AuthService : IAuthService
     private readonly AppUrlOptions _urls;
     private readonly IEmailService _email;
     private readonly IOtpService _otp;
+    private readonly PasswordResetQueue _passwordResets;
     private readonly IDateTimeProvider _clock;
     private readonly ILogger<AuthService> _logger;
 
@@ -49,6 +50,7 @@ internal sealed class AuthService : IAuthService
         IOptions<AppUrlOptions> urls,
         IEmailService email,
         IOtpService otp,
+        PasswordResetQueue passwordResets,
         IDateTimeProvider clock,
         ILogger<AuthService> logger)
     {
@@ -58,6 +60,7 @@ internal sealed class AuthService : IAuthService
         _urls = urls.Value;
         _email = email;
         _otp = otp;
+        _passwordResets = passwordResets;
         _clock = clock;
         _logger = logger;
     }
@@ -348,36 +351,16 @@ internal sealed class AuthService : IAuthService
             await RevokeAsync(await FindLatestInChainAsync(stored, cancellationToken), cancellationToken);
     }
 
-    public async Task<AuthResult<MessageResponse>> RequestPasswordResetAsync(
+    public Task<AuthResult<MessageResponse>> RequestPasswordResetAsync(
         string email,
         CancellationToken cancellationToken = default)
     {
-        var normalized = email.Trim().ToLowerInvariant();
-        var user = await _userManager.FindByEmailAsync(normalized);
-        if (user is not null)
-        {
-            try
-            {
-                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-                var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-                var link =
-                    $"{_urls.FrontendBaseUrl.TrimEnd('/')}/auth/reset-password?email={Uri.EscapeDataString(normalized)}&token={encoded}";
-                var body = $"""
-                    <p>Reset your Ideal Weight Nutrition password:</p>
-                    <p><a href="{link}">Set a new password</a></p>
-                    """;
-                await _email.SendAsync(normalized, "Reset your password", body, cancellationToken);
-            }
-            catch
-            {
-                // Do not reveal whether email exists.
-            }
-        }
+        _passwordResets.Add(email.Trim().ToLowerInvariant());
 
-        return AuthResult<MessageResponse>.Ok(new MessageResponse
+        return Task.FromResult(AuthResult<MessageResponse>.Ok(new MessageResponse
         {
             Message = "If an account exists for that email, a reset link has been sent."
-        });
+        }));
     }
 
     public async Task<AuthResult<MessageResponse>> ResetPasswordAsync(

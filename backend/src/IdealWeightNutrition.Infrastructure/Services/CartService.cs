@@ -72,6 +72,7 @@ internal sealed class CartService : ICartService
 
         if (userId is not null)
         {
+            await using var turn = await _db.LockCartAsync(userId, ct);
             var existing = await _db.ShoppingCartLines.FirstOrDefaultAsync(
                 c => c.ApplicationUserId == userId
                     && c.ProductId == request.ProductId
@@ -96,6 +97,7 @@ internal sealed class CartService : ICartService
             existing.FlashSaleItemId = flash?.ItemId;
             existing.FlashSalePrice = flash?.Price;
             await _db.SaveChangesAsync(ct);
+            await turn.CommitAsync(ct);
             return await _pricing.GetAsync(userId, null, ct);
         }
 
@@ -141,11 +143,13 @@ internal sealed class CartService : ICartService
     {
         if (userId is not null)
         {
+            await using var turn = await _db.LockCartAsync(userId, ct);
             var existing = await _db.ShoppingCartLines.FirstOrDefaultAsync(
                 c => c.ApplicationUserId == userId && c.ComboOfferId == comboOfferId,
                 ct);
             await SetComboAsync(userId, guestCartId, existing, comboOfferId, quantity, ct);
             await _db.SaveChangesAsync(ct);
+            await turn.CommitAsync(ct);
             return await _pricing.GetAsync(userId, null, ct);
         }
 
@@ -329,6 +333,8 @@ internal sealed class CartService : ICartService
         if (string.IsNullOrEmpty(guestCartId))
             return await _pricing.GetAsync(userId, null, ct);
 
+        // Read in turn, so a second sign-in at the same moment finds the guest cart already moved.
+        await using var turn = await _db.LockCartAsync(userId, ct);
         var guest = await _guestCarts.GetAsync(guestCartId, ct);
         if (guest.Items.Count == 0)
         {
@@ -395,6 +401,7 @@ internal sealed class CartService : ICartService
 
         await _promo.MoveToUserAsync(userId, guestCartId, ct);
         await _guestCarts.RemoveAsync(guestCartId, ct);
+        await turn.CommitAsync(ct);
         return await _pricing.GetAsync(userId, null, ct);
     }
 }

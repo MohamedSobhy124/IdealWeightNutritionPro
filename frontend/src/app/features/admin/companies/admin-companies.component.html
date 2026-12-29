@@ -47,9 +47,9 @@
       </div>
     </div>
   </form>
-  <div modal-footer class="flex shrink-0 gap-2 border-t border-ink-200 px-5 py-4">
-    <button type="submit" form="company-form" class="ui-btn-primary ui-btn-sm" [disabled]="busyId() !== null">{{ t('save') }}</button>
+  <div modal-footer class="flex shrink-0 justify-end gap-2 border-t border-ink-200 px-5 py-4">
     <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="panel.cancel()">{{ t('cancel') }}</button>
+    <button type="submit" form="company-form" class="ui-btn-primary ui-btn-sm" [disabled]="busyId() !== null">{{ t('save') }}</button>
   </div>
 </ui-modal>
 

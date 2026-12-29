@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, CanMatchFn, Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { CanActivateFn, CanMatchFn, GuardResult, RedirectCommand, Router } from '@angular/router';
+import { Observable, catchError, map, of } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { UserProfile } from '../models/auth.models';
 import { safeReturnUrl } from '../utils/return-url';
@@ -17,13 +17,22 @@ function isEmployee(profile: UserProfile | null): boolean {
   return !!profile?.roles.includes('Employee');
 }
 
-function ensureProfile(auth: AuthService) {
-  const profile = auth.profile();
-  if (profile) {
-    return of(profile);
-  }
+/** Asks the server who is signed in. When it does not answer, nobody is sent away: the page offers another try. */
+function withProfile(
+  auth: AuthService,
+  router: Router,
+  url: string,
+  decide: (profile: UserProfile) => GuardResult,
+): Observable<GuardResult> {
   return auth.loadProfile().pipe(
-    catchError(() => of(null as UserProfile | null)),
+    map(decide),
+    catchError(() =>
+      of(
+        auth.isAuthenticated()
+          ? new RedirectCommand(router.createUrlTree(['/admin/unavailable'], { queryParams: { returnUrl: url } }), { browserUrl: url })
+          : signInFirst(router, url),
+      ),
+    ),
   );
 }
 
@@ -67,8 +76,8 @@ export const staffGuard: CanActivateFn = (_route, state) => {
     return router.createUrlTree(['/account']);
   }
 
-  return ensureProfile(auth).pipe(
-    map((loaded) => (staffRoles(loaded) ? true : router.createUrlTree(['/account']))),
+  return withProfile(auth, router, state.url, (loaded) =>
+    staffRoles(loaded) ? true : router.createUrlTree(['/account']),
   );
 };
 
@@ -88,11 +97,9 @@ export const adminOnlyGuard: CanActivateFn = (_route, state) => {
     return router.createUrlTree(['/account']);
   }
 
-  return ensureProfile(auth).pipe(
-    map((loaded) => {
-      if (isAdmin(loaded)) return true;
-      if (isEmployee(loaded)) return router.createUrlTree(['/admin/orders']);
-      return router.createUrlTree(['/account']);
-    }),
-  );
+  return withProfile(auth, router, state.url, (loaded) => {
+    if (isAdmin(loaded)) return true;
+    if (isEmployee(loaded)) return router.createUrlTree(['/admin/orders']);
+    return router.createUrlTree(['/account']);
+  });
 };

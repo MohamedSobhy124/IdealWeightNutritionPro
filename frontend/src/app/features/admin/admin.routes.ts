@@ -5,6 +5,11 @@ import { unsavedChangesGuard } from '../../core/guards/unsaved-changes.guard';
 
 export const ADMIN_ROUTES: Routes = [
   {
+    path: 'unavailable',
+    loadComponent: () =>
+      import('./admin-unavailable.component').then((m) => m.AdminUnavailableComponent),
+  },
+  {
     path: '',
     canActivate: [staffGuard],
     // Every admin page reads its record once, so another record gets a new page.

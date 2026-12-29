@@ -106,6 +106,60 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
         Assert.Equal("Quantity must be at least 1.", checkout.Message);
     }
 
+    // ---- CUS-53
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_same_product_added_many_times_at_once_stays_one_line(bool asCombo)
+    {
+        var (product, _) = await ShopAsync(stock: 50);
+        var user = $"shopper-{Guid.NewGuid():N}";
+        int? comboId = null;
+        if (asCombo)
+        {
+            await using var db = _fixture.CreateContext();
+            var combo = new ComboOffer
+            {
+                Name = "Pack", NameAr = "Pack", ComboPrice = 80, StartDate = _clock.Now.AddDays(-1), EndDate = _clock.Now.AddDays(1),
+                IsActive = true, MinimumQuantity = 1, Items = { new ComboOfferItem { ProductId = product, Quantity = 1, IsRequired = true } }
+            };
+            db.ComboOffers.Add(combo);
+            await db.SaveChangesAsync();
+            comboId = combo.Id;
+        }
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+        {
+            await using var db = _fixture.CreateContext();
+            await Cart(db).AddItemAsync(user, null, new AddCartItemRequest { ProductId = product, ComboOfferId = comboId });
+        })));
+
+        await using var later = _fixture.CreateContext();
+        var line = Assert.Single(await later.ShoppingCartLines.Where(l => l.ApplicationUserId == user).ToListAsync());
+        Assert.Equal(8, line.Count);
+    }
+
+    [Fact]
+    public async Task A_guest_cart_moved_by_two_sign_ins_at_once_is_moved_once()
+    {
+        var (product, _) = await ShopAsync(stock: 50);
+        var user = $"shopper-{Guid.NewGuid():N}";
+        var guest = Guid.NewGuid().ToString("N");
+        await using (var db = _fixture.CreateContext())
+            await Cart(db).AddItemAsync(null, guest, new AddCartItemRequest { ProductId = product, Quantity = 2 });
+
+        await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
+        {
+            await using var db = _fixture.CreateContext();
+            await Cart(db).MergeGuestCartAsync(user, guest);
+        })));
+
+        await using var later = _fixture.CreateContext();
+        var line = Assert.Single(await later.ShoppingCartLines.Where(l => l.ApplicationUserId == user).ToListAsync());
+        Assert.Equal(2, line.Count);
+    }
+
     [Fact]
     public async Task Nobody_is_told_about_an_online_order_before_it_is_paid()
     {

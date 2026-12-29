@@ -10,6 +10,7 @@ using IdealWeightNutrition.Domain.Time;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
+using IdealWeightNutrition.Infrastructure.Services.Hosted;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,8 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
 
     private readonly ServiceProvider _services;
     private readonly Clock _clock = new();
+    private readonly PasswordResetQueue _resets = new();
+    private readonly IEmailService _mail = NoOp<IEmailService>.Create();
     private readonly string _email = $"{Guid.NewGuid():N}@example.com";
 
     public SessionDatabaseTests(LocalDbFixture fixture)
@@ -39,6 +42,9 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders();
+        services.AddOptions<AppUrlOptions>();
+        services.AddSingleton(_mail);
+        services.AddScoped<PasswordResetSender>();
         _services = services.BuildServiceProvider();
     }
 
@@ -140,6 +146,37 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
         Assert.True(result.Succeeded, result.Error);
         Assert.Null(await RenewAsync(other));
         Assert.NotNull(await RenewAsync(current));
+    }
+
+    // ---- SEC-25
+
+    [Fact]
+    public async Task The_password_email_is_sent_after_the_answer_and_its_link_works()
+    {
+        var unknown = $"{Guid.NewGuid():N}@example.com";
+        var answers = new List<string>();
+        foreach (var email in new[] { unknown, $" {_email.ToUpperInvariant()} " })
+            answers.Add((await UseAuthAsync(auth => auth.RequestPasswordResetAsync(email))).Value!.Message);
+
+        Assert.Single(answers.Distinct());
+        Assert.Empty(NoOp<IEmailService>.Calls(_mail));
+
+        using var sender = new PasswordResetBackgroundService(_resets, _services, NullLogger<PasswordResetBackgroundService>.Instance);
+        await sender.StartAsync(CancellationToken.None);
+        for (var i = 0; i < 100 && NoOp<IEmailService>.Calls(_mail).Count == 0; i++)
+            await Task.Delay(50);
+        await sender.StopAsync(CancellationToken.None);
+
+        // The unknown address came first, so it was handled too: only the account got an email.
+        var sent = Assert.Single(NoOp<IEmailService>.Calls(_mail)).Args;
+        Assert.Equal(_email, sent[0]);
+        var result = await UseAuthAsync(auth => auth.ResetPasswordAsync(new ResetPasswordRequest
+        {
+            Email = _email,
+            Token = ((string)sent[2]!).Split("&token=")[1].Split('"')[0],
+            Password = NewPassword
+        }));
+        Assert.True(result.Succeeded, result.Error);
     }
 
     [Fact]
@@ -302,6 +339,7 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
             MsOptions.Create(new AppUrlOptions()),
             NoOp<IEmailService>.Create(),
             NoOp<IOtpService>.Create(),
+            _resets,
             _clock,
             NullLogger<AuthService>.Instance));
     }
