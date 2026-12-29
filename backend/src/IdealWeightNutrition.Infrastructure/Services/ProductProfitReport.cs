@@ -42,7 +42,9 @@ internal static class ProductProfitReport
     public static async Task<byte[]> BuildAsync(
         AppDbContext db, DateTime? dateFrom, DateTime? dateTo, CancellationToken cancellationToken)
     {
-        var query = db.OrderHeaders.AsNoTracking().Where(o => EarningStatuses.Contains(o.PaymentStatus!));
+        // A cancelled order that is paid waits for its refund: nothing was sold.
+        var query = db.OrderHeaders.AsNoTracking()
+            .Where(o => EarningStatuses.Contains(o.PaymentStatus!) && o.OrderStatus != OrderStatuses.Cancelled);
         if (dateFrom is { } from)
             query = query.Where(o => o.OrderDate >= from.Date);
         if (dateTo is { } to)

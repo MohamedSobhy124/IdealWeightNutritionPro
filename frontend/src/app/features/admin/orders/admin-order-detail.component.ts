@@ -10,6 +10,7 @@ import { AdminOrderService } from '../../../core/services/admin-order.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { ReturnService } from '../../../core/services/return.service';
+import { orderOutcome } from '../../../core/utils/order-outcome';
 import { buildOrderTimeline } from '../../../core/utils/order-timeline';
 import { statusLabel } from '../../../core/utils/status-label';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
@@ -228,6 +229,8 @@ export class AdminOrderDetailComponent implements OnInit {
       },
     });
   }
+
+  readonly outcome = orderOutcome;
 
   canRecheckPayment(o: AdminOrderDetail): boolean {
     return o.paymentMethod === 'Geidea' || o.paymentMethod === 'Tamara' || o.paymentMethod === 'Tabby';

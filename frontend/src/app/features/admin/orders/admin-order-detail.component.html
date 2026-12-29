@@ -56,6 +56,9 @@
     <!-- Progress -->
     @if (o.orderStatus === 'Cancelled') {
       <ui-alert class="mb-6" variant="danger" icon="cancel" [message]="t('orderCancelledNotice')" />
+      @if (outcome(o) === 'paidAfterCancel') {
+        <ui-alert class="mb-6 block" variant="warning" icon="payments" [message]="t('orderPaidAfterCancelNotice')" />
+      }
     } @else {
       <ol class="ui-card m-0 mb-6 flex list-none items-center gap-2 overflow-x-auto px-4 py-4 sm:px-5" [attr.aria-label]="t('sectionSummary')">
         @for (label of steps(); track $index; let i = $index; let last = $last) {

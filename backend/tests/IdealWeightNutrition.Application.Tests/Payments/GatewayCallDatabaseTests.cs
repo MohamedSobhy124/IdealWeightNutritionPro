@@ -15,8 +15,10 @@ using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
 using IdealWeightNutrition.Utility;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using MsOptions = Microsoft.Extensions.Options.Options;
 
 namespace IdealWeightNutrition.Application.Tests.Payments;
@@ -405,6 +407,100 @@ public sealed class GatewayCallDatabaseTests : IClassFixture<LocalDbFixture>, ID
         Assert.Equal(("Cancelled", ServicePayments.Approved), await PurchaseStateAsync(purchase.Id));
     }
 
+    // ---- PAY-32: staff cancel an order while the customer still has the payment page open
+
+    [Theory]
+    [InlineData(Geidea, "InProgress", "Success", "Success")]
+    [InlineData(Tamara, "new", "approved", "authorised")]
+    [InlineData(Tabby, "CREATED", "AUTHORIZED", "AUTHORIZED")]
+    public async Task A_payment_for_an_order_staff_cancelled_can_be_refunded(string gateway, string open, string paid, string confirmed)
+    {
+        await using var db = _fixture.CreateContext();
+        var (order, items, request) = await OrderAsync(db, gateway);
+        await Payments(db).InitiateAsync(order, items, request);
+        Answers(gateway, order.Id.ToString(), open, order.OrderTotal);
+        // Nothing is paid yet, so the gateway has nothing to cancel.
+        foreach (var cancel in new[] { "/cancel", "/close" })
+            _gateways.Refuse(cancel, 409, new { message = "Not now" });
+        await StaffAsync(staff => staff.CancelOrderAsync(order.Id));
+        Assert.Equal((OrderStatuses.Cancelled, PaymentStatuses.Cancelled), await StateAsync(order.Id));
+        Assert.Equal("Only paid orders can be refunded.", (await Assert.ThrowsAsync<InvalidOperationException>(RefundAsync)).Message);
+        var stock = await StockAsync();
+
+        Answers(gateway, order.Id.ToString(), paid, order.OrderTotal);
+        foreach (var _ in Enumerable.Range(0, 2))
+        {
+            await using var page = _fixture.CreateContext();
+            var answer = await Payments(page).CompleteAsync(order.Id, null, "guest");
+            Assert.Equal(
+                (true, OrderStatuses.Cancelled, PaymentStatuses.Paid, "This order was cancelled before the payment arrived. The payment will be refunded."),
+                (answer.IsPaid, answer.OrderStatus, answer.PaymentStatus, answer.Message));
+        }
+
+        foreach (var cancel in new[] { "/cancel", "/close" })
+            _gateways.StopRefusing(cancel);
+        Answers(gateway, order.Id.ToString(), confirmed, order.OrderTotal);
+        await RefundAsync();
+
+        Assert.Equal((OrderStatuses.Refunded, PaymentStatuses.Refunded), await StateAsync(order.Id));
+        Assert.Equal(stock, await StockAsync());
+        Assert.Contains(_gateways.Paths, p => p.EndsWith(gateway switch { Geidea => "/direct/refund", Tamara => "/cancel", _ => "/close" }));
+        await ForgetGeideaPaymentAsync(order.Id);
+
+        Task RefundAsync() => StaffAsync(staff => staff.RefundOrderAsync(order.Id, new() { RefundAmount = order.OrderTotal, Restock = true }));
+
+        async Task<int> StockAsync()
+        {
+            await using var own = _fixture.CreateContext();
+            return await own.Products.Where(p => p.Id == items[0].ProductId).Select(p => p.StockQuantity).SingleAsync();
+        }
+    }
+
+    /// <summary>What Geidea and Tamara report by themselves counts as well, when the customer does not come back.</summary>
+    [Theory]
+    [InlineData(Geidea, "Success")]
+    [InlineData(Tamara, "approved")]
+    public async Task A_late_payment_is_also_recorded_from_the_gateways_own_message(string gateway, string paid)
+    {
+        await using var db = _fixture.CreateContext();
+        var (order, _, _) = await OrderAsync(db, gateway);
+        order.SessionId = order.PaymentIntentId = $"late-{order.Id}";
+        order.OrderStatus = OrderStatuses.Cancelled;
+        order.PaymentStatus = PaymentStatuses.Cancelled;
+        await db.SaveChangesAsync();
+        Answers(gateway, order.Id.ToString(), paid, order.OrderTotal, order.SessionId);
+
+        if (gateway == Geidea)
+            await Payments(db).HandleGeideaCallbackAsync(order.Id);
+        else
+            await Payments(db).HandleTamaraWebhookAsync(new() { OrderId = order.SessionId, OrderStatus = paid }, $"Bearer {TamaraToken}");
+
+        Assert.Equal((OrderStatuses.Cancelled, PaymentStatuses.Paid), await StateAsync(order.Id));
+        await ForgetGeideaPaymentAsync(order.Id);
+    }
+
+    /// <summary>Closed without taking anything, by staff or by the gateway: nobody paid, so there is no alert.</summary>
+    [Theory]
+    [InlineData(Geidea, "Cancelled")]
+    [InlineData(Tamara, "canceled")]
+    [InlineData(Tabby, "CLOSED")]
+    public async Task A_cancelled_payment_is_not_a_late_payment(string gateway, string status)
+    {
+        await using var db = _fixture.CreateContext();
+        var (order, _, _) = await WaitingOrderAsync(db, gateway);
+        order.OrderStatus = OrderStatuses.Cancelled;
+        order.PaymentStatus = PaymentStatuses.Cancelled;
+        await db.SaveChangesAsync();
+        Answers(gateway, order.Id.ToString(), status, order.OrderTotal, "waiting");
+        if (gateway == Tabby)
+            _gateways.Tabby("waiting", status, order.OrderTotal, order.Id.ToString(), isCaptured: false);
+
+        Assert.False((await Payments(db).CompleteAsync(order.Id, null, "guest")).IsPaid);
+
+        Assert.Equal((OrderStatuses.Cancelled, PaymentStatuses.Cancelled), await StateAsync(order.Id));
+        await ForgetGeideaPaymentAsync(order.Id);
+    }
+
     // ---- connections
 
     /// <summary>A new connection for every question costs each customer several round trips.</summary>
@@ -623,6 +719,20 @@ public sealed class GatewayCallDatabaseTests : IClassFixture<LocalDbFixture>, ID
     {
         var order = await StoredOrderAsync(id);
         return (order.OrderStatus, order.PaymentStatus);
+    }
+
+    private async Task StaffAsync(Func<AdminOrderActionService, Task> act)
+    {
+        await using var db = _fixture.CreateContext();
+        await using var app = Services(db);
+        T Get<T>() where T : notnull => app.GetRequiredService<T>();
+        var audit = new OrderAuditTrail(db, Get<IDateTimeProvider>(), new HttpContextAccessor());
+        var reversal = new OrderReversal(Get<IInventoryService>(), Get<IPromoCodeService>(), audit, NullLogger<OrderReversal>.Instance);
+        var refunds = new OrderRefundService(
+            db, Get<IDateTimeProvider>(), Get<IOrderGateway>(), reversal, audit, NullLogger<OrderRefundService>.Instance);
+        await act(new AdminOrderActionService(
+            db, Get<IDateTimeProvider>(), Get<IPaymentService>(), NoOp<IOrderNotificationService>.Create(), Get<IInventoryService>(),
+            Get<IPromoCodeService>(), Get<IOrderGateway>(), refunds, reversal, audit, NullLogger<AdminOrderActionService>.Instance));
     }
 
     private IPaymentService Payments(AppDbContext db) => Services(db).GetRequiredService<IPaymentService>();

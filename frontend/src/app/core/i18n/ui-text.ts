@@ -441,6 +441,10 @@ export const UI = {
   },
   orderCancelledTitle: { en: 'Order cancelled', ar: 'تم إلغاء الطلب' },
   orderCancelledLead: { en: 'This order will not be delivered.', ar: 'لن يتم توصيل هذا الطلب.' },
+  orderPaidAfterCancelLead: {
+    en: 'This order was cancelled before your payment arrived, so it will not be delivered. We received your payment and will refund it.',
+    ar: 'أُلغي هذا الطلب قبل وصول دفعتك، لذلك لن يتم توصيله. لقد استلمنا المبلغ وسنعيده إليك.',
+  },
   orderReturnedTitle: { en: 'Order returned or refunded', ar: 'طلب مرتجع أو مسترد' },
   checkPaymentAgain: { en: 'Check payment again', ar: 'تحقق من الدفع مرة أخرى' },
   paymentNotFoundYet: { en: 'We checked just now: no payment has arrived yet.', ar: 'تحققنا الآن: لم يصل أي دفع بعد.' },

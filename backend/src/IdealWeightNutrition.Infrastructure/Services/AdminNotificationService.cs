@@ -235,6 +235,36 @@ internal sealed class AdminNotificationService : IAdminNotificationService
         }
     }
 
+    public async Task NotifyLatePaymentAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var order = await _db.OrderHeaders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+            if (order is null)
+                return;
+
+            const string title = "Cancelled Order Was Paid";
+            var message = $"Order #{orderId} was cancelled, but the customer paid AED {order.OrderTotal:F2} with {order.PaymentMethod}. Refund the payment.";
+
+            var recipients = await ResolveAdminRecipientsAsync(cancellationToken);
+            var adminUrl = $"{_appUrls.FrontendBaseUrl.TrimEnd('/')}/admin/orders/{orderId}";
+            var body = $"""
+                <p><strong>{title}</strong></p>
+                <p>{WebUtility.HtmlEncode(message)}</p>
+                <p>The customer still had the payment page open when the order was cancelled. The order stays cancelled and nothing is refunded automatically. An administrator can send the refund from the order page.</p>
+                <p><a href="{adminUrl}">View order in admin</a></p>
+                """;
+            await SendToRecipientsAsync(recipients, $"[Urgent] Order #{orderId} was paid after it was cancelled", body, cancellationToken);
+
+            await _inAppNotifications.NotifyAdminsAsync(
+                title, message, "Order", orderId, cancellationToken: cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to notify admins that cancelled order #{OrderId} was paid", orderId);
+        }
+    }
+
     public async Task NotifyUnconfirmedPaymentsAsync(
         IReadOnlyList<UnconfirmedPayment> payments,
         CancellationToken cancellationToken = default)

@@ -52,6 +52,9 @@ describe('Order confirmation', () => {
     expect(outcome('Pending', 'Authorized', 'Tamara')).toBe('awaitingPayment');
     expect(outcome('Cancelled', 'Rejected')).toBe('paymentFailed');
     expect(outcome('Cancelled', 'Refunded')).toBe('cancelled');
+    expect(outcome('Cancelled', 'Cancelled')).toBe('cancelled');
+    expect(outcome('Cancelled', 'Paid')).toBe('paidAfterCancel');
+    expect(outcome('Cancelled', 'PartiallyRefunded', 'Tabby')).toBe('paidAfterCancel');
     expect(outcome('Refunded', 'Refunded')).toBe('returned');
   });
 
@@ -91,6 +94,18 @@ describe('Order confirmation', () => {
     http.expectOne((r) => r.url.endsWith('/orders/5')).flush(order('Cancelled', 'Refunded'));
     expect(text()).toContain('Order cancelled');
     expect(text()).not.toContain('Order confirmed');
+  });
+
+  /** PAY-32. */
+  it('says a payment for a cancelled order will be refunded, and keeps the cart', () => {
+    open({ accountCreated: false, accountLinked: false, cart: 'ax2' });
+    http.expectOne((r) => r.url.endsWith('/orders/5')).flush(order('Pending', 'Pending'));
+    fixture.componentInstance.checkPayment();
+    http.expectOne((r) => r.url.endsWith('/complete-payment')).flush({ orderId: 5, orderStatus: 'Cancelled', paymentStatus: 'Paid', isPaid: true });
+    expect(text()).toContain('Order cancelled');
+    expect(text()).toContain('We received your payment and will refund it');
+    expect(text()).not.toContain('Order confirmed');
+    http.expectNone((r) => r.url.endsWith('/cart'));
   });
 
   it('gives a guest whose order went to an account its number and a sign-in link', () => {

@@ -269,6 +269,7 @@ const EXACT_AR: Record<string, string> = {
   'Only an administrator can change a price.': 'تغيير السعر متاح للمدير فقط.',
   'The payment is not confirmed yet.': 'لم يتم تأكيد الدفع بعد.',
   'Payment confirmed.': 'تم تأكيد الدفع.',
+  'This order was cancelled before the payment arrived. The payment will be refunded.': 'أُلغي هذا الطلب قبل وصول الدفع. سيُعاد المبلغ.',
   'The payment could not be started. Please try again or choose another payment method.':
     'تعذر بدء الدفع. يرجى المحاولة مرة أخرى أو اختيار طريقة دفع أخرى.',
 
@@ -439,6 +440,7 @@ const EXACT_AR: Record<string, string> = {
   'New Service Purchase': 'اشتراك خدمة جديد',
   'Paid Order Is Short of Stock': 'طلب مدفوع ينقصه مخزون',
   'Payments Need Checking': 'مدفوعات تحتاج إلى مراجعة',
+  'Cancelled Order Was Paid': 'دُفع طلب ملغى',
   'Product out of stock': 'نفد منتج من المخزون',
   'Low stock alert': 'تنبيه: مخزون منخفض',
   'Daily stock digest': 'ملخص المخزون اليومي',
@@ -473,6 +475,7 @@ const EXACT_AR: Record<string, string> = {
   'Return Rejected': 'رفض الإرجاع',
   'Return Cancelled': 'إلغاء الإرجاع',
   'Payment Confirmed': 'تأكيد الدفع',
+  'Paid After Cancel': 'دُفع بعد الإلغاء',
   'Stock Short': 'نقص في المخزون',
   'Promo Limit Passed': 'تجاوز حد رمز الخصم',
   'Payment Not Confirmed': 'لم يتأكد الدفع',
@@ -645,6 +648,10 @@ const PATTERNS_AR: { pattern: RegExp; ar: (m: RegExpMatchArray) => string }[] = 
   {
     pattern: /^Order #(\d+) was paid, but these items were already sold: (.+)\.$/,
     ar: (m) => `تم دفع الطلب رقم ${m[1]}، لكن هذه المنتجات بيعت بالفعل: ${m[2]}.`,
+  },
+  {
+    pattern: /^Order #(\d+) was cancelled, but the customer paid AED ([\d.,]+) with (.+)\. Refund the payment\.$/,
+    ar: (m) => `أُلغي الطلب رقم ${m[1]}، لكن العميل دفع ${m[2]} درهم عبر ${m[3]}. أعد المبلغ إليه.`,
   },
   {
     pattern: /^No clear answer from the payment provider: (.+)\.$/,

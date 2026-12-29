@@ -270,6 +270,10 @@ internal sealed class OrderRefundService : IOrderRefundService
     /// <summary>A return brings its own goods back when it is completed, so those are left to it.</summary>
     private async Task GiveBackAsync(OrderHeader order, OrderRefund refund, string? oldOrderStatus, CancellationToken cancellationToken)
     {
+        // Given back when the order was cancelled.
+        if (oldOrderStatus == OrderStatuses.Cancelled)
+            return;
+
         if (OrderRules.IsBeforeShipping(oldOrderStatus))
         {
             await _reversal.RestoreStockAsync(order, cancellationToken);

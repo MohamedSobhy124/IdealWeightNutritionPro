@@ -135,6 +135,7 @@ internal sealed class GatewayStandIn : IDisposable
             ("GET", "/pgw/api/v1/direct/order") => (200, _payments.TryGetValue("geidea:" + reference, out var paid)
                 ? new { responseCode = "000", detailedResponseCode = "000", order = new { orderId = paid.GatewayId, status = paid.Status, amount = paid.Amount } }
                 : new { responseCode = "100", detailedResponseCode = "100", detailedResponseMessage = "No orders found" }),
+            ("POST", "/pgw/api/v2/direct/refund") => (200, new { responseCode = "000", detailedResponseCode = "000" }),
 
             ("POST", "/api/v2/checkout") => (200, new
             {

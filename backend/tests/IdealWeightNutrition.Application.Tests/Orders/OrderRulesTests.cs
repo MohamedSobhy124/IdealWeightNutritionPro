@@ -9,6 +9,11 @@ public sealed class OrderRulesTests
     // Refunded, cancelled and unpaid online orders never go out of the door (PAY-10).
     [InlineData(OrderStatuses.Refunded, PaymentStatuses.Refunded, PaymentMethods.Geidea, "")]
     [InlineData(OrderStatuses.Cancelled, PaymentStatuses.Cancelled, PaymentMethods.Geidea, "")]
+    [InlineData(OrderStatuses.Cancelled, PaymentStatuses.Rejected, PaymentMethods.Geidea, "")]
+    [InlineData(OrderStatuses.Cancelled, PaymentStatuses.Refunded, PaymentMethods.Geidea, "")]
+    // Paid after staff had cancelled it: the money goes back, and nothing else is possible (PAY-32).
+    [InlineData(OrderStatuses.Cancelled, PaymentStatuses.Paid, PaymentMethods.Geidea, "refund")]
+    [InlineData(OrderStatuses.Cancelled, PaymentStatuses.PartiallyRefunded, PaymentMethods.Tabby, "refund")]
     [InlineData(OrderStatuses.Processing, PaymentStatuses.Refunded, PaymentMethods.Geidea, "forceCancel")]
     [InlineData(OrderStatuses.Pending, PaymentStatuses.Pending, PaymentMethods.Geidea, "cancel,forceComplete,forceCancel")]
     // A paid order can be refunded, not force-cancelled (PAY-03) or edited (PAY-18).

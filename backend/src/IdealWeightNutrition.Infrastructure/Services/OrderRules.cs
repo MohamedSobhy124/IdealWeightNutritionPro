@@ -55,7 +55,9 @@ internal static class OrderRules
         [OrderActions.Refund] =
         [
             .. BeforeShipping, .. OnTheWay, OrderStatuses.Delivered,
-            OrderStatuses.ReturnRequested, OrderStatuses.ReturnApproved, OrderStatuses.Returned
+            OrderStatuses.ReturnRequested, OrderStatuses.ReturnApproved, OrderStatuses.Returned,
+            // Only when it is paid, see below: the customer paid after staff had cancelled it.
+            OrderStatuses.Cancelled
         ],
         [OrderActions.CollectCash] =
         [

@@ -27,6 +27,7 @@ const HEADINGS: Record<OrderOutcome, { icon: string; title: UiKey; lead: UiKey |
   awaitingPayment: { icon: 'schedule', title: 'orderAwaitingTitle', lead: 'orderAwaitingLead', tone: 'bg-warning-soft text-warning-fg' },
   paymentFailed: { icon: 'error_outline', title: 'orderFailedTitle', lead: 'orderFailedLead', tone: 'bg-danger-soft text-danger-fg' },
   cancelled: { icon: 'cancel', title: 'orderCancelledTitle', lead: 'orderCancelledLead', tone: 'bg-surface-muted text-ink-700' },
+  paidAfterCancel: { icon: 'cancel', title: 'orderCancelledTitle', lead: 'orderPaidAfterCancelLead', tone: 'bg-warning-soft text-warning-fg' },
   returned: { icon: 'undo', title: 'orderReturnedTitle', lead: null, tone: 'bg-surface-muted text-ink-700' },
 };
 

@@ -64,6 +64,17 @@ describe('Admin refunds', () => {
     expect(sent.requestKey).toBeTruthy();
   });
 
+  /** PAY-32. */
+  it('tells staff when a cancelled order was paid, and only then', () => {
+    const late = openOrder({ orderStatus: 'Cancelled', paymentStatus: 'Paid', refundedAmount: 0, refundableAmount: 100, askRestock: false });
+    expect(late.page.textContent).toContain('The customer paid after this order was cancelled');
+    expect(late.component.refundAmount).toBe(100);
+    TestBed.resetTestingModule();
+    const cancelled = openOrder({ orderStatus: 'Cancelled', paymentStatus: 'Cancelled', allowedActions: [] });
+    expect(cancelled.page.textContent).toContain('This order was cancelled');
+    expect(cancelled.page.textContent).not.toContain('The customer paid after');
+  });
+
   it('asks for a reference before it records a refund made elsewhere', async () => {
     const { component } = openOrder();
     component.refundMode = 'record';

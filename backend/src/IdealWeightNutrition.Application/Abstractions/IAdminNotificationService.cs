@@ -14,6 +14,9 @@ public interface IAdminNotificationService
     /// <summary>An order was paid, but some of its goods had already been sold to someone else.</summary>
     Task NotifyStockShortageAsync(int orderId, CancellationToken cancellationToken = default);
 
+    /// <summary>A customer paid for an order that staff had cancelled: it needs a refund.</summary>
+    Task NotifyLatePaymentAsync(int orderId, CancellationToken cancellationToken = default);
+
     /// <summary>These orders and service purchases stay open until the gateway answers or staff decide.</summary>
     Task NotifyUnconfirmedPaymentsAsync(IReadOnlyList<UnconfirmedPayment> payments, CancellationToken cancellationToken = default);
 

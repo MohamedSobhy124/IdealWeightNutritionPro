@@ -279,7 +279,7 @@ internal sealed class AdminOrderService : IAdminOrderService
             RefundableAmount = refunds.Refundable,
             CanSendRefund = _gateway.CanRefund(order),
             PaymentUnconfirmedSince = order.PaymentStatus == PaymentStatuses.Pending ? order.PaymentCheckAlertAt : null,
-            AskRestock = !OrderRules.IsBeforeShipping(order.OrderStatus),
+            AskRestock = !OrderRules.IsBeforeShipping(order.OrderStatus) && order.OrderStatus != OrderStatuses.Cancelled,
             Refunds = refunds.Items.Select(r => new OrderRefundDto
             {
                 Id = r.Id,

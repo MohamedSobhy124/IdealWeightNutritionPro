@@ -184,10 +184,9 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
     }
 
     [Theory]
-    [InlineData(PaymentStatuses.Cancelled, OrderStatuses.Cancelled)]   // cancelled by an admin
     [InlineData(PaymentStatuses.Refunded, OrderStatuses.Refunded)]
     [InlineData(PaymentStatuses.PartiallyRefunded, OrderStatuses.Delivered)]
-    public async Task Replayed_confirmation_never_reopens_admin_cancelled_or_refunded_orders(string paymentStatus, string orderStatus)
+    public async Task Replayed_confirmation_never_reopens_refunded_orders(string paymentStatus, string orderStatus)
     {
         var seed = await SeedAsync(paymentStatus, orderStatus);
 
@@ -203,6 +202,36 @@ public sealed class PaymentClaimDatabaseTests : IClassFixture<LocalDbFixture>
         Assert.Equal(orderStatus, stored.OrderStatus);
         Assert.Equal(InitialStock, await StockAsync(check, seed.ProductId));
         Assert.Equal(0, await check.PromoCodeUsages.CountAsync(u => u.OrderId == seed.OrderId));
+    }
+
+    /// <summary>PAY-32. The return page, the webhook and the callback can all report the same late payment.</summary>
+    [Fact]
+    public async Task A_payment_for_an_order_staff_cancelled_is_recorded_once_and_reopens_nothing()
+    {
+        var seed = await SeedAsync(PaymentStatuses.Cancelled, OrderStatuses.Cancelled);
+        var customer = NoOp<IOrderNotificationService>.Create();
+        var staff = NoOp<IAdminNotificationService>.Create();
+        var cart = NoOp<ICartService>.Create();
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+        {
+            await using var db = _fixture.CreateContext();
+            var order = await db.OrderHeaders.SingleAsync(o => o.Id == seed.OrderId);
+            await TestPayments.Create(db, with => with.AddSingleton(customer).AddSingleton(staff).AddSingleton(cart))
+                .GetRequiredService<OrderSettlement>().MarkPaidAsync(order, null, null, CancellationToken.None);
+            Assert.Equal((OrderStatuses.Cancelled, PaymentStatuses.Paid), (order.OrderStatus, order.PaymentStatus));
+        })));
+
+        await using var check = _fixture.CreateContext();
+        var stored = await check.OrderHeaders.AsNoTracking().SingleAsync(o => o.Id == seed.OrderId);
+        Assert.Equal((OrderStatuses.Cancelled, PaymentStatuses.Paid), (stored.OrderStatus, stored.PaymentStatus));
+        Assert.Equal(InitialStock, await StockAsync(check, seed.ProductId));
+        Assert.Equal(0, await check.PromoCodeUsages.CountAsync(u => u.OrderId == seed.OrderId));
+        Assert.Equal(["Paid After Cancel"], await check.OrderAuditLogs.Where(a => a.OrderHeaderId == seed.OrderId).Select(a => a.Action).ToListAsync());
+        var (method, args) = Assert.Single(NoOp<IAdminNotificationService>.Calls(staff));
+        Assert.Equal((nameof(IAdminNotificationService.NotifyLatePaymentAsync), seed.OrderId), (method, args[0]));
+        Assert.Empty(NoOp<IOrderNotificationService>.Calls(customer));
+        Assert.Empty(NoOp<ICartService>.Calls(cart));
     }
 
     [Fact]

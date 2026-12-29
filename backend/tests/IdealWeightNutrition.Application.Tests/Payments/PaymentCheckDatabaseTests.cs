@@ -348,6 +348,7 @@ public sealed class PaymentCheckDatabaseTests : IClassFixture<LocalDbFixture>, I
         public Task NotifyNewReturnRequestAsync(int returnRequestId, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task CheckProductStockLevelsAsync(int productId, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task CheckVariantStockLevelsAsync(int variantId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task NotifyLatePaymentAsync(int orderId, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task NotifyStockShortageAsync(int orderId, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task NotifyStockNotificationRequestAsync(int productId, string customerEmail, string? phoneNumber, int? variantId, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task SendLowStockDigestAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;

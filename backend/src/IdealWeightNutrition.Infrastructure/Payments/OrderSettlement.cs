@@ -15,6 +15,7 @@ internal sealed class OrderSettlement
     private readonly IInventoryService _inventory;
     private readonly IPromoCodeService _promoCodes;
     private readonly IOrderNotificationService _notifications;
+    private readonly IAdminNotificationService _adminNotifications;
     private readonly IDateTimeProvider _clock;
     private readonly ILogger<OrderSettlement> _logger;
 
@@ -24,6 +25,7 @@ internal sealed class OrderSettlement
         IInventoryService inventory,
         IPromoCodeService promoCodes,
         IOrderNotificationService notifications,
+        IAdminNotificationService adminNotifications,
         IDateTimeProvider clock,
         ILogger<OrderSettlement> logger)
     {
@@ -32,6 +34,7 @@ internal sealed class OrderSettlement
         _inventory = inventory;
         _promoCodes = promoCodes;
         _notifications = notifications;
+        _adminNotifications = adminNotifications;
         _clock = clock;
         _logger = logger;
     }
@@ -40,7 +43,8 @@ internal sealed class OrderSettlement
     /// <remarks>
     /// Rejected = cancelled automatically because the payment did not complete; a late
     /// payment may still arrive. Cancelled (by an admin), Refunded and the paid states are
-    /// deliberately excluded so a replayed return/webhook can never re-open them.
+    /// deliberately excluded so a replayed return/webhook can never re-open them. A late payment
+    /// for an order cancelled by an admin is only recorded, see <see cref="RecordLatePaymentAsync"/>.
     /// </remarks>
     private static readonly string[] PaymentClaimableStatuses =
     [
@@ -96,6 +100,9 @@ internal sealed class OrderSettlement
             if (claimed == 0)
             {
                 await transaction.RollbackAsync(cancellationToken);
+                if (await RecordLatePaymentAsync(order))
+                    return;
+
                 await _db.Entry(order).ReloadAsync(cancellationToken);
                 _logger.LogInformation(
                     "Order #{OrderId} payment confirmation skipped: already handled (payment status {PaymentStatus}).",
@@ -167,6 +174,42 @@ internal sealed class OrderSettlement
 
         await _cart.ClearCartAsync(userId ?? order.ApplicationUserId, guestCartId, cancellationToken);
         await _notifications.AnnounceOrderAsync(order.Id, cancellationToken);
+    }
+
+    /// <summary>
+    /// The customer paid for an order that staff had cancelled meanwhile. The order stays cancelled, and
+    /// its stock, promo code and cart are left alone. The payment is recorded, so staff can refund it.
+    /// </summary>
+    /// <returns>False when this is another case, or when another caller has recorded the payment.</returns>
+    private async Task<bool> RecordLatePaymentAsync(OrderHeader order)
+    {
+        // The money is taken: finish even when the customer closes the page.
+        var cancellationToken = CancellationToken.None;
+        var now = _clock.Now;
+        var recorded = await _db.OrderHeaders
+            .Where(o => o.Id == order.Id
+                && o.OrderStatus == OrderStatuses.Cancelled
+                && o.PaymentStatus == PaymentStatuses.Cancelled)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(o => o.PaymentStatus, PaymentStatuses.Paid)
+                .SetProperty(o => o.PaymentDate, now),
+                cancellationToken);
+        if (recorded == 0)
+            return false;
+
+        SyncTrackedStatus(order, PaymentStatuses.Paid, OrderStatuses.Cancelled, now);
+        _logger.LogWarning("Order #{OrderId} was paid after staff had cancelled it. It needs a refund.", order.Id);
+        await AuditAsync(
+            order.Id,
+            "Paid After Cancel",
+            $"{order.PaymentMethod} confirmed this payment after the order had been cancelled. The order stays cancelled; refund the customer.",
+            OrderStatuses.Cancelled,
+            OrderStatuses.Cancelled,
+            PaymentStatuses.Cancelled,
+            PaymentStatuses.Paid,
+            cancellationToken);
+        await _adminNotifications.NotifyLatePaymentAsync(order.Id, cancellationToken);
+        return true;
     }
 
     public async Task CancelUnpaidAsync(

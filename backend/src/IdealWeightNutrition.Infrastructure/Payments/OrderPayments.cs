@@ -221,6 +221,8 @@ internal sealed class OrderPayments
         OrderStatus = order.OrderStatus ?? (isPaid ? OrderStatuses.Paid : OrderStatuses.Pending),
         PaymentStatus = order.PaymentStatus ?? (isPaid ? PaymentStatuses.Paid : PaymentStatuses.Pending),
         IsPaid = isPaid,
-        Message = message
+        Message = isPaid && order.OrderStatus == OrderStatuses.Cancelled
+            ? "This order was cancelled before the payment arrived. The payment will be refunded."
+            : message
     };
 }

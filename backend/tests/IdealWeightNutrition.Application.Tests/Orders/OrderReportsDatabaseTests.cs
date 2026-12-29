@@ -113,7 +113,12 @@ public sealed class OrderReportsDatabaseTests(LocalDbFixture fixture) : IClassFi
         var unpaid = Order("d", goods: 100, discount: null, delivery: 0);
         unpaid.PaymentStatus = PaymentStatuses.Pending;
         unpaid.Details.Add(new OrderDetail { ProductId = whey, Count = 1, Price = 100 });
-        db.OrderHeaders.AddRange(plain, packs, returned, unpaid);
+
+        // Paid after staff had cancelled it: the money goes back, so nothing was sold (PAY-32).
+        var late = Order("e", goods: 100, discount: null, delivery: 0);
+        late.OrderStatus = OrderStatuses.Cancelled;
+        late.Details.Add(new OrderDetail { ProductId = whey, Count = 1, Price = 100 });
+        db.OrderHeaders.AddRange(plain, packs, returned, unpaid, late);
         await db.SaveChangesAsync();
         var request = new ReturnRequest
         {

@@ -734,6 +734,10 @@ export const ADMIN_UI = {
   stepShipped: { en: 'Shipped', ar: 'تم الشحن' },
   stepDelivered: { en: 'Delivered', ar: 'تم التسليم' },
   orderCancelledNotice: { en: 'This order was cancelled.', ar: 'تم إلغاء هذا الطلب.' },
+  orderPaidAfterCancelNotice: {
+    en: 'The customer paid after this order was cancelled. Nothing is refunded automatically: an administrator must refund the payment.',
+    ar: 'دفع العميل بعد إلغاء هذا الطلب. لا يُعاد المبلغ تلقائيًا: يجب أن يعيده أحد المديرين.',
+  },
   shipOrderTitle: { en: 'Ship this order', ar: 'شحن هذا الطلب' },
   confirmCancelOrder: { en: 'Cancel this order?', ar: 'إلغاء هذا الطلب؟' },
   confirmCancelOrderMsg: {
