@@ -141,6 +141,23 @@ public sealed class CheckoutDatabaseTests : IClassFixture<LocalDbFixture>
     }
 
     [Fact]
+    public async Task A_guest_loses_nothing_that_is_added_at_the_same_moment()
+    {
+        var (first, _) = await ShopAsync(stock: 50);
+        var (second, _) = await ShopAsync(stock: 50);
+        var guest = Guid.NewGuid().ToString("N");
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(async () =>
+        {
+            await using var db = _fixture.CreateContext();
+            await Cart(db).AddItemAsync(null, guest, new AddCartItemRequest { ProductId = i % 2 == 0 ? first : second });
+        })));
+
+        var lines = (await new GuestCartStore(_cache).GetAsync(guest, CancellationToken.None)).Items;
+        Assert.Equal([(first, 4), (second, 4)], lines.Select(l => (l.ProductId, l.Quantity)).OrderBy(l => l.ProductId));
+    }
+
+    [Fact]
     public async Task A_guest_cart_moved_by_two_sign_ins_at_once_is_moved_once()
     {
         var (product, _) = await ShopAsync(stock: 50);

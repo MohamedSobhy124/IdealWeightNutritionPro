@@ -36,6 +36,7 @@ internal sealed class CartService : ICartService
         if (string.IsNullOrEmpty(guestCartId))
             return;
 
+        using var turn = await GuestCartStore.LockAsync(guestCartId, ct);
         var guest = await _guestCarts.GetAsync(guestCartId, ct);
         guest.OpenOrderIds = guest.OpenOrderIds.Append(orderId).TakeLast(5).ToList();
         await _guestCarts.SaveAsync(guestCartId, guest, ct);
@@ -102,29 +103,34 @@ internal sealed class CartService : ICartService
         }
 
         guestCartId ??= CreateGuestCartId();
-        var guest = await _guestCarts.GetAsync(guestCartId, ct);
-        var line = guest.Items.FirstOrDefault(i =>
-            i.ProductId == request.ProductId
-            && i.ProductVariantId == variantId
-            && i.ComboOfferId == null);
-        var guestQuantity = Plus(line?.Quantity, request.Quantity);
-        var guestFlash = await _availability.CheckQuantityAsync(product, variantId, guestQuantity, currentQuantity: 0, userId, guestCartId, ct);
-
-        if (line is null)
+        GuestCart guest;
+        using (await GuestCartStore.LockAsync(guestCartId, ct))
         {
-            line = new GuestCartLine
+            guest = await _guestCarts.GetAsync(guestCartId, ct);
+            var line = guest.Items.FirstOrDefault(i =>
+                i.ProductId == request.ProductId
+                && i.ProductVariantId == variantId
+                && i.ComboOfferId == null);
+            var guestQuantity = Plus(line?.Quantity, request.Quantity);
+            var guestFlash = await _availability.CheckQuantityAsync(product, variantId, guestQuantity, currentQuantity: 0, userId, guestCartId, ct);
+
+            if (line is null)
             {
-                LineId = Guid.NewGuid(),
-                ProductId = request.ProductId,
-                ProductVariantId = variantId
-            };
-            guest.Items.Add(line);
+                line = new GuestCartLine
+                {
+                    LineId = Guid.NewGuid(),
+                    ProductId = request.ProductId,
+                    ProductVariantId = variantId
+                };
+                guest.Items.Add(line);
+            }
+
+            line.Quantity = guestQuantity;
+            line.FlashSaleItemId = guestFlash?.ItemId;
+            line.FlashSalePrice = guestFlash?.Price;
+            await _guestCarts.SaveAsync(guestCartId, guest, ct);
         }
 
-        line.Quantity = guestQuantity;
-        line.FlashSaleItemId = guestFlash?.ItemId;
-        line.FlashSalePrice = guestFlash?.Price;
-        await _guestCarts.SaveAsync(guestCartId, guest, ct);
         return await _pricing.OfGuestAsync(guestCartId, guest, ct);
     }
 
@@ -154,24 +160,29 @@ internal sealed class CartService : ICartService
         }
 
         guestCartId ??= CreateGuestCartId();
-        var guest = await _guestCarts.GetAsync(guestCartId, ct);
-        var line = guest.Items.FirstOrDefault(i => i.ComboOfferId == comboOfferId);
-        var total = Plus(line?.Quantity, quantity);
-        var firstItem = await _availability.CheckComboAsync(comboOfferId, total, null, guestCartId, ct);
-        if (line is null)
+        GuestCart guest;
+        using (await GuestCartStore.LockAsync(guestCartId, ct))
         {
-            line = new GuestCartLine
+            guest = await _guestCarts.GetAsync(guestCartId, ct);
+            var line = guest.Items.FirstOrDefault(i => i.ComboOfferId == comboOfferId);
+            var total = Plus(line?.Quantity, quantity);
+            var firstItem = await _availability.CheckComboAsync(comboOfferId, total, null, guestCartId, ct);
+            if (line is null)
             {
-                LineId = Guid.NewGuid(),
-                ProductId = firstItem.ProductId,
-                ProductVariantId = firstItem.ProductVariantId,
-                ComboOfferId = comboOfferId
-            };
-            guest.Items.Add(line);
+                line = new GuestCartLine
+                {
+                    LineId = Guid.NewGuid(),
+                    ProductId = firstItem.ProductId,
+                    ProductVariantId = firstItem.ProductVariantId,
+                    ComboOfferId = comboOfferId
+                };
+                guest.Items.Add(line);
+            }
+
+            line.Quantity = total;
+            await _guestCarts.SaveAsync(guestCartId, guest, ct);
         }
 
-        line.Quantity = total;
-        await _guestCarts.SaveAsync(guestCartId, guest, ct);
         return await _pricing.OfGuestAsync(guestCartId, guest, ct);
     }
 
@@ -242,32 +253,37 @@ internal sealed class CartService : ICartService
         if (string.IsNullOrEmpty(guestCartId))
             throw new InvalidOperationException("Cart not found.");
 
-        var guest = await _guestCarts.GetAsync(guestCartId, ct);
-        var guestLine = guest.Items.FirstOrDefault(i => i.LineId.ToString() == lineId)
-            ?? throw new InvalidOperationException("Cart item not found.");
-
-        if (request.Quantity <= 0)
-            guest.Items.Remove(guestLine);
-        else
+        GuestCart guest;
+        using (await GuestCartStore.LockAsync(guestCartId, ct))
         {
-            if (guestLine.ComboOfferId is > 0)
-            {
-                await _availability.CheckComboAsync(guestLine.ComboOfferId.Value, request.Quantity, null, guestCartId, ct);
-            }
+            guest = await _guestCarts.GetAsync(guestCartId, ct);
+            var guestLine = guest.Items.FirstOrDefault(i => i.LineId.ToString() == lineId)
+                ?? throw new InvalidOperationException("Cart item not found.");
+
+            if (request.Quantity <= 0)
+                guest.Items.Remove(guestLine);
             else
             {
-                var product = await _availability.LoadProductAsync(guestLine.ProductId, null, guestCartId, ct)
-                    ?? throw new InvalidOperationException("Product not found.");
-                var flash = await _availability.CheckQuantityAsync(
-                    product, guestLine.ProductVariantId, request.Quantity, guestLine.Quantity, null, guestCartId, ct);
-                guestLine.FlashSaleItemId = flash?.ItemId;
-                guestLine.FlashSalePrice = flash?.Price;
+                if (guestLine.ComboOfferId is > 0)
+                {
+                    await _availability.CheckComboAsync(guestLine.ComboOfferId.Value, request.Quantity, null, guestCartId, ct);
+                }
+                else
+                {
+                    var product = await _availability.LoadProductAsync(guestLine.ProductId, null, guestCartId, ct)
+                        ?? throw new InvalidOperationException("Product not found.");
+                    var flash = await _availability.CheckQuantityAsync(
+                        product, guestLine.ProductVariantId, request.Quantity, guestLine.Quantity, null, guestCartId, ct);
+                    guestLine.FlashSaleItemId = flash?.ItemId;
+                    guestLine.FlashSalePrice = flash?.Price;
+                }
+
+                guestLine.Quantity = request.Quantity;
             }
 
-            guestLine.Quantity = request.Quantity;
+            await _guestCarts.SaveAsync(guestCartId, guest, ct);
         }
 
-        await _guestCarts.SaveAsync(guestCartId, guest, ct);
         return await _pricing.OfGuestAsync(guestCartId, guest, ct);
     }
 
@@ -294,6 +310,7 @@ internal sealed class CartService : ICartService
 
         if (!string.IsNullOrEmpty(guestCartId))
         {
+            using var turn = await GuestCartStore.LockAsync(guestCartId, ct);
             await _guestCarts.RemoveAsync(guestCartId, ct);
             await _promo.RemoveAsync(userId, guestCartId, ct);
         }
@@ -335,10 +352,12 @@ internal sealed class CartService : ICartService
 
         // Read in turn, so a second sign-in at the same moment finds the guest cart already moved.
         await using var turn = await _db.LockCartAsync(userId, ct);
+        using var guestTurn = await GuestCartStore.LockAsync(guestCartId, ct);
         var guest = await _guestCarts.GetAsync(guestCartId, ct);
         if (guest.Items.Count == 0)
         {
             await _guestCarts.RemoveAsync(guestCartId, ct);
+            await turn.CommitAsync(ct);
             return await _pricing.GetAsync(userId, null, ct);
         }
 

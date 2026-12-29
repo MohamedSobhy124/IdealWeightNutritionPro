@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { tap } from 'rxjs/operators';
+import { Observable, ReplaySubject, defer } from 'rxjs';
+import { finalize, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { UI } from '../i18n/ui-text';
 import { AddCartItemRequest, CartResponse } from '../models/cart.models';
@@ -30,6 +31,9 @@ export class CartService {
   private readonly addedTick = signal(0);
   readonly added = this.addedTick.asReadonly();
 
+  /** Tells when the add before is done; null when none is under way. */
+  private lastAdd: Observable<void> | null = null;
+
   /** Mini-cart drawer visibility (mounted once in the app shell). */
   readonly drawerOpen = signal(false);
 
@@ -54,14 +58,29 @@ export class CartService {
   }
 
   addItem(request: AddCartItemRequest, options: AddToCartOptions = {}) {
-    return this.http
-      .post<CartResponse>(`${this.baseUrl}/cart/items`, request, this.httpOptions)
-      .pipe(
-        tap((cart) => {
-          this.cartSignal.set(cart);
-          if (!options.silent) this.announceAdded(options.successMessage);
+    const add = this.http.post<CartResponse>(`${this.baseUrl}/cart/items`, request, this.httpOptions);
+    return this.oneAddAtATime(add).pipe(
+      tap((cart) => {
+        this.cartSignal.set(cart);
+        if (!options.silent) this.announceAdded(options.successMessage);
+      }),
+    );
+  }
+
+  /** A guest gets a cart with the first add: a second one sent before the answer would start another cart. */
+  private oneAddAtATime(add: Observable<CartResponse>): Observable<CartResponse> {
+    return defer(() => {
+      const before = this.lastAdd;
+      const done = new ReplaySubject<void>(1);
+      this.lastAdd = done;
+      return (before ? before.pipe(switchMap(() => add)) : add).pipe(
+        finalize(() => {
+          if (this.lastAdd === done) this.lastAdd = null;
+          done.next();
+          done.complete();
         }),
       );
+    });
   }
 
   /**

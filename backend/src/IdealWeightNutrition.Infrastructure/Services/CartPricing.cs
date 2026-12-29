@@ -426,6 +426,7 @@ internal sealed class CartPricing(
         if (string.IsNullOrEmpty(cart.GuestCartId) || !Guid.TryParse(line.LineId, out var lineId))
             return;
 
+        using var turn = await GuestCartStore.LockAsync(cart.GuestCartId, ct);
         var guest = await guestCarts.GetAsync(cart.GuestCartId, ct);
         if (guest.Items.FirstOrDefault(i => i.LineId == lineId) is not { } stored)
             return;
