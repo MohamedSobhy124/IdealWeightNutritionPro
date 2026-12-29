@@ -77,7 +77,7 @@
         }
       </button>
 
-      @if (auth.isAuthenticated()) {
+      @if (signedIn()) {
         <div class="user-menu relative hidden lg:block">
           <button
             type="button"

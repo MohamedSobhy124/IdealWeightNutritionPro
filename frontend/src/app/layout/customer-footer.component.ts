@@ -12,6 +12,7 @@ import {
 } from '../core/services/newsletter-storage';
 import { UiConfirmService } from '../shared/ui/ui-confirm.service';
 import { apiErrorMessage } from '../core/utils/api-error';
+import { afterFirstDraw, signedInView } from '../core/utils/signed-in-view';
 
 const COPY = {
   about: {
@@ -39,6 +40,7 @@ const COPY = {
 })
 export class CustomerFooterComponent {
   readonly auth = inject(AuthService);
+  readonly signedIn = signedInView();
   readonly locale = inject(LocaleService);
   private readonly newsletterApi = inject(NewsletterService);
   private readonly confirmDialog = inject(UiConfirmService);
@@ -48,23 +50,22 @@ export class CustomerFooterComponent {
   readonly year = new Date().getFullYear();
   readonly newsletterBusy = signal(false);
   readonly newsletterSubscribed = signal(false);
-  readonly newsletterStatusLoaded = signal(false);
+  /** True at first: the server's page has the guest form, and the first draw here has to match it. */
+  readonly newsletterStatusLoaded = signal(true);
   readonly newsletterMessage = signal<string | null>(null);
   readonly newsletterError = signal(false);
   readonly guestNewsletterEmail = signal('');
 
   constructor() {
+    const drawn = afterFirstDraw();
     effect(() => {
+      if (!drawn()) return;
       if (this.auth.isAuthenticated()) {
+        this.newsletterStatusLoaded.set(false);
         untracked(() => this.scheduleNonCritical(() => this.loadNewsletterStatus()));
       } else {
         this.newsletterMessage.set(null);
-        if (isPlatformBrowser(this.platformId)) {
-          untracked(() => this.initGuestNewsletterStatus());
-        } else {
-          this.newsletterSubscribed.set(false);
-          this.newsletterStatusLoaded.set(true);
-        }
+        untracked(() => this.initGuestNewsletterStatus());
       }
     });
   }

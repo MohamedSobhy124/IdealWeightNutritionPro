@@ -55,7 +55,7 @@
     <h3 class="rv-write__title">
       <span class="material-icons" aria-hidden="true">edit_note</span>{{ t('writeReview') }}
     </h3>
-    @if (!auth.isAuthenticated()) {
+    @if (!signedIn()) {
       <p class="rv-write__login">
         {{ t('loginToReview') }}
         <a routerLink="/auth/login" class="font-semibold text-brand-700 hover:underline">{{ t('login') }}</a>

@@ -49,7 +49,7 @@
       </div>
 
       <div class="ft-news__action">
-        @if (auth.isAuthenticated()) {
+        @if (signedIn()) {
           @if (auth.profile(); as profile) {
             <p class="ft-muted mb-2 text-sm">{{ profile.email }}</p>
           }

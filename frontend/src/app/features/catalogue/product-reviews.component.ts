@@ -10,6 +10,7 @@ import { ReviewService } from '../../core/services/review.service';
 
 import { UiEmptyStateComponent, UiFormFieldComponent, UiModalComponent, UiSectionHeaderComponent, UiSkeletonComponent } from '../../shared/ui';
 import { apiErrorMessage } from '../../core/utils/api-error';
+import { signedInView } from '../../core/utils/signed-in-view';
 
 const COPY = {
   basedOn: { en: 'Based on {n} reviews', ar: 'بناءً على {n} تقييم' },
@@ -40,6 +41,7 @@ export class ProductReviewsComponent implements OnInit {
   private readonly reviewsApi = inject(ReviewService);
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
+  readonly signedIn = signedInView();
   readonly locale = inject(LocaleService);
 
   readonly loading = signal(true);
