@@ -133,6 +133,19 @@ describe('Pages that could not be loaded', () => {
     expect(product.product()?.id).toBe(2);
   });
 
+  /** CUS-61. */
+  it('nutrition facts have their own part, and one without a file is left out', async () => {
+    const product = await open('/product/a', ProductDetailComponent);
+    answer('/products/a', { ...productBody(1, 'a'), imageUrls: ['photo.png'], infoImageUrls: ['facts.png', 'gone.png'] });
+    const facts = () => [...page().querySelectorAll('.pd-facts img')].map((i) => i.getAttribute('src')!.split('/').pop());
+    expect(page().querySelector('.pd-facts')!.textContent).toContain('Nutrition facts');
+    expect(facts()).toEqual(['facts.png', 'gone.png']);
+    product.hideInfoImage('gone.png');
+    expect(facts()).toEqual(['facts.png']);
+    product.hideInfoImage('facts.png');
+    expect(page().querySelector('.pd-facts')).toBeNull();
+  });
+
   it('the shop shows the last filter that was chosen', async () => {
     await open('/shop?search=a', ShopPageComponent);
     const first = waiting('/products')[0];

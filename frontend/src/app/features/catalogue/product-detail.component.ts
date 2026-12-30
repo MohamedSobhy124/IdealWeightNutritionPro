@@ -100,6 +100,9 @@ export class ProductDetailComponent implements OnInit {
   readonly selectedImage = signal<string | null>(null);
   /** View-only: which details tab is showing. */
   readonly infoTab = signal<InfoTabId>('description');
+  private readonly missingInfoImages = signal<string[]>([]);
+  /** Nutrition facts pictures whose file exists. */
+  readonly infoImages = computed(() => (this.product()?.infoImageUrls ?? []).filter((url) => !this.missingInfoImages().includes(url)));
   readonly imageZoomOpen = signal(false);
   readonly reviewSummary = signal<ProductReviewSummary | null>(null);
   private readonly recentlyViewed = inject(RecentlyViewedService);
@@ -243,6 +246,10 @@ export class ProductDetailComponent implements OnInit {
     if (this.healthNotes(p)) tabs.push({ id: 'healthNotes', label: 'healthNotes', icon: 'health_and_safety' });
     tabs.push({ id: 'delivery', label: 'deliveryReturnsTitle', icon: 'local_shipping' });
     return tabs;
+  }
+
+  hideInfoImage(url: string): void {
+    this.missingInfoImages.update((urls) => [...urls, url]);
   }
 
   /** Falls back to the description when the chosen tab has no content for this product. */

@@ -597,6 +597,17 @@
   background: rgb(var(--rgb-stage));
 }
 
+.pd-facts { padding: 1rem; border-radius: 1.75rem; }
+.pd-facts__title { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.2rem; font-weight: 800; }
+.pd-facts__title .material-icons { color: rgb(var(--rgb-brand-600)); }
+.pd-facts__hint { margin: 0.25rem 0 0.85rem; color: rgb(var(--rgb-ink-600)); font-size: 0.875rem; }
+.pd-facts__list { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+/* The pictures are black text on white, so the frame stays white in dark mode. */
+.pd-facts__link { display: block; max-width: 100%; padding: 0.6rem; border: 1px solid rgb(var(--rgb-ink-200)); border-radius: 1rem; background: #fff; }
+.pd-facts__link:focus-visible { outline: 2px solid rgb(var(--rgb-brand-500)); outline-offset: 2px; }
+.pd-facts__link img { display: block; max-width: 100%; max-height: 34rem; border-radius: 0.5rem; }
+@media (min-width: 640px) { .pd-facts { padding: 1.5rem; } }
+
 .pd-prose {
   max-width: 72ch;
   color: rgb(var(--rgb-ink-700));

@@ -708,6 +708,12 @@ export const ADMIN_UI = {
   stockRequired: { en: 'Enter a stock quantity of 0 or more.', ar: 'أدخل كمية مخزون تساوي 0 أو أكثر.' },
   confirmRemoveImage: { en: 'Remove this image?', ar: 'إزالة هذه الصورة؟' },
   imageInfoPlaceholder: { en: 'Info label (optional)', ar: 'وصف الصورة (اختياري)' },
+  infoImagesTitle: { en: 'Nutrition facts pictures', ar: 'صور المعلومات الغذائية' },
+  infoImagesHint: {
+    en: 'Customers see these in their own part of the product page. A product photo that gets an info label moves here.',
+    ar: 'تظهر للعملاء في قسم خاص بصفحة المنتج. تنتقل صورة المنتج إلى هنا إذا أضفت لها وصفاً.',
+  },
+  useAsProductPhoto: { en: 'Use as product photo', ar: 'استخدمها كصورة للمنتج' },
   uploadInfoImage: { en: 'Upload info image', ar: 'رفع صورة معلومات' },
   imagesHint: { en: 'JPG, PNG or WebP. The first image is the main one.', ar: 'JPG أو PNG أو WebP. الصورة الأولى هي الرئيسية.' },
   mainImage: { en: 'Main', ar: 'رئيسية' },

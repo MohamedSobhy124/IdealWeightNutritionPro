@@ -14,6 +14,7 @@ using IdealWeightNutrition.Domain.Returns;
 using IdealWeightNutrition.Infrastructure.Options;
 using IdealWeightNutrition.Infrastructure.Persistence;
 using IdealWeightNutrition.Infrastructure.Services;
+using IdealWeightNutrition.Infrastructure.Storage;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -387,6 +388,75 @@ public sealed class StorefrontDatabaseTests : IClassFixture<LocalDbFixture>
         db.Add(combo);
         await db.SaveChangesAsync();
         return combo;
+    }
+
+    // ---- CUS-61
+
+    [Fact]
+    public async Task An_info_picture_is_shown_apart_from_the_product_photos()
+    {
+        await using var db = _fixture.CreateContext();
+        var product = Product(Tag());
+        product.SlugEn = Tag();
+        product.Images.Add(new ProductImage { ImageUrl = "facts.png", DisplayOrder = -1, ImageInfo = ProductImage.InfoMark });
+        product.Images.Add(new ProductImage { ImageUrl = "photo.png", DisplayOrder = 0 });
+        db.Add(product);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var shown = await new CatalogueService(db, _cache, MsOptions.Create(new CacheOptions())).GetProductBySlugAsync(product.SlugEn);
+
+        Assert.Equal(["photo.png"], shown!.ImageUrls);
+        Assert.Equal(["facts.png"], shown.InfoImageUrls);
+    }
+
+    [Fact]
+    public async Task An_info_picture_never_becomes_the_main_photo()
+    {
+        await using var db = _fixture.CreateContext();
+        var product = Product(Tag());
+        product.ImageUrl = "";
+        db.Add(product);
+        await db.SaveChangesAsync();
+        var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            var storage = new ProductStoragePathResolver(null!, MsOptions.Create(new ProductStorageOptions { ProductsPath = folder }));
+            var admin = new AdminProductService(db, storage, NoOp<IAdminProductVariantService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create());
+            byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8];
+
+            // No label was typed: it is still an info picture.
+            var facts = await admin.UploadProductInfoImageAsync(product.Id, new MemoryStream(png), "facts.png", " ");
+            Assert.Equal(ProductImage.InfoMark, facts.ImageInfo);
+            Assert.Equal("", product.ImageUrl);
+
+            var photo = await admin.UploadProductImageAsync(product.Id, new MemoryStream(png), "photo.png");
+            Assert.Equal(photo.ImageUrl, product.ImageUrl);
+            await admin.DeleteProductImageAsync(product.Id, photo.Id);
+            Assert.Equal("", product.ImageUrl);
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task An_old_info_picture_that_becomes_a_photo_goes_last()
+    {
+        await using var db = _fixture.CreateContext();
+        var product = Product(Tag());
+        var facts = new ProductImage { ImageUrl = "facts.png", DisplayOrder = -1, ImageInfo = ProductImage.InfoMark };
+        product.Images.Add(facts);
+        product.Images.Add(new ProductImage { ImageUrl = "photo.png", DisplayOrder = 0 });
+        db.Add(product);
+        await db.SaveChangesAsync();
+        var admin = new AdminProductService(db, null!, NoOp<IAdminProductVariantService>.Create(), NoOp<IStockNotificationFulfillmentService>.Create());
+
+        await admin.UpdateProductInfoImageAsync(product.Id, facts.Id, null);
+
+        Assert.Null(facts.ImageInfo);
+        Assert.Equal(1, facts.DisplayOrder);
     }
 
     private async Task<IReadOnlyList<ProductListItemDto>> ListAsync(AppDbContext db, string search, string sort) =>

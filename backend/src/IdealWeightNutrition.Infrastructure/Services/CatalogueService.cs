@@ -141,7 +141,7 @@ internal sealed class CatalogueService : ICatalogueService
             .AsNoTracking()
             .Include(p => p.Category)
             .Include(p => p.Brand)
-            .Include(p => p.Images.Where(i => i.ImageInfo == null).OrderBy(i => i.DisplayOrder))
+            .Include(p => p.Images.OrderBy(i => i.DisplayOrder))
             .Include(p => p.Variants.Where(v => !v.IsDeleted))
             .Where(p => !p.IsDeleted);
 
@@ -656,6 +656,12 @@ internal sealed class CatalogueService : ICatalogueService
                 : p.Variants.Where(v => !v.IsDeleted).Sum(v => v.StockQuantity),
             ProductType = p.ProductType.ToString(),
             ImageUrls = images,
+            InfoImageUrls = p.Images
+                .Where(i => i.ImageInfo != null && i.ImageUrl != "")
+                .OrderBy(i => i.DisplayOrder)
+                .ThenBy(i => i.Id)
+                .Select(i => i.ImageUrl)
+                .ToList(),
             AllowFreeDelivery = p.AllowFreeDelivery,
             FreeDeliveryMinimumAmount = p.FreeDeliveryMinimumAmount,
             Category = p.Category is null

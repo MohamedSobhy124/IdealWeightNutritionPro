@@ -305,7 +305,7 @@
         <!-- Images -->
         <ui-card id="pd-images" data-form-section class="admin-form-span" [heading]="t('images')" [subheading]="t('imagesHint')">
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
-            @for (image of images(); track image.id; let first = $first) {
+            @for (image of photos(); track image.id; let first = $first) {
               <figure class="m-0 flex flex-col gap-2">
                 <div
                   class="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border bg-surface"
@@ -329,7 +329,8 @@
                 <div class="flex gap-1.5">
                   <input
                     class="ui-input !min-h-9 flex-1 text-xs"
-                    [(ngModel)]="image.imageInfo"
+                    [ngModel]="infoLabel(image)"
+                    (ngModelChange)="image.imageInfo = $event"
                     [name]="'img-info-' + image.id"
                     [placeholder]="t('imageInfoPlaceholder')"
                     [attr.aria-label]="t('imageInfoPlaceholder')"
@@ -349,6 +350,43 @@
               {{ uploading() ? t('saving') : t('uploadImage') }}
               <input type="file" accept="image/*" class="sr-only" (change)="onImageSelected($event)" [disabled]="uploading()" />
             </label>
+          </div>
+
+          <h3 class="mb-1 mt-6 text-sm font-bold text-ink-900">{{ t('infoImagesTitle') }}</h3>
+          <p class="mb-3 mt-0 text-xs text-ink-500">{{ t('infoImagesHint') }}</p>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
+            @for (image of infoImages(); track image.id) {
+              <figure class="m-0 flex flex-col gap-2">
+                <div
+                  class="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-ink-200 bg-white"
+                >
+                  <img [src]="catalogue.resolveImageUrl(image.imageUrl, 240)" alt="" class="max-h-full max-w-full object-contain p-2 mix-blend-multiply dark:mix-blend-normal" />
+                  <button
+                    type="button"
+                    class="absolute end-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-surface/90 p-0 text-ink-600 shadow-sm hover:bg-danger-soft hover:text-danger"
+                    [attr.aria-label]="t('remove')"
+                    (click)="removeImage(image.id)"
+                  >
+                    <span class="material-icons !text-[18px]" aria-hidden="true">delete_outline</span>
+                  </button>
+                </div>
+                <div class="flex gap-1.5">
+                  <input
+                    class="ui-input !min-h-9 flex-1 text-xs"
+                    [ngModel]="infoLabel(image)"
+                    (ngModelChange)="image.imageInfo = $event"
+                    [name]="'img-info-' + image.id"
+                    [placeholder]="t('imageInfoPlaceholder')"
+                    [attr.aria-label]="t('imageInfoPlaceholder')"
+                  />
+                  <button type="button" class="ui-btn-secondary ui-btn-sm !min-h-9 !px-2" [attr.aria-label]="t('save')" (click)="updateImageInfo(image)">
+                    <span class="material-icons !text-[18px]" aria-hidden="true">check</span>
+                  </button>
+                </div>
+                <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="useAsPhoto(image)">{{ t('useAsProductPhoto') }}</button>
+              </figure>
+            }
+
             <label
               class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-ink-200 p-3 text-center text-xs font-medium text-ink-500 hover:border-brand-600 hover:text-brand-700"
               [class.opacity-60]="infoImageUploading()"

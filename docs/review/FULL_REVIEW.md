@@ -1375,3 +1375,15 @@ Asked for by the owner. Eight tiles right under the banner: the four departments
 **Verified.** 246 frontend tests (1 new) and the production build. The tiles at eight widths from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop, and a tap on a department opening its products.
 
 **New colours for "How to choose" (30 December 2026).** Asked for by the owner. The dark green block is now a light mint, blue and violet surface, and each step and goal has its own colour. Dark mode uses the dark versions of the same colours. Lowest measured contrast: 4.9. 246 frontend tests and the production build pass; checked at eight sizes in Arabic and English.
+
+### CUS-61: nutrition facts pictures (30 December 2026)
+
+Reported by the owner. The old site marked 11 pictures with `INFO_IMAGE` (nutrition facts and ingredients). The new shop never showed them to customers. The admin showed them first among the product photos, with the "Main" badge and the code word as a label. An info picture uploaded in the new admin without a label was saved as a normal photo.
+
+- **Product page.** A "Nutrition facts" part below the details shows these pictures, apart from the photos. A picture whose file is missing is left out.
+- **Admin.** Info pictures have their own group, without the "Main" badge or the code word. "Use as product photo" moves one back to the photos.
+- **Server.** An info picture uploaded without a label is marked as one, and an info picture never becomes the main photo.
+
+**API.** One added field, `infoImageUrls`, on the product detail answer, approved by the owner. **Database, settings, price and stock rules.** No change.
+
+**Verified.** 667 backend tests (3 new), 248 frontend tests (2 new) and the production build. The API answer for the marked products in the test copy. The section at 320, 390 and 1366 px, in Arabic and English, with dark mode on desktop, a product whose file is missing, and the admin page in both languages. Upload, delete and "Use as product photo" are covered by tests, not clicked in the browser.

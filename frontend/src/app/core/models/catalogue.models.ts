@@ -78,6 +78,8 @@ export interface ProductDetail {
   stockQuantity: number;
   productType: string;
   imageUrls: string[];
+  /** Pictures of the nutrition facts, apart from the product photos. */
+  infoImageUrls?: string[];
   category?: Category;
   brand?: Brand;
   isNew: boolean;

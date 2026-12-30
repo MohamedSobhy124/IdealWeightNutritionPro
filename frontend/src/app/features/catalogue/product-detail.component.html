@@ -293,6 +293,23 @@
         </div>
       </section>
 
+      <!-- Nutrition facts pictures -->
+      @if (infoImages().length > 0) {
+        <section class="pd-facts ui-card" aria-labelledby="pd-facts-title">
+          <h2 id="pd-facts-title" class="pd-facts__title display-title">
+            <span class="material-icons" aria-hidden="true">fact_check</span>{{ t('nutritionFactsTitle') }}
+          </h2>
+          <p class="pd-facts__hint">{{ t('nutritionFactsHint') }}</p>
+          <div class="pd-facts__list">
+            @for (url of infoImages(); track url) {
+              <a class="pd-facts__link" [href]="catalogue.resolveImageUrl(url)" target="_blank" rel="noopener">
+                <img [src]="catalogue.resolveImageUrl(url)" [alt]="t('nutritionFactsTitle') + ' – ' + productTitle(p)" loading="lazy" (error)="hideInfoImage(url)" />
+              </a>
+            }
+          </div>
+        </section>
+      }
+
       @if (boughtTogetherMain(); as fbtMain) {
         <app-product-bought-together [main]="fbtMain" [items]="boughtTogetherItems()" />
       }

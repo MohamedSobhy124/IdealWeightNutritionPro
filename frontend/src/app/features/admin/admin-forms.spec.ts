@@ -56,6 +56,25 @@ describe('Admin product variants', () => {
   }
   const put = () => http.expectOne((r) => r.method === 'PUT');
 
+  /** CUS-61. */
+  it('keeps info pictures apart from the product photos', () => {
+    const page = open({ ...product([]), images: [{ id: 1, imageUrl: 'f', displayOrder: -1, imageInfo: 'INFO_IMAGE' }, { id: 2, imageUrl: 'p', displayOrder: 0 }] as never[] });
+    expect(page.photos().map((i) => i.id)).toEqual([2]);
+    expect(page.infoImages().map((i) => i.id)).toEqual([1]);
+    expect(page.infoLabel(page.infoImages()[0])).toBe('');
+
+    // Saved without a label: it stays an info picture.
+    page.infoImages()[0].imageInfo = '';
+    page.updateImageInfo(page.infoImages()[0]);
+    const kept = put();
+    expect(kept.request.body).toEqual({ imageInfo: 'INFO_IMAGE' });
+    kept.flush(null);
+
+    page.useAsPhoto(page.infoImages()[0]);
+    put().flush(null);
+    expect(page.photos().map((i) => i.id)).toEqual([2, 1]);
+  });
+
   it('saves edited variant rows with the product, and only those', () => {
     const page = open(product([variant(1, 5), variant(2, 4)]));
     expect(page.hasUnsavedChanges()).toBeFalse();

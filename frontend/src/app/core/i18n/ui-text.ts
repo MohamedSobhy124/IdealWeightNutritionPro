@@ -419,6 +419,8 @@ export const UI = {
   addToCartFailed: { en: 'Could not add to cart.', ar: 'تعذرت الإضافة إلى السلة.' },
   selectVariant: { en: 'Please select all product options.', ar: 'يرجى اختيار جميع خيارات المنتج.' },
   downloadInvoice: { en: 'Download invoice (PDF)', ar: 'تحميل الفاتورة (PDF)' },
+  nutritionFactsTitle: { en: 'Nutrition facts', ar: 'المعلومات الغذائية' },
+  nutritionFactsHint: { en: 'Tap the picture to see it in full size.', ar: 'اضغط على الصورة لعرضها بالحجم الكامل.' },
   specification: { en: 'Specification', ar: 'المواصفات' },
   suggestedUse: { en: 'Suggested use', ar: 'طريقة الاستخدام' },
   healthNotes: { en: 'Benefits & notes', ar: 'الفوائد والملاحظات' },

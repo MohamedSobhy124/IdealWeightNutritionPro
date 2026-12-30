@@ -54,7 +54,11 @@ public sealed class ProductImage
     public int ProductId { get; set; }
     public string ImageUrl { get; set; } = string.Empty;
     public int DisplayOrder { get; set; }
+    /// <summary>Set on pictures of the nutrition facts; these are not product photos.</summary>
     public string? ImageInfo { get; set; }
+
+    /// <summary>What the old site stored in <see cref="ImageInfo"/>. It is a mark, not a text to show.</summary>
+    public const string InfoMark = "INFO_IMAGE";
 }
 
 public sealed class ProductVariant

@@ -67,6 +67,8 @@ public sealed class ProductDetailDto
     public required int StockQuantity { get; init; }
     public required string ProductType { get; init; }
     public required IReadOnlyList<string> ImageUrls { get; init; }
+    /// <summary>Pictures of the nutrition facts, apart from the product photos.</summary>
+    public IReadOnlyList<string> InfoImageUrls { get; init; } = [];
     public CategoryDto? Category { get; init; }
     public BrandDto? Brand { get; init; }
     public bool IsNew { get; init; }

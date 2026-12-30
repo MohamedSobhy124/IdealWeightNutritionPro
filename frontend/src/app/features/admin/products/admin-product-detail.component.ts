@@ -34,6 +34,8 @@ import { AdminProductContentFieldsComponent } from './admin-product-content-fiel
 import { previewSlug, SLUG_MAX_LENGTH, stockEdit, TITLE_AR_MAX_LENGTH } from './product-form.utils';
 import { isNotFound } from '../../../core/utils/load-failure';
 
+const INFO_MARK = 'INFO_IMAGE';
+
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
@@ -68,6 +70,8 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   readonly variants = signal<AdminProductVariant[]>([]);
   readonly options = signal<AdminProductOption[]>([]);
   readonly images = signal<AdminProductImage[]>([]);
+  readonly photos = computed(() => this.images().filter((image) => !image.imageInfo));
+  readonly infoImages = computed(() => this.images().filter((image) => !!image.imageInfo));
   readonly uploading = signal(false);
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -732,11 +736,29 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
       },
     });
   }
+  /** The old site marked these pictures with a code word; it is not a label. */
+  infoLabel(image: AdminProductImage): string {
+    return image.imageInfo === INFO_MARK ? '' : (image.imageInfo ?? '');
+  }
+
   updateImageInfo(image: AdminProductImage): void {
+    // An info picture without a label stays an info picture.
+    this.saveImageInfo(image, image.imageInfo?.trim() || (this.infoImages().includes(image) ? INFO_MARK : undefined));
+  }
+
+  useAsPhoto(image: AdminProductImage): void {
+    this.saveImageInfo(image, undefined);
+  }
+
+  private saveImageInfo(image: AdminProductImage, imageInfo: string | undefined): void {
     const p = this.product();
     if (!p) return;
-    this.productsApi.updateImageInfo(p.id, image.id, image.imageInfo).subscribe({
+    this.productsApi.updateImageInfo(p.id, image.id, imageInfo).subscribe({
       next: () => {
+        // Last in the list, as the shop shows it.
+        const saved = { ...image, imageInfo };
+        this.images.update((list) =>
+          this.infoImages().includes(image) && !imageInfo ? [...list.filter((i) => i.id !== image.id), saved] : list.map((i) => (i.id === image.id ? saved : i)));
         this.toast.success(this.t('saved'));
       },
       error: (err) => {

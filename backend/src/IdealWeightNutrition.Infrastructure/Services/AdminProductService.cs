@@ -416,7 +416,8 @@ internal sealed class AdminProductService : IAdminProductService
         string? imageInfo,
         CancellationToken cancellationToken = default)
     {
-        return await UploadImageInternalAsync(productId, fileStream, fileName, imageInfo, cancellationToken);
+        return await UploadImageInternalAsync(productId, fileStream, fileName,
+            string.IsNullOrWhiteSpace(imageInfo) ? ProductImage.InfoMark : imageInfo, cancellationToken);
     }
 
     private async Task<AdminProductImageDto> UploadImageInternalAsync(
@@ -452,7 +453,7 @@ internal sealed class AdminProductService : IAdminProductService
             ImageInfo = description
         };
 
-        if (string.IsNullOrEmpty(product.ImageUrl))
+        if (string.IsNullOrEmpty(product.ImageUrl) && description is null)
             product.ImageUrl = imageUrl;
 
         _db.ProductImages.Add(image);
@@ -486,7 +487,7 @@ internal sealed class AdminProductService : IAdminProductService
         if (product.ImageUrl == image.ImageUrl)
         {
             product.ImageUrl = product.Images
-                .Where(i => i.Id != imageId)
+                .Where(i => i.Id != imageId && i.ImageInfo == null)
                 .OrderBy(i => i.DisplayOrder)
                 .Select(i => i.ImageUrl)
                 .FirstOrDefault() ?? string.Empty;
@@ -512,6 +513,9 @@ internal sealed class AdminProductService : IAdminProductService
             ?? throw new InvalidOperationException("Image not found.");
 
         image.ImageInfo = UploadedMedia.Description(imageInfo);
+        // The old site put info pictures before the photos (-1); one that becomes a photo goes last, not first.
+        if (image.ImageInfo is null && image.DisplayOrder < 0)
+            image.DisplayOrder = product.Images.Max(i => i.DisplayOrder) + 1;
         await _db.SaveChangesAsync(cancellationToken);
     }
 
