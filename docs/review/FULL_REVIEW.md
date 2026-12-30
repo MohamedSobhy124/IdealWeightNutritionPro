@@ -1365,3 +1365,11 @@ Asked for by the owner. The section shows the wide photo of the shop instead of 
 **API, database, settings, price and stock rules.** No change.
 
 **Verified.** 245 frontend tests (2 new since the last entry) and the production build. The section at nine sizes from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop.
+
+### "Shop by category" back on the home page (30 December 2026)
+
+Asked for by the owner. Eight tiles right under the banner: the four departments with a photo, then combos, offers, wellness services and the supplement finder with a coloured icon. The colours are those of the current look.
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 246 frontend tests (1 new) and the production build. The tiles at eight widths from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop, and a tap on a department opening its products.

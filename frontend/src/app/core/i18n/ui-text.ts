@@ -959,6 +959,8 @@ export const UI = {
   homeBranchesTwo: { en: '2 branches in Abu Dhabi', ar: 'فرعان في أبوظبي' },
   homeBenefitBranchesTitle: { en: '{n} branches in Abu Dhabi', ar: '{n} فرع في أبوظبي' },
   homeRecentTitle: { en: 'Recently viewed', ar: 'شاهدتها مؤخراً' },
+  homeShortcutsLabel: { en: 'Shop by category', ar: 'تسوق حسب القسم' },
+  homeShortcutFinder: { en: 'Find my supplement', ar: 'دليل المكملات' },
   homeChooseTitle: { en: 'How to choose your supplement', ar: 'كيف تختار المكمّل المناسب لك؟' },
   homeChooseStepGoal: { en: 'Tell us your goal', ar: 'حدّد هدفك' },
   homeChooseStepBudget: { en: 'Set your budget', ar: 'اختر ميزانيتك' },

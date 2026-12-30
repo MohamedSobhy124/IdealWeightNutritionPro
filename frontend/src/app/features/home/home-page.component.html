@@ -62,6 +62,9 @@
   <!-- 1. Banner slider: live offers + store banner -->
   <app-home-hero [media]="heroMedia()" [promos]="heroPromos()" [showcase]="heroShowcase()" [maxDiscount]="maxDiscount()" />
 
+  <!-- Shop by category -->
+  <app-home-shortcuts [items]="shortcuts()" />
+
   <!-- 4. Flash deals (or hot deals) -->
   @if (loadingPromos()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />

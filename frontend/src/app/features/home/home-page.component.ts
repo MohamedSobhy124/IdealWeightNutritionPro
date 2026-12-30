@@ -30,6 +30,7 @@ import {
 } from '../../core/utils/product-quick-add';
 import { FeaturedReview } from '../../core/models/review.models';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
+import { HomeShortcut, HomeShortcutsComponent } from './sections/home-shortcuts.component';
 import { HomeFinderComponent } from './sections/home-finder.component';
 import { HomeGoalsComponent } from './sections/home-goals.component';
 import { HomeReviewsComponent } from './sections/home-reviews.component';
@@ -70,6 +71,7 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomeFlashDealsComponent,
     HomeTabbedRailComponent,
     HomeBundlesComponent,
+    HomeShortcutsComponent,
     HomeFinderComponent,
     HomeGoalsComponent,
     HomeReviewsComponent,
@@ -257,6 +259,22 @@ export class HomePageComponent implements OnInit, OnDestroy {
     }
     return Math.floor(best * 100);
   });
+
+  /** Up to four departments (own picture, else a product photo), then combos, offers, services and the finder. */
+  readonly shortcuts = computed((): HomeShortcut[] => [
+    ...this.categories().slice(0, 4).map((category): HomeShortcut => {
+      const products = this.categorySections().find((s) => s.category.id === category.id)?.products ?? [];
+      const image = category.imageUrl || products.find((p) => p.imageUrl)?.imageUrl;
+      return {
+        id: `c${category.id}`, label: this.categoryName(category), icon: this.categoryIcon(category),
+        image: image ? this.catalogue.resolveImageUrl(image, 240) : null, link: ['/shop'], params: { categoryId: String(category.id) },
+      };
+    }),
+    { id: 'combos', label: this.t('combos'), icon: 'redeem', link: ['/combos'] },
+    { id: 'offers', label: this.t('navOffers'), icon: 'local_offer', link: ['/offers'] },
+    { id: 'services', label: this.t('navWellnessServices'), icon: 'self_improvement', link: ['/services'] },
+    { id: 'finder', label: this.t('homeShortcutFinder'), icon: 'quiz', link: ['/finder'] },
+  ]);
 
   readonly goals = computed(() => resolveShopGoals(this.categories()));
   /** Browser-only; filled from localStorage + live product data. */
