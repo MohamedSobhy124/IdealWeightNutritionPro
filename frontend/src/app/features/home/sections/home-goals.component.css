@@ -117,6 +117,8 @@
   background: rgb(var(--tone-ink));
   color: #fff;
 }
+/* The ink tones turn pale in dark mode, so the icon turns dark. */
+:host-context(.dark) .gl__tab[aria-selected='true'] .gl__tab-icon { color: rgb(var(--rgb-night)); }
 .gl__tab:focus-visible { outline: 2px solid rgb(var(--rgb-brand-500)); outline-offset: 2px; }
 
 .gl__panel { margin-top: 0.6rem; }

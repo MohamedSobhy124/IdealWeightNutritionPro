@@ -108,6 +108,8 @@ import { LocaleService } from '../../../core/services/locale.service';
       padding: 0.15rem 0.55rem; border-radius: 999px; background: rgb(var(--tone-ink)); color: #fff;
       font-size: 0.68rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    /* The ink tones turn pale in dark mode, so the label turns dark. */
+    :host-context(.dark) .bp__cat { color: rgb(var(--rgb-night)); }
     .bp__body { display: flex; flex: 1; flex-direction: column; gap: 0.3rem; padding: 0.7rem 0.8rem 0.8rem; }
     .bp__title {
       font-size: 0.9rem; font-weight: 800; line-height: 1.3; transition: color 0.2s ease;

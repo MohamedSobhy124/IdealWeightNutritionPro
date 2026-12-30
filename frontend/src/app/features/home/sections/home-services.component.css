@@ -66,6 +66,7 @@
 .svc-card {
   --tone: var(--rgb-sky-soft);
   --tone-ink: var(--rgb-sky-fg);
+  --tone-solid: var(--rgb-sky-solid);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -75,9 +76,9 @@
   background: linear-gradient(180deg, rgb(var(--tone)) 0%, rgb(var(--rgb-surface-raised)) 55%);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.svc-card[data-tone='berry'] { --tone: var(--rgb-berry-soft); --tone-ink: var(--rgb-berry-fg); }
-.svc-card[data-tone='violet'] { --tone: var(--rgb-violet-soft); --tone-ink: var(--rgb-violet-fg); }
-.svc-card[data-tone='sun'] { --tone: var(--rgb-sun-soft); --tone-ink: var(--rgb-sun-fg); }
+.svc-card[data-tone='berry'] { --tone: var(--rgb-berry-soft); --tone-ink: var(--rgb-berry-fg); --tone-solid: var(--rgb-berry-solid); }
+.svc-card[data-tone='violet'] { --tone: var(--rgb-violet-soft); --tone-ink: var(--rgb-violet-fg); --tone-solid: var(--rgb-violet-solid); }
+.svc-card[data-tone='sun'] { --tone: var(--rgb-sun-soft); --tone-ink: var(--rgb-sun-fg); --tone-solid: var(--rgb-citrus-solid); }
 @media (hover: hover) {
   .svc-card:hover { transform: translateY(-2px); box-shadow: 0 16px 28px -20px rgb(var(--tone-ink) / 0.8); }
 }
@@ -148,6 +149,8 @@
   text-decoration: none;
   transition: filter 0.2s ease, transform 0.15s ease;
 }
+/* The ink tones turn pale in dark mode; the label stays white. */
+:host-context(.dark) .svc-card__book { background: rgb(var(--tone-solid)); }
 .svc-card__book .material-icons { font-size: 16px; }
 .svc-card__book:hover { filter: brightness(1.08); }
 .svc-card__book:active { transform: scale(0.96); }
