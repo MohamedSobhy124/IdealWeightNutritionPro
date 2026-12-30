@@ -1373,3 +1373,5 @@ Asked for by the owner. Eight tiles right under the banner: the four departments
 **API, database, settings, price and stock rules.** No change.
 
 **Verified.** 246 frontend tests (1 new) and the production build. The tiles at eight widths from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop, and a tap on a department opening its products.
+
+**New colours for "How to choose" (30 December 2026).** Asked for by the owner. The dark green block is now a light mint, blue and violet surface, and each step and goal has its own colour. Dark mode uses the dark versions of the same colours. Lowest measured contrast: 4.9. 246 frontend tests and the production build pass; checked at eight sizes in Arabic and English.
