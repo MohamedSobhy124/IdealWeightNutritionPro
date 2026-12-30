@@ -39,6 +39,7 @@ import { HomeRailTab, HomeTabbedRailComponent } from './sections/home-tabbed-rai
 import { HomeBundlesComponent } from './sections/home-bundles.component';
 import { HomeDiscoverComponent } from './sections/home-discover.component';
 import { HomeServicesComponent } from './sections/home-services.component';
+import { HomeWhyComponent } from './sections/home-why.component';
 import { HomeBlogComponent } from './sections/home-blog.component';
 import { OrderService } from '../../core/services/order.service';
 import { CartItem } from '../../core/models/cart.models';
@@ -74,6 +75,7 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomeReviewsComponent,
     HomeDiscoverComponent,
     HomeServicesComponent,
+    HomeWhyComponent,
     HomeBlogComponent,
     HomeNewsletterComponent,
   ],

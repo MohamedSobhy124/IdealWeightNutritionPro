@@ -156,6 +156,9 @@
     }
   }
 
+  <!-- Why shop with us -->
+  <app-home-why [heading]="t('homeSeoWhyTitle')" [points]="seoPoints()" />
+
   <!-- 11. Reviews strip -->
   @if (loadingReviews() || displayReviews().length > 0) {
     @defer (on viewport) {
@@ -195,15 +198,6 @@
           <li>{{ point }}</li>
         }
       </ul>
-      <h3 class="home-seo__sub">{{ t('homeSeoWhyTitle') }}</h3>
-      <div class="home-seo__grid">
-        @for (point of seoPoints(); track point.title) {
-          <article>
-            <h4>{{ point.title }}</h4>
-            <p>{{ point.lead }}</p>
-          </article>
-        }
-      </div>
       <h3 class="home-seo__sub">{{ t('homeSeoRangeTitle') }}</h3>
       <p>{{ t('homeSeoRangeLead') }}</p>
       <div class="home-seo__grid">

@@ -1347,3 +1347,13 @@ The owner asked for this one section of the undone new look. It sits between the
 **Verified.** 242 frontend tests (1 new) and the production build. The section at eight sizes from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop, and a tap on a goal opening the finder in both languages.
 
 **Shorter on phones (same day, asked for by the owner).** Below 640 px the section shows the title, one line of text, the button and four small goal tiles; the three steps and the goal descriptions show from 640 px up. Its height at 390 px in Arabic went from 827 to 324 px. Checked at 320 to 430 px in Arabic and English: every goal name fits and every tap area is at least 44 px. 242 frontend tests and the production build pass.
+
+### "Why shop with us" back on the home page (30 December 2026)
+
+The owner asked for this section of the undone new look too. It sits between the wellness services and the reviews: original products, delivery, prices and advice, each with its own coloured icon, in the colours of the current look. The same four texts moved up from "More about shopping with us" at the bottom, so they are not shown twice.
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 243 frontend tests (1 new) and the production build. The section at eight sizes from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop.
+
+**Seen, not changed.** In dark mode the "Book now" buttons of the wellness services on the home page have white text on a pale colour, which is hard to read.
