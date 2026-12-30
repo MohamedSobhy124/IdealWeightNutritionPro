@@ -127,10 +127,9 @@
   }
 }
 
-/* Phones and tablets: one small button, and none over a form or a total. The footer has both contacts too. */
+/* Phones and tablets: smaller buttons, and none over a form or a total. The footer has both contacts too. */
 @media (max-width: 1023px) {
-  :host(.in-the-way),
-  :host(.has-whatsapp) .floating-call-btn {
+  :host(.in-the-way) {
     display: none;
   }
 

@@ -16,7 +16,7 @@ export function coversForms(path: string): boolean {
   standalone: true,
   templateUrl: './contact-floating.component.html',
   styleUrl: './contact-floating.component.css',
-  host: { '[class.in-the-way]': 'inTheWay()', '[class.has-whatsapp]': 'whatsappEnabled()' },
+  host: { '[class.in-the-way]': 'inTheWay()' },
 })
 export class ContactFloatingComponent implements OnInit {
   private readonly whatsapp = inject(WhatsAppService);
@@ -28,7 +28,6 @@ export class ContactFloatingComponent implements OnInit {
   readonly whatsappUrl = signal<string | null>(null);
   readonly callEnabled = signal(false);
   readonly callUrl = signal<string | null>(null);
-  readonly isShopRoute = signal(false);
   /** Pages where the buttons would lie over totals, fields or payment choices on a phone. */
   readonly inTheWay = signal(false);
 
@@ -52,7 +51,6 @@ export class ContactFloatingComponent implements OnInit {
 
   private followPage(): void {
     const path = this.router.url.split(/[?#]/)[0];
-    this.isShopRoute.set(path.startsWith('/shop'));
     this.inTheWay.set(coversForms(path));
   }
 
