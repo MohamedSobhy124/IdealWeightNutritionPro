@@ -9,7 +9,7 @@ export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // The hashes, in this order: the two short scripts in index.html, the onload of Angular's inlined
   // styles, Angular's script that remembers clicks made while a page starts, and EVENT_REPLAY below.
-  "script-src 'self' 'unsafe-hashes' 'sha256-9daxqmEIPAoxgF8F5f+CDUcfN0YU/3oNHIVnlbf4R0o=' 'sha256-GF2AhWjIxj9W+j2EdjwY9kl0mFcDjHyGGMEUbHg7COM=' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg=' 'sha256-CoOnlJWkopqJmxsG16xnuL87ekOYGGKRtZkXNvds8L0=' https://*.geidea.ae https://*.geidea.net",
+  "script-src 'self' 'unsafe-hashes' 'sha256-9daxqmEIPAoxgF8F5f+CDUcfN0YU/3oNHIVnlbf4R0o=' 'sha256-GF2AhWjIxj9W+j2EdjwY9kl0mFcDjHyGGMEUbHg7COM=' 'sha256-MhtPZXr7+LpJUY5qtMutB+qWfQtMaPccfe7QXtCcEYc=' 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg=' 'sha256-MXsgGicAjbIIWK9GqBkg60lnbJj9X/fpvNchv1PpxlA=' https://*.geidea.ae https://*.geidea.net",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -28,7 +28,7 @@ export const CONTENT_SECURITY_POLICY = [
  * exact text only, so all pages get this one line with all the events the shop uses.
  */
 export const EVENT_REPLAY =
-  'window.__jsaction_bootstrap(document.body,"ng",["click","pointerdown","pointerup","submit","input","change","keydown","focusin","focusout","compositionstart","compositionend","paste","mousedown","select"],["focus","blur","load"]);';
+  'window.__jsaction_bootstrap(document.body,"ng",["click","pointerdown","pointerup","submit","input","change","keydown","focusin","focusout","compositionstart","compositionend","paste","mousedown","select"],["focus","blur","load","error"]);';
 
 const EVENT_REPLAY_OF_PAGE = /window\.__jsaction_bootstrap\(document\.body,"ng",(\[[a-z",]*\]),(\[[a-z",]*\])\);/;
 
