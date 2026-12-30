@@ -1345,3 +1345,5 @@ The owner asked for this one section of the undone new look. It sits between the
 **API, database, settings, price and stock rules.** No change.
 
 **Verified.** 242 frontend tests (1 new) and the production build. The section at eight sizes from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop, and a tap on a goal opening the finder in both languages.
+
+**Shorter on phones (same day, asked for by the owner).** Below 640 px the section shows the title, one line of text, the button and four small goal tiles; the three steps and the goal descriptions show from 640 px up. Its height at 390 px in Arabic went from 827 to 324 px. Checked at 320 to 430 px in Arabic and English: every goal name fits and every tap area is at least 44 px. 242 frontend tests and the production build pass.

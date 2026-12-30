@@ -80,12 +80,29 @@ import { ResolvedShopGoal } from '../../../core/utils/shop-goals';
       .hf__goal:hover .hf__goal-title { text-decoration: underline; text-underline-offset: 3px; }
     }
     @media (hover: hover) and (prefers-reduced-motion: no-preference) { .hf__goal:hover { transform: translateY(-2px); } }
-    @media (max-width: 639.98px) { .hf__cta { width: 100%; } }
-    @media (max-width: 359.98px) {
-      .hf__pick { padding-inline: 0.5rem; }
+    /* Phones: title, button and four small goal tiles; the steps are explained in the finder itself. */
+    @media (max-width: 639.98px) {
+      .hf { gap: 0.875rem; padding: 1.1rem 0.75rem 0.75rem; }
+      .hf__intro { padding-inline: 0.25rem; }
+      .hf__eyebrow, .hf__steps, .hf__goal-lead { display: none; }
+      .hf__title { margin-top: 0; font-size: 1.375rem; }
+      .hf__lead { margin-top: 0.3rem; font-size: 0.875rem; line-height: 1.5; }
+      .hf__cta { width: 100%; min-height: 2.75rem; margin-top: 0.75rem; }
+      .hf__pick { padding: 0.75rem 0.5rem 0.5rem; }
+      .hf__q { margin-bottom: 0.5rem; font-size: 1rem; }
       .hf__goals { gap: 0.5rem; }
-      .hf__goal { padding: 0.65rem; }
-      .hf__goal-title { font-size: 0.875rem; }
+      .hf__goal { flex-direction: row; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding: 0.5rem; }
+      .hf__goal-icon { flex: none; width: 2.25rem; height: 2.25rem; margin: 0; border-radius: 0.7rem; }
+      .hf__goal-icon .material-icons { font-size: 1.3rem; }
+      .hf__goal-title { min-width: 0; font-size: 0.875rem; line-height: 1.3; }
+    }
+    @media (max-width: 384.98px) {
+      .hf__pick { padding-inline: 0.35rem; }
+      .hf__goals { gap: 0.35rem; }
+      .hf__goal { gap: 0.35rem; padding: 0.35rem; }
+      .hf__goal-icon { width: 1.65rem; height: 1.65rem; border-radius: 0.5rem; }
+      .hf__goal-icon .material-icons { font-size: 1.05rem; }
+      .hf__goal-title { font-size: 0.75rem; }
     }
     @media (min-width: 1024px) {
       .hf { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: 2.5rem; padding: 1.5rem; padding-inline-start: 2.5rem; border-radius: 1.75rem; }
