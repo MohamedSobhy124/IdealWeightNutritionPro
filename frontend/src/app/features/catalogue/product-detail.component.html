@@ -315,7 +315,7 @@
           </li>
           <li data-tone="sun">
             <span class="pd-why__icon" aria-hidden="true"><span class="material-icons">storefront</span></span>
-            <span><strong>{{ t('homeBenefitBranchesTitle').replace('{n}', '' + storeBranchCount) }}</strong><span>{{ t('whyBuyBranchesLead') }}</span></span>
+            <span><strong>{{ storeBranchCount === 2 ? t('homeBranchesTwo') : t('homeBenefitBranchesTitle').replace('{n}', '' + storeBranchCount) }}</strong><span>{{ t('whyBuyBranchesLead') }}</span></span>
           </li>
         </ul>
       </section>

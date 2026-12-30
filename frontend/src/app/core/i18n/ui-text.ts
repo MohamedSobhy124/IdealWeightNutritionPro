@@ -956,6 +956,7 @@ export const UI = {
   homeBranchesCall: { en: 'Call', ar: 'اتصل' },
   homeHeroPause: { en: 'Pause background video', ar: 'إيقاف الفيديو مؤقتاً' },
   homeHeroPlay: { en: 'Play background video', ar: 'تشغيل الفيديو' },
+  homeBranchesTwo: { en: '2 branches in Abu Dhabi', ar: 'فرعان في أبوظبي' },
   homeBenefitBranchesTitle: { en: '{n} branches in Abu Dhabi', ar: '{n} فرع في أبوظبي' },
   homeRecentTitle: { en: 'Recently viewed', ar: 'شاهدتها مؤخراً' },
   homeChooseTitle: { en: 'How to choose your supplement', ar: 'كيف تختار المكمّل المناسب لك؟' },

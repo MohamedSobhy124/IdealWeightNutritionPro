@@ -17,12 +17,12 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     <section class="vs" [attr.aria-label]="t('whyBranchesTitle')">
       <div class="vs__media">
         @if (storeImage()) {
-          <img [src]="storeImage()" alt="" width="640" height="400" loading="lazy" />
+          <img [src]="storeImage()" alt="" width="1400" height="1016" loading="lazy" />
         }
         <span class="vs__shade" aria-hidden="true"></span>
         <div class="vs__intro">
           <span class="vs__chip">
-            <span class="material-icons" aria-hidden="true">storefront</span>{{ t('homeBenefitBranchesTitle').replace('{n}', '' + branches().length) }}
+            <span class="material-icons" aria-hidden="true">storefront</span>{{ countLabel() }}
           </span>
           <h2 class="vs__title display-title">{{ t('whyBranchesTitle') }}</h2>
           <p class="vs__lead">{{ t('whyBranchesLead') }}</p>
@@ -72,7 +72,7 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
       position: relative;
       display: flex;
       align-items: flex-end;
-      min-height: 11.5rem;
+      min-height: 12.5rem;
       overflow: hidden;
       background: var(--grad-brand);
       color: #fff;
@@ -84,78 +84,93 @@ import { STORE_BRANCHES, STORE_CONTACT } from '../../../core/utils/store-branche
     @media (hover: hover) { .vs:hover .vs__media img { transform: scale(1.04); } }
     .vs__shade {
       position: absolute; inset: 0;
-      background: linear-gradient(0deg, rgb(var(--rgb-forest-deep) / 0.92) 0%, rgb(var(--rgb-forest-deep) / 0.45) 55%, rgb(var(--rgb-forest-deep) / 0.05) 100%);
+      background: linear-gradient(0deg, rgb(var(--rgb-forest-deep) / 0.95) 0%, rgb(var(--rgb-forest-deep) / 0.85) 38%, transparent 78%);
     }
-    .vs__intro { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; padding: 1rem 1.1rem; }
+    .vs__intro { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding: 1rem 1.1rem; }
     .vs__chip {
       display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.6rem; border-radius: 999px;
-      background: rgb(var(--rgb-lime)); color: rgb(var(--rgb-forest-deep)); font-size: 0.7rem; font-weight: 800;
+      background: rgb(var(--rgb-lime)); color: rgb(var(--rgb-forest-deep)); font-size: 0.8rem; font-weight: 800;
     }
-    .vs__chip .material-icons { font-size: 14px; }
-    .vs__title { margin: 0; font-size: 1.25rem; font-weight: 800; line-height: 1.2; color: #fff; }
-    .vs__lead { margin: 0; font-size: 0.8rem; line-height: 1.45; color: #fff; }
+    .vs__chip .material-icons { font-size: 16px; }
+    .vs__title { margin: 0; font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: #fff; }
+    .vs__lead { margin: 0; font-size: 0.875rem; line-height: 1.5; color: #fff; }
 
     /* Branch list + actions */
     .vs__panel { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.9rem; }
-    .vs__list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .vs__list { display: flex; flex-direction: column; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
     .vs__branch {
-      display: flex; align-items: center; gap: 0.65rem; padding: 0.6rem 0.65rem; border-radius: 1rem;
-      background: rgb(var(--rgb-ink-100) / 0.5); border: 1px solid rgb(var(--rgb-ink-200) / 0.5);
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.65rem; border-radius: 1rem;
+      background: rgb(var(--rgb-ink-100) / 0.5); border: 1px solid rgb(var(--rgb-ink-200) / 0.7);
     }
     .vs__pin {
-      display: grid; place-items: center; flex: none; width: 2.4rem; height: 2.4rem; border-radius: 0.8rem;
+      display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; border-radius: 0.95rem;
       background: rgb(var(--rgb-violet-soft)); color: rgb(var(--rgb-violet-fg));
     }
     .vs__pin[data-tone='1'] { background: rgb(var(--rgb-sky-soft)); color: rgb(var(--rgb-sky-fg)); }
-    .vs__pin .material-icons { font-size: 1.3rem; }
-    .vs__info { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-    .vs__name { font-size: 0.88rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
-    .vs__addr {
-      font-size: 0.72rem; color: rgb(var(--rgb-ink-600));
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .vs__pin .material-icons { font-size: 1.7rem; }
+    .vs__info { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+    .vs__name { font-size: 1rem; font-weight: 800; color: rgb(var(--rgb-ink-900)); }
+    .vs__addr { font-size: 0.8125rem; line-height: 1.5; color: rgb(var(--rgb-ink-600)); }
     .vs__dir {
-      display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; flex: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
       min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.7rem; border-radius: 999px;
-      background: rgb(var(--rgb-brand-solid)); color: #fff; font-size: 0.75rem; font-weight: 800; text-decoration: none;
+      background: rgb(var(--rgb-brand-solid)); color: #fff; font-size: 0.875rem; font-weight: 800; text-decoration: none;
       transition: filter 0.2s ease, transform 0.15s ease;
     }
-    .vs__dir .material-icons { font-size: 18px; }
+    .vs__dir .material-icons { font-size: 20px; }
     .vs__dir:hover { filter: brightness(1.08); }
     .vs__dir:active { transform: scale(0.95); }
-    .vs__dir-text { display: none; }
 
     .vs__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .vs__call {
       display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; padding: 0.3rem 1rem;
-      border-radius: 999px; background: var(--grad-brand); color: #fff; font-size: 0.82rem; font-weight: 800;
+      border-radius: 999px; background: var(--grad-brand); color: #fff; font-size: 0.9375rem; font-weight: 800;
       text-decoration: none; box-shadow: 0 10px 20px -12px rgb(var(--rgb-brand-600) / 0.9);
       transition: filter 0.2s ease, transform 0.15s ease;
     }
-    .vs__call .material-icons { font-size: 18px; }
+    .vs__call .material-icons { font-size: 20px; }
     .vs__call:hover { filter: brightness(1.06); }
     .vs__call:active { transform: scale(0.97); }
-    .vs__phone { font-weight: 600; font-size: 0.75rem; }
+    .vs__phone { font-weight: 700; font-size: 0.875rem; }
     .vs__more {
       display: inline-flex; align-items: center; gap: 0.15rem; min-height: 2.75rem; padding: 0 0.4rem;
-      color: rgb(var(--rgb-brand-700)); font-size: 0.8rem; font-weight: 700; text-decoration: none;
+      color: rgb(var(--rgb-brand-700)); font-size: 0.9rem; font-weight: 700; text-decoration: none;
     }
     .vs__more .material-icons { font-size: 18px; }
     .vs__more:hover { text-decoration: underline; }
 
-    @media (min-width: 400px) {
-      .vs__dir-text { display: inline; }
+    /* Phones: a round directions button beside the address keeps the cards short. */
+    @media (max-width: 479.98px) {
+      .vs__dir-text { display: none; }
+      .vs__pin { width: 2.5rem; height: 2.5rem; }
+      .vs__pin .material-icons { font-size: 1.4rem; }
+      .vs__call { flex: 1 1 auto; justify-content: center; padding-inline: 0.75rem; font-size: 0.875rem; }
+      .vs__phone { font-size: 0.8125rem; }
     }
     @media (min-width: 768px) {
-      .vs { grid-template-columns: 1.05fr 1fr; }
-      .vs__media { min-height: 15rem; }
+      .vs { grid-template-columns: 1fr 1fr; border-radius: 1.75rem; }
+      .vs__media { min-height: 23rem; }
+      /* Narrow columns: the button goes under the address again. */
+      .vs__branch { grid-template-columns: auto minmax(0, 1fr); }
+      .vs__dir { grid-column: 1 / -1; }
       .vs__shade {
-        background: linear-gradient(0deg, rgb(var(--rgb-forest-deep) / 0.9) 0%, rgb(var(--rgb-forest-deep) / 0.35) 60%, rgb(var(--rgb-forest-deep) / 0.1) 100%);
+        background: linear-gradient(0deg, rgb(var(--rgb-forest-deep) / 0.95) 0%, rgb(var(--rgb-forest-deep) / 0.8) 30%, transparent 62%);
       }
       .vs__intro { padding: 1.4rem 1.5rem; }
-      .vs__title { font-size: 1.6rem; }
-      .vs__lead { font-size: 0.88rem; max-width: 26rem; }
-      .vs__panel { justify-content: center; padding: 1.25rem 1.4rem; }
+      .vs__title { font-size: 2rem; }
+      .vs__lead { font-size: 1rem; max-width: 28rem; }
+      .vs__panel { justify-content: center; gap: 1rem; padding: 1.5rem; }
+    }
+    @media (min-width: 1200px) {
+      .vs { grid-template-columns: 1.1fr 1fr; }
+      .vs__media { min-height: 25rem; }
+      .vs__list { gap: 0.875rem; }
+      .vs__branch { grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; padding: 1.25rem 1.1rem; }
+      .vs__dir { grid-column: auto; }
+      .vs__pin { width: 3.5rem; height: 3.5rem; }
+      .vs__pin .material-icons { font-size: 2rem; }
+      .vs__name { font-size: 1.125rem; }
+      .vs__addr { font-size: 0.9rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .vs__media img, .vs__dir, .vs__call { transition: none; }
@@ -172,6 +187,12 @@ export class HomeDiscoverComponent {
   readonly branches = computed(() =>
     STORE_BRANCHES.map((b) => ({ name: this.t(b.nameKey), address: this.t(b.addressKey), map: b.mapUrl })),
   );
+
+  /** Arabic has its own word form for two. */
+  readonly countLabel = computed(() => {
+    const n = this.branches().length;
+    return n === 2 ? this.t('homeBranchesTwo') : this.t('homeBenefitBranchesTitle').replace('{n}', '' + n);
+  });
 
   t(key: UiKey): string {
     return this.locale.pick(UI[key].en, UI[key].ar);

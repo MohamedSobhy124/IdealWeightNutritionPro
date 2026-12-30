@@ -178,7 +178,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   });
 
   /** Store photo for the "Our stores" teaser. */
-  readonly storePhoto = '/images/stores/store-front.webp';
+  readonly storePhoto = '/images/stores/store-inside.webp';
 
   readonly welcomePoints = computed(() => [
     this.t('homeWelcomePoint1'),

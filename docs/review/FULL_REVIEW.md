@@ -1356,4 +1356,12 @@ The owner asked for this section of the undone new look too. It sits between the
 
 **Verified.** 243 frontend tests (1 new) and the production build. The section at eight sizes from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop.
 
-**Seen, not changed.** In dark mode the "Book now" buttons of the wellness services on the home page have white text on a pale colour, which is hard to read.
+**Dark mode (fixed the same day).** The "Book now" buttons on the home page had white text on a pale colour. They now use the strong button colours in dark mode (contrast 4.9 to 5.3). The category labels on the blog cards and the icon of the chosen goal had the same fault and now have dark text. A button check on eight shop pages in dark mode found one other low value: the white icon on the green WhatsApp button (2.9), which is WhatsApp's own colour pair.
+
+### "Visit our branches" larger and clearer (30 December 2026)
+
+Asked for by the owner. The section shows the wide photo of the shop instead of a tall one that was cropped to an empty wall. Title, branch names, addresses and buttons are larger, and addresses are no longer cut off. On phones a round directions button sits beside each address. The Arabic count reads "فرعان في أبوظبي" instead of "2 فرع في أبوظبي", also on the product page.
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 245 frontend tests (2 new since the last entry) and the production build. The section at nine sizes from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop.
