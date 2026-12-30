@@ -80,6 +80,10 @@ export class HomeHeroComponent {
   /** Reduced-motion users get the still photo and no autoplay; everyone can pause (WCAG 2.2.2). */
   protected readonly reducedMotion =
     this.isBrowser && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  /** Phones and tablets: a banner that slides away while being read is worse than none. */
+  private readonly touchScreen = this.isBrowser && !!window.matchMedia?.('(hover: none), (max-width: 767.98px)').matches;
+  /** The shopper chose a banner, so it stays. */
+  private readonly tookOver = signal(false);
   protected readonly userPaused = signal(false);
   protected readonly hovering = signal(false);
   protected readonly showVideo = computed(() => !!this.media().video && !this.reducedMotion && !savesData());
@@ -95,11 +99,18 @@ export class HomeHeroComponent {
   protected readonly active = signal(0);
   private readonly pageVisible = signal(true);
   private readonly inView = signal(true);
+  private readonly canAutoplay = computed(
+    () => this.isBrowser && !this.reducedMotion && !this.touchScreen && this.slides().length > 1,
+  );
+  private readonly videoShowing = computed(() => this.showVideo() && this.slides()[this.active()]?.kind === 'brand');
+  /** The pause button only shows when there is something to pause. */
+  protected readonly hasPlayback = computed(() => this.canAutoplay() || this.videoShowing());
+  /** Nothing moves: paused, or the shopper picked a banner without a video. */
+  protected readonly stopped = computed(() => this.userPaused() || (this.tookOver() && !this.videoShowing()));
   protected readonly autoplaying = computed(
     () =>
-      this.isBrowser &&
-      !this.reducedMotion &&
-      this.slides().length > 1 &&
+      this.canAutoplay() &&
+      !this.tookOver() &&
       !this.userPaused() &&
       !this.hovering() &&
       this.pageVisible() &&
@@ -164,7 +175,14 @@ export class HomeHeroComponent {
   }
 
   protected goTo(i: number): void {
+    this.tookOver.set(true);
     this.active.set(i);
+  }
+
+  /** Arrow or swipe. */
+  protected browse(delta: number): void {
+    this.tookOver.set(true);
+    this.step(delta);
   }
 
   protected step(delta: number): void {
@@ -186,11 +204,16 @@ export class HomeHeroComponent {
     if (Math.abs(dx) < 40) return;
     const rtl = this.host.nativeElement.closest('[dir="rtl"]') !== null;
     const forward = rtl ? dx > 0 : dx < 0;
-    this.step(forward ? 1 : -1);
+    this.browse(forward ? 1 : -1);
   }
 
   protected togglePlayback(): void {
-    this.userPaused.update((paused) => !paused);
+    if (!this.stopped()) {
+      this.userPaused.set(true);
+      return;
+    }
+    this.userPaused.set(false);
+    this.tookOver.set(false);
   }
 
   protected applyPlayback(): void {

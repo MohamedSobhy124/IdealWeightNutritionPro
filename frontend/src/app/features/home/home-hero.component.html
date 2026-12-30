@@ -102,10 +102,10 @@
   </div>
 
   @if (slides().length > 1) {
-    <button type="button" class="bn__arrow bn__arrow--prev" (click)="step(-1)" [attr.aria-label]="t('previousSlide')">
+    <button type="button" class="bn__arrow bn__arrow--prev" (click)="browse(-1)" [attr.aria-label]="t('previousSlide')">
       <span class="material-icons rtl:-scale-x-100" aria-hidden="true">chevron_left</span>
     </button>
-    <button type="button" class="bn__arrow bn__arrow--next" (click)="step(1)" [attr.aria-label]="t('nextSlide')">
+    <button type="button" class="bn__arrow bn__arrow--next" (click)="browse(1)" [attr.aria-label]="t('nextSlide')">
       <span class="material-icons rtl:-scale-x-100" aria-hidden="true">chevron_right</span>
     </button>
     <div class="bn__dots">
@@ -126,9 +126,9 @@
     </div>
   }
 
-  @if (slides().length > 1 || showVideo()) {
-    <button type="button" class="bn__pause" (click)="togglePlayback()" [attr.aria-pressed]="userPaused()" [attr.aria-label]="userPaused() ? t('homeHeroPlay') : t('homeHeroPause')">
-      <span class="material-icons" aria-hidden="true">{{ userPaused() ? 'play_arrow' : 'pause' }}</span>
+  @if (hasPlayback()) {
+    <button type="button" class="bn__pause" (click)="togglePlayback()" [attr.aria-label]="stopped() ? t('homeHeroPlay') : t('homeHeroPause')">
+      <span class="material-icons" aria-hidden="true">{{ stopped() ? 'play_arrow' : 'pause' }}</span>
     </button>
   }
 </section>

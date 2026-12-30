@@ -31,6 +31,8 @@ import {
 import { FeaturedReview } from '../../core/models/review.models';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
 import { HomeShortcut, HomeShortcutsComponent } from './sections/home-shortcuts.component';
+import { HomeTypesComponent, HomeProductType } from './sections/home-types.component';
+import { HomePriceTile, HomeSpotlightComponent, HomeSpotlightDeal } from './sections/home-spotlight.component';
 import { HomeFinderComponent } from './sections/home-finder.component';
 import { HomeGoalsComponent } from './sections/home-goals.component';
 import { HomeReviewsComponent } from './sections/home-reviews.component';
@@ -54,6 +56,8 @@ import { SeoService } from '../../core/services/seo.service';
 import { UiProductCardComponent, UiQuickViewComponent, UiSkeletonComponent, UiProductRailComponent } from '../../shared/ui';
 import { StorefrontNavService } from '../../core/services/storefront-nav.service';
 import { categoryIcon } from '../../core/utils/category-icon';
+import { PRICE_BANDS, priceBandLabel, priceBandParams } from '../../core/utils/price-bands';
+import { resolveProductTypes } from '../../core/utils/product-types';
 import { resolveShopGoals } from '../../core/utils/shop-goals';
 
 @Component({
@@ -72,6 +76,8 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomeTabbedRailComponent,
     HomeBundlesComponent,
     HomeShortcutsComponent,
+    HomeTypesComponent,
+    HomeSpotlightComponent,
     HomeFinderComponent,
     HomeGoalsComponent,
     HomeReviewsComponent,
@@ -275,6 +281,73 @@ export class HomePageComponent implements OnInit, OnDestroy {
     { id: 'services', label: this.t('navWellnessServices'), icon: 'self_improvement', link: ['/services'] },
     { id: 'finder', label: this.t('homeShortcutFinder'), icon: 'quiz', link: ['/finder'] },
   ]);
+
+  /** Every product already loaded for the page, once each. */
+  private readonly loadedProducts = computed(() => {
+    const byId = new Map<number, ProductListItem>();
+    const sections = this.categorySections().flatMap((s) => s.products);
+    for (const p of [...this.bestSellers(), ...this.discountedProducts(), ...this.newArrivals(), ...sections]) {
+      if (!byId.has(p.id)) byId.set(p.id, p);
+    }
+    return [...byId.values()];
+  });
+
+  readonly productTypes = computed((): HomeProductType[] =>
+    resolveProductTypes(this.loadedProducts()).map((type) => ({
+      key: type.key,
+      label: this.locale.pick(type.en, type.ar),
+      term: this.locale.pick(type.termEn, type.termAr),
+      image: this.catalogue.resolveImageUrl(type.product.imageUrl, 48),
+    })),
+  );
+
+  /** The product in stock with the best real discount (5% or more). */
+  readonly spotlight = computed((): ProductListItem | null => {
+    let best: ProductListItem | null = null;
+    let bestShare = 0.05;
+    for (const p of this.discountedProducts()) {
+      const { price, listPrice } = this.cardPricing(p);
+      const share = listPrice > 0 ? (listPrice - price) / listPrice : 0;
+      if (p.inStock && p.imageUrl && share >= bestShare && (!best || share > bestShare)) {
+        best = p;
+        bestShare = share;
+      }
+    }
+    return best;
+  });
+
+  readonly spotlightDeal = computed((): HomeSpotlightDeal | null => {
+    const p = this.spotlight();
+    if (!p) return null;
+    const { price, listPrice } = this.cardPricing(p);
+    return { title: this.productTitle(p), slug: p.slug, image: this.catalogue.resolveImageUrl(p.imageUrl, 320), price, listPrice };
+  });
+
+  /** The deals row leaves out the large deal above it, unless the row would get too short. */
+  readonly dealProducts = computed(() => {
+    const rest = this.discountedProducts().filter((p) => p.id !== this.spotlight()?.id);
+    return rest.length >= 4 ? rest : this.discountedProducts();
+  });
+
+  /** Price ranges that have a product in stock, each with a different photo where possible. */
+  readonly priceTiles = computed((): HomePriceTile[] => {
+    const used = new Set<number>();
+    const tiles: HomePriceTile[] = [];
+    for (const band of PRICE_BANDS) {
+      const matches = this.loadedProducts().filter(
+        (p) => p.inStock && p.imageUrl && p.price >= Number(band.min || 0) && (!band.max || p.price <= Number(band.max)),
+      );
+      const product = matches.find((p) => !used.has(p.id) && p.id !== this.spotlight()?.id) ?? matches[0];
+      if (!product) continue;
+      used.add(product.id);
+      tiles.push({
+        label: priceBandLabel(band.min, band.max, (en, ar) => this.locale.pick(en, ar)),
+        params: priceBandParams(band),
+        image: this.catalogue.resolveImageUrl(product.imageUrl, 96),
+      });
+    }
+    return tiles;
+  });
 
   readonly goals = computed(() => resolveShopGoals(this.categories()));
   /** Browser-only; filled from localStorage + live product data. */

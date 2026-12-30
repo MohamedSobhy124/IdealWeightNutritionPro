@@ -65,6 +65,22 @@
   <!-- Shop by category -->
   <app-home-shortcuts [items]="shortcuts()" />
 
+  <!-- Product types with stock, straight to the search results -->
+  @if (productTypes().length > 1) {
+    <app-home-types [types]="productTypes()" />
+  }
+
+  <!-- One large real deal + shop by price -->
+  @if (!loadingProducts() && (spotlight() || priceTiles().length > 0)) {
+    <app-home-spotlight
+      [deal]="spotlightDeal()"
+      [tiles]="priceTiles()"
+      [addLabel]="spotlight() ? quickAddLabel(spotlight()!) : ''"
+      [busy]="!!spotlight() && quickAddBusyId() === spotlight()!.id"
+      (add)="quickAdd(spotlight()!)"
+    />
+  }
+
   <!-- 4. Flash deals (or hot deals) -->
   @if (loadingPromos()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />
@@ -72,7 +88,7 @@
     <app-home-flash-deals
       [sale]="liveSale()"
       [saleName]="liveSale() ? flashName(liveSale()!) : ''"
-      [fallback]="discountedProducts()"
+      [fallback]="dealProducts()"
       [cardTemplate]="productCard"
     />
   }
