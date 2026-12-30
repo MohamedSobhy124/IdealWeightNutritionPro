@@ -34,6 +34,7 @@ internal static class DatabaseInitializer
                 await EnsurePromoUsageAsync(db, logger);
                 await EnsureCheckoutKeyAsync(db, logger);
                 await EnsureReturnWindowAsync(db, logger);
+                await EnsureLiveChatAsync(db, logger);
                 await SeedRolesAsync(roleManager);
                 await SeedAdminAsync(scope.ServiceProvider, configuration, logger);
             }
@@ -151,6 +152,10 @@ internal static class DatabaseInitializer
     internal static Task EnsureReturnWindowAsync(AppDbContext db, ILogger logger) =>
         RunScriptAsync(db, logger, "return-window.sql", "backend/sql/2026-12-return-window.sql");
 
+    /// <summary>Creates the two tables of the live chat (backend/sql/2026-12-live-chat.sql).</summary>
+    internal static Task EnsureLiveChatAsync(AppDbContext db, ILogger logger) =>
+        RunScriptAsync(db, logger, "live-chat.sql", "backend/sql/2026-12-live-chat.sql");
+
     private static async Task RunScriptAsync(AppDbContext db, ILogger logger, string resource, string file)
     {
         try
@@ -180,7 +185,7 @@ internal static class DatabaseInitializer
             if (missing.Count > 0)
             {
                 logger.LogCritical(
-                    "The database is not up to date. Orders will fail until these files are run on it: {Files}",
+                    "The database is not up to date. Orders or the live chat will fail until these files are run on it: {Files}",
                     string.Join(", ", missing));
             }
         }
@@ -203,6 +208,8 @@ internal static class DatabaseInitializer
             SELECT N'backend/sql/2026-12-checkout-key.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'CheckoutKey') IS NULL
             UNION ALL
             SELECT N'backend/sql/2026-12-return-window.sql' WHERE COL_LENGTH(N'dbo.orderHeaders', N'DeliveredDate') IS NULL
+            UNION ALL
+            SELECT N'backend/sql/2026-12-live-chat.sql' WHERE OBJECT_ID(N'dbo.ChatMessages', N'U') IS NULL
             """).ToListAsync(cancellationToken);
 
     private static bool IsPlainIdentifier(string value) =>

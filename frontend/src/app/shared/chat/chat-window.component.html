@@ -1,0 +1,75 @@
+<section
+  class="window"
+  role="dialog"
+  [attr.aria-modal]="fullScreen()"
+  aria-labelledby="chat-title"
+  [cdkTrapFocus]="fullScreen()"
+>
+  <header class="top">
+    <span class="mark" aria-hidden="true"><span class="material-icons">forum</span></span>
+    <div class="min-w-0 flex-1">
+      <h2 id="chat-title">{{ title() }}</h2>
+      <p class="status">
+        <span class="dot" [class.dot--on]="chat.staffOnline()" aria-hidden="true"></span>{{ status() }}
+      </p>
+    </div>
+    <button type="button" id="chat-close" class="close" (click)="close()" [attr.aria-label]="t('chatClose')">
+      <span class="material-icons" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  @if (chat.started()) {
+    <app-chat-log
+      [messages]="chat.messages()"
+      [pending]="chat.pending()"
+      [readId]="chat.staffReadId()"
+      [typing]="chat.typing()"
+      [hasOlder]="chat.hasOlder()"
+      [loadingOlder]="loadingOlder()"
+      (older)="older()"
+      (retry)="chat.retry($event)"
+    />
+    @if (chat.closed()) {
+      <p class="note" role="status">{{ t('chatClosedNote') }}</p>
+    }
+    <app-chat-composer [label]="t('chatWrite')" (typing)="chat.tellTyping()" (send)="chat.send($event)" />
+  } @else if (chat.loadFailed()) {
+    <div class="form" role="alert">
+      <p class="intro">{{ t('chatLoadFailed') }}</p>
+      <button type="button" class="ui-btn ui-btn-primary" (click)="chat.load()">{{ t('tryAgain') }}</button>
+    </div>
+  } @else if (!chat.loaded()) {
+    <div class="form" aria-busy="true">
+      <span class="ui-skeleton h-12 w-full rounded-xl"></span>
+      <span class="ui-skeleton h-12 w-full rounded-xl"></span>
+      <span class="ui-skeleton h-28 w-full rounded-xl"></span>
+    </div>
+  } @else {
+    <form class="form" (ngSubmit)="start()" novalidate>
+      <p class="intro">{{ intro() }}</p>
+      @if (!chat.signedIn()) {
+        <label>
+          {{ t('chatName') }}
+          <input class="ui-input" name="name" autocomplete="name" maxlength="100" dir="auto" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+        </label>
+        <label>
+          {{ t('chatContact') }}
+          <input class="ui-input" name="contact" autocomplete="email" maxlength="100" dir="auto" [ngModel]="contact()" (ngModelChange)="contact.set($event)" />
+        </label>
+      }
+      <label>
+        {{ t('chatQuestion') }}
+        <textarea class="ui-input question" name="question" rows="4" maxlength="1000" dir="auto" [ngModel]="question()" (ngModelChange)="question.set($event)"></textarea>
+      </label>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <button type="submit" class="ui-btn ui-btn-primary" [disabled]="starting()">
+        {{ t(starting() ? 'chatSending' : chat.staffOnline() ? 'chatStart' : 'chatSendMessage') }}
+      </button>
+      @if (!chat.staffOnline() && whatsappUrl(); as url) {
+        <a class="ui-btn ui-btn-secondary no-underline" [href]="url" target="_blank" rel="noopener noreferrer">{{ t('chatOnWhatsApp') }}</a>
+      }
+    </form>
+  }
+</section>

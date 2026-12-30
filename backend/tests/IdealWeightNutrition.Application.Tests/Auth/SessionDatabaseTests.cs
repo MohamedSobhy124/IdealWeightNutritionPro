@@ -313,6 +313,11 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
         await db.SaveChangesAsync();
         db.InAppNotifications.Add(new InAppNotification { UserId = userId, Title = "Test", Message = "Test", Type = "Order", Link = "/" });
         db.StockNotifications.Add(new StockNotification { ApplicationUserId = userId, Email = _email, ProductId = product.Id });
+        db.ChatConversations.Add(new ChatConversation
+        {
+            UserId = userId, CustomerName = "Test", CreatedAt = DateTime.UtcNow, LastMessageAt = DateTime.UtcNow,
+            Messages = [new ChatMessage { Text = "Hello there", ClientId = "1", SentAt = DateTime.UtcNow }]
+        });
         if (hasOrder)
         {
             db.OrderHeaders.Add(new OrderHeader
@@ -324,6 +329,9 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
 
         await db.SaveChangesAsync();
 
+        var export = await UseAuthAsync(auth => auth.ExportPersonalDataAsync(userId));
+        Assert.Contains("Hello there", System.Text.Json.JsonSerializer.Serialize(export.Value));
+
         var result = await UseAuthAsync(auth => auth.DeletePersonalDataAsync(userId));
 
         // The live database refuses to let go of an account with orders, alerts or notifications.
@@ -334,6 +342,9 @@ public sealed class SessionDatabaseTests : IClassFixture<LocalDbFixture>, IAsync
         Assert.Equal(hasOrder, await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId));
         Assert.Equal(hasOrder, await db.InAppNotifications.AnyAsync(n => n.UserId == userId));
         Assert.Equal(hasOrder, await db.StockNotifications.AnyAsync(n => n.ApplicationUserId == userId));
+        Assert.Equal(hasOrder, await db.ChatConversations.AnyAsync(c => c.UserId == userId));
+        Assert.Equal(hasOrder, await db.ChatMessages.AnyAsync(m => m.Text == "Hello there"
+            && db.ChatConversations.Any(c => c.Id == m.ConversationId && c.UserId == userId)));
     }
 
     private Task<AuthResult<AuthTokenResponse>> TryLoginAsync(string email, string password) =>

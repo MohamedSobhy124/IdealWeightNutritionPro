@@ -291,6 +291,8 @@ if (showSwagger)
 }
 
 app.MapHub<NotificationHub>("/hubs/notifications").RequireAuthorization();
+// The page connects again with a renewed sign-in, so nobody keeps reading chats after theirs has ended.
+app.MapHub<ChatHub>("/hubs/chat", options => options.CloseOnAuthenticationExpiration = true);
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {

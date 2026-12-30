@@ -18,6 +18,7 @@ public static class RateLimitingExtensions
         [RateLimitPolicies.Sessions] = 30,
         [RateLimitPolicies.Orders] = 60,
         [RateLimitPolicies.Returns] = 10,
+        [RateLimitPolicies.Chat] = 30,
         [RateLimitPolicies.Api] = 120
     };
 

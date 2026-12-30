@@ -35,6 +35,13 @@ public sealed class ApiSecurityTests : IAsyncLifetime
     /// </summary>
     private static readonly string[] EmployeeEndpoints =
     [
+        "GET admin/chats",
+        "GET admin/chats/unread",
+        "GET admin/chats/{chatId:int}",
+        "POST admin/chats/{chatId:int}/close",
+        "POST admin/chats/{chatId:int}/messages",
+        "POST admin/chats/{chatId:int}/read",
+        "POST admin/chats/{chatId:int}/reopen",
         "GET admin/dashboard",
         "GET admin/orders",
         "GET admin/orders/statistics",

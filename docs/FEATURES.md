@@ -166,6 +166,7 @@ Payment methods (`SD.cs`): **Geidea**, **Tabby** (`TappyHelper`), **Tamara**.
 | Real-time admin notifications | `Hubs/NotificationHub.cs` (SignalR, `/notificationHub`) |
 | Notification service | `Services/NotificationService.cs` (`INotificationService`) – persists `Notification` and pushes via SignalR |
 | Notification API | `Admin/Controllers/NotificationApiController.cs` – list, mark as read |
+| Live chat (new site) | Customers: button and window in `frontend/src/app/shared/chat`. Staff (Admin and Employee): `/admin/live-chat`. API: `Features/Chat`, `Features/Admin/AdminChatEndpoints.cs`, service `ChatService.cs`. Messages are sent through the API and shown live by `Hubs/ChatHub.cs` (`/hubs/chat`); without a live connection the pages ask every few seconds. Staff are "online" while the admin area is open. Replies a customer has not seen go out in one email (`ChatReplyEmails.cs`). Tables: `ChatConversations`, `ChatMessages` |
 | Email | `Utility/EmailSender.cs` (`IEmailSender`) – SMTP for confirmations, order updates, OTP |
 | WhatsApp | `WhatsAppSettings` (section `WhatsApp`) for OTP/order messages |
 

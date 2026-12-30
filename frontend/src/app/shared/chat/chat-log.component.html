@@ -1,0 +1,24 @@
+<div #log class="log" (scroll)="scrolled()" tabindex="0" role="log" [attr.aria-label]="t('chatMessages')">
+  @if (hasOlder()) {
+    <button type="button" class="older" (click)="older.emit()" [disabled]="loadingOlder()">{{ t('chatOlder') }}</button>
+  }
+  @for (row of rows(); track row.key) {
+    @if (row.day) {
+      <p class="day">{{ row.day }}</p>
+    }
+    <div class="bubble" [class.bubble--mine]="row.mine" [class.bubble--failed]="row.failed" dir="auto">{{ row.text }}</div>
+    @if (row.failed; as failed) {
+      <button type="button" class="meta meta--mine meta--failed" (click)="retry.emit(failed)">
+        <span class="material-icons" aria-hidden="true">refresh</span>{{ t('chatNotSent') }}
+      </button>
+    } @else if (row.meta) {
+      <p class="meta" [class.meta--mine]="row.mine">{{ row.meta }}</p>
+    }
+  }
+  @if (typing() !== null) {
+    <div class="typing">
+      <span class="typing__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="sr-only">{{ typing() || customerName() || t('chatTeam') }} {{ t('chatTyping') }}</span>
+    </div>
+  }
+</div>

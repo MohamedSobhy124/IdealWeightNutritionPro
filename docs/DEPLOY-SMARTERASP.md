@@ -44,7 +44,7 @@ Server=SQL####.site4now.net;Database=db_ac153b_idealweightdb;User Id=db_ac153b_i
 In the control panel for the **API site**:
 
 - Set **ASP.NET Core version** to **8.x**
-- Enable **WebSockets** (needed for SignalR notifications)
+- Enable **WebSockets** (needed for SignalR notifications and the live chat)
 - Enable **Always On** / disable idle timeout if available (background jobs: stock alerts, payment verification)
 
 ### C. Upload product media (legacy wwwroot)
@@ -107,6 +107,13 @@ Upload **everything** inside `publish\smarterasp\api\` to the **API site root** 
 - **Web Deploy** (Visual Studio publish profile from SmarterASP panel)
 
 The folder must contain `IdealWeightNutrition.Api.dll`, `web.config`, and all DLL dependencies.
+
+### Live chat: one database script first
+
+Run `backend/sql/2026-12-live-chat.sql` on the live database **before** publishing the API. It adds two tables,
+changes no existing one, and can run more than once. The live chat finds its address from `apiBaseUrl`, so there is
+nothing to set in `environment.prod.ts`. It counts who is online in the memory of the API, so the API must run as one
+process (one worker, the default).
 
 ### Configure production settings on the server
 

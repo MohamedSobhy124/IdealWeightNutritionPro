@@ -14,6 +14,9 @@ public static class ServiceCollectionExtensions
         services.AddApiRateLimiting();
         services.AddSignalR();
         services.AddSingleton<INotificationRealtimePublisher, Services.NotificationRealtimePublisher>();
+        services.AddSingleton<Services.ChatPresence>();
+        services.AddSingleton<IChatPresence>(sp => sp.GetRequiredService<Services.ChatPresence>());
+        services.AddSingleton<IChatRealtime, Services.ChatRealtime>();
         services.AddHttpContextAccessor();
         return services;
     }

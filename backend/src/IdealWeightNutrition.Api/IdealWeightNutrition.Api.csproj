@@ -30,6 +30,7 @@
     <EmbeddedResource Include="..\..\sql\2026-12-promo-usage.sql" LogicalName="promo-usage.sql" />
     <EmbeddedResource Include="..\..\sql\2026-12-checkout-key.sql" LogicalName="checkout-key.sql" />
     <EmbeddedResource Include="..\..\sql\2026-12-return-window.sql" LogicalName="return-window.sql" />
+    <EmbeddedResource Include="..\..\sql\2026-12-live-chat.sql" LogicalName="live-chat.sql" />
   </ItemGroup>
 
   <ItemGroup>

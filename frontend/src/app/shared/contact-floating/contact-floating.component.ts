@@ -4,6 +4,7 @@ import { filter } from 'rxjs/operators';
 import { CallService } from '../../core/services/call.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { WhatsAppService } from '../../core/services/whatsapp.service';
+import { ChatButtonComponent } from '../chat/chat-button.component';
 import { UI, UiKey } from '../../core/i18n/ui-text';
 
 /** Cart, checkout, sign-in, account and order pages. */
@@ -14,6 +15,7 @@ export function coversForms(path: string): boolean {
 @Component({
   selector: 'app-contact-floating',
   standalone: true,
+  imports: [ChatButtonComponent],
   templateUrl: './contact-floating.component.html',
   styleUrl: './contact-floating.component.css',
   host: { '[class.in-the-way]': 'inTheWay()' },

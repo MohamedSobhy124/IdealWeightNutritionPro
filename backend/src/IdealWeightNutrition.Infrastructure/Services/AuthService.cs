@@ -447,12 +447,19 @@ internal sealed class AuthService : IAuthService
             .Select(x => new { x.Id, x.ProductId })
             .ToListAsync(cancellationToken);
 
+        var chat = await _db.ChatMessages.AsNoTracking()
+            .Where(m => _db.ChatConversations.Any(c => c.Id == m.ConversationId && c.UserId == userId))
+            .OrderBy(m => m.Id)
+            .Select(m => new { m.SentAt, From = m.FromStaff ? "Shop" : "You", m.Text })
+            .ToListAsync(cancellationToken);
+
         var payload = JsonSerializer.Serialize(new
         {
             user = new { user.Id, user.Email, user.Name, user.PhoneNumber, roles },
             orders,
             returns,
-            wishlist
+            wishlist,
+            chat
         });
         return AuthResult<PersonalDataExportResponse>.Ok(new PersonalDataExportResponse { Json = payload });
     }
@@ -478,6 +485,10 @@ internal sealed class AuthService : IAuthService
         _db.WishlistItems.RemoveRange(_db.WishlistItems.Where(x => x.ApplicationUserId == userId));
         _db.RefreshTokens.RemoveRange(_db.RefreshTokens.Where(x => x.UserId == userId));
         _db.InAppNotifications.RemoveRange(_db.InAppNotifications.Where(x => x.UserId == userId));
+        // The messages go with it.
+        await _db.ChatMessages.Where(m => _db.ChatConversations.Any(c => c.Id == m.ConversationId && c.UserId == userId))
+            .ExecuteDeleteAsync(cancellationToken);
+        await _db.ChatConversations.Where(c => c.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         _db.StockNotifications.RemoveRange(_db.StockNotifications.Where(x => x.ApplicationUserId == userId));
         await _db.SaveChangesAsync(cancellationToken);
 

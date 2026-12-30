@@ -1,0 +1,147 @@
+<div class="head" [class.head--reading]="selectedId()">
+  <ui-page-header [title]="t('navLiveChat')" [subtitle]="t('liveChatSubtitle')" [compact]="true">
+    <button header-actions type="button" class="ui-btn ui-btn-secondary" (click)="chats.toggleSound()" [attr.aria-pressed]="chats.sound()">
+      <span class="material-icons !text-[20px]" aria-hidden="true">{{ chats.sound() ? 'volume_up' : 'volume_off' }}</span>
+      {{ t(chats.sound() ? 'liveChatSoundOn' : 'liveChatSoundOff') }}
+    </button>
+  </ui-page-header>
+</div>
+
+<div class="inbox" [class.inbox--reading]="selectedId()">
+  <section class="side" [attr.aria-label]="t('navLiveChat')">
+    <div class="side__top">
+      <input
+        #find
+        type="search"
+        class="ui-input"
+        [value]="search()"
+        (input)="onSearch(find.value)"
+        [placeholder]="t('liveChatSearch')"
+        [attr.aria-label]="t('liveChatSearch')"
+      />
+      <div class="filters" role="group" [attr.aria-label]="t('navLiveChat')">
+        @for (item of filters; track item.key) {
+          <button type="button" [attr.aria-pressed]="filter() === item.key" (click)="setFilter(item.key)">
+            {{ t(item.label) }}
+            @if (item.key === 'unread' && chats.unread()) {
+              <span class="count">{{ chats.unread() }}</span>
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="side__list">
+      @if (listFailed()) {
+        <ui-load-error (retry)="loadList()" />
+      } @else if (listLoading()) {
+        @for (i of [1, 2, 3, 4]; track i) {
+          <span class="ui-skeleton mb-2 h-16 w-full rounded-xl"></span>
+        }
+      } @else {
+        @for (chat of list(); track chat.id) {
+          <button
+            type="button"
+            class="person"
+            [class.person--unread]="chat.unread"
+            [attr.aria-current]="chat.id === selectedId() ? 'true' : null"
+            (click)="choose(chat.id)"
+          >
+            <span class="avatar" [class.avatar--online]="chat.online" aria-hidden="true">{{ initials(chat.customerName) }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="person__line">
+                <strong dir="auto">{{ chat.customerName }}</strong>
+                <time>{{ time(chat.lastMessageAt) }}</time>
+              </span>
+              <span class="person__line">
+                <span class="person__text" dir="auto">{{ chat.lastFromStaff ? t('liveChatYou') + ' ' : '' }}{{ chat.lastText }}</span>
+                @if (chat.unread) {
+                  <span class="count">{{ chat.unread }}<span class="sr-only"> {{ t('liveChatUnread') }}</span></span>
+                }
+              </span>
+            </span>
+          </button>
+        } @empty {
+          <ui-empty-state icon="forum" [title]="t('liveChatNone')" [message]="t('liveChatNoneHint')" />
+        }
+        @if (list().length && list().length < total()) {
+          <button type="button" class="ui-btn ui-btn-ghost w-full" (click)="loadList(true)">{{ t('liveChatMore') }}</button>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="thread" [attr.aria-label]="selected()?.customerName ?? t('liveChatPick')">
+    @if (threadFailed()) {
+      <ui-load-error (retry)="loadThread()" />
+      <button type="button" class="ui-btn ui-btn-ghost" (click)="choose(null)">{{ t('liveChatBack') }}</button>
+    } @else {
+      @if (selected(); as chat) {
+        <header class="bar">
+          <button type="button" class="ui-btn-icon back" (click)="choose(null)" [attr.aria-label]="t('liveChatBack')">
+            <span class="material-icons rtl:rotate-180" aria-hidden="true">arrow_back</span>
+          </button>
+          <span class="avatar" [class.avatar--online]="chat.online" aria-hidden="true">{{ initials(chat.customerName) }}</span>
+          <div class="min-w-0 flex-1">
+            <h2 dir="auto">{{ chat.customerName }}</h2>
+            <p>{{ t(chat.isClosed ? 'liveChatClosed' : chat.online ? 'liveChatOnline' : 'liveChatAway') }}</p>
+          </div>
+          <button type="button" class="ui-btn ui-btn-secondary" (click)="toggleClosed()">
+            {{ t(chat.isClosed ? 'liveChatReopen' : 'liveChatClose') }}
+          </button>
+        </header>
+        <div class="facts">
+          <span>{{ t(chat.hasAccount ? 'liveChatAccount' : 'liveChatGuest') }}</span>
+          @if (chat.email) {
+            <a [href]="'mailto:' + chat.email" dir="ltr">{{ chat.email }}</a>
+          }
+          @if (chat.phone) {
+            <a [href]="'tel:' + chat.phone" dir="ltr">{{ chat.phone }}</a>
+          }
+          @if (chat.hasAccount && chat.email) {
+            <a routerLink="/admin/orders" [queryParams]="{ q: chat.email }">{{ t('liveChatOrders') }}</a>
+          }
+          @if (chat.page) {
+            <span class="min-w-0 truncate">
+              {{ t(chat.online ? 'liveChatLooking' : 'liveChatLastPage') }}:
+              <a [href]="chat.page" target="_blank" rel="noopener"><bdi>{{ pageName(chat.page) }}</bdi></a>
+            </span>
+          }
+          @if (chat.answeredBy) {
+            <span>{{ t('liveChatAnsweredBy') }}: <bdi>{{ chat.answeredBy }}</bdi></span>
+          }
+        </div>
+        <app-chat-log
+          [staffView]="true"
+          [messages]="messages()"
+          [pending]="pending()"
+          [readId]="chat.customerReadId"
+          [customerName]="chat.customerName"
+          [typing]="customerTyping() ? chat.customerName : null"
+          [hasOlder]="hasOlder()"
+          [loadingOlder]="loadingOlder()"
+          (older)="older()"
+          (retry)="retry($event)"
+        />
+        @if (colleagueTyping() !== null) {
+          <p class="colleague" role="status"><bdi>{{ colleagueTyping() || t('shellStaff') }}</bdi> {{ t('liveChatColleague') }}</p>
+        }
+        <div class="quick" role="group" [attr.aria-label]="t('liveChatQuick')">
+          @for (text of quick(); track text) {
+            <button type="button" (click)="useQuick(text)" dir="auto">{{ text }}</button>
+          }
+        </div>
+        <app-chat-composer [label]="t('liveChatWrite')" [(text)]="draft" (typing)="typing()" (send)="send($event)" />
+      } @else if (selectedId()) {
+        <div class="space-y-3 p-4" aria-busy="true">
+          <span class="ui-skeleton h-12 w-full rounded-xl"></span>
+          <span class="ui-skeleton h-40 w-full rounded-xl"></span>
+        </div>
+      } @else {
+        <div class="m-auto">
+          <ui-empty-state icon="forum" [title]="t('liveChatPick')" [message]="t('liveChatPickHint')" />
+        </div>
+      }
+    }
+  </section>
+</div>

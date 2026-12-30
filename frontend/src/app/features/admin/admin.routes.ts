@@ -77,6 +77,11 @@ export const ADMIN_ROUTES: Routes = [
           import('./returns/admin-return-detail.component').then((m) => m.AdminReturnDetailComponent),
       },
       {
+        path: 'live-chat',
+        loadComponent: () =>
+          import('./live-chat/admin-live-chat.component').then((m) => m.AdminLiveChatComponent),
+      },
+      {
         path: 'reviews',
         loadComponent: () =>
           import('./reviews/admin-reviews.component').then((m) => m.AdminReviewsComponent),

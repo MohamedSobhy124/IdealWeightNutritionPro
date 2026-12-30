@@ -20,4 +20,7 @@ public static class RateLimitPolicies
 
     /// <summary>Return requests.</summary>
     public const string Returns = "returns";
+
+    /// <summary>Messages of customers in the live chat.</summary>
+    public const string Chat = "chat";
 }

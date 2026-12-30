@@ -32,6 +32,8 @@ public static class ShopCacheExtensions
         {
             var request = context.Request;
             if (request.Path.StartsWithSegments("/api/admin")
+                // A chat reply changes nothing in the shop.
+                && !request.Path.StartsWithSegments("/api/admin/chats")
                 && !HttpMethods.IsGet(request.Method)
                 && !HttpMethods.IsHead(request.Method)
                 && !HttpMethods.IsOptions(request.Method))

@@ -21,6 +21,7 @@ import { CustomerDrawerComponent } from './layout/customer-drawer.component';
 import { CustomerFooterComponent } from './layout/customer-footer.component';
 import { CustomerHeaderComponent } from './layout/customer-header.component';
 import { CustomerShellState } from './layout/customer-shell.state';
+import { LiveChatComponent } from './shared/chat/live-chat.component';
 import { ContactFloatingComponent } from './shared/contact-floating/contact-floating.component';
 import { UiFeedbackHostComponent } from './shared/ui/ui-feedback-host.component';
 
@@ -33,6 +34,7 @@ import { UiFeedbackHostComponent } from './shared/ui/ui-feedback-host.component'
     RouterOutlet,
     FlashSaleBannerComponent,
     ContactFloatingComponent,
+    LiveChatComponent,
     UiFeedbackHostComponent,
     CustomerHeaderComponent,
     CustomerDrawerComponent,

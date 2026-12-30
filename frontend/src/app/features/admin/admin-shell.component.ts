@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   HostListener,
@@ -25,6 +26,7 @@ import {
 import { filter } from 'rxjs/operators';
 import { ADMIN_UI, AdminUiKey } from '../../core/i18n/admin-ui-text';
 import { AdminDashboardService } from '../../core/services/admin-dashboard.service';
+import { AdminChatService } from '../../core/services/admin-chat.service';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { NotificationBellComponent } from '../../shared/notification-bell/notification-bell.component';
@@ -78,6 +80,7 @@ export class AdminShellComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly dashboardApi = inject(AdminDashboardService);
+  private readonly chats = inject(AdminChatService);
   readonly locale = inject(LocaleService);
 
   readonly isAdmin = computed(
@@ -101,6 +104,9 @@ export class AdminShellComponent implements OnInit {
   private readonly paletteInput = viewChild<ElementRef<HTMLInputElement>>('paletteInput');
 
   constructor() {
+    // Being here is what makes staff "online" for customers.
+    this.chats.start();
+    inject(DestroyRef).onDestroy(() => this.chats.stop());
     effect(() => {
       if (!this.paletteOpen()) return;
       const input = this.paletteInput();
@@ -122,6 +128,7 @@ export class AdminShellComponent implements OnInit {
         { labelKey: 'navOrders', link: '/admin/orders', icon: 'receipt_long' },
         { labelKey: 'navReturns', link: '/admin/returns', icon: 'assignment_return' },
         { labelKey: 'navStockNotifications', link: '/admin/stock-notifications', icon: 'notifications_active' },
+        { labelKey: 'navLiveChat', link: '/admin/live-chat', icon: 'forum' },
         { labelKey: 'navReviews', link: '/admin/reviews', icon: 'star' },
       ],
     },
@@ -243,7 +250,7 @@ export class AdminShellComponent implements OnInit {
   });
 
   navCount(link: string): number {
-    return this.navCounts()[link] ?? 0;
+    return link === '/admin/live-chat' ? this.chats.unread() : this.navCounts()[link] ?? 0;
   }
 
   private loadCounts(): void {
@@ -287,7 +294,7 @@ export class AdminShellComponent implements OnInit {
   });
 
   readonly activeLabel = computed(() => {
-    const url = this.currentUrl();
+    const url = this.currentUrl().split(/[?#]/)[0];
     let match: NavItem | null = null;
     for (const group of this.visibleGroups()) {
       for (const item of group.items) {

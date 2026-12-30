@@ -23,6 +23,11 @@ const EXACT_AR: Record<string, string> = {
   'Too many requests. Please wait a minute and try again.': 'طلبات كثيرة جدًا. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.',
   'An unexpected error occurred. Please try again later.': 'حدث خطأ غير متوقع. يرجى المحاولة لاحقًا.',
   'The request could not be read. Check the values and try again.': 'تعذرت قراءة الطلب. تحقق من القيم ثم حاول مرة أخرى.',
+  'Message is required.': 'الرسالة مطلوبة.',
+  'Message number is required.': 'رقم الرسالة مطلوب.',
+  'Chat not found.': 'المحادثة غير موجودة.',
+  'The chat could not be opened. Reload the page and try again.':
+    'تعذر فتح المحادثة. أعد تحميل الصفحة ثم حاول مرة أخرى.',
   'Account deleted.': 'تم حذف الحساب.',
   'Account is deactivated. Please contact support.': 'تم إيقاف هذا الحساب. يرجى التواصل مع خدمة العملاء.',
   'Account is deactivated.': 'تم إيقاف هذا الحساب.',
@@ -488,6 +493,8 @@ const EXACT_AR: Record<string, string> = {
 
 /** Fields in "… must be … or less.", the limits of the request checks (InputRules.cs). A backend test keeps this complete. */
 const FIELDS_AR: Record<string, string> = {
+  Message: 'الرسالة',
+  'Message number': 'رقم الرسالة',
   'Additional notes': 'ملاحظات إضافية',
   Amount: 'المبلغ',
   'Amount paid': 'المبلغ المدفوع',
