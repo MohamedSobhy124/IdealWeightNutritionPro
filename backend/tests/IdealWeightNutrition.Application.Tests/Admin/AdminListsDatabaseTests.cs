@@ -294,6 +294,63 @@ public sealed class AdminListsDatabaseTests(LocalDbFixture fixture) : IClassFixt
         Assert.Equal("SKU-7", Assert.Single((await sales.GetAsync(sale.Id))!.Items).VariantName);
     }
 
+    [Theory]
+    [InlineData("واي", 2)]
+    [InlineData("بروتين واى", 2)]
+    [InlineData("واي أبلايد", 1)] // The service has no brand.
+    [InlineData("رياضية واي", 0)] // A category does not name one product.
+    [InlineData("omega", 0)]
+    public async Task Reviews_and_stock_alerts_find_names_in_other_spellings_and_word_orders(string words, int found)
+    {
+        await using var db = fixture.CreateContext();
+        var clock = new Clock();
+        var product = await AddProductAsync(db);
+        product.TitleAr = $"واى جولد بروتين {_tag}";
+        product.Category!.NameAr = "رياضية";
+        product.Brand = new Brand { Name = "Applied", NameAr = "ابلايد" };
+        var purchase = await AddPurchaseAsync(db, "Paid");
+        var service = await db.ServiceSubscriptions.SingleAsync(s => s.Id == purchase.ServiceSubscriptionId);
+        service.TitleAr = $"واى بروتين {_tag}";
+        var user = await AddUserAsync(db, "Reader", []);
+        db.AddRange(
+            new Review { UserId = user.Id, Rating = 5, Comment = "a", ProductId = product.Id, CreatedAt = clock.Now },
+            new Review { UserId = user.Id, Rating = 4, Comment = "b", ServiceSubscriptionId = service.Id, CreatedAt = clock.Now },
+            new StockNotification { Email = "a@example.test", ProductId = product.Id, IsActive = true, CreatedDate = clock.Now });
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var reviews = await new ReviewService(db, clock, Microsoft.Extensions.Options.Options.Create(new Infrastructure.Options.SiteSettingsOptions()))
+            .ListAdminReviewsAsync(new AdminReviewQuery { Status = "all", Search = $"{_tag} {words}" });
+        var alerts = await new AdminStockNotificationService(db, clock).ListAsync(new AdminStockNotificationQuery { Search = $"{_tag} {words}" });
+
+        Assert.Equal(found, reviews.TotalCount);
+        Assert.Equal(Math.Min(found, 1), alerts.Items.Count);
+    }
+
+    [Theory]
+    [InlineData("تغذيه", true)]
+    [InlineData("أسبوعية خطه", true)]
+    [InlineData("plan diet", true)]
+    [InlineData("omega", false)]
+    public async Task Service_purchases_find_service_names_in_other_spellings_and_word_orders(string words, bool found)
+    {
+        await using var db = fixture.CreateContext();
+        var purchase = await AddPurchaseAsync(db, "Paid");
+        var service = await db.ServiceSubscriptions.SingleAsync(s => s.Id == purchase.ServiceSubscriptionId);
+        service.Title = $"Diet Plan {_tag}";
+        service.TitleAr = $"خطة تغذية اسبوعيه {_tag}";
+        // Another service without an Arabic name must neither match nor break the search.
+        var other = await AddPurchaseAsync(db, "Paid");
+        (await db.ServiceSubscriptions.SingleAsync(s => s.Id == other.ServiceSubscriptionId)).TitleAr = null;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var list = await Purchases(db).ListAsync(new AdminServicePurchaseQuery { Search = $"{_tag} {words}" });
+
+        Assert.Equal(found ? [purchase.Id] : [], list.Items.Select(p => p.Id));
+        Assert.Contains((await Purchases(db).ListAsync(new AdminServicePurchaseQuery { Search = $"{other.Id}" })).Items, p => p.Id == other.Id);
+    }
+
     /// <summary>CUS-47: an Arabic screen has no name of its own to fall back on, so every list must send it.</summary>
     [Fact]
     public async Task Staff_lists_carry_the_arabic_names_and_find_them()

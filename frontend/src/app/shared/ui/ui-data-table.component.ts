@@ -19,6 +19,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { LocaleService } from '../../core/services/locale.service';
 import { ListSort } from '../../core/utils/list-query';
+import { hasSearchWords } from '../../core/utils/search-text';
 import { nextTabIndex } from '../../core/utils/tab-keys';
 import { UiCellDirective } from './ui-cell.directive';
 import { UiEmptyStateComponent } from './ui-empty-state.component';
@@ -747,14 +748,13 @@ export class UiDataTableComponent<T extends Record<string, unknown> = Record<str
     let data = [...this.rows()];
     if (term) {
       const columns = this.columns().filter((col) => !col.noExport);
-      data = data.filter((row) =>
-        columns.some((col) => {
-          const haystack = col.searchText
-            ? col.searchText(row as Record<string, unknown>)
-            : this.cellValue(row, col.key);
-          return String(haystack ?? '').toLowerCase().includes(term);
-        }),
-      );
+      data = data.filter((row) => {
+        const texts = columns.map((col) =>
+          String((col.searchText ? col.searchText(row as Record<string, unknown>) : this.cellValue(row, col.key)) ?? ''),
+        );
+        // The typed text as it stands (phone numbers, "%"), or every word somewhere in the row in any usual spelling.
+        return texts.some((text) => text.toLowerCase().includes(term)) || hasSearchWords(texts.join(' '), term);
+      });
     }
     const key = this.sortKey();
     const dir = this.sortDir();

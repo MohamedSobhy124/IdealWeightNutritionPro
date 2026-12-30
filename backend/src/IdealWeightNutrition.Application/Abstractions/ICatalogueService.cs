@@ -5,7 +5,7 @@ namespace IdealWeightNutrition.Application.Abstractions;
 
 public interface ICatalogueService
 {
-    Task<PagedResult<ProductListItemDto>> ListProductsAsync(
+    Task<ProductListResponse> ListProductsAsync(
         ProductQueryRequest query,
         CancellationToken cancellationToken = default);
 

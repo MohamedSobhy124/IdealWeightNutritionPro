@@ -848,14 +848,14 @@ internal sealed class AdminProductService : IAdminProductService
         if (string.IsNullOrWhiteSpace(search))
             return query;
 
-        var term = search.Trim().ToLowerInvariant();
+        // Names as in the shop search; the number and the price need the whole term.
+        var named = ProductSearch.ForStaff(query, search).Select(p => p.Id);
+        var term = ProductSearch.Normalize(search).Trim();
+        var hasTerm = term.Length > 0; // Every number contains an empty text.
         var isAmount = AmountSearch.TryParse(term, out var from, out var to);
         return query.Where(p =>
-            p.Id.ToString().Contains(term) ||
-            (p.Title != null && p.Title.ToLower().Contains(term)) ||
-            (p.TitleAr != null && p.TitleAr.ToLower().Contains(term)) ||
-            (p.Category != null && p.Category.Name != null && p.Category.Name.ToLower().Contains(term)) ||
-            (p.Category != null && p.Category.NameAr != null && p.Category.NameAr.ToLower().Contains(term)) ||
+            (hasTerm && p.Id.ToString().Contains(term)) ||
+            named.Contains(p.Id) ||
             (isAmount && Math.Round(p.Price, 2) >= from && Math.Round(p.Price, 2) < to));
     }
 }

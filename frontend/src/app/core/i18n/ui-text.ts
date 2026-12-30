@@ -914,6 +914,7 @@ export const UI = {
   megaOffersLead: { en: 'Discounts, flash sales and combo bundles in one place.', ar: 'خصومات وعروض خاطفة وباقات في مكان واحد.' },
   megaSeeOffers: { en: 'See all offers', ar: 'شاهد كل العروض' },
   searchSuggestProducts: { en: 'Products', ar: 'المنتجات' },
+  searchSuggestClosest: { en: 'Closest products', ar: 'أقرب المنتجات' },
   searchSuggestCategories: { en: 'Categories', ar: 'التصنيفات' },
   searchSuggestBrands: { en: 'Brands', ar: 'العلامات التجارية' },
   searchSuggestSeeAll: { en: 'See all results for “{q}”', ar: 'عرض كل النتائج لـ «{q}»' },

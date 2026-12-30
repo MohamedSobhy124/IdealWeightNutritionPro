@@ -34,7 +34,7 @@ internal sealed class CatalogueService : ICatalogueService
         _cacheOptions = cacheOptions.Value;
     }
 
-    public async Task<PagedResult<ProductListItemDto>> ListProductsAsync(
+    public async Task<ProductListResponse> ListProductsAsync(
         ProductQueryRequest query,
         CancellationToken cancellationToken = default)
     {
@@ -45,12 +45,9 @@ internal sealed class CatalogueService : ICatalogueService
             .AsNoTracking()
             .Where(p => !p.IsDeleted);
 
+        List<string>? closest = null;
         if (!string.IsNullOrWhiteSpace(query.Search))
-        {
-            var term = query.Search.Trim();
-            productsQuery = productsQuery.Where(p =>
-                p.Title.Contains(term) || p.TitleAr.Contains(term));
-        }
+            (productsQuery, closest) = await ProductSearch.ApplyAsync(productsQuery, query.Search, cancellationToken);
 
         if (query.CategoryId is > 0)
             productsQuery = productsQuery.Where(p => p.CategryId == query.CategoryId);
@@ -104,6 +101,10 @@ internal sealed class CatalogueService : ICatalogueService
             "new" => productsQuery.OrderByDescending(p => p.IsNew).ThenByDescending(p => p.Id),
             "trending" => productsQuery.OrderByDescending(p => p.IsTrending).ThenByDescending(p => p.Id),
             "name" => productsQuery.OrderBy(p => p.Title).ThenBy(p => p.Id),
+            // Close matches: the best ones first, unless the shopper chose an order.
+            _ when closest is not null => ProductSearch.OrderByCloseness(productsQuery, closest)
+                .ThenByDescending(p => p.IsTrending)
+                .ThenBy(p => p.Id),
             _ => productsQuery
                 .OrderByDescending(p => p.IsTrending)
                 .ThenByDescending(p => p.IsNew)
@@ -121,8 +122,9 @@ internal sealed class CatalogueService : ICatalogueService
         var ratings = await LoadRatingsAsync(items.Select(p => p.Id), cancellationToken);
         var optionPreviews = await LoadOptionPreviewsAsync(items, cancellationToken);
 
-        return new PagedResult<ProductListItemDto>
+        return new ProductListResponse
         {
+            ClosestMatches = closest is not null,
             Items = items.Select(p => MapListItem(p, ratings, optionPreviews)).ToList(),
             Page = page,
             PageSize = pageSize,

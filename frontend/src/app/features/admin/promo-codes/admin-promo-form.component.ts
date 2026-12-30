@@ -31,6 +31,7 @@ import { ComboOfferService } from '../../../core/services/combo-offer.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { ServiceSubscriptionService } from '../../../core/services/service-subscription.service';
+import { hasSearchWords } from '../../../core/utils/search-text';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { isNotFound } from '../../../core/utils/load-failure';
 import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
@@ -205,25 +206,25 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
   }
 
   filterCombos(): void {
-    const term = this.comboSearch.trim().toLowerCase();
+    const term = this.comboSearch.trim();
     const excluded = new Set((this.exclusions()?.comboOffers ?? []).map((c) => c.comboOfferId));
     this.comboResults.set(
       this.allCombos().filter((c) => {
         if (excluded.has(c.id)) return false;
         if (!term) return true;
-        return c.name.toLowerCase().includes(term) || (c.nameAr ?? '').toLowerCase().includes(term);
+        return hasSearchWords(`${c.name} ${c.nameAr ?? ''}`, term);
       })
     );
   }
 
   filterServices(): void {
-    const term = this.serviceSearch.trim().toLowerCase();
+    const term = this.serviceSearch.trim();
     const excluded = new Set((this.exclusions()?.services ?? []).map((s) => s.serviceSubscriptionId));
     this.serviceResults.set(
       this.allServices().filter((s) => {
         if (excluded.has(s.id)) return false;
         if (!term) return true;
-        return s.title.toLowerCase().includes(term) || (s.titleAr ?? '').toLowerCase().includes(term);
+        return hasSearchWords(`${s.title} ${s.titleAr ?? ''}`, term);
       })
     );
   }

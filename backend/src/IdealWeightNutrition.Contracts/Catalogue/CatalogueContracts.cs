@@ -1,4 +1,12 @@
+using IdealWeightNutrition.Contracts.Common;
+
 namespace IdealWeightNutrition.Contracts.Catalogue;
+
+public sealed class ProductListResponse : PagedResult<ProductListItemDto>
+{
+    /// <summary>No product has every searched word; these have at least one of them, best first.</summary>
+    public bool ClosestMatches { get; init; }
+}
 
 public sealed class ProductListItemDto
 {

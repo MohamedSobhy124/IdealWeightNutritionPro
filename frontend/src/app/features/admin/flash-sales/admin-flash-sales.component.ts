@@ -46,7 +46,11 @@ export class AdminFlashSalesComponent extends CampaignListPage<AdminFlashSaleLis
 
   get cols(): UiTableColumn[] {
     return [
-      { key: 'title', header: this.t('title'), sortable: true, mobile: 'primary', hideable: false, value: (row) => this.displayName(row as unknown as AdminFlashSaleListItem) },
+      {
+        key: 'title', header: this.t('title'), sortable: true, mobile: 'primary', hideable: false,
+        value: (row) => this.displayName(row as unknown as AdminFlashSaleListItem),
+        searchText: (row) => `${row['name']} ${row['nameAr'] ?? ''}`,
+      },
       { key: 'dates', header: this.t('promoDates'), hideOnMobile: true },
       { key: 'itemCount', header: this.t('items'), align: 'end' },
       { key: 'status', header: this.t('productStatus') },

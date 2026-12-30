@@ -6,6 +6,11 @@ export interface PagedResult<T> {
   totalPages: number;
 }
 
+export interface ProductListResult extends PagedResult<ProductListItem> {
+  /** No product has every searched word: these are the closest ones. Older API builds omit it. */
+  closestMatches?: boolean;
+}
+
 export interface ProductListItem {
   id: number;
   slug: string;

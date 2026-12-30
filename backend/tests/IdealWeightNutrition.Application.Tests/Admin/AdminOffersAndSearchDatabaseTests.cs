@@ -49,6 +49,64 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
     }
 
     [Theory]
+    [InlineData("واي")]
+    [InlineData("واى")]
+    [InlineData("بروتين أبلايد واي")]
+    [InlineData("whey applied")]
+    [InlineData("رياضيه واي")]
+    [InlineData("sports whey")]
+    public async Task Product_search_accepts_other_spellings_and_word_orders(string words)
+    {
+        await using var db = _fixture.CreateContext();
+        var product = await AddProductAsync(db);
+        product.Title = $"Gold Whey {_tag}";
+        product.TitleAr = $"بروتين جولد واى {_tag}";
+        product.Category = new Category { Name = "Sports", NameAr = "رياضية", Description = "Test", DescriptionAr = "Test" };
+        product.Brand = new Brand { Name = "Applied", NameAr = "ابلايد" };
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        Assert.Equal(product.Id, Assert.Single((await Products(db).ListProductsAsync(search: $"{_tag} {words}")).Items).Id);
+        // Every word counts: the staff list has no close matches.
+        Assert.Empty((await Products(db).ListProductsAsync(search: $"{_tag} {words} omega")).Items);
+    }
+
+    [Fact]
+    public async Task Product_search_reads_Arabic_digits_and_finds_products_without_a_brand()
+    {
+        await using var db = _fixture.CreateContext();
+        var product = await AddProductAsync(db, price: 7319.5m);
+
+        Assert.Contains((await Products(db).ListProductsAsync(search: "٧٣١٩")).Items, p => p.Id == product.Id);
+        Assert.Equal(product.Id, Assert.Single((await Products(db).ListProductsAsync(search: _tag.ToUpperInvariant())).Items).Id);
+        Assert.Empty((await Products(db).ListProductsAsync(search: "-")).Items);
+    }
+
+    [Fact]
+    public async Task Product_search_reads_whole_titles_punctuation_and_symbols()
+    {
+        await using var db = _fixture.CreateContext();
+        var chocolate = await AddProductAsync(db);
+        chocolate.Title = $"Applied Nutrition Critical Whey Protein Powder {_tag} 2kg Chocolate 50%";
+        var vanilla = await AddProductAsync(db);
+        vanilla.Title = $"Applied Nutrition Critical Whey Protein Powder {_tag} 2kg Vanilla";
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        async Task<List<int>> Find(string search) =>
+            (await Products(db).ListProductsAsync(pageSize: 100, search: search)).Items.Select(p => p.Id).Order().ToList();
+
+        Assert.Equal([chocolate.Id], await Find(chocolate.Title));
+        Assert.Equal([vanilla.Id], await Find(vanilla.Title));
+        Assert.Equal([chocolate.Id, vanilla.Id], await Find($"whey, ({_tag})"));
+        var symbols = await Find("%");
+        Assert.Contains(chocolate.Id, symbols);
+        Assert.DoesNotContain(vanilla.Id, symbols);
+        // A stretching line or a vowel mark alone is nothing to search for.
+        Assert.Empty(await Find("\u0640"));
+        Assert.Empty(await Find("\u064E"));
+    }
+
+    [Theory]
     [InlineData("1250", true)]
     [InlineData("1,250.75", true)]
     [InlineData("1251", false)]

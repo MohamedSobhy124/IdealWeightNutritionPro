@@ -6,7 +6,7 @@ using IdealWeightNutrition.Contracts.Common;
 
 namespace IdealWeightNutrition.Api.Features.Catalogue;
 
-public sealed class ListProductsEndpoint : Endpoint<ProductQueryRequest, PagedResult<ProductListItemDto>>
+public sealed class ListProductsEndpoint : Endpoint<ProductQueryRequest, ProductListResponse>
 {
     private readonly ICatalogueService _catalogue;
 

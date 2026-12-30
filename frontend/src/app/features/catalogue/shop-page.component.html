@@ -25,7 +25,7 @@
       <h1 class="shop-hero__title display-title">{{ heroTitle() }}</h1>
 
       @if (appliedFilters().search) {
-        <p class="shop-hero__lead">{{ c('results') }} “{{ appliedFilters().search }}”</p>
+        <p class="shop-hero__lead">{{ showsClosest() ? c('closestFor') : c('results') }} “{{ appliedFilters().search }}”</p>
       } @else {
         <p class="shop-hero__lead">{{ c('lead') }}</p>
       }
@@ -211,6 +211,12 @@
           <button type="button" class="shop-link" (click)="clearFilters()">{{ c('clearAll') }}</button>
         </div>
       }
+
+      <div role="status" class="shop-status">
+        @if (showsClosest()) {
+          <p class="shop-closest"><span class="material-icons" aria-hidden="true">info</span>{{ c('closestNote') }}</p>
+        }
+      </div>
 
       @if (loading()) {
         <div class="product-grid product-grid--sidebar shop-grid" aria-busy="true">

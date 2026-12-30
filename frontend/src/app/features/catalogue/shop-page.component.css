@@ -500,6 +500,32 @@
   }
 }
 
+/* ---- Closest matches note ---------------------------------------------- */
+
+/* Always in the page so screen readers hear the note; without one it takes no room. */
+.shop-status:empty {
+  position: absolute;
+}
+
+.shop-closest {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  border-radius: 1rem;
+  background: rgb(var(--rgb-sky-soft));
+  color: rgb(var(--rgb-sky-fg));
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.shop-closest .material-icons {
+  flex: none;
+  font-size: 1.35rem;
+}
+
 /* ---- Chips ------------------------------------------------------------- */
 
 .shop-chips {
@@ -713,7 +739,7 @@
 
 :host-context(.dark) .shop-chip {
   background: rgb(var(--rgb-brand-solid) / 0.15);
-  color: rgb(var(--rgb-brand-200));
+  color: rgb(var(--rgb-brand-700));
 }
 
 /* ---- Availability toggle + price filters -------------------------------- */

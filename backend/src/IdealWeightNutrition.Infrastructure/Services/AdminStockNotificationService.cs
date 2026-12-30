@@ -124,8 +124,7 @@ internal sealed class AdminStockNotificationService : IAdminStockNotificationSer
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim().ToLowerInvariant();
-            var matchingProductIds = _db.Products.AsNoTracking()
-                .Where(p => p.Title.ToLower().Contains(term) || p.TitleAr.ToLower().Contains(term))
+            var matchingProductIds = ProductSearch.ByName(_db.Products.AsNoTracking(), query.Search)
                 .Select(p => p.Id);
 
             q = q.Where(s =>

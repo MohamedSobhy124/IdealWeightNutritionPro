@@ -6,7 +6,7 @@ import {
   Brand,
   Category,
   CategoryProductSection,
-  PagedResult,
+  ProductListResult,
   ProductDetail,
   ProductListItem,
   ProductQuery,
@@ -29,7 +29,7 @@ export class CatalogueService {
     params = params.set('page', String(query.page ?? 1));
     params = params.set('pageSize', String(query.pageSize ?? 20));
 
-    return this.http.get<PagedResult<ProductListItem>>(`${this.baseUrl}/products`, { params });
+    return this.http.get<ProductListResult>(`${this.baseUrl}/products`, { params });
   }
 
   /** `fresh` bypasses the SSR/prerender HTTP transfer cache (live price & stock). */

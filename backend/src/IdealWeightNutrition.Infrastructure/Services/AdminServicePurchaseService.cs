@@ -253,11 +253,11 @@ internal sealed class AdminServicePurchaseService : IAdminServicePurchaseService
                     || (u.Email != null && u.Email.ToLower().Contains(term))
                     || (u.PhoneNumber != null && u.PhoneNumber.Contains(term)))
                 .Select(u => u.Id);
+            var namedServices = ProductSearch.ByName(_db.ServiceSubscriptions.AsNoTracking(), query.Search).Select(s => s.Id);
 
             q = q.Where(p =>
                 p.Id.ToString().Contains(term)
-                || (p.ServiceSubscription != null && p.ServiceSubscription.Title.ToLower().Contains(term))
-                || (p.ServiceSubscription != null && p.ServiceSubscription.TitleAr != null && p.ServiceSubscription.TitleAr.ToLower().Contains(term))
+                || namedServices.Contains(p.ServiceSubscriptionId)
                 || (p.GuestName != null && p.GuestName.ToLower().Contains(term))
                 || (p.GuestEmail != null && p.GuestEmail.ToLower().Contains(term))
                 || (p.GuestPhone != null && p.GuestPhone.Contains(term))

@@ -22,6 +22,7 @@ import { CatalogueService } from '../core/services/catalogue.service';
 import { FlashSaleService } from '../core/services/flash-sale.service';
 import { LocaleService } from '../core/services/locale.service';
 import { StorefrontNavService } from '../core/services/storefront-nav.service';
+import { hasSearchWords } from '../core/utils/search-text';
 import { categoryIcon } from '../core/utils/category-icon';
 import { withFlashPrices } from '../core/utils/product-card-pricing';
 import { CustomerShellState } from './customer-shell.state';
@@ -184,6 +185,8 @@ export class CustomerSearchSuggestComponent {
   protected readonly focused = signal(false);
   protected readonly loading = signal(false);
   protected readonly products = signal<ProductListItem[]>([]);
+  /** The API found no product with every searched word. */
+  private readonly closest = signal(false);
   private readonly flashPrices = signal<FlashSaleProductPrice[]>([]);
   protected readonly active = signal(-1);
   private readonly query$ = new Subject<string>();
@@ -193,18 +196,17 @@ export class CustomerSearchSuggestComponent {
   protected readonly options = computed<Suggestion[]>(() => {
     const q = this.term();
     if (q.length < 2) return [];
-    const needle = q.toLowerCase();
     const pick = (en: string, ar: string) => this.locale.pick(en, ar || en);
 
     const categories: Suggestion[] = this.nav
       .categories()
-      .filter((c) => `${c.name} ${c.nameAr}`.toLowerCase().includes(needle))
+      .filter((c) => hasSearchWords(`${c.name} ${c.nameAr}`, q))
       .slice(0, 3)
       .map((c) => ({ kind: 'category', label: pick(c.name, c.nameAr), icon: categoryIcon(c), commands: ['/shop'], queryParams: { categoryId: c.id } }));
 
     const brands: Suggestion[] = this.nav
       .brands()
-      .filter((b) => `${b.name} ${b.nameAr}`.toLowerCase().includes(needle))
+      .filter((b) => hasSearchWords(`${b.name} ${b.nameAr}`, q))
       .slice(0, 3)
       .map((b) => ({ kind: 'brand', label: pick(b.name, b.nameAr), icon: 'verified', commands: ['/shop'], queryParams: { brandId: b.id } }));
 
@@ -248,6 +250,7 @@ export class CustomerSearchSuggestComponent {
             ? of([] as ProductListItem[])
             : forkJoin([
                 this.catalogue.listProducts({ search: q, pageSize: 6 }).pipe(
+                  tap((r) => this.closest.set(!!r.closestMatches)),
                   map((r) => r.items ?? []),
                   catchError(() => of([] as ProductListItem[])),
                 ),
@@ -272,7 +275,7 @@ export class CustomerSearchSuggestComponent {
 
   protected groupLabel(kind: Suggestion['kind']): string {
     return kind === 'product'
-      ? this.t('searchSuggestProducts')
+      ? this.t(this.closest() ? 'searchSuggestClosest' : 'searchSuggestProducts')
       : kind === 'category'
         ? this.t('searchSuggestCategories')
         : this.t('searchSuggestBrands');

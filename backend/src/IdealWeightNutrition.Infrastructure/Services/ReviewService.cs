@@ -246,13 +246,14 @@ internal sealed class ReviewService : IReviewService
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim();
+            var namedProducts = ProductSearch.ByName(_db.Products.AsNoTracking(), term).Select(p => (int?)p.Id);
+            var namedServices = ProductSearch.ByName(_db.ServiceSubscriptions.AsNoTracking(), term).Select(s => (int?)s.Id);
             query = query.Where(r =>
                 r.Comment.Contains(term)
                 || _db.Users.Any(u => u.Id == r.UserId
                     && ((u.Name != null && u.Name.Contains(term)) || (u.Email != null && u.Email.Contains(term))))
-                || _db.Products.Any(p => p.Id == r.ProductId && (p.Title.Contains(term) || p.TitleAr.Contains(term)))
-                || _db.ServiceSubscriptions.Any(s => s.Id == r.ServiceSubscriptionId
-                    && (s.Title.Contains(term) || (s.TitleAr != null && s.TitleAr.Contains(term)))));
+                || namedProducts.Contains(r.ProductId)
+                || namedServices.Contains(r.ServiceSubscriptionId));
         }
 
         var total = await query.CountAsync(cancellationToken);

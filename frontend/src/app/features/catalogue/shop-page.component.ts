@@ -47,6 +47,11 @@ const COPY = {
   sortBy: { en: 'Sort by', ar: 'ترتيب حسب' },
   search: { en: 'Search', ar: 'بحث' },
   results: { en: 'Results for', ar: 'نتائج البحث عن' },
+  closestFor: { en: 'Closest products to', ar: 'أقرب المنتجات إلى' },
+  closestNote: {
+    en: 'No product matches every word of your search, so these are the closest ones.',
+    ar: 'لا يوجد منتج يطابق كل كلمات بحثك، لذلك نعرض لك أقرب المنتجات.',
+  },
   clearAll: { en: 'Clear all', ar: 'مسح الكل' },
   emptyHint: {
     en: 'Try a different category or brand, or clear your filters to see everything.',
@@ -108,6 +113,9 @@ export class ShopPageComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly totalCount = signal(0);
+  /** The API found no product with every searched word. */
+  private readonly closestAnswer = signal(false);
+  readonly showsClosest = computed(() => this.closestAnswer() && !this.loading() && !this.error() && this.products().length > 0);
   readonly page = signal(1);
   readonly wishlistBusyId = signal<number | null>(null);
   readonly quickAddBusyId = signal<number | null>(null);
@@ -536,6 +544,7 @@ export class ShopPageComponent implements OnInit {
         tap((result) => {
           this.products.set(result.items);
           this.totalCount.set(result.totalCount);
+          this.closestAnswer.set(!!result.closestMatches);
           this.loading.set(false);
         }),
         catchError(() => {

@@ -50,7 +50,11 @@ export class AdminComboOffersComponent extends CampaignListPage<AdminComboOfferL
 
   get cols(): UiTableColumn[] {
     return [
-      { key: 'title', header: this.t('title'), sortable: true, mobile: 'primary', hideable: false, value: (row) => this.displayName(row as unknown as AdminComboOfferListItem) },
+      {
+        key: 'title', header: this.t('title'), sortable: true, mobile: 'primary', hideable: false,
+        value: (row) => this.displayName(row as unknown as AdminComboOfferListItem),
+        searchText: (row) => `${row['name']} ${row['nameAr'] ?? ''}`,
+      },
       { key: 'comboPrice', header: this.t('comboPrice'), align: 'end' },
       { key: 'dates', header: this.t('promoDates'), hideOnMobile: true },
       { key: 'itemCount', header: this.t('items'), align: 'end' },
