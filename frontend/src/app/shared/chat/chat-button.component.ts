@@ -3,7 +3,7 @@ import { UI, UiKey } from '../../core/i18n/ui-text';
 import { CustomerChatService } from '../../core/services/customer-chat.service';
 import { LocaleService } from '../../core/services/locale.service';
 
-/** Opens the live chat. It stands with the WhatsApp and call buttons. */
+/** Opens the live chat. It stands across from the WhatsApp and call buttons, at the same height. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-chat-button',
@@ -25,6 +25,14 @@ import { LocaleService } from '../../core/services/locale.service';
     </button>
   `,
   styles: `
+    :host {
+      position: fixed; bottom: inherit;
+      inset-inline-start: max(1rem, env(safe-area-inset-inline-start, env(safe-area-inset-left)));
+      transition: margin-bottom 0.25s ease;
+    }
+    /* Above the supplement finder, which stands in the same corner on the home and shop pages. */
+    :host-context(body:has(app-finder-launcher .fl)) { margin-bottom: 4rem; }
+    @media (prefers-reduced-motion: reduce) { :host { transition: none; } }
     .chat-button {
       position: relative; display: flex; align-items: center; justify-content: center;
       width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
@@ -40,7 +48,7 @@ import { LocaleService } from '../../core/services/locale.service';
       background: rgb(var(--rgb-danger-solid)); color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1;
     }
     .chat-button__tip {
-      position: absolute; inset-inline-end: calc(100% + 0.75rem); padding: 0.4rem 0.65rem; border-radius: var(--radius-sm);
+      position: absolute; inset-inline-start: calc(100% + 0.75rem); padding: 0.4rem 0.65rem; border-radius: var(--radius-sm);
       background: var(--contact-panel); color: #fff; font-size: 0.85rem; white-space: nowrap;
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
     }

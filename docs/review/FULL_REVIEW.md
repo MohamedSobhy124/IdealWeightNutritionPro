@@ -1387,3 +1387,11 @@ Reported by the owner. The old site marked 11 pictures with `INFO_IMAGE` (nutrit
 **API.** One added field, `infoImageUrls`, on the product detail answer, approved by the owner. **Database, settings, price and stock rules.** No change.
 
 **Verified.** 667 backend tests (3 new), 248 frontend tests (2 new) and the production build. The API answer for the marked products in the test copy. The section at 320, 390 and 1366 px, in Arabic and English, with dark mode on desktop, a product whose file is missing, and the admin page in both languages. Upload, delete and "Use as product photo" are covered by tests, not clicked in the browser.
+
+### Chat button on the other side (30 December 2026)
+
+Asked for by the owner. The live chat button stands across from the call and WhatsApp buttons: on the right in Arabic, on the left in English. On the home and shop pages it goes above "Find your supplement", which uses the same corner. From 640 px wide the chat window opens on that side too; on phones it still fills the screen.
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 282 frontend tests (1 new) and the production build. The button on the home, shop and product pages from 320 to 1366 px, in Arabic and English, with nothing on top of it.
