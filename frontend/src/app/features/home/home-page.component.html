@@ -74,6 +74,9 @@
     />
   }
 
+  <!-- How to choose: the supplement finder -->
+  <app-home-finder [goals]="goals()" />
+
   <!-- 5. Favourites: Best sellers / New / On sale -->
   @if (loadingProducts()) {
     <ng-container [ngTemplateOutlet]="railSkeleton" />

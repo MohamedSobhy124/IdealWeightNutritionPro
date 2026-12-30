@@ -1337,3 +1337,11 @@ Chosen by the owner after seeing part 1.
 ### New look undone (28 December 2026)
 
 The owner asked to undo the whole new look. The four sections above no longer describe the shop: every frontend file is back to the version before "New look, part 1" (commit 8989558). The new look stays in the git history (commits d0a64ca, 3a9c918, 765c9f6 and 36eb076). All earlier fixes stay, and the API and the database were never part of it.
+
+### "How to choose" back on the home page (30 December 2026)
+
+The owner asked for this one section of the undone new look. It sits between the hot deals and the favourites: three steps, a "Start now" button and four goals that open the supplement finder with the goal filled in. It uses the colours of the current look. Nothing else from the new look came back, and the floating finder box stays.
+
+**API, database, settings, price and stock rules.** No change.
+
+**Verified.** 242 frontend tests (1 new) and the production build. The section at eight sizes from 320 to 1920 px, in Arabic and English, with dark mode on phone and desktop, and a tap on a goal opening the finder in both languages.

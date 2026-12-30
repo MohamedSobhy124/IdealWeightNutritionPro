@@ -958,6 +958,11 @@ export const UI = {
   homeHeroPlay: { en: 'Play background video', ar: 'تشغيل الفيديو' },
   homeBenefitBranchesTitle: { en: '{n} branches in Abu Dhabi', ar: '{n} فرع في أبوظبي' },
   homeRecentTitle: { en: 'Recently viewed', ar: 'شاهدتها مؤخراً' },
+  homeChooseTitle: { en: 'How to choose your supplement', ar: 'كيف تختار المكمّل المناسب لك؟' },
+  homeChooseStepGoal: { en: 'Tell us your goal', ar: 'حدّد هدفك' },
+  homeChooseStepBudget: { en: 'Set your budget', ar: 'اختر ميزانيتك' },
+  homeChooseStepPriority: { en: 'Pick what matters most', ar: 'اختر الأهم بالنسبة لك' },
+  homeChooseCta: { en: 'Start now', ar: 'ابدأ الآن' },
   homeBlogTitle: { en: 'Nutrition tips & guides', ar: 'نصائح وإرشادات غذائية' },
   moreFromBrand: { en: 'More from {brand}', ar: 'المزيد من {brand}' },
 } as const;

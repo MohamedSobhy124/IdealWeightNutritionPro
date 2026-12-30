@@ -30,6 +30,7 @@ import {
 } from '../../core/utils/product-quick-add';
 import { FeaturedReview } from '../../core/models/review.models';
 import { ProductCardPricing, resolveProductCardPricing } from '../../core/utils/product-card-pricing';
+import { HomeFinderComponent } from './sections/home-finder.component';
 import { HomeGoalsComponent } from './sections/home-goals.component';
 import { HomeReviewsComponent } from './sections/home-reviews.component';
 import { HomeNewsletterComponent } from './sections/home-newsletter.component';
@@ -68,6 +69,7 @@ import { resolveShopGoals } from '../../core/utils/shop-goals';
     HomeFlashDealsComponent,
     HomeTabbedRailComponent,
     HomeBundlesComponent,
+    HomeFinderComponent,
     HomeGoalsComponent,
     HomeReviewsComponent,
     HomeDiscoverComponent,
