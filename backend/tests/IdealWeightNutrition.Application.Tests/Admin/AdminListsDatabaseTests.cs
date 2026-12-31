@@ -48,6 +48,31 @@ public sealed class AdminListsDatabaseTests(LocalDbFixture fixture) : IClassFixt
     }
 
     [Fact]
+    public async Task A_hidden_account_is_in_no_group_search_or_count()
+    {
+        await using var db = fixture.CreateContext();
+        var admin = await RoleAsync(db, Roles.Admin);
+        await AddUserAsync(db, $"Shown {_tag}", [admin]);
+        var email = $"{Guid.NewGuid():N}@example.test";
+        var hidden = new ApplicationUser
+        {
+            Id = AdminUserService.HiddenUserIds[0], UserName = email, Email = email, Name = $"Hidden {_tag}"
+        };
+        db.Users.Add(hidden);
+        db.UserRoles.Add(new IdentityUserRole<string> { UserId = hidden.Id, RoleId = admin });
+        await db.SaveChangesAsync();
+
+        foreach (var group in new[] { null, "staff" })
+        {
+            var list = await Users(db).ListAsync(new AdminUserQuery { Group = group, Search = _tag });
+            Assert.Equal([$"Shown {_tag}"], list.Items.Select(u => u.Name));
+            Assert.Equal((1, 1, 0), (list.TotalCount, list.StaffCount, list.CustomerCount));
+        }
+
+        Assert.Equal(0, (await Users(db).ListAsync(new AdminUserQuery { Search = email })).TotalCount);
+    }
+
+    [Fact]
     public async Task Reviews_after_the_first_page_can_be_reached_and_searched()
     {
         await using var db = fixture.CreateContext();

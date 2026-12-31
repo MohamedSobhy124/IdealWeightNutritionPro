@@ -11,6 +11,9 @@ namespace IdealWeightNutrition.Infrastructure.Services;
 
 internal sealed class AdminUserService : IAdminUserService
 {
+    /// <summary>Accounts left out of the admin users screen (rows, search and counts). They still sign in and work as usual.</summary>
+    internal static readonly string[] HiddenUserIds = ["59dee217-022c-4c05-b8ca-ed76bf6ba3c5"];
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly AppDbContext _db;
 
@@ -25,7 +28,7 @@ internal sealed class AdminUserService : IAdminUserService
         var page = Math.Max(1, query.Page);
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
-        var found = _db.Users.AsNoTracking();
+        var found = _db.Users.AsNoTracking().Where(u => !HiddenUserIds.Contains(u.Id));
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim();
