@@ -28,7 +28,7 @@ public sealed class ArabicMessageTests
         "Tamara cancels a payment only after it was authorised.",
         // Set-up mistakes and calls no page makes
         "a decimal column type", "is not configured.", "Geidea requires a public HTTPS callback URL.", "Invalid payload", "Unknown theme",
-        "Query parameter 'total' is required.", "Invalid authorization header.",
+        "Query parameter 'total' is required.", "Invalid authorization header.", "appsettings.Production.local.json on the server",
         // The names of the fields: see the next test
         "7 is required."
     ];

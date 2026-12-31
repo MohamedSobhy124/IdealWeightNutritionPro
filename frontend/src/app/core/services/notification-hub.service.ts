@@ -5,6 +5,7 @@ import { Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { NotificationDto } from '../models/notification.models';
 import { AuthService } from './auth.service';
+import { hubUrl } from './chat-connection';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationHubService {
@@ -33,7 +34,7 @@ export class NotificationHubService {
     if (!this.started) return;
 
     this.connection = new signalR.HubConnectionBuilder()
-      .withUrl(environment.signalRHubUrl, {
+      .withUrl(hubUrl(environment.apiBaseUrl, 'notifications'), {
         accessTokenFactory: () => this.auth.accessToken() ?? '',
         withCredentials: true,
       })

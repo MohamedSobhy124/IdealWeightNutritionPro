@@ -11,6 +11,7 @@ COPY src/IdealWeightNutrition.Application/IdealWeightNutrition.Application.cspro
 COPY src/IdealWeightNutrition.Contracts/IdealWeightNutrition.Contracts.csproj src/IdealWeightNutrition.Contracts/
 COPY src/IdealWeightNutrition.Domain/IdealWeightNutrition.Domain.csproj src/IdealWeightNutrition.Domain/
 COPY src/IdealWeightNutrition.Infrastructure/IdealWeightNutrition.Infrastructure.csproj src/IdealWeightNutrition.Infrastructure/
+COPY src/IdealWeightNutrition.Utility/IdealWeightNutrition.Utility.csproj src/IdealWeightNutrition.Utility/
 
 RUN dotnet restore src/IdealWeightNutrition.Api/IdealWeightNutrition.Api.csproj
 

@@ -8,7 +8,11 @@ const RETRY_MS = 15_000;
 
 /** The hub lives next to the API, which on the live site is on another address than the shop. */
 export function chatHubUrl(apiBaseUrl: string): string {
-  return `${apiBaseUrl.replace(/\/api\/?$/, '')}/hubs/chat`;
+  return hubUrl(apiBaseUrl, 'chat');
+}
+
+export function hubUrl(apiBaseUrl: string, hub: 'chat' | 'notifications'): string {
+  return `${apiBaseUrl.replace(/\/api\/?$/, '')}/hubs/${hub}`;
 }
 
 /**

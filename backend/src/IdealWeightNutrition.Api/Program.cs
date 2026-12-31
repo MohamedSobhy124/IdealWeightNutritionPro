@@ -97,6 +97,14 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
     ?? new JwtSettings();
 
+// Better no API than one where anybody can sign in as an administrator.
+if (builder.Environment.IsProduction() && jwtSettings.FindSigningKeyProblem() is { } signingKeyProblem)
+{
+    throw new InvalidOperationException(
+        $"{signingKeyProblem} Set a random one of at least 32 characters in appsettings.Production.local.json "
+        + "on the server, or as the environment variable Jwt__SigningKey (docs/DEPLOY-SMARTERASP.md).");
+}
+
 var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
 var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
 

@@ -81,6 +81,7 @@ Strangler pattern: new API and Angular SPA run alongside the legacy ASP.NET Core
 
 ## Documentation
 
+- **Release:** [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md)
 - **Authoritative blueprint:** [docs/System-Analysis-and-Migration-Blueprint.md](../docs/System-Analysis-and-Migration-Blueprint.md)
 - **Screen placeholders:** `docs/screens/`
 - **Wireframe placeholders:** `docs/wireframes/`

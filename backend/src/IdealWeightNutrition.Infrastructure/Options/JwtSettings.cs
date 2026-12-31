@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace IdealWeightNutrition.Infrastructure.Options;
 
 public sealed class JwtSettings
@@ -16,4 +18,20 @@ public sealed class JwtSettings
     public int StaffAccessTokenMinutes { get; set; } = 10;
 
     public int RefreshTokenDays { get; set; } = 7;
+
+    /// <summary>
+    /// Why this key cannot protect a real server, or null when it can. The key in appsettings.json is in
+    /// git: whoever knows it can sign in as any administrator.
+    /// </summary>
+    public string? FindSigningKeyProblem()
+    {
+        if (string.IsNullOrWhiteSpace(SigningKey))
+            return "Jwt:SigningKey is not set.";
+        if (Encoding.UTF8.GetByteCount(SigningKey) < 32)
+            return "Jwt:SigningKey is shorter than 32 characters.";
+        if (SigningKey.StartsWith("DevOnly", StringComparison.OrdinalIgnoreCase)
+            || SigningKey.StartsWith("YOUR-", StringComparison.OrdinalIgnoreCase))
+            return "Jwt:SigningKey is still the example from the repository.";
+        return null;
+    }
 }

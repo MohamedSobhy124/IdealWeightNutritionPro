@@ -1,5 +1,7 @@
 # Deploying to SmarterASP.NET
 
+**First release of the new shop: follow [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).** This guide has the details.
+
 SmarterASP.NET is a **Windows / IIS** host with **SQL Server included** — a good fit for this project (unlike Render, which has no SQL Server).
 
 This guide deploys:
@@ -68,16 +70,16 @@ IdealWeightNutrition\IdealWeightNutrition\wwwroot\
 
 ## 2. Build publish packages on your PC
 
-From PowerShell in the `modernization` folder:
+In the repository folder:
 
 ```powershell
-.\scripts\publish-smarterasp.ps1
+node scripts/publish-smarterasp.mjs
 ```
 
 Output:
 
 ```
-modernization\publish\smarterasp\
+publish\smarterasp\
   api\          ← upload to API site root
   web\          ← upload to storefront site root
 ```
@@ -88,7 +90,6 @@ Edit `frontend/src/environments/environment.prod.ts` if your URLs differ:
 
 ```typescript
 apiBaseUrl: 'https://admin.idealweightnutrition.ae/api',
-signalRHubUrl: 'https://admin.idealweightnutrition.ae/hubs/notifications',
 legacyAssetsBaseUrl: 'https://admin.idealweightnutrition.ae',
 siteUrl: 'https://idealweightnutrition.ae',
 ```
@@ -108,16 +109,17 @@ Upload **everything** inside `publish\smarterasp\api\` to the **API site root** 
 
 The folder must contain `IdealWeightNutrition.Api.dll`, `web.config`, and all DLL dependencies.
 
-### Live chat: one database script first
+### Database scripts first
 
-Run `backend/sql/2026-12-live-chat.sql` on the live database **before** publishing the API. It adds two tables,
-changes no existing one, and can run more than once. The live chat finds its address from `apiBaseUrl`, so there is
+Run the seven scripts named in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md) on the live database **before** publishing the
+API. In production the API does not run them itself; it only names the missing ones in its log. The live chat finds its address from `apiBaseUrl`, so there is
 nothing to set in `environment.prod.ts`. It counts who is online in the memory of the API, so the API must run as one
 process (one worker, the default).
 
 ### Configure production settings on the server
 
-Create this file on the server (FTP), next to `appsettings.json`:
+Create this file on the server (FTP), next to `appsettings.json`. Publishing never uploads or replaces it. The API does
+not start in production while `Jwt:SigningKey` is missing, short or an example:
 
 **`appsettings.Production.local.json`** (never commit — contains secrets):
 
@@ -199,8 +201,7 @@ https://admin.idealweightnutrition.ae/Images/Products/SOME-GUID.png
 ### Build (always use the SmarterASP script)
 
 ```powershell
-cd modernization
-.\scripts\publish-smarterasp.ps1
+node scripts/publish-smarterasp.mjs
 ```
 
 This prerenders every public page to static HTML for search engines (see [SEO.md](SEO.md)):
@@ -212,8 +213,8 @@ This prerenders every public page to static HTML for search engines (see [SEO.md
 
 **The live API must be reachable while building** (product, blog, service and offer pages are fetched at build time).
 **Re-run the script and re-upload `web/` whenever products, prices, blog posts, services or offers change**, so the
-prerendered HTML and the sitemap stay current. Useful switches: `-SkipApi` (storefront only), `-SkipEnglish`,
-`-SkipSeoFiles`, `-SeoSourceUrl https://<api-host>`.
+prerendered HTML and the sitemap stay current. Useful switches: `--skip-api` (storefront only), `--skip-web`,
+`--skip-english`, `--skip-seo-files`. `sitemap.xml` and `robots.txt` come from the API in `apiBaseUrl`.
 
 Preview the exact static output locally (mirrors the `web.config` routing): `cd frontend; npm run preview:static` → http://localhost:4300
 
@@ -309,7 +310,7 @@ a token was present; the API verifies it and answers 401 otherwise.
 | CORS errors in browser | Set `Cors__AllowedOrigins__0` to exact storefront URL (with `https://`) |
 | Product images 404 | Check `LegacyStorage__WwwRootPath`; ensure `Images/Products` uploaded |
 | Angular routes 404 | Ensure `web.config` is in storefront root |
-| SignalR not connecting | Enable WebSockets on API site; check `signalRHubUrl` in environment.prod.ts |
+| SignalR not connecting | Enable WebSockets on API site; check `apiBaseUrl` in environment.prod.ts (the hubs are beside the API) |
 | Upload fails | `web.config` allows 50 MB (`maxAllowedContentLength`) |
 
 ---
@@ -327,7 +328,7 @@ a token was present; the API verifies it and answers 401 otherwise.
 ## 10. Local test before upload
 
 ```powershell
-cd modernization
+# in the repository folder
 docker compose up --build
 # storefront: http://localhost:4000
 # API health: http://localhost:8080/api/health

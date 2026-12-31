@@ -2,7 +2,7 @@
 
 Status as of 2026-12-01. Covers the Angular 19 storefront (`frontend/`), the .NET API SEO endpoints
 (`backend/`) and the SmarterASP / IIS deployment (`frontend/deploy/smarterasp/web.config`,
-`scripts/publish-smarterasp.ps1`). No ranking is promised: positions depend on competition, content
+`scripts/publish-smarterasp.mjs`). No ranking is promised: positions depend on competition, content
 quality, authority and relevance. This work removes the technical blockers and gives every public page
 a clear search purpose.
 
@@ -161,7 +161,7 @@ These types are intentionally **not** used:
 - Bundle and loading: catalogue, combo and flash-sale services (`fresh` fetch), `notification-hub.service.ts`
   (lazy SignalR), `admin.routes.ts`, the admin dashboard, `shared/ui/index.ts`
 - Tests: the stale `app.component.spec.ts` scaffold was replaced with a real smoke test
-- Deployment and backend: `frontend/deploy/smarterasp/web.config`, `scripts/publish-smarterasp.ps1`,
+- Deployment and backend: `frontend/deploy/smarterasp/web.config`, `scripts/publish-smarterasp.mjs`,
   `backend/.../Services/SeoService.cs`, `backend/.../Api/Program.cs`, `appsettings.Production.json`
 - Docs and tooling: `docs/DEPLOY-SMARTERASP.md`, `docs/DEPLOY-RENDER.md`, `.claude/launch.json`
 
@@ -179,7 +179,7 @@ These types are intentionally **not** used:
 | AggregateRating matches the visible rating (product page: 4.8 / 10 reviews) | PASS |
 | `web.config` XML well-formed | PASS. IIS rule execution **cannot be tested locally** (see §6) |
 | Lighthouse / PageSpeed | NOT RUN: Lighthouse is not installed locally; run it after deploy (§8) |
-| `publish-smarterasp.ps1` end-to-end | NOT RUN here (PowerShell scripts blocked by group policy on this machine); each step was executed manually |
+| `publish-smarterasp.mjs` end-to-end | Run on 31 December 2026 against a local API with a copy of the live data (page of the test product "ewwe" left out) |
 
 ## 5. SEO checklist
 

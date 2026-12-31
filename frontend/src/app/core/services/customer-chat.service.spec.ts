@@ -8,7 +8,7 @@ import { errorInterceptor } from '../interceptors/error.interceptor';
 import { ChatMessage, CustomerChat } from '../models/chat.models';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
 import { AuthService } from './auth.service';
-import { ChatConnection, chatHubUrl } from './chat-connection';
+import { ChatConnection, chatHubUrl, hubUrl } from './chat-connection';
 import { CustomerChatService } from './customer-chat.service';
 
 const url = `${environment.apiBaseUrl}/chat`;
@@ -124,5 +124,6 @@ describe('CustomerChatService', () => {
   it('finds the hub next to the API', () => {
     expect(chatHubUrl('/api')).toBe('/hubs/chat');
     expect(chatHubUrl('https://api.example.test/api')).toBe('https://api.example.test/hubs/chat');
+    expect(hubUrl('https://api.example.test/api', 'notifications')).toBe('https://api.example.test/hubs/notifications');
   });
 });

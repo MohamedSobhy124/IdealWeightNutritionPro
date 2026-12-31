@@ -40,3 +40,7 @@ backend/src/IdealWeightNutrition.Api/App_Data/
 backend/src/IdealWeightNutrition.Api/DataProtection-Keys/
 backend/src/IdealWeightNutrition.Api/logs/*.txt
 !backend/src/IdealWeightNutrition.Api/logs/readme.txt
+
+# Publish settings from the hosting panel hold passwords
+*.publishSettings
+*.PublishSettings

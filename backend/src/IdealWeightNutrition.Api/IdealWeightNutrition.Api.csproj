@@ -48,4 +48,11 @@
     </Content>
   </ItemGroup>
 
+  <!-- Stays on this computer. The server has its own appsettings.Production.local.json (docs/DEPLOY-SMARTERASP.md):
+       publishing the one from here would replace it. Everything under wwwroot can be downloaded by anyone. -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json;appsettings.*.local.json;dotnet-tools.json;App_Data\**;DataProtection-Keys\**;wwwroot\**\*.zip"
+             CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>
