@@ -9,12 +9,8 @@
     <span class="mark" aria-hidden="true"><span class="material-icons">forum</span></span>
     <div class="min-w-0 flex-1">
       <h2 id="chat-title">{{ title() }}</h2>
-      <p class="status">
-        @if (chat.staffOnline()) {
-          <span class="dot" aria-hidden="true"></span>
-        }
-        {{ status() }}
-      </p>
+      <!-- Always the same: customers are not told whether staff are there. -->
+      <p class="status">{{ t('chatReplyHere') }}</p>
     </div>
     <button type="button" id="chat-close" class="close" (click)="close()" [attr.aria-label]="t('chatClose')">
       <span class="material-icons" aria-hidden="true">close</span>
@@ -68,9 +64,9 @@
         <p class="error" role="alert">{{ error() }}</p>
       }
       <button type="submit" class="ui-btn ui-btn-primary" [disabled]="starting()">
-        {{ t(starting() ? 'chatSending' : chat.staffOnline() ? 'chatStart' : 'chatSendMessage') }}
+        {{ t(starting() ? 'chatSending' : 'chatSendMessage') }}
       </button>
-      @if (!chat.staffOnline() && whatsappUrl(); as url) {
+      @if (whatsappUrl(); as url) {
         <a class="ui-btn ui-btn-secondary no-underline" [href]="url" target="_blank" rel="noopener noreferrer">{{ t('chatOnWhatsApp') }}</a>
       }
     </form>

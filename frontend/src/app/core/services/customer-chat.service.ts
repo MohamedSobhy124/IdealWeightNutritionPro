@@ -31,7 +31,6 @@ export class CustomerChatService {
   readonly loadFailed = signal(false);
   readonly started = signal(false);
   readonly signedIn = signal(false);
-  readonly staffOnline = signal(false);
   readonly closed = signal(false);
   readonly messages = signal<ChatMessage[]>([]);
   readonly pending = signal<PendingChatMessage[]>([]);
@@ -51,7 +50,6 @@ export class CustomerChatService {
         (byStaff ? this.staffReadId : this.readId).update((id) => Math.max(id, upToId)),
       typing: (_id: number, _staff: boolean, name: string | null) => this.showTyping(name ?? ''),
       closed: (closed: boolean) => this.closed.set(closed),
-      staffOnline: (online: boolean) => this.staffOnline.set(online),
     },
     () => this.load(),
   );
@@ -187,7 +185,6 @@ export class CustomerChatService {
     this.hasOlder.set(merged.hasOlder);
     this.staffReadId.set(chat.staffReadId);
     this.readId.update((id) => Math.max(id, chat.customerReadId));
-    this.staffOnline.set(chat.staffOnline);
     this.closed.set(chat.isClosed);
     this.signedIn.set(chat.signedIn);
     this.started.set(chat.started);

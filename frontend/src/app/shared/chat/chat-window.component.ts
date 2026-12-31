@@ -50,12 +50,7 @@ export class ChatWindowComponent {
     if (this.chat.started() || !this.chat.loaded()) return this.t('chatTitle');
     return this.t('chatHello');
   });
-  /** The shop does not tell customers that nobody is there, only where the answer comes. */
-  readonly status = computed(() => this.t(this.chat.staffOnline() ? 'chatOnline' : 'chatReplyHere'));
-  readonly intro = computed(() => {
-    if (this.chat.staffOnline()) return this.t('chatOnlineIntro');
-    return this.t(this.chat.signedIn() ? 'chatOfflineIntroAccount' : 'chatOfflineIntro');
-  });
+  readonly intro = computed(() => this.t(this.chat.signedIn() ? 'chatIntroAccount' : 'chatIntro'));
 
   constructor() {
     const phone = matchMedia('(max-width: 639px)');

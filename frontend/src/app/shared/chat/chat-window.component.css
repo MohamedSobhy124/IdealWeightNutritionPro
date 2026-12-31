@@ -54,20 +54,9 @@
 }
 
 .status {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
   margin: 0.15rem 0 0;
   color: inherit;
   font-size: 0.82rem;
-}
-
-.dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: rgb(var(--rgb-lime));
 }
 
 .close {

@@ -198,7 +198,7 @@ export const ADMIN_UI = {
   productSaved: { en: 'Product saved.', ar: 'تم حفظ المنتج.' },
   navLiveChat: { en: 'Live chat', ar: 'المحادثات المباشرة' },
   liveChatNew: { en: 'New chat messages', ar: 'رسائل محادثة جديدة' },
-  liveChatSubtitle: { en: 'Customers see you online while the admin area is open.', ar: 'يراك العملاء متصلاً ما دامت لوحة الإدارة مفتوحة.' },
+  liveChatSubtitle: { en: 'Read and answer customer questions.', ar: 'اقرأ أسئلة العملاء وأجب عنها.' },
   liveChatOpen: { en: 'Open', ar: 'مفتوحة' },
   liveChatUnread: { en: 'Unread', ar: 'غير مقروءة' },
   liveChatClosed: { en: 'Closed', ar: 'مغلقة' },

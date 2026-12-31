@@ -63,7 +63,7 @@ describe('ChatWindowComponent', () => {
         provideHttpClientTesting(),
         {
           provide: CustomerChatService,
-          useValue: { start, open, loaded: signal(true), loadFailed: no, started: no, signedIn: no, staffOnline: no, closed: no, unread: computed(() => 0) },
+          useValue: { start, open, loaded: signal(true), loadFailed: no, started: no, signedIn: no, closed: no, unread: computed(() => 0) },
         },
       ],
     });
@@ -88,8 +88,8 @@ describe('ChatWindowComponent', () => {
     expect(open()).toBeFalse();
   });
 
-  it('says when staff are online, but not when nobody is', () => {
-    const [no, staffOnline] = [signal(false), signal(false)];
+  it('does not say whether staff are online', () => {
+    const no = signal(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -97,22 +97,17 @@ describe('ChatWindowComponent', () => {
         provideHttpClientTesting(),
         {
           provide: CustomerChatService,
-          useValue: { open: signal(true), loaded: signal(true), loadFailed: no, started: no, signedIn: no, staffOnline, closed: no, unread: computed(() => 0) },
+          useValue: { open: signal(true), loaded: signal(true), loadFailed: no, started: no, signedIn: no, closed: no, unread: computed(() => 0) },
         },
       ],
     });
     TestBed.inject(LocaleService).setLocale('en');
     const fixture = TestBed.createComponent(ChatWindowComponent);
-    const top = () => {
-      fixture.detectChanges();
-      return (fixture.nativeElement as HTMLElement).querySelector('.top')!;
-    };
-    expect(top().textContent).toContain('Hi, how can we help?');
-    expect(top().textContent).toContain('reply here');
-    expect(top().querySelector('.dot')).toBeNull();
-    staffOnline.set(true);
-    expect(top().textContent).toContain('Online now');
-    expect(top().querySelector('.dot')).not.toBeNull();
+    fixture.detectChanges();
+    const shown = (fixture.nativeElement as HTMLElement).textContent!;
+    expect(shown).toContain('Hi, how can we help?');
+    expect(shown).toContain('reply here');
+    expect(shown).not.toMatch(/online|away/i);
     fixture.destroy();
   });
 });
