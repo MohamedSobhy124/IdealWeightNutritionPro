@@ -163,7 +163,6 @@ export class AdminShellComponent implements OnInit {
       labelKey: 'groupContent',
       items: [
         { labelKey: 'navBlog', link: '/admin/blog', icon: 'article', adminOnly: true },
-        { labelKey: 'navVideoBanner', link: '/admin/video-banner', icon: 'smart_display', adminOnly: true },
         { labelKey: 'navSeasonTheme', link: '/admin/storefront-theme', icon: 'palette', adminOnly: true },
       ],
     },
@@ -171,7 +170,6 @@ export class AdminShellComponent implements OnInit {
       labelKey: 'groupSettings',
       items: [
         { labelKey: 'navCities', link: '/admin/cities', icon: 'location_city', adminOnly: true },
-        { labelKey: 'navCompanies', link: '/admin/companies', icon: 'business', adminOnly: true },
         { labelKey: 'navUsers', link: '/admin/users', icon: 'group', adminOnly: true },
       ],
     },
