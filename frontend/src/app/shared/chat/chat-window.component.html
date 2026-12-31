@@ -10,7 +10,10 @@
     <div class="min-w-0 flex-1">
       <h2 id="chat-title">{{ title() }}</h2>
       <p class="status">
-        <span class="dot" [class.dot--on]="chat.staffOnline()" aria-hidden="true"></span>{{ status() }}
+        @if (chat.staffOnline()) {
+          <span class="dot" aria-hidden="true"></span>
+        }
+        {{ status() }}
       </p>
     </div>
     <button type="button" id="chat-close" class="close" (click)="close()" [attr.aria-label]="t('chatClose')">

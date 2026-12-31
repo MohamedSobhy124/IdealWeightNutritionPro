@@ -66,12 +66,7 @@
   flex: none;
   width: 9px;
   height: 9px;
-  border: 1.5px solid currentColor;
   border-radius: 50%;
-}
-
-.dot--on {
-  border-color: rgb(var(--rgb-lime));
   background: rgb(var(--rgb-lime));
 }
 
