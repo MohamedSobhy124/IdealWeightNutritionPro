@@ -39,6 +39,23 @@
         "frontend/dist/ideal-weight-nutrition-web/server/server.mjs"
       ],
       "port": 4000
+    },
+    {
+      "name": "frontend-4300",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "ng",
+        "--",
+        "serve",
+        "--port",
+        "4300",
+        "--host",
+        "localhost"
+      ],
+      "port": 4300
     }
   ]
 }
