@@ -61,12 +61,12 @@ export class StaffChatAlertComponent implements OnInit {
   private readonly locale = inject(LocaleService);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** In the shop nothing else asks for the count. */
+  /** In the shop nothing else looks for new messages. */
   readonly inShop = input(false, { transform: booleanAttribute });
   readonly unread = this.chats.unread;
 
   ngOnInit(): void {
-    if (this.inShop()) this.destroyRef.onDestroy(this.chats.watchCount());
+    if (this.inShop()) this.destroyRef.onDestroy(this.chats.watchFromShop());
   }
 
   t(key: AdminUiKey): string {
