@@ -171,6 +171,25 @@
         <span class="text-sm font-semibold">{{ locale.isArabic() ? 'EN' : 'ع' }}</span>
       </button>
 
+      <a
+        id="admin-chat-alert"
+        routerLink="/admin/live-chat"
+        class="ui-btn-icon relative no-underline"
+        [class.admin-chat-alert--new]="unreadChats()"
+        [attr.aria-label]="unreadChats() ? t('liveChatNew') + ': ' + unreadChats() : t('navLiveChat')"
+        [title]="t(unreadChats() ? 'liveChatNew' : 'navLiveChat')"
+      >
+        <span class="material-icons !text-[22px]" aria-hidden="true">{{ unreadChats() ? 'mark_unread_chat_alt' : 'chat_bubble_outline' }}</span>
+        @if (unreadChats(); as count) {
+          <span
+            class="absolute -top-0.5 -end-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger-solid px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-surface"
+            aria-hidden="true"
+            >{{ count > 99 ? '99+' : count }}</span
+          >
+        }
+      </a>
+      <span class="sr-only" role="status">{{ unreadChats() ? t('liveChatNew') + ': ' + unreadChats() : '' }}</span>
+
       <app-notification-bell />
 
       <!-- User menu -->

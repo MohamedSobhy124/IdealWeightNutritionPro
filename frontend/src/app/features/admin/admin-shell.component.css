@@ -137,6 +137,28 @@
   border-block-end-color: var(--border);
 }
 
+/* A customer is waiting for an answer. */
+.admin-chat-alert--new {
+  background: rgb(var(--rgb-danger-soft));
+  color: rgb(var(--rgb-danger-fg));
+}
+
+.admin-chat-alert--new .material-icons {
+  animation: chat-alert 2.4s ease-in-out infinite;
+}
+
+@keyframes chat-alert {
+  0%, 30%, 100% { transform: rotate(0); }
+  5%, 15% { transform: rotate(-14deg); }
+  10%, 20% { transform: rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-chat-alert--new .material-icons {
+    animation: none;
+  }
+}
+
 .admin-shell__palette-trigger {
   background: var(--surface-raised);
   border-color: var(--border);

@@ -87,6 +87,8 @@ export class AdminShellComponent implements OnInit {
     () => this.auth.profile()?.roles.includes('Admin') ?? false
   );
   readonly profile = this.auth.profile;
+  /** Chats with a customer message nobody has read. */
+  readonly unreadChats = this.chats.unread;
 
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);

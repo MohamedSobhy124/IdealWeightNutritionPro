@@ -1395,3 +1395,11 @@ Asked for by the owner. The live chat button stands across from the call and Wha
 **API, database, settings, price and stock rules.** No change.
 
 **Verified.** 282 frontend tests (1 new) and the production build. The button on the home, shop and product pages from 320 to 1366 px, in Arabic and English, with nothing on top of it.
+
+### Chat alert in the admin top bar (31 December 2026)
+
+Asked for by the owner. A chat icon stands beside the bell on every admin page and opens the live chat. When a customer message is waiting it turns red, moves a little and shows the number of unread chats. Before, the number was only in the side menu, which is closed on phones.
+
+**API, database, settings, price and stock rules.** No change; it uses the unread count the live chat already had.
+
+**Verified.** 283 frontend tests (1 new) and the production build. The top bar from 320 to 1366 px, in Arabic and English, light and dark, with a pretend count. Not checked with a real message sent from the shop.

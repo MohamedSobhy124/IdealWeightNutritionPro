@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { AdminChatService } from '../../core/services/admin-chat.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { UiConfirmService } from '../../shared/ui/ui-confirm.service';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
@@ -297,5 +298,21 @@ describe('Admin content and frame', () => {
     expect(shell.breadcrumbs().map((c) => c.link)).toEqual(['/admin/dashboard', '/admin/cities', null]);
     shell.currentUrl.set('/admin/orders/5');
     expect(shell.breadcrumbs().map((c) => c.label).at(-1)).toBe('#5');
+  });
+
+  it('the top bar shows how many chats wait for an answer', () => {
+    const shell = create(AdminShellComponent);
+    const alert = () => {
+      shell.detectChanges();
+      return (shell.nativeElement as HTMLElement).querySelector('#admin-chat-alert')!;
+    };
+    expect(alert().getAttribute('aria-label')).toBe('Live chat');
+    expect(alert().getAttribute('href')).toBe('/admin/live-chat');
+
+    TestBed.inject(AdminChatService).unread.set(3);
+    expect(alert().getAttribute('aria-label')).toBe('New chat messages: 3');
+    expect(alert().textContent).toContain('3');
+    expect(alert().classList).toContain('admin-chat-alert--new');
+    shell.destroy();
   });
 });
