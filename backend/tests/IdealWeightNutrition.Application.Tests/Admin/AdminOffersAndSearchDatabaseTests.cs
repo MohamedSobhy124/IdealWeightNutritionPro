@@ -154,6 +154,33 @@ public sealed class AdminOffersAndSearchDatabaseTests : IClassFixture<LocalDbFix
     }
 
     [Fact]
+    public async Task Changing_the_price_of_a_flash_sale_product_keeps_what_was_sold_meanwhile()
+    {
+        await using var db = _fixture.CreateContext();
+        var product = await AddProductAsync(db);
+        var sale = new FlashSale
+        {
+            Name = _tag, NameAr = _tag, Description = "", DescriptionAr = "", ImageUrl = "",
+            StartDate = DateTime.UtcNow, EndDate = DateTime.UtcNow.AddDays(1), IsActive = true, CreatedDate = DateTime.UtcNow
+        };
+        db.FlashSales.Add(sale);
+        await db.SaveChangesAsync();
+        var item = await FlashSales(db).AddItemAsync(
+            sale.Id, new AddAdminFlashSaleItemRequest { ProductId = product.Id, FlashSalePrice = 10, FlashSaleQuantity = 5 });
+        await db.FlashSaleItems.Where(i => i.Id == item.Id).ExecuteUpdateAsync(s => s.SetProperty(i => i.FlashSaleQuantity, 2));
+
+        await using var fresh = _fixture.CreateContext();
+        var priced = await FlashSales(fresh).UpdateItemAsync(item.Id, new UpdateAdminFlashSaleItemRequest { FlashSalePrice = 8.5m });
+        Assert.Equal((8.5m, 2, 5), (priced.FlashSalePrice, priced.FlashSaleQuantity, priced.FlashSaleQuantityCreated));
+
+        var counted = await FlashSales(fresh).UpdateItemAsync(item.Id, new UpdateAdminFlashSaleItemRequest { FlashSaleQuantity = 6 });
+        Assert.Equal((8.5m, 6, 9), (counted.FlashSalePrice, counted.FlashSaleQuantity, counted.FlashSaleQuantityCreated));
+
+        foreach (var wrong in new[] { new UpdateAdminFlashSaleItemRequest { FlashSalePrice = 0 }, new() { FlashSaleQuantity = 0 } })
+            await Assert.ThrowsAsync<InvalidOperationException>(() => FlashSales(fresh).UpdateItemAsync(item.Id, wrong));
+    }
+
+    [Fact]
     public async Task A_product_removed_from_a_combo_stays_removed()
     {
         await using var db = _fixture.CreateContext();

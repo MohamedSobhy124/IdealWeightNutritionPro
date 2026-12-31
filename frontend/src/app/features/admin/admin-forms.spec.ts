@@ -1,18 +1,23 @@
 import { ComponentRef, Type } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { AdminProductListItem } from '../../core/models/admin-product.models';
 import { AdminChatService } from '../../core/services/admin-chat.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { UiConfirmService } from '../../shared/ui/ui-confirm.service';
 import { UiToastService } from '../../shared/ui/ui-toast.service';
 import { AdminShellComponent } from './admin-shell.component';
+import { AdminComboOfferProductsComponent } from './combo-offers/admin-combo-offer-products.component';
 import { AdminComboOfferFormComponent } from './combo-offers/admin-combo-offer-form.component';
 import { OfferAnnouncementComponent } from './offer-announcement.component';
-import { OfferProduct, OfferProductPickerComponent } from './offer-product-picker.component';
+import { OfferProductPickerComponent } from './offer-product-picker.component';
 import { AdminOrderDetailComponent } from './orders/admin-order-detail.component';
+import { AdminProductOptionsComponent } from './products/admin-product-options.component';
+import { AdminProductVariantListComponent } from './products/admin-product-variant-list.component';
 import { AdminProductDetailComponent } from './products/admin-product-detail.component';
 import { AdminStorefrontThemeComponent } from './storefront-theme/admin-storefront-theme.component';
 import { AdminVideoBannerComponent } from './video-banner/admin-video-banner.component';
@@ -132,6 +137,88 @@ describe('Admin product variants', () => {
     expect(page.generating()).toBeFalse();
   });
 
+  describe('options and rows', () => {
+    const size = { id: 1, name: 'Size', nameAr: 'الحجم', displayOrder: 0, values: [{ id: 11, value: '1kg', valueAr: '١ كجم', displayOrder: 0 }, { id: 12, value: '2kg', valueAr: '٢ كجم', displayOrder: 1 }] };
+    const flavor = { id: 2, name: 'Flavor', nameAr: 'النكهة', displayOrder: 1, values: [{ id: 21, value: 'Vanilla', valueAr: 'فانيليا', displayOrder: 0 }] };
+    const rows = [variant(1, 5, { variantName: 'Size: 1kg / Flavor: Vanilla' }), variant(2, 0, { variantName: 'Size: 2kg / Flavor: Vanilla' })];
+
+    function show(variants = rows, options: unknown[] = [size, flavor]) {
+      const fixture = create(AdminProductDetailComponent, 7);
+      fixture.detectChanges();
+      http.expectOne(url).flush({ ...product(variants), options });
+      http.expectOne(`${url}/options`).flush(options);
+      http.match(() => true).forEach((r) => r.flush([]));
+      fixture.detectChanges();
+      const child = <T>(type: Type<T>) => fixture.debugElement.query(By.directive(type))?.componentInstance as T;
+      return { fixture, page: fixture.componentInstance, editor: child(AdminProductOptionsComponent), list: child(AdminProductVariantListComponent) };
+    }
+
+    it('adds several values at once in the order typed, and says what is left to create', () => {
+      const { fixture, editor } = show();
+      expect(editor.missing()).toBe(0);
+      Object.assign(editor.text(flavor), { en: 'vanilla, Chocolate,Berry', ar: 'فانيليا، شوكولاتة، توت' });
+      editor.addValues(flavor);
+      const add = (id: number) => {
+        const post = http.expectOne((r) => r.method === 'POST' && r.url === `${url}/options/2/values`);
+        post.flush({ id, ...post.request.body });
+        return post.request.body;
+      };
+      expect(add(22)).toEqual({ value: 'Chocolate', valueAr: 'شوكولاتة', displayOrder: 1 });
+      expect(add(23)).toEqual({ value: 'Berry', valueAr: 'توت', displayOrder: 2 });
+      expect(editor.text(flavor).en).toBe('');
+      expect(editor.missing()).toBe(4);
+      expect(text(fixture)).toContain('Create variants (4)');
+
+      // An option without values makes nothing.
+      editor.addOption({ name: 'Color', nameAr: 'اللون' });
+      http.expectOne(`${url}/options`).flush({ id: 3, name: 'Color', nameAr: 'اللون', displayOrder: 2, values: [] });
+      expect(text(fixture)).toContain('Add at least one value to “Color”.');
+    });
+
+    it('refuses uneven values and reads the comma in 1,000 as part of a number', () => {
+      const { editor } = show();
+      Object.assign(editor.text(flavor), { en: 'Berry, Mint', ar: 'توت' });
+      editor.addValues(flavor);
+      http.expectNone((r) => r.method === 'POST');
+      Object.assign(editor.text(size), { en: '1,000', ar: '' });
+      editor.addValues(size);
+      expect(http.expectOne((r) => r.method === 'POST').request.body).toEqual({ value: '1,000', valueAr: '1,000', displayOrder: 2 });
+    });
+
+    it('changes only the variants shown, keeps a sold-out row in view while its stock is typed, and undoes', () => {
+      const { fixture, page, list } = show([...rows, variant(3, 8, { variantName: 'Size: 1kg / Flavor: Berry' }), variant(4, 9)]);
+      list.pick(size.values[0]);
+      expect(list.shown().map((v) => v.id)).toEqual([1, 3]);
+      list.bulk.price = 45;
+      list.bulk.expiryDate = '2028-01-01';
+      list.applyBulk();
+      expect(page.variants().map((v) => v.price)).toEqual([45, 50, 45, 50]);
+      expect(page.variants().map((v) => v.stockQuantity)).toEqual([5, 0, 8, 9]);
+      expect(page.hasUnsavedChanges()).toBeTrue();
+
+      list.showAll();
+      list.toggleSoldOut();
+      list.shown()[0].stockQuantity = 7;
+      fixture.detectChanges();
+      expect(list.shown().map((v) => v.id)).toEqual([2]);
+
+      page.variants().forEach((v) => page.undoVariant(v));
+      expect(page.hasUnsavedChanges()).toBeFalse();
+      expect(page.variants().map((v) => v.price)).toEqual([50, 50, 50, 50]);
+    });
+
+    it('opens the details of a row when a hidden field has an error', () => {
+      const { fixture, page } = show();
+      const alert = () => (fixture.nativeElement as HTMLElement).querySelector('#v-min-1');
+      expect(alert()).toBeNull();
+      page.variants()[0].minimumStockAlert = null as never;
+      page.saveVariant(page.variants()[0]);
+      http.expectNone((r) => r.method === 'PUT');
+      text(fixture);
+      expect(alert()?.getAttribute('aria-invalid')).toBe('true');
+    });
+  });
+
   it('warns about the stock before a product gets variants, then counts only the variants', async () => {
     const page = open(product([], 'Simple'));
     expect(page.stockTotal()).toBe(20);
@@ -152,54 +239,76 @@ describe('Admin product variants', () => {
 describe('Offer products', () => {
   const found = (id: number, productType: string) => ({ id, title: `P${id}`, productType });
 
-  it('lets staff choose one variant, and hides only simple products that are in the offer', () => {
+  it('lets staff choose one variant, and marks what is in the offer', fakeAsync(() => {
     const fixture = create(OfferProductPickerComponent);
     const ref = fixture.componentRef as ComponentRef<OfferProductPickerComponent>;
     ref.setInput('taken', [{ productId: 1 }, { productId: 2, productVariantId: 21 }]);
     const picker = fixture.componentInstance;
-    const added: OfferProduct[] = [];
-    picker.add.subscribe((p) => added.push(p));
-    picker.term = 'whey';
-    picker.search();
-    http.expectOne((r) => r.url === `${api}/products`).flush({ items: [found(1, 'Simple'), found(2, 'Variable'), found(3, 'Simple')] });
-    expect(picker.results().map((p) => p.id)).toEqual([2, 3]);
+    picker.search('wh');
+    picker.search('whey');
+    tick(250);
+    const lists = http.match((r) => r.url === `${api}/products`);
+    expect(lists.map((r) => r.request.params.get('search'))).toEqual(['whey']); // One request, not one a letter.
+    lists[0].flush({ items: [found(1, 'Simple'), found(2, 'Variable'), found(3, 'Simple')] });
+    expect(picker.found()!.map((p) => picker.isDone(p))).toEqual([true, false, false]);
 
-    picker.choose(picker.results()[0]);
+    picker.toggle(picker.found()![1]);
+    expect(picker.product()).toBeNull(); // Its variants are still on their way.
     http.expectOne(`${api}/products/2`).flush({
       id: 2, variants: [{ id: 21, variantName: 'Vanilla' }, { id: 22, variantName: 'Chocolate' }, { id: 23, variantName: 'Old', isDeleted: true }],
     });
     fixture.detectChanges();
-    const options = [...(fixture.nativeElement as HTMLElement).querySelectorAll('option')];
-    expect(options.map((o) => o.textContent!.trim())).toEqual(['All variants', 'Vanilla', 'Chocolate']);
-    expect(options.map((o) => o.disabled)).toEqual([false, true, false]);
+    const chips = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.admin-chip')];
+    expect(chips.map((o) => o.textContent!.trim())).toEqual(['All variants', 'Vanilla', 'Chocolate']);
+    expect(chips.map((o) => o.disabled)).toEqual([false, true, false]);
 
-    picker.variantId = 22;
-    picker.emit(picker.results()[0]);
-    picker.emit(picker.results()[1]);
-    expect(added).toEqual([{ productId: 2, productVariantId: 22 }, { productId: 3, productVariantId: undefined }]);
-  });
+    chips[2].click();
+    expect(picker.product()).toEqual({ productId: 2, productVariantId: 22 });
+    picker.toggle(picker.found()![2]);
+    expect(picker.product()).toEqual({ productId: 3, productVariantId: undefined });
+  }));
 
-  it('sends the variant with a combo item and shows its name', () => {
+  it('adds a product to a combo, changes it and prices the combo by what it saves', () => {
     const fixture = create(AdminComboOfferFormComponent, 4);
+    const page = fixture.componentInstance;
     fixture.detectChanges();
     const combo = {
       id: 4, name: 'Pack', nameAr: 'باقة', imageUrl: '', comboPrice: 80, startDate: '2026-12-01T00:00:00', endDate: '2099-01-01T00:00:00',
       isActive: true, state: 'live', items: [],
     };
     http.expectOne(`${api}/combo-offers/4`).flush(combo);
-    fixture.componentInstance.addItem({ productId: 2, productVariantId: 22 });
+    fixture.detectChanges();
+    const products = fixture.debugElement.query(By.directive(AdminComboOfferProductsComponent)).componentInstance as AdminComboOfferProductsComponent;
+    products.picker().toggle(found(2, 'Variable') as AdminProductListItem);
+    http.expectOne(`${api}/products/2`).flush({ id: 2, variants: [{ id: 22, price: 45 }, { id: 23, price: 50 }] });
+    products.picker().setVariant(22);
+    products.add();
     const post = http.expectOne(`${api}/combo-offers/4/items`);
-    expect(post.request.body.productVariantId).toBe(22);
-    post.flush({ id: 1, productId: 2, productVariantId: 22, productTitle: 'Whey', variantName: 'Chocolate', normalPrice: 45, quantity: 1, isRequired: true });
+    expect(post.request.body).toEqual({ productId: 2, productVariantId: 22, quantity: 1, isRequired: true });
+    const item = { id: 1, productId: 2, productVariantId: 22, productTitle: 'Whey', variantName: 'Chocolate', normalPrice: 45, quantity: 1, isRequired: true, displayOrder: 0 };
+    post.flush(item);
+    expect(products.picker().chosen()).toBeNull();
     expect(text(fixture)).toMatch(/Whey ?Chocolate/);
 
     // The pack costs 80, one piece 45: not cheaper until a second piece goes in.
     expect(text(fixture)).toContain('This combo is not cheaper.');
-    const quantity = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('li input[type="number"]')!;
+    const quantity = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('[data-offer-item] input[type="number"]')!;
     quantity.value = '2';
     quantity.dispatchEvent(new Event('input'));
     expect(text(fixture)).toContain('these products cost AED 90.00.');
     expect(text(fixture)).not.toContain('This combo is not cheaper.');
+    expect(page.hasUnsavedChanges()).toBeTrue();
+
+    page.setSaving(20);
+    expect(page.comboPrice).toBe(72);
+    page.submit();
+    const put = http.expectOne(`${api}/combo-offers/4`);
+    expect(put.request.body.comboPrice).toBe(72);
+    put.flush(combo);
+    const change = http.expectOne(`${api}/combo-offers/4/items/1`);
+    expect(change.request.body).toEqual({ quantity: 2, displayOrder: 0, isRequired: true });
+    change.flush({ ...item, quantity: 2 });
+    expect(page.hasUnsavedChanges()).toBeFalse();
   });
 
   it('tells a missing combo from a failed load, which can be tried again', () => {

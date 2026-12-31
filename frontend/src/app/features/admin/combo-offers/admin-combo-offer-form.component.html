@@ -1,8 +1,13 @@
 <ui-page-header
   [title]="isEdit() ? t('editComboOffer') : t('newComboOffer')"
+  [subtitle]="isEdit() ? locale.pick(name, nameAr) : t('comboNewHint')"
   backLink="/admin/combo-offers"
   [backLabel]="t('comboOffersTitle')"
-/>
+>
+  @if (state(); as s) {
+    <ui-badge header-status [variant]="stateVariant[s]" [dot]="s === 'live'">{{ t(stateLabel[s]) }}</ui-badge>
+  }
+</ui-page-header>
 
 @if (loading()) {
   <div class="ui-card ui-card-pad space-y-3">
@@ -15,219 +20,136 @@
     <ui-load-error [title]="error()!" (retry)="retry()" />
   </div>
 } @else {
-  <form class="admin-form" (ngSubmit)="submit()" novalidate>
-    <ui-error-summary class="admin-form-span" [errors]="saveError() ? [{ message: saveError()! }] : []" />
+  <form class="product-editor" (ngSubmit)="submit()" novalidate>
+    <ui-error-summary class="product-editor__full" [errors]="saveError() ? [{ message: saveError()! }] : []" />
 
-    <ui-card [heading]="t('sectionBasicInfo')">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ui-form-field [label]="t('titleEn')" [required]="true">
-          <input class="ui-input" [(ngModel)]="name" name="name" required />
-        </ui-form-field>
-        <ui-form-field [label]="t('titleAr')" [required]="true">
-          <input class="ui-input" [(ngModel)]="nameAr" name="nameAr" required />
-        </ui-form-field>
-        <ui-form-field [label]="t('description')">
-          <input class="ui-input" [(ngModel)]="description" name="description" />
-        </ui-form-field>
-        <ui-form-field [label]="t('descriptionAr')">
-          <input class="ui-input" [(ngModel)]="descriptionAr" name="descriptionAr" />
-        </ui-form-field>
-      </div>
-    </ui-card>
-
-    <ui-card [heading]="t('sectionMedia')">
-      <ui-form-field [label]="t('imageUrl')">
-        <input class="ui-input" [(ngModel)]="imageUrl" name="imageUrl" />
-      </ui-form-field>
-      @if (isEdit() && comboOfferId) {
-        @if (imageUrl) {
-          <img class="mt-3 h-32 w-32 rounded-xl object-cover" [src]="catalogue.resolveImageUrl(imageUrl, 128)" [alt]="name" />
-        }
-        <p class="ui-help mt-2">{{ t('imageUploadHint') }}</p>
-        <label class="ui-label mt-3 block">
-          {{ t('uploadImage') }}
-          <input
-            type="file"
-            accept="image/*"
-            (change)="onImageSelected($event)"
-            [disabled]="uploadingImage()"
-            class="mt-1 block text-sm"
-          />
-        </label>
-
-        <h3 class="mt-6 text-sm font-semibold text-ink-900">{{ t('comboGalleryTitle') }}</h3>
-        @if (images().length === 0) {
-          <p class="mt-2 text-sm text-ink-500">{{ t('comboGalleryEmpty') }}</p>
-        } @else {
-          <ul class="mt-3 flex flex-wrap gap-3">
-            @for (img of images(); track img.id) {
-              <li class="relative">
-                <img class="h-24 w-24 rounded-xl object-cover" [src]="catalogue.resolveImageUrl(img.imageUrl, 128)" [alt]="img.imageInfo || name" />
-                <button
-                  type="button"
-                  class="ui-btn-danger ui-btn-sm absolute end-1 top-1 !min-h-0 !px-1.5 !py-0.5"
-                  [attr.aria-label]="t('remove')"
-                  (click)="deleteGalleryImage(img)"
-                >
-                  <span class="material-icons !text-[16px]" aria-hidden="true">close</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <ui-form-field [label]="t('comboGalleryCaption')">
-            <input class="ui-input" [(ngModel)]="galleryCaption" name="galleryCaption" />
-          </ui-form-field>
-          <label class="ui-label block self-end">
-            {{ t('comboGalleryAdd') }}
-            <input type="file" accept="image/*" (change)="onGallerySelected($event)" [disabled]="uploadingGallery()" class="mt-1 block text-sm" />
-          </label>
-        </div>
-      }
-    </ui-card>
-
-    <ui-card [heading]="t('sectionPricing')">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ui-form-field [label]="t('comboPrice')" [required]="true">
-          <input class="ui-input" type="number" min="0.01" step="0.01" [(ngModel)]="comboPrice" name="comboPrice" required />
-        </ui-form-field>
-        <ui-form-field [label]="t('comboMinQty')">
-          <input class="ui-input" type="number" min="1" [(ngModel)]="minimumQuantity" name="minimumQuantity" />
-        </ui-form-field>
-        <ui-form-field [label]="t('comboMaxQty')">
-          <input class="ui-input" type="number" min="0" [(ngModel)]="maximumQuantity" name="maximumQuantity" />
-        </ui-form-field>
-        <ui-form-field [label]="t('displayOrder')">
-          <input class="ui-input" type="number" min="0" [(ngModel)]="displayOrder" name="displayOrder" />
-        </ui-form-field>
-      </div>
-      @if (boughtSeparately(); as separately) {
-        @if (comboPrice >= separately) {
-          <ui-alert class="mt-4 block" variant="warning" [message]="t('comboNotCheaper').replace('{price}', (separately | iwnCurrency))" />
-        } @else {
-          <p class="mt-3 text-sm text-ink-500">{{ t('comboSeparately').replace('{price}', (separately | iwnCurrency)) }}</p>
-        }
-      }
-    </ui-card>
-
-    <ui-card [heading]="t('sectionDelivery')">
-      <label class="flex cursor-pointer items-center justify-between gap-4">
-        <span class="text-sm font-medium text-ink-800">{{ t('allowFreeDelivery') }}</span>
-        <input type="checkbox" class="h-5 w-5 accent-brand-600" [(ngModel)]="allowFreeDelivery" name="allowFreeDelivery" />
-      </label>
-      @if (allowFreeDelivery) {
-        <ui-form-field
-          [label]="t('freeDeliveryMinimum')"
-          for="co-free-min"
-          [required]="true"
-          [hint]="t('freeDeliveryMinimumHint')"
-          [error]="freeDeliveryError"
-          class="mt-3 block max-w-xs"
-        >
-          <input id="co-free-min" class="ui-input" type="number" min="0" step="0.01" [(ngModel)]="freeDeliveryMinimumAmount" name="freeDeliveryMinimumAmount" required />
-        </ui-form-field>
-      }
-    </ui-card>
-
-    <ui-card [heading]="t('sectionSchedule')">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ui-form-field [label]="t('promoStartDate')" [required]="true">
-          <input class="ui-input" type="date" [(ngModel)]="startDate" name="startDate" required />
-        </ui-form-field>
-        <ui-form-field [label]="t('promoEndDate')" [hint]="t('campaignEndHint')" [required]="true">
-          <input class="ui-input" type="date" [(ngModel)]="endDate" name="endDate" required />
-        </ui-form-field>
-      </div>
-      <label class="mt-4 flex items-center gap-2 text-sm text-ink-700">
-        <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
-        {{ t('active') }}
-      </label>
-    </ui-card>
-
-
-    <ui-form-bar [dirty]="hasUnsavedChanges()" [saving]="submitting()" (cancel)="cancel()" />
-  </form>
-
-  @if (isEdit()) {
-    <ui-card [heading]="t('comboItemsTitle')" class="mt-6 block">
-      @if (!comboOfferId) {
-        <p class="text-sm text-ink-500">{{ t('comboItemsAfterSave') }}</p>
-      } @else {
+    <div class="product-editor__main">
+      <ui-card [heading]="t('sectionBasicInfo')">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <ui-form-field [label]="t('flashSaleQty')">
-            <input class="ui-input" type="number" min="1" [(ngModel)]="itemQty" name="itemQty" />
+          <ui-form-field [label]="t('titleEn')" [required]="true">
+            <input class="ui-input" dir="ltr" [(ngModel)]="name" name="name" required />
           </ui-form-field>
-          <div class="flex items-end pb-1">
-            <label class="flex items-center gap-2 text-sm text-ink-700">
-              <input type="checkbox" [(ngModel)]="itemRequired" name="itemRequired" />
-              {{ t('comboRequiredProduct') }}
-            </label>
-          </div>
+          <ui-form-field [label]="t('titleAr')" [required]="true">
+            <input class="ui-input" dir="rtl" [(ngModel)]="nameAr" name="nameAr" required />
+          </ui-form-field>
+          <ui-form-field [label]="t('descriptionEn')">
+            <input class="ui-input" dir="ltr" [(ngModel)]="description" name="description" />
+          </ui-form-field>
+          <ui-form-field [label]="t('descriptionAr')">
+            <input class="ui-input" dir="rtl" [(ngModel)]="descriptionAr" name="descriptionAr" />
+          </ui-form-field>
         </div>
+      </ui-card>
 
-        <admin-offer-product-picker class="mt-4 block" [taken]="items()" anyVariant="noSpecificVariant" [busy]="adding()" (add)="addItem($event)" />
-
-        @if (itemMessage()) {
-          <ui-alert class="mt-3 block" [variant]="itemError() ? 'danger' : 'success'" [message]="itemMessage()" [dismissible]="true" (dismiss)="itemMessage.set(null)" />
-        }
-
-        @if (items().length === 0) {
-          <p class="mt-3 text-sm text-ink-500">{{ t('noComboItems') }}</p>
-        } @else {
-          <p class="mt-3 text-sm text-ink-500">{{ t('comboRequiredHint') }}</p>
-          <ul class="m-0 mt-4 list-none divide-y divide-ink-100 rounded-xl border border-ink-200 p-0">
-            @for (item of items(); track item.id) {
-              <li class="flex flex-wrap items-center justify-between gap-3 px-3 py-3 text-sm">
-                <div class="min-w-0 flex-1">
-                  <p class="font-medium text-ink-900">{{ locale.pick(item.productTitle, item.productTitleAr) }}</p>
-                  @if (item.productVariantId) {
-                    <p class="mt-0.5 text-xs text-ink-600">{{ variantName(item) }}</p>
-                  }
-                  <div class="mt-2 flex flex-wrap items-end gap-3">
-                    <label class="flex flex-col gap-1 text-xs text-ink-500">
-                      {{ t('flashSaleQty') }}
-                      <input class="ui-input !w-24" type="number" min="1" [(ngModel)]="item.quantity" [name]="'iq-' + item.id" />
-                    </label>
-                    <label class="flex flex-col gap-1 text-xs text-ink-500">
-                      {{ t('comboItemOrder') }}
-                      <input class="ui-input !w-24" type="number" min="0" [(ngModel)]="item.displayOrder" [name]="'io-' + item.id" />
-                    </label>
-                    <label class="flex items-center gap-2 pb-2 text-sm text-ink-700">
-                      <input type="checkbox" [(ngModel)]="item.isRequired" [name]="'ir-' + item.id" />
-                      {{ t('comboRequiredProduct') }}
-                    </label>
-                    <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="saveItem(item)" [disabled]="busyItemId() === item.id">
-                      {{ t('comboItemSave') }}
-                    </button>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  class="ui-btn-danger ui-btn-sm shrink-0"
-                  (click)="removeItem(item)"
-                  [disabled]="busyItemId() === item.id"
-                >
-                  {{ t('remove') }}
-                </button>
-              </li>
-            }
-          </ul>
-        }
+      @if (comboOfferId; as id) {
+        <admin-combo-offer-products [offerId]="id" [(items)]="items" />
       }
-    </ui-card>
 
-    @if (comboOfferId; as id) {
-      <admin-offer-announcement
-        class="mt-6 block"
-        offer="combo-offers"
-        [offerId]="id"
-        [live]="state() === 'live'"
-        [hasItems]="items().length > 0"
-        [dirty]="hasUnsavedChanges()"
-      />
-    }
-  } @else {
-    <p class="mt-4 text-sm text-ink-500">{{ t('comboItemsAfterSave') }}</p>
-  }
+      <ui-card [heading]="t('sectionPricing')">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ui-form-field [label]="t('comboPrice')" [required]="true">
+            <input class="ui-input" type="number" inputmode="decimal" min="0.01" step="0.01" [(ngModel)]="comboPrice" name="comboPrice" required />
+          </ui-form-field>
+          <ui-form-field [label]="t('displayOrder')">
+            <input class="ui-input" type="number" inputmode="numeric" min="0" [(ngModel)]="displayOrder" name="displayOrder" />
+          </ui-form-field>
+          <ui-form-field [label]="t('comboMinQty')">
+            <input class="ui-input" type="number" inputmode="numeric" min="1" [(ngModel)]="minimumQuantity" name="minimumQuantity" />
+          </ui-form-field>
+          <ui-form-field [label]="t('comboMaxQty')" [hint]="t('limitEmptyHint')">
+            <input class="ui-input" type="number" inputmode="numeric" min="0" [(ngModel)]="maximumQuantity" name="maximumQuantity" />
+          </ui-form-field>
+        </div>
+        @if (boughtSeparately(); as separately) {
+          <div class="mt-4" role="group" [attr.aria-label]="t('comboSavings')">
+            <p class="ui-label m-0">{{ t('comboSavings') }}</p>
+            <div class="admin-chips mt-1">
+              @for (percent of savings; track percent) {
+                <button type="button" class="admin-chip" [attr.aria-pressed]="comboPrice === priceAt(percent)" (click)="setSaving(percent)">
+                  <bdi>{{ percent }}%</bdi>
+                  <small>{{ priceAt(percent) | iwnCurrency }}</small>
+                </button>
+              }
+            </div>
+          </div>
+          @if (comboPrice >= separately) {
+            <ui-alert class="mt-4 block" variant="warning" [message]="t('comboNotCheaper').replace('{price}', (separately | iwnCurrency))" />
+          } @else {
+            <p class="mt-3 text-sm text-ink-500">{{ t('comboSeparately').replace('{price}', (separately | iwnCurrency)) }}</p>
+          }
+        }
+      </ui-card>
+
+      @if (comboOfferId; as id) {
+        <admin-offer-announcement
+          class="block"
+          offer="combo-offers"
+          [offerId]="id"
+          [live]="state() === 'live'"
+          [hasItems]="items().length > 0"
+          [dirty]="hasUnsavedChanges()"
+        />
+      } @else {
+        <div class="admin-next-step">
+          <span class="material-icons" aria-hidden="true">redeem</span>
+          <span><strong>{{ t('comboItemsTitle') }}</strong>{{ t('comboItemsAfterSave') }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="product-editor__side">
+      <admin-offer-schedule [(start)]="startDate" [(end)]="endDate" [(active)]="isActive" />
+
+      <ui-card [heading]="t('sectionDelivery')">
+        <label class="admin-switch-row">
+          <strong>{{ t('allowFreeDelivery') }}</strong>
+          <input type="checkbox" class="ui-switch" [(ngModel)]="allowFreeDelivery" name="allowFreeDelivery" />
+        </label>
+        @if (allowFreeDelivery) {
+          <ui-form-field
+            [label]="t('freeDeliveryMinimum')"
+            for="co-free-min"
+            [required]="true"
+            [hint]="t('freeDeliveryMinimumHint')"
+            [error]="freeDeliveryError"
+            class="mt-3 block"
+          >
+            <input id="co-free-min" class="ui-input" type="number" inputmode="decimal" min="0" step="0.01" [(ngModel)]="freeDeliveryMinimumAmount" name="freeDeliveryMinimumAmount" required />
+          </ui-form-field>
+        }
+      </ui-card>
+
+      <admin-picture-card [(url)]="imageUrl" [canUpload]="isEdit()" [uploading]="uploadingImage()" (picked)="uploadImage($event)">
+        @if (isEdit()) {
+          <h4 class="mb-2 mt-5 text-sm font-semibold text-ink-900">{{ t('comboGalleryTitle') }}</h4>
+          @if (images().length === 0) {
+            <p class="m-0 text-sm text-ink-500">{{ t('comboGalleryEmpty') }}</p>
+          } @else {
+            <ul class="admin-gallery">
+              @for (img of images(); track img.id) {
+                <li>
+                  <img [src]="catalogue.resolveImageUrl(img.imageUrl, 128)" [alt]="img.imageInfo || name" />
+                  <button type="button" class="admin-icon-btn admin-icon-btn--remove" [attr.aria-label]="t('remove')" [title]="t('remove')" (click)="deleteGalleryImage(img)">
+                    <span class="material-icons" aria-hidden="true">delete_outline</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          <ui-form-field class="mt-3 block" [label]="t('comboGalleryCaption')">
+            <input class="ui-input" [(ngModel)]="galleryCaption" name="galleryCaption" [ngModelOptions]="{ standalone: true }" (keydown.enter)="$event.preventDefault()" />
+          </ui-form-field>
+          <admin-upload-button class="mt-3 block" [label]="t('comboGalleryAdd')" [busy]="uploadingGallery()" (picked)="addGalleryImage($event)" />
+        }
+      </admin-picture-card>
+    </div>
+
+    <ui-form-bar
+      class="product-editor__full"
+      [dirty]="hasUnsavedChanges()"
+      [saving]="submitting()"
+      [saveLabel]="isEdit() ? null : t('saveAndAddProducts')"
+      (cancel)="cancel()"
+    />
+  </form>
 }

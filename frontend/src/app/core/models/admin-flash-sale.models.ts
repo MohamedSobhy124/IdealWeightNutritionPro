@@ -23,6 +23,7 @@ export interface AdminFlashSaleItem {
   /** "Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product. */
   variantName?: string;
   variantNameAr?: string;
+  imageUrl?: string;
   /** Today's price outside the sale. */
   normalPrice?: number;
   flashSalePrice: number;
@@ -60,4 +61,10 @@ export interface AddAdminFlashSaleItemRequest {
   productVariantId?: number;
   flashSalePrice: number;
   flashSaleQuantity: number;
+}
+
+/** Only what was changed: orders lower the quantity, so an old one must not be sent back. */
+export interface UpdateAdminFlashSaleItemRequest {
+  flashSalePrice?: number;
+  flashSaleQuantity?: number;
 }

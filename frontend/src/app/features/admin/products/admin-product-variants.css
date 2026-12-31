@@ -1,0 +1,345 @@
+/* Shared by the option editor and the variant list of a product. */
+:host {
+  display: block;
+}
+
+ul,
+p,
+h4 {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- What the customer chooses ---- */
+.pv-options {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pv-options > li {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+
+.pv-option__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pv-option__head h4 {
+  color: rgb(var(--rgb-ink-900));
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.pv-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pv-values li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding-inline: 0.75rem 0.25rem;
+  border-radius: 999px;
+  background: rgb(var(--rgb-brand-50));
+  color: rgb(var(--rgb-brand-800));
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.pv-values button {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pv-values button:hover {
+  color: rgb(var(--rgb-danger));
+}
+
+.pv-values button:focus-visible,
+.pv-link:focus-visible,
+.pv-picture:focus-within {
+  outline: 2px solid rgb(var(--rgb-brand-500));
+  outline-offset: 1px;
+}
+
+.pv-values .material-icons {
+  font-size: 1rem;
+}
+
+.pv-add {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.pv-add > button {
+  grid-column: 1 / -1;
+}
+
+.pv-new {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+
+.pv-new--first {
+  margin-top: 0;
+  padding: 1.25rem;
+  border: 1px dashed rgb(var(--rgb-ink-300));
+  border-radius: 0.875rem;
+}
+
+.pv-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background: rgb(var(--rgb-ink-50));
+  color: rgb(var(--rgb-ink-600));
+  font-size: 0.875rem;
+}
+
+.pv-create.is-ready {
+  background: rgb(var(--rgb-brand-50));
+}
+
+.pv-create p {
+  flex: 1 1 12rem;
+}
+
+.pv-create strong {
+  display: block;
+  color: rgb(var(--rgb-ink-900));
+}
+
+.pv-create.is-ready > .material-icons {
+  color: rgb(var(--rgb-brand-700));
+}
+
+/* ---- Price and stock ---- */
+.pv-facts {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.75rem;
+  color: rgb(var(--rgb-ink-500));
+  font-size: 0.8125rem;
+}
+
+.pv-facts bdi {
+  color: rgb(var(--rgb-ink-900));
+  font-weight: 700;
+}
+
+.pv-filters {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pv-filter__name {
+  min-width: 3.5rem;
+  align-self: center;
+  color: rgb(var(--rgb-ink-500));
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.pv-chip {
+  min-height: 2rem;
+  padding-block: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.pv-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  color: rgb(var(--rgb-ink-500));
+  font-size: 0.8125rem;
+}
+
+.pv-link {
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--rgb-brand-700));
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pv-bulk {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.875rem;
+  border-radius: 0.875rem;
+  background: rgb(var(--rgb-brand-50));
+}
+
+.pv-bulk > button {
+  justify-self: start;
+}
+
+.pv-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.pv-rows {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.pv-rows > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+
+.pv-rows > li.is-changed {
+  border-color: rgb(var(--rgb-warning));
+}
+
+.pv-rows > li.pv-none {
+  display: block;
+  color: rgb(var(--rgb-ink-500));
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.pv-picture {
+  position: relative;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: rgb(var(--rgb-ink-50));
+  color: rgb(var(--rgb-ink-400));
+  cursor: pointer;
+}
+
+.pv-picture:hover {
+  border-color: rgb(var(--rgb-brand-500));
+  color: rgb(var(--rgb-brand-700));
+}
+
+.pv-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pv-picture .material-icons {
+  font-size: 1.25rem;
+}
+
+.pv-name p {
+  color: rgb(var(--rgb-ink-900));
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pv-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.pv-badges:not(:empty) {
+  margin-top: 0.25rem;
+}
+
+.pv-main {
+  display: grid;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.pv-more {
+  grid-row: 1;
+  grid-column: 3;
+}
+
+.pv-small {
+  display: block;
+  margin-bottom: 0.125rem;
+  color: rgb(var(--rgb-ink-500));
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.pv-details,
+.pv-unsaved {
+  grid-column: 1 / -1;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.pv-unsaved {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgb(var(--rgb-warning-fg));
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .pv-add {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .pv-add > button {
+    grid-column: auto;
+  }
+
+  .pv-rows > li {
+    grid-template-columns: auto minmax(0, 1fr) 13rem auto;
+  }
+
+  .pv-main {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .pv-more {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}

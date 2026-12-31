@@ -23,6 +23,7 @@ import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import {
+  UiBadgeComponent,
   UiCardComponent,
   UiLoadErrorComponent,
   UiFormFieldComponent,
@@ -33,10 +34,14 @@ import {
   UiFormBarComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import type { CampaignState } from '../../../core/utils/campaign-status';
+import { CAMPAIGN_LABEL, CAMPAIGN_VARIANT, CampaignState } from '../../../core/utils/campaign-status';
+import { endsBeforeStart, localDateInput, toDateInput } from '../../../core/utils/date-input';
 import { isNotFound } from '../../../core/utils/load-failure';
 import { OfferAnnouncementComponent } from '../offer-announcement.component';
-import { OfferProduct, OfferProductPickerComponent } from '../offer-product-picker.component';
+import { OfferScheduleComponent } from '../offer-schedule.component';
+import { PictureCardComponent } from '../picture-card.component';
+import { UploadButtonComponent } from '../upload-button.component';
+import { AdminComboOfferProductsComponent } from './admin-combo-offer-products.component';
 
 
 
@@ -51,7 +56,11 @@ import { OfferProduct, OfferProductPickerComponent } from '../offer-product-pick
     UiErrorSummaryComponent,
     UiFormBarComponent,
     OfferAnnouncementComponent,
-    OfferProductPickerComponent,
+    OfferScheduleComponent,
+    PictureCardComponent,
+    UploadButtonComponent,
+    AdminComboOfferProductsComponent,
+    UiBadgeComponent,
     FormsModule,
     IwnCurrencyPipe,
     UiPageHeaderComponent,
@@ -90,21 +99,19 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
   readonly saveError = signal<string | null>(null);
 
-  readonly itemMessage = signal<string | null>(null);
-
-  readonly itemError = signal(false);
-
   readonly isEdit = signal(false);
 
   readonly items = signal<AdminComboOfferItem[]>([]);
 
-  private readonly picker = viewChild(OfferProductPickerComponent);
-  readonly adding = signal(false);
+  private readonly products = viewChild(AdminComboOfferProductsComponent);
+  readonly stateVariant = CAMPAIGN_VARIANT;
+  readonly stateLabel = CAMPAIGN_LABEL;
+  /** Savings offered beside the price, in percent. */
+  readonly savings = [10, 15, 20, 25, 30];
 
   /** Where the saved offer stands, by the server's clock. */
   readonly state = signal<CampaignState | null>(null);
 
-  readonly busyItemId = signal<number | null>(null);
   readonly images = signal<AdminComboOfferImage[]>([]);
   readonly uploadingGallery = signal(false);
   galleryCaption = '';
@@ -113,12 +120,6 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
 
   comboOfferId: number | null = null;
-
-  itemQty = 1;
-
-  itemRequired = true;
-
-
 
   name = '';
 
@@ -147,13 +148,22 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
 
 
-  /** What the products cost today without the combo. */
-  boughtSeparately(): number {
-    return this.items().reduce((sum, item) => sum + (item.normalPrice ?? 0) * item.quantity, 0);
+  override hasUnsavedChanges(): boolean {
+    return super.hasUnsavedChanges() || !!this.products()?.hasEdits();
   }
 
-  variantName(item: AdminComboOfferItem): string {
-    return this.locale.pick(item.variantName ?? '', item.variantNameAr || item.variantName || '');
+  /** What the products cost today without the combo. */
+  boughtSeparately(): number {
+    return this.products()?.boughtSeparately() ?? 0;
+  }
+
+  priceAt(percentOff: number): number {
+    return Math.round(this.boughtSeparately() * (100 - percentOff)) / 100;
+  }
+
+  setSaving(percentOff: number): void {
+    this.comboPrice = this.priceAt(percentOff);
+    this.ngForm()?.form.markAsDirty();
   }
 
   t(key: AdminUiKey): string {
@@ -204,6 +214,9 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
           this.loading.set(false);
 
+          // Straight from creating it: the products are the next step.
+          if (this.route.snapshot.fragment === 'products') setTimeout(() => this.products()?.picker().focus());
+
         },
 
         error: (err) => {
@@ -218,15 +231,9 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
     } else {
 
-      const today = new Date();
+      this.startDate = localDateInput();
 
-      const nextMonth = new Date(today);
-
-      nextMonth.setMonth(nextMonth.getMonth() + 1);
-
-      this.startDate = this.toDateInput(today.toISOString());
-
-      this.endDate = this.toDateInput(nextMonth.toISOString());
+      this.endDate = localDateInput(1);
 
       this.loading.set(false);
 
@@ -282,9 +289,9 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
     this.allowFreeDelivery = combo.allowFreeDelivery ?? false;
     this.freeDeliveryMinimumAmount = combo.freeDeliveryMinimumAmount ?? 0;
 
-    this.startDate = this.toDateInput(combo.startDate);
+    this.startDate = toDateInput(combo.startDate);
 
-    this.endDate = this.toDateInput(combo.endDate);
+    this.endDate = toDateInput(combo.endDate);
 
     this.isActive = combo.isActive;
 
@@ -292,132 +299,8 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
 
 
-  addItem(product: OfferProduct): void {
-
-    if (!this.comboOfferId || this.itemQty < 1) {
-
-      this.itemMessage.set(this.t('comboItemFieldsRequired'));
-
-      this.itemError.set(true);
-
-      return;
-
-    }
-
-    this.adding.set(true);
-
-    this.comboApi
-
-      .addItem(this.comboOfferId, {
-
-        ...product,
-
-        quantity: this.itemQty,
-
-        isRequired: this.itemRequired,
-
-      })
-
-      .subscribe({
-
-        next: (combo) => {
-
-          this.items.update((list) => [...list, combo]);
-
-          this.itemMessage.set(this.t('comboItemAdded'));
-
-          this.itemError.set(false);
-
-          this.adding.set(false);
-
-          this.picker()?.clear();
-
-          this.itemQty = 1;
-
-          this.itemRequired = true;
-
-        },
-
-        error: (err) => {
-
-          this.adding.set(false);
-
-          this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-
-          this.itemError.set(true);
-
-        },
-
-      });
-
-  }
-
-
-
-  removeItem(item: AdminComboOfferItem): void {
-
-    if (item.id == null) return;
-
-    this.busyItemId.set(item.id);
-
-    this.comboApi.removeItem(item.id).subscribe({
-
-      next: () => {
-
-        this.items.update((list) => list.filter((i) => i.id !== item.id));
-
-        this.busyItemId.set(null);
-
-      },
-
-      error: (err) => {
-
-        this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-
-        this.itemError.set(true);
-
-        this.busyItemId.set(null);
-
-      },
-
-    });
-
-  }
-
-
-
-  saveItem(item: AdminComboOfferItem): void {
-    if (!this.comboOfferId || item.quantity < 1) {
-      this.itemMessage.set(this.t('comboItemFieldsRequired'));
-      this.itemError.set(true);
-      return;
-    }
-    this.busyItemId.set(item.id);
-    this.comboApi
-      .updateItem(this.comboOfferId, item.id, {
-        quantity: item.quantity,
-        displayOrder: item.displayOrder,
-        isRequired: item.isRequired,
-      })
-      .subscribe({
-        next: () => {
-          this.items.update((list) => [...list].sort((a, b) => a.displayOrder - b.displayOrder));
-          this.itemMessage.set(this.t('comboItemSaved'));
-          this.itemError.set(false);
-          this.busyItemId.set(null);
-        },
-        error: (err) => {
-          this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-          this.itemError.set(true);
-          this.busyItemId.set(null);
-        },
-      });
-  }
-
-  onGallerySelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file || !this.comboOfferId) return;
+  addGalleryImage(file: File): void {
+    if (!this.comboOfferId) return;
     this.uploadingGallery.set(true);
     this.comboApi.addImage(this.comboOfferId, file, this.galleryCaption).subscribe({
       next: (img) => {
@@ -431,7 +314,6 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
         this.uploadingGallery.set(false);
       },
     });
-    input.value = '';
   }
 
   deleteGalleryImage(img: AdminComboOfferImage): void {
@@ -456,6 +338,14 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
     if (!this.name.trim() || !this.nameAr.trim() || !this.startDate || !this.endDate || this.comboPrice <= 0) {
 
       this.saveError.set(this.t('comboOfferRequiredFields'));
+
+      return;
+
+    }
+
+    if (endsBeforeStart(this.startDate, this.endDate)) {
+
+      this.saveError.set(this.t('offerEndBeforeStart'));
 
       return;
 
@@ -513,16 +403,22 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
       next: (combo) => {
 
-        this.submitting.set(false);
         this.markSaved();
         this.state.set(combo.state);
-        this.toast.success(this.t('saved'));
 
-        if (!this.isEdit()) {
+        const saved = (all: boolean) => {
+          this.submitting.set(false);
+          if (all) this.toast.success(this.t('saved'));
+        };
 
-          void this.router.navigate(['/admin/combo-offers', combo.id]);
-
+        const products = this.products();
+        if (products) {
+          products.saveEdits().subscribe(saved);
+          return;
         }
+
+        saved(true);
+        void this.router.navigate(['/admin/combo-offers', combo.id], { fragment: 'products' });
 
       },
 
@@ -540,13 +436,8 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
 
 
 
-  private toDateInput(iso: string): string {
-    return iso.slice(0, 10);
-  }
-
-  onImageSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file || !this.comboOfferId) return;
+  uploadImage(file: File): void {
+    if (!this.comboOfferId) return;
 
     this.uploadingImage.set(true);
     this.mediaApi.uploadComboOfferImage(this.comboOfferId, file).subscribe({
@@ -559,7 +450,6 @@ export class AdminComboOfferFormComponent extends UnsavedChangesForm implements 
         this.uploadingImage.set(false);
       },
     });
-    (event.target as HTMLInputElement).value = '';
   }
 
   cancel(): void {

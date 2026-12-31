@@ -1,0 +1,92 @@
+<div class="op-search">
+  <span class="material-icons op-search__icon" aria-hidden="true">search</span>
+  <input
+    #searchBox
+    class="ui-input"
+    type="text"
+    role="searchbox"
+    autocomplete="off"
+    [attr.aria-label]="t('searchProductsPlaceholder')"
+    [placeholder]="t('offerSearchPlaceholder')"
+    [ngModel]="term()"
+    (ngModelChange)="search($event)"
+    [ngModelOptions]="alone"
+    (keydown.enter)="$event.preventDefault()"
+  />
+  @if (searching()) {
+    <ui-spinner class="op-search__end" size="sm" [label]="t('search')" />
+  } @else if (term()) {
+    <button type="button" class="op-search__end admin-icon-btn" (click)="search(''); searchBox.focus()" [attr.aria-label]="t('clearSearch')">
+      <span class="material-icons !text-[18px]" aria-hidden="true">close</span>
+    </button>
+  }
+</div>
+
+@if (found(); as products) {
+  @if (products.length === 0) {
+    <p class="m-0 mt-3 text-sm text-ink-500">{{ t('noProducts') }}</p>
+  } @else {
+    <ul class="op-results" [class.has-open]="chosen()">
+      @for (product of products; track product.id) {
+        @let open = chosen()?.id === product.id;
+        <li [class.is-open]="open">
+          <button type="button" class="op-result" (click)="toggle(product)" [disabled]="isDone(product) || busy()" [attr.aria-expanded]="open">
+            <span class="admin-thumb">
+              @if (picture(product.imageUrl); as src) {
+                <img [src]="src" alt="" loading="lazy" />
+              } @else {
+                <span class="material-icons" aria-hidden="true">inventory_2</span>
+              }
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="op-title">{{ locale.pick(product.title, product.titleAr) }}</span>
+              <span class="op-meta">
+                <bdi>#{{ product.id }}</bdi>
+                @if (product.price > 0) {
+                  <span>{{ product.price | iwnCurrency }}</span>
+                }
+                @if (product.inStock === false) {
+                  <span class="text-danger-fg">{{ t('outOfStock') }}</span>
+                }
+              </span>
+            </span>
+            @if (isDone(product)) {
+              <span class="ui-badge-success shrink-0">{{ t('offerAlreadyIn') }}</span>
+            } @else {
+              <span class="material-icons op-result__mark" aria-hidden="true">{{ open ? 'expand_less' : 'add' }}</span>
+            }
+          </button>
+
+          @if (open) {
+            <div class="op-composer">
+              @if (variants(); as list) {
+                @if (list.length) {
+                  <div role="group" [attr.aria-label]="t('chooseVariant')">
+                    <p class="ui-label">{{ t('chooseVariant') }}</p>
+                    <div class="admin-chips">
+                      <button type="button" class="admin-chip" [attr.aria-pressed]="variantId() === null" [disabled]="isTaken(product.id, null)" (click)="setVariant(null)">
+                        {{ t(anyVariant()) }}
+                      </button>
+                      @for (variant of list; track variant.id) {
+                        <button type="button" class="admin-chip" [attr.aria-pressed]="variantId() === variant.id" [disabled]="isTaken(product.id, variant.id)" (click)="setVariant(variant.id)">
+                          {{ variantLabel(variant) }}
+                          <small>{{ variant.price | iwnCurrency }}</small>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                @if (fields(); as template) {
+                  <ng-container [ngTemplateOutlet]="template" />
+                }
+              } @else {
+                <ui-spinner size="sm" [label]="t('chooseVariant')" />
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+}

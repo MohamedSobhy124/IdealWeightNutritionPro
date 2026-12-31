@@ -23,11 +23,13 @@ import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { UiConfirmService } from '../../../shared/ui/ui-confirm.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { isNotFound } from '../../../core/utils/load-failure';
+import { UploadButtonComponent } from '../upload-button.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    UploadButtonComponent,
     UiErrorSummaryComponent,
     UiFormBarComponent,
     FormsModule,
@@ -175,9 +177,8 @@ export class AdminServiceFormComponent extends UnsavedChangesForm implements OnI
     });
   }
 
-  onImageSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file || !this.serviceId) return;
+  uploadImage(file: File): void {
+    if (!this.serviceId) return;
 
     this.uploading.set(true);
     this.servicesApi.uploadImage(this.serviceId, file).subscribe({
@@ -191,7 +192,6 @@ export class AdminServiceFormComponent extends UnsavedChangesForm implements OnI
         this.uploading.set(false);
       },
     });
-    (event.target as HTMLInputElement).value = '';
   }
 
   async removeImage(imageId: number): Promise<void> {

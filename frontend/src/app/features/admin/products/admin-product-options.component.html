@@ -1,0 +1,110 @@
+<ui-card [heading]="t('variantOptionsTitle')" [subheading]="t('variantOptionsHint')">
+  @if (options().length) {
+    <ul class="pv-options">
+      @for (option of options(); track option.id) {
+        @let name = label(option);
+        <li>
+          <div class="pv-option__head">
+            <h4>{{ name }}</h4>
+            <span class="ui-badge-neutral"><bdi>{{ option.values.length }}</bdi></span>
+            <button type="button" class="admin-icon-btn admin-icon-btn--remove ms-auto" (click)="removeOption(option)" [disabled]="busy()" [attr.aria-label]="t('delete') + ': ' + name" [title]="t('delete')">
+              <span class="material-icons" aria-hidden="true">delete_outline</span>
+            </button>
+          </div>
+
+          @if (option.values.length) {
+            <ul class="pv-values">
+              @for (value of option.values; track value.id) {
+                <li>
+                  <bdi>{{ valueLabel(value) }}</bdi>
+                  <button type="button" (click)="removeValue(option, value)" [disabled]="busy()" [attr.aria-label]="t('remove') + ': ' + valueLabel(value)" [title]="t('remove')">
+                    <span class="material-icons" aria-hidden="true">close</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="pv-add">
+            <input
+              class="ui-input"
+              dir="ltr"
+              autocomplete="off"
+              [id]="'po-en-' + option.id"
+              [placeholder]="t('optionValueEn')"
+              [attr.aria-label]="name + ': ' + t('optionValueEn')"
+              [(ngModel)]="text(option).en"
+              [ngModelOptions]="alone"
+              (keydown.enter)="onEnter($event, option)"
+            />
+            <input
+              class="ui-input"
+              dir="rtl"
+              autocomplete="off"
+              [id]="'po-ar-' + option.id"
+              [placeholder]="t('optionValueAr')"
+              [attr.aria-label]="name + ': ' + t('optionValueAr')"
+              [(ngModel)]="text(option).ar"
+              [ngModelOptions]="alone"
+              (keydown.enter)="onEnter($event, option)"
+            />
+            <button type="button" class="ui-btn-secondary" (click)="addValues(option)" [disabled]="busy()">
+              <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
+              {{ t('add') }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+    <p class="ui-help mb-0 mt-2">{{ t('optionValuesTip') }}</p>
+  }
+
+  <div class="pv-new" [class.pv-new--first]="!options().length">
+    <p class="ui-label m-0">{{ t(options().length ? 'optionAddAnother' : 'optionAddFirst') }}</p>
+    <div class="admin-chips">
+      @for (preset of suggestions(); track preset.name) {
+        <button type="button" class="admin-chip" (click)="addOption(preset)" [disabled]="busy()">
+          <span class="material-icons !text-[16px]" aria-hidden="true">add</span>
+          {{ label(preset) }}
+        </button>
+      }
+      <button type="button" class="admin-chip" [attr.aria-expanded]="ownOpen()" (click)="ownOpen() ? ownOpen.set(false) : openOwn()">
+        {{ t('optionOther') }}
+      </button>
+    </div>
+    @if (ownOpen()) {
+      <div class="pv-add">
+        <input id="po-own-en" class="ui-input" dir="ltr" autocomplete="off" [placeholder]="t('optionNameEnglish')" [attr.aria-label]="t('optionNameEnglish')" [(ngModel)]="name" [ngModelOptions]="alone" (keydown.enter)="$event.preventDefault(); addOwn()" />
+        <input class="ui-input" dir="rtl" autocomplete="off" [placeholder]="t('optionNameArabic')" [attr.aria-label]="t('optionNameArabic')" [(ngModel)]="nameAr" [ngModelOptions]="alone" (keydown.enter)="$event.preventDefault(); addOwn()" />
+        <button type="button" class="ui-btn-primary" (click)="addOwn()" [disabled]="busy()">{{ t('add') }}</button>
+      </div>
+    }
+  </div>
+
+  @if (options().length) {
+    <div class="pv-create" [class.is-ready]="missing() > 0 && !tooMany()" aria-live="polite">
+      @if (withoutValues(); as empty) {
+        <span class="material-icons" aria-hidden="true">info</span>
+        <p>{{ say('optionNeedsValues', { option: label(empty) }) }}</p>
+      } @else if (tooMany()) {
+        <span class="material-icons" aria-hidden="true">warning_amber</span>
+        <p>{{ say('variantsTooMany', { count: total() }) }}</p>
+      } @else if (missing() > 0) {
+        <span class="material-icons" aria-hidden="true">auto_awesome</span>
+        <p>
+          <strong>{{ say('variantsReady', { count: missing() }) }}</strong>
+          {{ t('variantsReadyHint') }}
+        </p>
+        <button type="button" class="ui-btn-primary" (click)="create.emit()" [disabled]="creating() || busy()">
+          @if (creating()) {
+            <ui-spinner size="sm" [label]="t('generating')" />
+          }
+          {{ say('variantsCreate', { count: missing() }) }}
+        </button>
+      } @else {
+        <span class="material-icons text-success-fg" aria-hidden="true">check_circle</span>
+        <p>{{ t('variantsComplete') }}</p>
+      }
+    </div>
+  }
+</ui-card>

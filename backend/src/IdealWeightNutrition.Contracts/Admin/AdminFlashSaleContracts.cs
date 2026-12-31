@@ -27,6 +27,7 @@ public sealed class AdminFlashSaleItemDto
     public string? VariantNameAr { get; init; }
     /// <summary>Today's price outside the sale; the cheapest variant's when the item is a product with variants.</summary>
     public decimal? NormalPrice { get; init; }
+    public string? ImageUrl { get; init; }
     public required decimal FlashSalePrice { get; init; }
     public required int FlashSaleQuantity { get; init; }
     public required int FlashSaleQuantityCreated { get; init; }
@@ -62,6 +63,16 @@ public sealed class UpsertAdminFlashSaleRequest
     public DateTime StartDate { get; init; }
     public DateTime EndDate { get; init; }
     public bool IsActive { get; init; } = true;
+}
+
+/// <summary>
+/// Only what staff changed: the quantity falls with every order, so an old one must not come back
+/// when just the price is saved.
+/// </summary>
+public sealed class UpdateAdminFlashSaleItemRequest
+{
+    public decimal? FlashSalePrice { get; init; }
+    public int? FlashSaleQuantity { get; init; }
 }
 
 public sealed class AddAdminFlashSaleItemRequest

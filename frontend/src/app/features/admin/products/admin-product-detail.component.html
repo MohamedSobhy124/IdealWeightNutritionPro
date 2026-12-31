@@ -103,203 +103,47 @@
         </ui-card>
 
         @if (isVariable()) {
-          <!-- Options -->
-          <ui-card id="pd-options" data-form-section class="admin-form-span" [heading]="t('productOptions')" [padded]="false">
-            <div card-actions>
-              <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="generateVariants()" [disabled]="generating() || !options().length">
-                <span class="material-icons !text-[18px]" aria-hidden="true">auto_awesome</span>
-                {{ generating() ? t('generating') : t('generateVariants') }}
-              </button>
-            </div>
-
-            <ul class="m-0 list-none divide-y divide-ink-100 p-0">
-              @for (option of options(); track option.id) {
-                <li class="grid gap-3 px-4 py-3.5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-start sm:px-5">
-                  <div class="pt-1">
-                    <p class="m-0 text-sm font-semibold capitalize text-ink-900">{{ optionLabel(option) }}</p>
-                    <p class="m-0 text-xs text-ink-500">{{ option.values.length }} {{ t('values') }}</p>
-                  </div>
-
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    @for (val of option.values; track val.id) {
-                      <span class="group inline-flex h-8 items-center gap-1 rounded-lg border border-ink-200 bg-surface pe-1 ps-2.5 text-[13px] font-medium text-ink-800">
-                        {{ optionValueLabel(val) }}
-                        <button
-                          type="button"
-                          class="inline-flex h-6 w-6 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ink-300 transition-colors hover:bg-danger-soft hover:text-danger group-hover:text-ink-500"
-                          [attr.aria-label]="t('remove') + ' ' + optionValueLabel(val)"
-                          (click)="removeOptionValue(val.id)"
-                          [disabled]="optionBusy()"
-                        >
-                          <span class="material-icons !text-[15px]" aria-hidden="true">close</span>
-                        </button>
-                      </span>
-                    }
-
-                    <!-- Inline add value: English + Arabic, Enter adds -->
-                    <span class="inline-flex h-8 items-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50 focus-within:border-brand-500 focus-within:bg-surface">
-                      <input
-                        class="ui-input-bare w-28 text-ink-900"
-                        [placeholder]="t('optionValueEn')"
-                        [attr.aria-label]="t('optionValueEn')"
-                        [(ngModel)]="newValueText[option.id]"
-                        [name]="'val-en-' + option.id"
-                        (keydown.enter)="$event.preventDefault(); addOptionValue(option)"
-                      />
-                      <span class="h-4 w-px bg-ink-200" aria-hidden="true"></span>
-                      <input
-                        class="ui-input-bare w-24 text-ink-900"
-                        dir="rtl"
-                        [placeholder]="t('optionValueAr')"
-                        [attr.aria-label]="t('optionValueAr')"
-                        [(ngModel)]="newValueTextAr[option.id]"
-                        [name]="'val-ar-' + option.id"
-                        (keydown.enter)="$event.preventDefault(); addOptionValue(option)"
-                      />
-                      <button
-                        type="button"
-                        class="inline-flex h-full w-8 items-center justify-center border-0 bg-transparent p-0 text-brand-700 hover:bg-brand-50"
-                        [attr.aria-label]="t('addValue')"
-                        (click)="addOptionValue(option)"
-                        [disabled]="optionBusy()"
-                      >
-                        <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
-                      </button>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    class="ui-btn-icon justify-self-end text-ink-400 hover:bg-danger-soft hover:text-danger"
-                    [attr.aria-label]="t('delete') + ' ' + optionLabel(option)"
-                    [attr.title]="t('delete')"
-                    (click)="removeOption(option.id)"
-                    [disabled]="optionBusy()"
-                  >
-                    <span class="material-icons !text-[20px]" aria-hidden="true">delete_outline</span>
-                  </button>
-                </li>
-              }
-
-              <!-- Add option -->
-              <li class="px-4 py-3 sm:px-5">
-                @if (!addOptionOpen()) {
-                  <button type="button" class="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 text-sm font-semibold text-brand-700 hover:text-brand-800" (click)="addOptionOpen.set(true)">
-                    <span class="material-icons !text-[18px]" aria-hidden="true">add_circle_outline</span>
-                    {{ t('addOption') }}
-                  </button>
-                } @else {
-                  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_6rem_auto] sm:items-end">
-                    <ui-form-field [label]="t('titleEn')">
-                      <input class="ui-input" [(ngModel)]="newOptionName" name="newOptionName" [placeholder]="'Size, Flavor…'" />
-                    </ui-form-field>
-                    <ui-form-field [label]="t('titleAr')">
-                      <input class="ui-input" dir="rtl" [(ngModel)]="newOptionNameAr" name="newOptionNameAr" />
-                    </ui-form-field>
-                    <ui-form-field [label]="t('displayOrder')">
-                      <input class="ui-input" type="number" min="0" [(ngModel)]="newOptionOrder" name="newOptionOrder" />
-                    </ui-form-field>
-                    <div class="flex gap-2">
-                      <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="addOptionOpen.set(false)">{{ t('cancel') }}</button>
-                      <button type="button" class="ui-btn-primary ui-btn-sm" (click)="addOption()" [disabled]="optionBusy()">{{ t('addOption') }}</button>
-                    </div>
-                  </div>
-                }
-              </li>
-            </ul>
-          </ui-card>
+          <admin-product-options
+            id="pd-options"
+            data-form-section
+            class="admin-form-span"
+            [productId]="p.id"
+            [(options)]="options"
+            [variants]="variants()"
+            [creating]="generating()"
+            (create)="generateVariants()"
+            (removed)="refreshVariants(p.id)"
+          />
 
           @if (variants().length > 0) {
-            <!-- Variants -->
-            <ui-card id="pd-variants" data-form-section class="admin-form-span" [heading]="t('variants') + ' (' + variants().length + ')'" [padded]="false">
-              <!-- Column labels (desktop) -->
-              <div class="hidden grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,0.8fr))_minmax(0,1.5fr)_auto] items-center gap-2 border-b border-ink-100 bg-ink-50 px-4 py-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-ink-500 md:grid">
-                <span>{{ t('variant') }}</span>
-                <span>{{ t('price') }}</span>
-                <span>{{ t('colList') }}</span>
-                <span>{{ t('stock') }}</span>
-                <span [attr.title]="t('minStockAlert')">{{ t('colLowAt') }}</span>
-                <span>{{ t('expiryDate') }}</span>
-                <span class="w-[4.5rem]"></span>
-              </div>
-              <ul class="m-0 list-none divide-y divide-ink-100 p-0">
-                @for (variant of variants(); track variant.id) {
-                  <li class="grid grid-cols-2 items-center gap-2 px-4 py-2.5 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,0.8fr))_minmax(0,1.5fr)_auto]">
-                    <div class="col-span-2 flex min-w-0 items-center gap-2.5 md:col-span-1">
-                      <label
-                        class="relative flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50 text-ink-400 hover:border-brand-600 hover:text-brand-700"
-                        [attr.title]="t('uploadImage')"
-                      >
-                        @if (variant.imageUrl) {
-                          <img [src]="catalogue.resolveImageUrl(variant.imageUrl, 240)" alt="" class="h-full w-full object-cover" />
-                        } @else {
-                          <span class="material-icons !text-[18px]" aria-hidden="true">{{ variantImageUploadingId() === variant.id ? 'hourglass_top' : 'add_photo_alternate' }}</span>
-                        }
-                        <input
-                          type="file"
-                          accept="image/*"
-                          class="sr-only"
-                          [attr.aria-label]="t('uploadImage') + ': ' + variantLabel(variant)"
-                          (change)="onVariantImageSelected($event, variant)"
-                          [disabled]="variantImageUploadingId() === variant.id"
-                        />
-                      </label>
-                      <span class="min-w-0 truncate text-sm font-medium text-ink-900" [title]="variantShortLabel(variant)">{{ variantShortLabel(variant) }}</span>
-                    </div>
-                    <label class="flex flex-col gap-1">
-                      <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('price') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="0.01" [(ngModel)]="variant.price" [id]="'v-price-' + variant.id" [name]="'v-price-' + variant.id" />
-                    </label>
-                    <label class="flex flex-col gap-1">
-                      <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('listPrice') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="0.01" [(ngModel)]="variant.listPrice" [id]="'v-list-' + variant.id" [name]="'v-list-' + variant.id" />
-                    </label>
-                    <label class="flex flex-col gap-1">
-                      <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('stock') }}</span>
-                      <input
-                        class="ui-input !min-h-9 !py-1.5"
-                        [class.!text-danger]="!variant.stockQuantity"
-                        type="number"
-                        min="0"
-                        step="1"
-                        [(ngModel)]="variant.stockQuantity"
-                        [id]="'v-stock-' + variant.id" [name]="'v-stock-' + variant.id"
-                      />
-                    </label>
-                    <label class="flex flex-col gap-1">
-                      <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('minStockAlert') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="number" min="0" step="1" [(ngModel)]="variant.minimumStockAlert" [id]="'v-min-' + variant.id" [name]="'v-min-' + variant.id" />
-                    </label>
-                    <label class="col-span-2 flex flex-col gap-1 md:col-span-1">
-                      <span class="text-[11px] font-semibold text-ink-500 md:sr-only">{{ t('expiryDate') }}</span>
-                      <input class="ui-input !min-h-9 !py-1.5" type="date" [(ngModel)]="variant.expiryDate" [id]="'v-exp-' + variant.id" [name]="'v-exp-' + variant.id" />
-                    </label>
-                    <button
-                      type="button"
-                      class="ui-btn-secondary ui-btn-sm col-span-2 !min-h-9 md:col-span-1 md:w-[4.5rem]"
-                      (click)="saveVariant(variant)"
-                      [disabled]="variantBusyId() === variant.id || saving() || !isVariantChanged(variant)"
-                    >
-                      {{ variantBusyId() === variant.id ? t('saving') : t('save') }}
-                    </button>
-                  </li>
-                }
-              </ul>
-            </ui-card>
+            <admin-product-variant-list
+              id="pd-variants"
+              data-form-section
+              class="admin-form-span"
+              [variants]="variants()"
+              [options]="options()"
+              [errors]="formErrors()"
+              [label]="variantLabelFn"
+              [changed]="variantChangedFn"
+              [saving]="saving()"
+              [busyId]="variantBusyId()"
+              [uploadingId]="variantImageUploadingId()"
+              (save)="saveVariant($event)"
+              (undo)="undoVariant($event)"
+              (picture)="onVariantImageSelected($event.event, $event.variant)"
+            />
           }
         }
 
         @if (p.productType === 'Simple') {
           <!-- Convert to variable -->
-          <ui-card id="pd-variant-setup" data-form-section [heading]="t('sectionVariantSetup')">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p class="m-0 text-sm text-ink-500">{{ t('convertToVariableHint') }}</p>
-              <button type="button" class="ui-btn-secondary ui-btn-sm shrink-0" (click)="convertToVariable()" [disabled]="converting()">
-                <span class="material-icons !text-[18px]" aria-hidden="true">call_split</span>
-                {{ converting() ? t('saving') : t('convertToVariable') }}
-              </button>
-            </div>
-          </ui-card>
+          <div id="pd-variant-setup" class="admin-next-step flex-wrap">
+            <span class="material-icons" aria-hidden="true">style</span>
+            <span class="min-w-0 flex-1 basis-56"><strong>{{ t('variantsStartTitle') }}</strong>{{ t('convertToVariableHint') }}</span>
+            <button type="button" class="ui-btn-secondary shrink-0" (click)="convertToVariable()" [disabled]="converting()">
+              {{ converting() ? t('saving') : t('variantsStart') }}
+            </button>
+          </div>
         }
 
         <!-- Images -->

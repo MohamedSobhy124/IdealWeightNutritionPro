@@ -1,0 +1,129 @@
+<ui-card [heading]="t('flashSaleItemsTitle')" [subheading]="t('flashSaleProductsHint')">
+  @if (items().length) {
+    <span card-actions class="ui-badge-brand shrink-0">{{ items().length }}</span>
+  }
+
+  <admin-offer-product-picker #picker [taken]="items()" [busy]="adding()" (choice)="applyPercent()">
+    <ng-template>
+      <div role="group" [attr.aria-label]="t('discount')">
+        <p class="ui-label">{{ t('discount') }}</p>
+        <div class="admin-chips">
+          @for (value of discounts; track value) {
+            <button type="button" class="admin-chip admin-chip--percent" [attr.aria-pressed]="percent() === value" (click)="setPercent(value)">
+              <bdi>{{ value }}%</bdi>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="op-fields">
+        <label>
+          <span class="ui-label">{{ t('flashSalePrice') }}</span>
+          <input class="ui-input" type="number" inputmode="decimal" min="0.01" step="0.01" [ngModel]="price()" (ngModelChange)="setPrice($event)" [ngModelOptions]="alone" (keydown.enter)="onEnter($event, add.bind(this))" />
+        </label>
+        <label>
+          <span class="ui-label">{{ t('flashSaleQty') }}</span>
+          <input class="ui-input" type="number" inputmode="numeric" min="1" step="1" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" [ngModelOptions]="alone" (keydown.enter)="onEnter($event, add.bind(this))" />
+        </label>
+        <button type="button" class="ui-btn-primary" (click)="add()" [disabled]="adding() || !picker.product()">
+          @if (adding()) {
+            <ui-spinner size="sm" [label]="t('add')" />
+          } @else {
+            <span class="material-icons !text-[18px]" aria-hidden="true">bolt</span>
+          }
+          {{ t('flashSaleAddToSale') }}
+        </button>
+      </div>
+
+      <p class="op-summary" aria-live="polite">
+        <span>{{ t('normalPrice') }}: {{ picker.normalPrice() | iwnCurrency }}</span>
+        @if (saving()) {
+          <strong>{{ t('flashSaleSaves') }} {{ saving() | iwnCurrency }}</strong>
+        }
+        @if (notCheaper()) {
+          <span class="font-medium text-warning-fg">{{ t('offerNotCheaper') }}</span>
+        }
+      </p>
+      @if (picker.dearestPrice(); as dearest) {
+        <p class="op-warning" role="status">
+          <span class="material-icons" aria-hidden="true">warning_amber</span>
+          <span>{{ t('flashSaleOnePriceForAll') }} {{ picker.normalPrice() | iwnCurrency }} – {{ dearest | iwnCurrency }}</span>
+        </p>
+      }
+      @if (addError()) {
+        <p class="ui-error m-0" role="alert">{{ addError() }}</p>
+      }
+    </ng-template>
+  </admin-offer-product-picker>
+
+  @if (items().length === 0) {
+    @if (!picker.term()) {
+      <div class="op-empty">
+        <span class="material-icons" aria-hidden="true">bolt</span>
+        <p>{{ t('noFlashSaleItems') }}</p>
+        <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="picker.focus()">{{ t('flashSaleFindProduct') }}</button>
+      </div>
+    }
+  } @else {
+    <h4 class="op-heading">{{ t('flashSaleInSaleTitle') }}</h4>
+    <ul class="op-items">
+      @for (item of items(); track item.id) {
+        @let name = title(item);
+        @let busy = busyIds().has(item.id);
+        <li [class.is-changed]="isChanged(item)" data-offer-item>
+          <span class="admin-thumb">
+            @if (picture(item.imageUrl); as src) {
+              <img [src]="src" alt="" loading="lazy" />
+            } @else {
+              <span class="material-icons" aria-hidden="true">inventory_2</span>
+            }
+          </span>
+          <div class="op-item__text">
+            <p class="op-title">{{ name }}</p>
+            @if (item.productVariantId) {
+              <p class="op-variant">{{ variantName(item) }}</p>
+            }
+            <p class="op-meta">
+              @if (item.normalPrice) {
+                <span>{{ t('normalPrice') }}: {{ item.normalPrice | iwnCurrency }}</span>
+              }
+              @if (off(item); as percent) {
+                <span class="ui-badge-success"><bdi>-{{ percent }}%</bdi></span>
+              }
+              @if (itemNotCheaper(item)) {
+                <span class="ui-badge-warning">{{ t('offerNotCheaper') }}</span>
+              }
+              @if (item.flashSaleQuantity <= 0) {
+                <span class="ui-badge-danger">{{ t('outOfStock') }}</span>
+              }
+            </p>
+          </div>
+          <div class="op-item__fields">
+            <label>
+              <span class="op-small">{{ t('flashSalePrice') }}</span>
+              <input class="ui-input" type="number" inputmode="decimal" min="0.01" step="0.01" [disabled]="busy" [attr.aria-label]="t('flashSalePrice') + ': ' + name" [ngModel]="edit(item).price" (ngModelChange)="change(item, { price: $event })" [ngModelOptions]="alone" (keydown.enter)="onEnter($event, save.bind(this, item))" />
+            </label>
+            <label>
+              <span class="op-small">{{ t('flashSaleLeft') }}</span>
+              <input class="ui-input" type="number" inputmode="numeric" min="1" step="1" [disabled]="busy" [attr.aria-label]="t('flashSaleLeft') + ': ' + name" [ngModel]="edit(item).quantity" (ngModelChange)="change(item, { quantity: $event })" [ngModelOptions]="alone" (keydown.enter)="onEnter($event, save.bind(this, item))" />
+            </label>
+          </div>
+          <div class="op-item__actions">
+            @if (isChanged(item)) {
+              <button type="button" class="admin-icon-btn admin-icon-btn--save" (click)="save(item)" [disabled]="busy" [attr.aria-label]="t('save') + ': ' + name" [title]="t('save')">
+                <span class="material-icons" aria-hidden="true">check</span>
+              </button>
+              <button type="button" class="admin-icon-btn" (click)="undo(item)" [disabled]="busy" [attr.aria-label]="t('undoChange') + ': ' + name" [title]="t('undoChange')">
+                <span class="material-icons" aria-hidden="true">undo</span>
+              </button>
+            } @else {
+              <button type="button" class="admin-icon-btn admin-icon-btn--remove" (click)="remove(item)" [disabled]="busy" [attr.aria-label]="t('remove') + ': ' + name" [title]="t('remove')">
+                <span class="material-icons" aria-hidden="true">delete_outline</span>
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</ui-card>

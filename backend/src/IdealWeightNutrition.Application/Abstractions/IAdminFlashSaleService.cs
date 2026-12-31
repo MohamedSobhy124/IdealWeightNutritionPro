@@ -31,6 +31,12 @@ public interface IAdminFlashSaleService
         AddAdminFlashSaleItemRequest request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Changes the price, the quantity or both. What is left out stays as it is.</summary>
+    Task<AdminFlashSaleItemDto> UpdateItemAsync(
+        int itemId,
+        UpdateAdminFlashSaleItemRequest request,
+        CancellationToken cancellationToken = default);
+
     Task RemoveItemAsync(int itemId, CancellationToken cancellationToken = default);
 
     Task<AdminImageUploadResultDto> UploadImageAsync(

@@ -189,7 +189,16 @@ body:has(.admin-shell) .material-icons {
   }
 
   ui-card > section > header h3 {
+    margin: 0;
     font-size: 0.9375rem;
+  }
+
+  ui-card > section > header p {
+    margin: 0.125rem 0 0;
+  }
+
+  ui-card > section > header + .ui-card-pad {
+    padding-top: 0.25rem;
   }
 
   .ui-label {
@@ -224,4 +233,222 @@ body:has(.admin-shell) .material-icons {
   .admin-form-bar {
     margin-bottom: -1.5rem;
   }
+}
+
+/* ---- Pieces of the add and edit forms ------------------------------------ */
+.admin-thumb {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: #fff;
+  color: #9aa59f;
+}
+
+.admin-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin-chip {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid rgb(var(--rgb-ink-200));
+  border-radius: 999px;
+  background: var(--surface);
+  color: rgb(var(--rgb-ink-700));
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-chip--percent {
+  min-width: 3.5rem;
+  justify-content: center;
+}
+
+.admin-chip:hover:not(:disabled) {
+  border-color: rgb(var(--rgb-brand-500));
+}
+
+.admin-chip[aria-pressed='true'] {
+  border-color: rgb(var(--rgb-brand-solid));
+  background: rgb(var(--rgb-brand-solid));
+  color: #fff;
+}
+
+.admin-chip:disabled {
+  opacity: 0.45;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.admin-chip small {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.admin-icon-btn {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0.625rem;
+  background: transparent;
+  color: rgb(var(--rgb-ink-500));
+  cursor: pointer;
+}
+
+.admin-icon-btn:hover:not(:disabled) {
+  background: rgb(var(--rgb-ink-100));
+  color: rgb(var(--rgb-ink-900));
+}
+
+.admin-icon-btn:disabled {
+  opacity: 0.5;
+}
+
+.admin-icon-btn--save {
+  color: rgb(var(--rgb-brand-700));
+}
+
+.admin-icon-btn--remove:hover:not(:disabled) {
+  background: rgb(var(--rgb-danger-soft));
+  color: rgb(var(--rgb-danger-fg));
+}
+
+.admin-chip--fill {
+  justify-content: center;
+  padding-inline: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.admin-chip:focus-visible,
+.admin-icon-btn:focus-visible,
+.admin-upload:focus-within {
+  outline: 2px solid rgb(var(--rgb-brand-500));
+  outline-offset: 2px;
+}
+
+/* A setting with its switch; the whole row can be pressed. */
+.admin-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.admin-switch-row strong,
+.admin-switch-row small {
+  display: block;
+}
+
+.admin-switch-row strong {
+  color: rgb(var(--rgb-ink-900));
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.admin-switch-row small {
+  color: rgb(var(--rgb-ink-500));
+  font-size: 0.75rem;
+}
+
+.admin-cover {
+  display: block;
+  width: 100%;
+  height: 10rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  object-fit: cover;
+}
+
+.admin-cover--empty {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  color: rgb(var(--rgb-ink-400));
+}
+
+.admin-cover--empty .material-icons {
+  font-size: 2rem;
+}
+
+.admin-upload {
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+}
+
+/* Pictures of a gallery, each with its delete button. */
+.admin-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-gallery li {
+  position: relative;
+}
+
+.admin-gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  object-fit: cover;
+}
+
+.admin-gallery .admin-icon-btn {
+  position: absolute;
+  top: 0.25rem;
+  inset-inline-end: 0.25rem;
+  background: rgb(var(--rgb-surface) / 0.92);
+}
+
+/* What can only be done after the first save. */
+.admin-next-step {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px dashed rgb(var(--rgb-ink-300));
+  border-radius: 1rem;
+  color: rgb(var(--rgb-ink-500));
+  font-size: 0.875rem;
+}
+
+.admin-next-step .material-icons {
+  color: rgb(var(--rgb-brand-600));
+  font-size: 2rem;
+}
+
+.admin-next-step strong {
+  display: block;
+  color: rgb(var(--rgb-ink-900));
 }

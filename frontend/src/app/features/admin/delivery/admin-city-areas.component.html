@@ -40,9 +40,9 @@
         <input type="number" min="0" class="ui-input" [(ngModel)]="displayOrder" name="displayOrder" />
       </ui-form-field>
     </div>
-    <label class="mt-4 flex items-center gap-2 text-sm text-ink-700">
-      <input type="checkbox" class="accent-brand-600" [(ngModel)]="isActive" name="isActive" />
-      {{ t('active') }}
+    <label class="admin-switch-row mt-4">
+      <strong>{{ t('active') }}</strong>
+      <input type="checkbox" class="ui-switch" [(ngModel)]="isActive" name="isActive" />
     </label>
   </form>
   <div modal-footer class="flex shrink-0 justify-end gap-2 border-t border-ink-200 px-5 py-4">

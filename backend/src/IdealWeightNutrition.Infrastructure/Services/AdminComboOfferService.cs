@@ -401,6 +401,7 @@ internal sealed class AdminComboOfferService : IAdminComboOfferService
             VariantName = product.VariantName,
             VariantNameAr = product.VariantNameAr,
             NormalPrice = product.NormalPrice,
+            ImageUrl = product.ImageUrl,
             Quantity = item.Quantity,
             IsRequired = item.IsRequired,
             DisplayOrder = item.DisplayOrder,

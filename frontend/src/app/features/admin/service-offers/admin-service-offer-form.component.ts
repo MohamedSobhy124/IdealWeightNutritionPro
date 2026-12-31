@@ -21,12 +21,17 @@ import {
   UiFormBarComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { endsBeforeStart, localDateInput, toDateInput } from '../../../core/utils/date-input';
 import { isNotFound } from '../../../core/utils/load-failure';
+import { DiscountFieldsComponent, DiscountType } from '../discount-fields.component';
+import { OfferScheduleComponent } from '../offer-schedule.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    DiscountFieldsComponent,
+    OfferScheduleComponent,
     UiErrorSummaryComponent,
     UiFormBarComponent,
     FormsModule,
@@ -59,7 +64,7 @@ export class AdminServiceOfferFormComponent extends UnsavedChangesForm implement
   offerId: number | null = null;
   serviceSubscriptionId: number | null = null;
   promoCodeId: number | null = null;
-  discountType: 'Percentage' | 'FixedAmount' = 'Percentage';
+  discountType: DiscountType = 'Percentage';
   discountValue = 0;
   startDate = '';
   endDate = '';
@@ -116,11 +121,8 @@ export class AdminServiceOfferFormComponent extends UnsavedChangesForm implement
         const sid = Number(serviceIdParam);
         if (sid) this.serviceSubscriptionId = sid;
       }
-      const today = new Date();
-      const nextMonth = new Date(today);
-      nextMonth.setMonth(nextMonth.getMonth() + 1);
-      this.startDate = this.toDateInput(today.toISOString());
-      this.endDate = this.toDateInput(nextMonth.toISOString());
+      this.startDate = localDateInput();
+      this.endDate = localDateInput(1);
       this.loading.set(false);
     }
   }
@@ -139,14 +141,18 @@ export class AdminServiceOfferFormComponent extends UnsavedChangesForm implement
     const dt = String(offer.discountType);
     this.discountType = dt === 'FixedAmount' || dt === '2' ? 'FixedAmount' : 'Percentage';
     this.discountValue = offer.discountValue;
-    this.startDate = this.toDateInput(offer.startDate);
-    this.endDate = this.toDateInput(offer.endDate);
+    this.startDate = toDateInput(offer.startDate);
+    this.endDate = toDateInput(offer.endDate);
     this.isActive = offer.isActive;
   }
 
   submit(): void {
     if (!this.serviceSubscriptionId || !this.startDate || !this.endDate) {
       this.saveError.set(this.t('serviceOfferRequiredFields'));
+      return;
+    }
+    if (endsBeforeStart(this.startDate, this.endDate)) {
+      this.saveError.set(this.t('offerEndBeforeStart'));
       return;
     }
 
@@ -182,10 +188,6 @@ export class AdminServiceOfferFormComponent extends UnsavedChangesForm implement
         this.submitting.set(false);
       },
     });
-  }
-
-  private toDateInput(iso: string): string {
-    return iso.slice(0, 10);
   }
 
   cancel(): void {

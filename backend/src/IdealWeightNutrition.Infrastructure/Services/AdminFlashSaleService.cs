@@ -194,6 +194,31 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
         return MapItem(item, await OfferProduct.LoadAsync(_db, [(item.ProductId, item.ProductVariantId)], cancellationToken));
     }
 
+    public async Task<AdminFlashSaleItemDto> UpdateItemAsync(
+        int itemId,
+        UpdateAdminFlashSaleItemRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.FlashSalePrice is <= 0)
+            throw new InvalidOperationException("Flash sale price must be greater than 0.");
+        if (request.FlashSaleQuantity is <= 0)
+            throw new InvalidOperationException("Flash sale quantity must be at least 1.");
+
+        var item = await _db.FlashSaleItems.FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken)
+            ?? throw new InvalidOperationException("Flash sale item not found.");
+
+        if (request.FlashSalePrice is { } price)
+            item.FlashSalePrice = price;
+        if (request.FlashSaleQuantity is { } quantity)
+        {
+            item.FlashSaleQuantityCreated += quantity - item.FlashSaleQuantity;
+            item.FlashSaleQuantity = quantity;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return MapItem(item, await OfferProduct.LoadAsync(_db, [(item.ProductId, item.ProductVariantId)], cancellationToken));
+    }
+
     public async Task RemoveItemAsync(int itemId, CancellationToken cancellationToken = default)
     {
         var item = await _db.FlashSaleItems.FirstOrDefaultAsync(i => i.Id == itemId && !i.IsDeleted, cancellationToken)
@@ -272,6 +297,7 @@ internal sealed class AdminFlashSaleService : IAdminFlashSaleService
             VariantName = product.VariantName,
             VariantNameAr = product.VariantNameAr,
             NormalPrice = product.NormalPrice,
+            ImageUrl = product.ImageUrl,
             FlashSalePrice = item.FlashSalePrice,
             FlashSaleQuantity = item.FlashSaleQuantity,
             FlashSaleQuantityCreated = item.FlashSaleQuantityCreated,

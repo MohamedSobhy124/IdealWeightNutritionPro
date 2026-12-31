@@ -29,6 +29,7 @@ export interface AdminComboOfferItem {
   /** "Flavour: Chocolate / Size: 2 kg" when the item is one variant of the product. */
   variantName?: string;
   variantNameAr?: string;
+  imageUrl?: string;
   /** Today's price of one piece outside the combo. */
   normalPrice?: number;
   quantity: number;

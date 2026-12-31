@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Observable, of } from 'rxjs';
 import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -34,12 +35,25 @@ import { ServiceSubscriptionService } from '../../../core/services/service-subsc
 import { hasSearchWords } from '../../../core/utils/search-text';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { isNotFound } from '../../../core/utils/load-failure';
+import { endsBeforeStart, localDateInput, toDateInput } from '../../../core/utils/date-input';
+import { LatestRequest } from '../../../core/utils/list-query';
 import { IwnDatePipe } from '../../../core/pipes/iwn-date.pipe';
+import { DiscountFieldsComponent, DiscountType } from '../discount-fields.component';
+import { OfferScheduleComponent } from '../offer-schedule.component';
+
+type ExclusionKind = 'products' | 'combos' | 'services';
+
+interface ExclusionRow {
+  id: number;
+  label: string;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    DiscountFieldsComponent,
+    OfferScheduleComponent,
     UiAlertComponent,
     UiErrorSummaryComponent,
     UiFormBarComponent,
@@ -82,6 +96,14 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
   readonly allCombos = signal<ComboOfferSummary[]>([]);
   readonly allServices = signal<ServiceSubscriptionSummary[]>([]);
 
+  readonly exclusionTab = signal<ExclusionKind>('products');
+  readonly exclusionKinds: { key: ExclusionKind; label: AdminUiKey }[] = [
+    { key: 'products', label: 'productsTitle' },
+    { key: 'combos', label: 'comboOffersTitle' },
+    { key: 'services', label: 'servicesTitle' },
+  ];
+  private readonly productSearches = new LatestRequest();
+
   promoId: number | null = null;
   productSearch = '';
   comboSearch = '';
@@ -89,7 +111,7 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
 
   code = '';
   description = '';
-  discountType: 'Percentage' | 'FixedAmount' = 'Percentage';
+  discountType: DiscountType = 'Percentage';
   discountValue = 0;
   minimumOrderAmount: number | null = null;
   maximumDiscountAmount: number | null = null;
@@ -138,11 +160,8 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
         },
       });
     } else {
-      const today = new Date();
-      const nextMonth = new Date(today);
-      nextMonth.setMonth(nextMonth.getMonth() + 1);
-      this.startDate = this.toDateInput(today.toISOString());
-      this.endDate = this.toDateInput(nextMonth.toISOString());
+      this.startDate = localDateInput();
+      this.endDate = localDateInput(1);
       this.loading.set(false);
     }
   }
@@ -169,8 +188,8 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
     this.discountValue = promo.discountValue;
     this.minimumOrderAmount = promo.minimumOrderAmount ?? null;
     this.maximumDiscountAmount = promo.maximumDiscountAmount ?? null;
-    this.startDate = this.toDateInput(promo.startDate);
-    this.endDate = this.toDateInput(promo.endDate);
+    this.startDate = toDateInput(promo.startDate);
+    this.endDate = toDateInput(promo.endDate);
     this.usageLimit = promo.usageLimit ?? null;
     this.usageLimitPerUser = promo.usageLimitPerUser ?? null;
     this.isActive = promo.isActive;
@@ -194,23 +213,20 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
   searchProducts(): void {
     const term = this.productSearch.trim();
     if (!term) {
-      this.productResults.set([]);
+      // Also drops an answer that is still on its way.
+      this.productSearches.run(of([]), { next: (none) => this.productResults.set(none) });
       return;
     }
-    this.productsApi.list({ search: term, pageSize: 20 }).subscribe({
-      next: (res) => {
-        const excluded = new Set((this.exclusions()?.products ?? []).map((p) => p.productId));
-        this.productResults.set(res.items.filter((p) => !excluded.has(p.id)));
-      },
+    this.productSearches.run(this.productsApi.list({ search: term, pageSize: 20 }), {
+      next: (res) => this.productResults.set(res.items),
+      error: (err: unknown) => this.toast.failure(err, this.t('loadProductsError')),
     });
   }
 
   filterCombos(): void {
     const term = this.comboSearch.trim();
-    const excluded = new Set((this.exclusions()?.comboOffers ?? []).map((c) => c.comboOfferId));
     this.comboResults.set(
       this.allCombos().filter((c) => {
-        if (excluded.has(c.id)) return false;
         if (!term) return true;
         return hasSearchWords(`${c.name} ${c.nameAr ?? ''}`, term);
       })
@@ -219,14 +235,97 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
 
   filterServices(): void {
     const term = this.serviceSearch.trim();
-    const excluded = new Set((this.exclusions()?.services ?? []).map((s) => s.serviceSubscriptionId));
     this.serviceResults.set(
       this.allServices().filter((s) => {
-        if (excluded.has(s.id)) return false;
         if (!term) return true;
         return hasSearchWords(`${s.title} ${s.titleAr ?? ''}`, term);
       })
     );
+  }
+
+  // ---- One list for each kind of exclusion, shown one at a time
+
+  openExclusions(kind: ExclusionKind): void {
+    this.exclusionTab.set(kind);
+    this.exclusionMessage.set(null);
+    this.searchExclusions(kind, '');
+  }
+
+  exclusionTitle(kind: ExclusionKind): AdminUiKey {
+    return ({ products: 'promoExcludedProducts', combos: 'promoExcludedCombos', services: 'promoExcludedServices' } as const)[kind];
+  }
+
+  exclusionSearch(kind: ExclusionKind): string {
+    return { products: this.productSearch, combos: this.comboSearch, services: this.serviceSearch }[kind];
+  }
+
+  searchExclusions(kind: ExclusionKind, term: string): void {
+    if (kind === 'products') {
+      this.productSearch = term;
+      this.searchProducts();
+    } else if (kind === 'combos') {
+      this.comboSearch = term;
+      this.filterCombos();
+    } else {
+      this.serviceSearch = term;
+      this.filterServices();
+    }
+  }
+
+  /** What can still be excluded. Checked against the exclusions here, so a row leaves as soon as it is one. */
+  choices(kind: ExclusionKind): ExclusionRow[] {
+    const ex = this.exclusions();
+    if (kind === 'products') {
+      const taken = new Set(ex?.products.map((p) => p.productId));
+      return this.productResults().filter((p) => !taken.has(p.id)).map((p) => ({ id: p.id, label: this.productLabel(p) }));
+    }
+    if (kind === 'combos') {
+      const taken = new Set(ex?.comboOffers.map((c) => c.comboOfferId));
+      return this.comboResults().filter((c) => !taken.has(c.id)).map((c) => ({ id: c.id, label: this.comboLabel(c) }));
+    }
+    const taken = new Set(ex?.services.map((s) => s.serviceSubscriptionId));
+    return this.serviceResults().filter((s) => !taken.has(s.id)).map((s) => ({ id: s.id, label: this.serviceLabel(s) }));
+  }
+
+  excluded(kind: ExclusionKind): ExclusionRow[] {
+    const ex = this.exclusions();
+    if (!ex) return [];
+    if (kind === 'products') return ex.products.map((p) => ({ id: p.id, label: this.productLabel(p) }));
+    if (kind === 'combos') return ex.comboOffers.map((c) => ({ id: c.id, label: this.comboLabel(c) }));
+    return ex.services.map((s) => ({ id: s.id, label: this.serviceLabel(s) }));
+  }
+
+  exclude(kind: ExclusionKind, id: number): void {
+    if (!this.promoId) return;
+    const add = {
+      products: () => this.promoApi.addExcludedProduct(this.promoId!, id),
+      combos: () => this.promoApi.addExcludedCombo(this.promoId!, id),
+      services: () => this.promoApi.addExcludedService(this.promoId!, id),
+    }[kind];
+    this.changeExclusions(add(), 'promoExclusionAdded');
+  }
+
+  include(kind: ExclusionKind, exclusionId: number): void {
+    const remove = {
+      products: () => this.promoApi.removeExcludedProduct(exclusionId),
+      combos: () => this.promoApi.removeExcludedCombo(exclusionId),
+      services: () => this.promoApi.removeExcludedService(exclusionId),
+    }[kind];
+    this.changeExclusions(remove(), null);
+  }
+
+  private changeExclusions(request: Observable<unknown>, done: AdminUiKey | null): void {
+    request.subscribe({
+      next: () => {
+        this.exclusionMessage.set(done && this.t(done));
+        this.exclusionError.set(false);
+        this.loadExclusions();
+      },
+      error: (err: unknown) => {
+        this.exclusionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
+        this.exclusionError.set(true);
+      },
+    });
   }
 
   productLabel(p: AdminProductListItem | PromoExcludedProduct): string {
@@ -242,94 +341,13 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
     return this.locale.pick(s.title, s.titleAr ?? s.title);
   }
 
-  addProduct(productId: number): void {
-    if (!this.promoId) return;
-    this.promoApi.addExcludedProduct(this.promoId, productId).subscribe({
-      next: () => {
-        this.exclusionMessage.set(this.t('promoExclusionAdded'));
-        this.exclusionError.set(false);
-        this.productSearch = '';
-        this.productResults.set([]);
-        this.loadExclusions();
-      },
-      error: (err) => {
-        this.exclusionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-        this.exclusionError.set(true);
-      },
-    });
-  }
-
-  removeProduct(exclusionId: number): void {
-    this.promoApi.removeExcludedProduct(exclusionId).subscribe({
-      next: () => this.loadExclusions(),
-      error: () => {
-        this.exclusionMessage.set(this.t('actionFailed'));
-        this.exclusionError.set(true);
-      },
-    });
-  }
-
-  addCombo(comboOfferId: number): void {
-    if (!this.promoId) return;
-    this.promoApi.addExcludedCombo(this.promoId, comboOfferId).subscribe({
-      next: () => {
-        this.exclusionMessage.set(this.t('promoExclusionAdded'));
-        this.exclusionError.set(false);
-        this.loadExclusions();
-        this.filterCombos();
-      },
-      error: (err) => {
-        this.exclusionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-        this.exclusionError.set(true);
-      },
-    });
-  }
-
-  removeCombo(exclusionId: number): void {
-    this.promoApi.removeExcludedCombo(exclusionId).subscribe({
-      next: () => {
-        this.loadExclusions();
-        this.filterCombos();
-      },
-      error: () => {
-        this.exclusionMessage.set(this.t('actionFailed'));
-        this.exclusionError.set(true);
-      },
-    });
-  }
-
-  addService(serviceSubscriptionId: number): void {
-    if (!this.promoId) return;
-    this.promoApi.addExcludedService(this.promoId, serviceSubscriptionId).subscribe({
-      next: () => {
-        this.exclusionMessage.set(this.t('promoExclusionAdded'));
-        this.exclusionError.set(false);
-        this.loadExclusions();
-        this.filterServices();
-      },
-      error: (err) => {
-        this.exclusionMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-        this.exclusionError.set(true);
-      },
-    });
-  }
-
-  removeService(exclusionId: number): void {
-    this.promoApi.removeExcludedService(exclusionId).subscribe({
-      next: () => {
-        this.loadExclusions();
-        this.filterServices();
-      },
-      error: () => {
-        this.exclusionMessage.set(this.t('actionFailed'));
-        this.exclusionError.set(true);
-      },
-    });
-  }
-
   submit(): void {
     if (!this.code.trim() || !this.description.trim() || !this.startDate || !this.endDate) {
       this.saveError.set(this.t('promoRequiredFields'));
+      return;
+    }
+    if (endsBeforeStart(this.startDate, this.endDate)) {
+      this.saveError.set(this.t('offerEndBeforeStart'));
       return;
     }
 
@@ -371,10 +389,6 @@ export class AdminPromoFormComponent extends UnsavedChangesForm implements OnIni
         this.submitting.set(false);
       },
     });
-  }
-
-  private toDateInput(iso: string): string {
-    return iso.slice(0, 10);
   }
 
   cancel(): void {

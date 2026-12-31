@@ -31,6 +31,8 @@ import {
   type UiFormError,
 } from '../../../shared/ui';
 import { AdminProductContentFieldsComponent } from './admin-product-content-fields.component';
+import { AdminProductOptionsComponent } from './admin-product-options.component';
+import { AdminProductVariantListComponent } from './admin-product-variant-list.component';
 import { previewSlug, SLUG_MAX_LENGTH, stockEdit, TITLE_AR_MAX_LENGTH } from './product-form.utils';
 import { isNotFound } from '../../../core/utils/load-failure';
 
@@ -52,6 +54,8 @@ const INFO_MARK = 'INFO_IMAGE';
     UiFormBarComponent,
     IwnCurrencyPipe,
     AdminProductContentFieldsComponent,
+    AdminProductOptionsComponent,
+    AdminProductVariantListComponent,
   ],
   templateUrl: './admin-product-detail.component.html',
   styleUrl: './admin-product-detail.component.css',
@@ -77,19 +81,19 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   readonly saving = signal(false);
   readonly converting = signal(false);
   readonly generating = signal(false);
-  readonly optionBusy = signal(false);
   readonly variantBusyId = signal<number | null>(null);
   readonly variantImageUploadingId = signal<number | null>(null);
   readonly infoImageUploading = signal(false);
   readonly error = signal<string | null>(null);
   readonly formErrors = signal<UiFormError[]>([]);
-  readonly addOptionOpen = signal(false);
   /** All categories/brands incl. deleted; the selects show active ones plus the product's current one. */
   private readonly allCategories = signal<AdminCategory[]>([]);
   private readonly allBrands = signal<AdminBrand[]>([]);
   readonly slugMax = SLUG_MAX_LENGTH;
   readonly titleArMax = TITLE_AR_MAX_LENGTH;
   readonly fieldErrorFn = (id: string) => this.fieldError(id);
+  readonly variantLabelFn = (variant: AdminProductVariant) => this.variantShortLabel(variant);
+  readonly variantChangedFn = (variant: AdminProductVariant) => this.isVariantChanged(variant);
   /** Bumped by the content-fields child so the OnPush form bar re-reads the dirty state. */
   readonly contentTick = signal(0);
   readonly onContentChange = () => this.contentTick.update((n) => n + 1);
@@ -120,13 +124,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   freeDeliveryMinimumAmount = 0;
   isDeleted = false;
   expiryDate = '';
-
-  newOptionName = '';
-  newOptionNameAr = '';
-  newOptionOrder = 0;
-  newValueText: Record<number, string> = {};
-  newValueTextAr: Record<number, string> = {};
-  newValueOrder: Record<number, number> = {};
 
   // ---- Form layout, dirty state, validation -----------------------------
   discountPercent(): number {
@@ -294,7 +291,7 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
   }
 
   /** Reads type, variants and options again after they changed on the server. Edits not saved yet stay. */
-  private refreshVariants(productId: number, done: () => void): void {
+  refreshVariants(productId: number, done: () => void = () => undefined): void {
     this.productsApi.get(productId).subscribe({
       next: (fresh) => {
         const edited = new Map(this.changedVariants().map((v) => [v.id, { now: v, loaded: this.loadedVariant(v.id)! }]));
@@ -387,108 +384,6 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
     });
   }
 
-  addOption(): void {
-    const p = this.product();
-    if (!p || !this.newOptionName.trim() || !this.newOptionNameAr.trim()) {
-      this.toast.error(this.t('optionRequiredFields'));
-      return;
-    }
-
-    this.optionBusy.set(true);
-    this.productsApi
-      .addOption(p.id, {
-        name: this.newOptionName.trim(),
-        nameAr: this.newOptionNameAr.trim(),
-        displayOrder: this.newOptionOrder,
-      })
-      .subscribe({
-        next: () => {
-          this.newOptionName = '';
-          this.newOptionNameAr = '';
-          this.newOptionOrder = 0;
-          this.addOptionOpen.set(false);
-          this.loadOptions(p.id);
-          this.optionBusy.set(false);
-        },
-        error: (err) => {
-          this.toast.failure(err, this.t('actionFailed'));
-          this.optionBusy.set(false);
-        },
-      });
-  }
-
-  async removeOption(optionId: number): Promise<void> {
-    const p = this.product();
-    const option = this.options().find((o) => o.id === optionId);
-    const name = option ? this.optionLabel(option) : '';
-    const message = `${name} (${option?.values.length ?? 0} ${this.t('values')}). ${this.t('deleteOptionHint')}`;
-    if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOption'), message, this.t('delete')))) return;
-
-    this.optionBusy.set(true);
-    this.productsApi.deleteOption(p.id, optionId).subscribe({
-      next: () => {
-        // The server also removes the variants that used it.
-        this.refreshVariants(p.id, () => this.optionBusy.set(false));
-      },
-      error: (err) => {
-        this.toast.failure(err, this.t('actionFailed'));
-        this.optionBusy.set(false);
-      },
-    });
-  }
-
-  addOptionValue(option: AdminProductOption): void {
-    const p = this.product();
-    const value = (this.newValueText[option.id] ?? '').trim();
-    const valueAr = (this.newValueTextAr[option.id] ?? '').trim();
-    if (!p || !value || !valueAr) {
-      this.toast.error(this.t('optionValueRequiredFields'));
-      return;
-    }
-
-    this.optionBusy.set(true);
-    this.productsApi
-      .addOptionValue(p.id, option.id, {
-        value,
-        valueAr,
-        displayOrder: this.newValueOrder[option.id] ?? 0,
-      })
-      .subscribe({
-        next: () => {
-          this.newValueText[option.id] = '';
-          this.newValueTextAr[option.id] = '';
-          this.newValueOrder[option.id] = 0;
-          this.loadOptions(p.id);
-          this.optionBusy.set(false);
-        },
-        error: (err) => {
-          this.toast.failure(err, this.t('actionFailed'));
-          this.optionBusy.set(false);
-        },
-      });
-  }
-
-  async removeOptionValue(valueId: number): Promise<void> {
-    const p = this.product();
-    const value = this.options().flatMap((o) => o.values.map((v) => ({ option: o, v }))).find((x) => x.v.id === valueId);
-    const message = value
-      ? `“${this.optionValueLabel(value.v)}” · ${this.optionLabel(value.option)}. ${this.t('deleteOptionValueHint')}`
-      : this.t('deleteOptionValueHint');
-    if (!p || !(await this.confirmDialog.danger(this.t('confirmDeleteOptionValue'), message, this.t('delete')))) return;
-
-    this.optionBusy.set(true);
-    this.productsApi.deleteOptionValue(p.id, valueId).subscribe({
-      next: () => {
-        // The server also removes the variants that used it.
-        this.refreshVariants(p.id, () => this.optionBusy.set(false));
-      },
-      error: (err) => {
-        this.toast.failure(err, this.t('actionFailed'));
-        this.optionBusy.set(false);
-      },
-    });
-  }
-
   generateVariants(): void {
     const p = this.product();
     if (!p) return;
@@ -532,6 +427,12 @@ export class AdminProductDetailComponent implements OnInit, HasUnsavedChanges {
           this.toast.failure(err, this.t('saveFailed'));
         },
       });
+  }
+
+  undoVariant(variant: AdminProductVariant): void {
+    const loaded = this.loadedVariant(variant.id);
+    // Named, because a row without these two has no such keys to put back.
+    if (loaded) this.setVariant({ ...loaded, listPrice: loaded.listPrice, expiryDate: loaded.expiryDate }, loaded);
   }
 
   /** Units were sold or returned since the page was opened: show the real count, keep every other edit. */

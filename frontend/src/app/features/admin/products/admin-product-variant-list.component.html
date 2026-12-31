@@ -1,0 +1,151 @@
+<ui-card [heading]="t('variantStockTitle')">
+  <span card-actions class="pv-facts">
+    <span><bdi>{{ variants().length }}</bdi> {{ t('variantCount') }}</span>
+    <span><bdi>{{ units() }}</bdi> {{ t('variantUnits') }}</span>
+  </span>
+
+  @if (canFilter()) {
+    <div class="pv-tools">
+      <div class="pv-filters">
+        @for (option of filterOptions(); track option.id) {
+          <div class="admin-chips" role="group" [attr.aria-label]="locale.pick(option.name, option.nameAr)">
+            <span class="pv-filter__name">{{ locale.pick(option.name, option.nameAr) }}</span>
+            @for (value of option.values; track value.id) {
+              <button type="button" class="admin-chip pv-chip" [attr.aria-pressed]="picked().has(value.id)" (click)="pick(value)">{{ valueLabel(value) }}</button>
+            }
+          </div>
+        }
+        @if (soldOutCount() || onlySoldOut()) {
+          <div class="admin-chips">
+            <span class="pv-filter__name">{{ t('stock') }}</span>
+            <button type="button" class="admin-chip pv-chip" [attr.aria-pressed]="onlySoldOut()" (click)="toggleSoldOut()">
+              {{ t('outOfStock') }} <small><bdi>{{ soldOutCount() }}</bdi></small>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (variants().length > 1) {
+    <div class="pv-bar">
+      @if (isFiltered()) {
+        <span>{{ say('variantsShown', shown().length) }}</span>
+        <button type="button" class="pv-link" (click)="showAll()">{{ t('variantsShowAll') }}</button>
+      }
+      <button type="button" class="ui-btn-secondary ui-btn-sm ms-auto" [attr.aria-expanded]="bulkOpen()" (click)="bulkOpen.set(!bulkOpen())">
+        <span class="material-icons !text-[18px]" aria-hidden="true">edit_note</span>
+        {{ t('variantsBulk') }}
+      </button>
+    </div>
+
+    @if (bulkOpen()) {
+      <div class="pv-bulk" role="group" [attr.aria-label]="t('variantsBulk')" (keydown.enter)="$event.preventDefault(); applyBulk()">
+        <p class="ui-help m-0">{{ t('variantsBulkHint') }}</p>
+        <div class="pv-fields">
+          <label>
+            <span class="pv-small">{{ t('price') }}</span>
+            <input class="ui-input" type="number" inputmode="decimal" min="0" step="0.01" [(ngModel)]="bulk.price" [ngModelOptions]="alone" />
+          </label>
+          <label>
+            <span class="pv-small">{{ t('variantOldPrice') }}</span>
+            <input class="ui-input" type="number" inputmode="decimal" min="0" step="0.01" [(ngModel)]="bulk.listPrice" [ngModelOptions]="alone" />
+          </label>
+          <label>
+            <span class="pv-small">{{ t('stock') }}</span>
+            <input class="ui-input" type="number" inputmode="numeric" min="0" step="1" [(ngModel)]="bulk.stockQuantity" [ngModelOptions]="alone" />
+          </label>
+          <label>
+            <span class="pv-small">{{ t('variantAlertAt') }}</span>
+            <input class="ui-input" type="number" inputmode="numeric" min="0" step="1" [(ngModel)]="bulk.minimumStockAlert" [ngModelOptions]="alone" />
+          </label>
+          <label>
+            <span class="pv-small">{{ t('expiryDate') }}</span>
+            <input class="ui-input" type="date" [(ngModel)]="bulk.expiryDate" [ngModelOptions]="alone" />
+          </label>
+        </div>
+        <button type="button" class="ui-btn-primary" (click)="applyBulk()" [disabled]="!hasBulk() || !shown().length">
+          {{ say('variantsBulkApply', shown().length) }}
+        </button>
+      </div>
+    }
+  }
+
+  <ul class="pv-rows">
+    @for (variant of shown(); track variant.id) {
+      @let name = label()(variant);
+      @let open = isOpen(variant);
+      @let isChanged = changed()(variant);
+      <li [class.is-changed]="isChanged" data-variant>
+        <label class="pv-picture" [title]="t('uploadImage')">
+          @if (uploadingId() === variant.id) {
+            <ui-spinner size="sm" [label]="t('uploadImage')" />
+          } @else if (variant.imageUrl) {
+            <img [src]="catalogue.resolveImageUrl(variant.imageUrl, 56)" alt="" loading="lazy" />
+          } @else {
+            <span class="material-icons" aria-hidden="true">add_photo_alternate</span>
+          }
+          <input type="file" accept="image/*" class="sr-only" [attr.aria-label]="t('uploadImage') + ': ' + name" [disabled]="uploadingId() === variant.id" (change)="picture.emit({ event: $event, variant })" />
+        </label>
+
+        <div class="pv-name">
+          <p>{{ name }}</p>
+          <span class="pv-badges">
+            @if (!variant.stockQuantity) {
+              <span class="ui-badge-danger">{{ t('outOfStock') }}</span>
+            } @else if (isLow(variant)) {
+              <span class="ui-badge-warning">{{ t('variantLow') }}</span>
+            }
+            @if (discount(variant); as percent) {
+              <span class="ui-badge-success"><bdi>-{{ percent }}%</bdi></span>
+            }
+          </span>
+        </div>
+
+        <div class="pv-main">
+          <label>
+            <span class="pv-small">{{ t('price') }}</span>
+            <input class="ui-input" type="number" inputmode="decimal" min="0" step="0.01" [id]="'v-price-' + variant.id" [attr.aria-label]="t('price') + ': ' + name" [attr.aria-invalid]="error('price', variant) || null" [(ngModel)]="variant.price" [ngModelOptions]="alone" />
+          </label>
+          <label>
+            <span class="pv-small">{{ t('stock') }}</span>
+            <input class="ui-input" type="number" inputmode="numeric" min="0" step="1" [id]="'v-stock-' + variant.id" [attr.aria-label]="t('stock') + ': ' + name" [attr.aria-invalid]="error('stock', variant) || null" [(ngModel)]="variant.stockQuantity" [ngModelOptions]="alone" />
+          </label>
+        </div>
+
+        <button type="button" class="admin-icon-btn pv-more" [attr.aria-expanded]="open" [attr.aria-label]="t('variantMore') + ': ' + name" [title]="t('variantMore')" (click)="toggle(variant)">
+          <span class="material-icons" aria-hidden="true">{{ open ? 'expand_less' : 'expand_more' }}</span>
+        </button>
+
+        @if (open) {
+          <div class="pv-details pv-fields">
+            <label>
+              <span class="pv-small">{{ t('variantOldPrice') }}</span>
+              <input class="ui-input" type="number" inputmode="decimal" min="0" step="0.01" [id]="'v-list-' + variant.id" [(ngModel)]="variant.listPrice" [ngModelOptions]="alone" />
+            </label>
+            <label>
+              <span class="pv-small">{{ t('variantAlertAt') }}</span>
+              <input class="ui-input" type="number" inputmode="numeric" min="0" step="1" [id]="'v-min-' + variant.id" [attr.aria-invalid]="error('min', variant) || null" [(ngModel)]="variant.minimumStockAlert" [ngModelOptions]="alone" />
+            </label>
+            <label>
+              <span class="pv-small">{{ t('expiryDate') }}</span>
+              <input class="ui-input" type="date" [id]="'v-exp-' + variant.id" [(ngModel)]="variant.expiryDate" [ngModelOptions]="alone" />
+            </label>
+          </div>
+        }
+
+        @if (isChanged) {
+          <div class="pv-unsaved">
+            <span>{{ t('variantNotSaved') }}</span>
+            <button type="button" class="ui-btn-secondary ui-btn-sm ms-auto" (click)="undo.emit(variant)" [disabled]="busyId() === variant.id">{{ t('undoChange') }}</button>
+            <button type="button" class="ui-btn-primary ui-btn-sm" (click)="save.emit(variant)" [disabled]="saving() || busyId() === variant.id">
+              {{ busyId() === variant.id ? t('saving') : t('save') }}
+            </button>
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="pv-none">{{ t('variantsNoneShown') }}</li>
+    }
+  </ul>
+</ui-card>

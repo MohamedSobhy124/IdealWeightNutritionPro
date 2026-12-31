@@ -72,6 +72,15 @@ public sealed class AddAdminFlashSaleItemRequestValidator : AbstractValidator<Ad
     }
 }
 
+public sealed class UpdateAdminFlashSaleItemRequestValidator : AbstractValidator<UpdateAdminFlashSaleItemRequest>
+{
+    public UpdateAdminFlashSaleItemRequestValidator()
+    {
+        RuleFor(x => x.FlashSalePrice).Amount("Flash sale price");
+        RuleFor(x => x.FlashSaleQuantity).Units("Flash sale quantity");
+    }
+}
+
 public sealed class UpsertAdminPromoCodeRequestValidator : AbstractValidator<UpsertAdminPromoCodeRequest>
 {
     public UpsertAdminPromoCodeRequestValidator()

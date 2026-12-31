@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import {
+  AdminProductOptionValue,
   AdminProductVariant,
   AdminProductDetail,
   AdminProductImage,
@@ -117,7 +118,7 @@ export class AdminProductService {
   }
 
   addOptionValue(productId: number, optionId: number, request: AddAdminProductOptionValueRequest) {
-    return this.http.post(`${this.baseUrl}/admin/products/${productId}/options/${optionId}/values`, request, {
+    return this.http.post<AdminProductOptionValue>(`${this.baseUrl}/admin/products/${productId}/options/${optionId}/values`, request, {
       withCredentials: true,
     });
   }

@@ -3,14 +3,13 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal, viewChild }
 import { FormsModule } from '@angular/forms';
 
 import { ActivatedRoute, Router } from '@angular/router';
-import { IwnCurrencyPipe } from '../../../core/pipes/iwn-currency.pipe';
 import {
+  UiBadgeComponent,
   UiCardComponent,
   UiLoadErrorComponent,
   UiFormFieldComponent,
   UiPageHeaderComponent,
   UiSkeletonComponent,
-  UiAlertComponent,
   UiErrorSummaryComponent,
   UiFormBarComponent,
 } from '../../../shared/ui';
@@ -28,26 +27,29 @@ import {
 
 import { AdminFlashSaleService } from '../../../core/services/admin-flash-sale.service';
 import { AdminMediaService } from '../../../core/services/admin-service.service';
-import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
-import type { CampaignState } from '../../../core/utils/campaign-status';
+import { endsBeforeStart, localDateInput, toDateInput } from '../../../core/utils/date-input';
+import { CAMPAIGN_LABEL, CAMPAIGN_VARIANT, CampaignState } from '../../../core/utils/campaign-status';
 import { isNotFound } from '../../../core/utils/load-failure';
 import { OfferAnnouncementComponent } from '../offer-announcement.component';
-import { OfferProduct, OfferProductPickerComponent } from '../offer-product-picker.component';
+import { OfferScheduleComponent } from '../offer-schedule.component';
+import { PictureCardComponent } from '../picture-card.component';
+import { AdminFlashSaleProductsComponent } from './admin-flash-sale-products.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
-    UiAlertComponent,
+    UiBadgeComponent,
     UiErrorSummaryComponent,
     UiFormBarComponent,
     OfferAnnouncementComponent,
-    OfferProductPickerComponent,
+    AdminFlashSaleProductsComponent,
+    OfferScheduleComponent,
+    PictureCardComponent,
     FormsModule,
-    IwnCurrencyPipe,
     UiPageHeaderComponent,
     UiCardComponent,
     UiFormFieldComponent,
@@ -61,7 +63,6 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
   private readonly flashApi = inject(AdminFlashSaleService);
   private readonly mediaApi = inject(AdminMediaService);
-  readonly catalogue = inject(CatalogueService);
 
   private readonly route = inject(ActivatedRoute);
 
@@ -80,32 +81,23 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
   readonly saveError = signal<string | null>(null);
 
-  readonly itemMessage = signal<string | null>(null);
-
-  readonly itemError = signal(false);
-
   readonly isEdit = signal(false);
 
   readonly items = signal<AdminFlashSaleItem[]>([]);
 
-  private readonly picker = viewChild(OfferProductPickerComponent);
-  readonly adding = signal(false);
+  private readonly products = viewChild(AdminFlashSaleProductsComponent);
+
+  readonly stateVariant = CAMPAIGN_VARIANT;
+  readonly stateLabel = CAMPAIGN_LABEL;
 
   /** Where the saved offer stands, by the server's clock. */
   readonly state = signal<CampaignState | null>(null);
 
-  readonly busyItemId = signal<number | null>(null);
   readonly uploadingImage = signal(false);
 
 
 
   flashSaleId: number | null = null;
-
-  itemPrice = 0;
-
-  itemQty = 1;
-
-
 
   name = '';
 
@@ -125,8 +117,8 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
 
 
-  variantName(item: AdminFlashSaleItem): string {
-    return this.locale.pick(item.variantName ?? '', item.variantNameAr || item.variantName || '');
+  override hasUnsavedChanges(): boolean {
+    return super.hasUnsavedChanges() || !!this.products()?.hasEdits();
   }
 
   t(key: AdminUiKey): string {
@@ -176,6 +168,9 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
           this.loading.set(false);
 
+          // Straight from creating it: the products are the next step.
+          if (this.route.snapshot.fragment === 'products') setTimeout(() => this.products()?.picker().focus());
+
         },
 
         error: (err) => {
@@ -190,15 +185,9 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
     } else {
 
-      const today = new Date();
+      this.startDate = localDateInput();
 
-      const tomorrow = new Date(today);
-
-      tomorrow.setDate(tomorrow.getDate() + 1);
-
-      this.startDate = this.toDateInput(today.toISOString());
-
-      this.endDate = this.toDateInput(tomorrow.toISOString());
+      this.endDate = localDateInput(0, 1);
 
       this.loading.set(false);
 
@@ -238,103 +227,11 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
     this.imageUrl = sale.imageUrl;
 
-    this.startDate = this.toDateInput(sale.startDate);
+    this.startDate = toDateInput(sale.startDate);
 
-    this.endDate = this.toDateInput(sale.endDate);
+    this.endDate = toDateInput(sale.endDate);
 
     this.isActive = sale.isActive;
-
-  }
-
-
-
-  addItem(product: OfferProduct): void {
-
-    if (!this.flashSaleId || this.itemPrice <= 0 || this.itemQty < 1) {
-
-      this.itemMessage.set(this.t('flashSaleItemRequired'));
-
-      this.itemError.set(true);
-
-      return;
-
-    }
-
-    this.adding.set(true);
-
-    this.flashApi
-
-      .addItem(this.flashSaleId, {
-
-        ...product,
-
-        flashSalePrice: this.itemPrice,
-
-        flashSaleQuantity: this.itemQty,
-
-      })
-
-      .subscribe({
-
-        next: (item) => {
-
-          this.items.update((list) => [...list, item]);
-
-          this.itemMessage.set(this.t('flashSaleItemAdded'));
-
-          this.itemError.set(false);
-
-          this.adding.set(false);
-
-          this.picker()?.clear();
-
-          this.itemPrice = 0;
-
-          this.itemQty = 1;
-
-        },
-
-        error: (err) => {
-
-          this.adding.set(false);
-
-          this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-
-          this.itemError.set(true);
-
-        },
-
-      });
-
-  }
-
-
-
-  removeItem(item: AdminFlashSaleItem): void {
-
-    this.busyItemId.set(item.id);
-
-    this.flashApi.removeItem(item.id).subscribe({
-
-      next: () => {
-
-        this.items.update((list) => list.filter((i) => i.id !== item.id));
-
-        this.busyItemId.set(null);
-
-      },
-
-      error: (err) => {
-
-        this.itemMessage.set(apiErrorMessage(err, this.t('actionFailed')));
-
-        this.itemError.set(true);
-
-        this.busyItemId.set(null);
-
-      },
-
-    });
 
   }
 
@@ -345,6 +242,14 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
     if (!this.name.trim() || !this.nameAr.trim() || !this.startDate || !this.endDate) {
 
       this.saveError.set(this.t('flashSaleRequiredFields'));
+
+      return;
+
+    }
+
+    if (endsBeforeStart(this.startDate, this.endDate)) {
+
+      this.saveError.set(this.t('offerEndBeforeStart'));
 
       return;
 
@@ -394,16 +299,22 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
       next: (sale) => {
 
-        this.submitting.set(false);
         this.markSaved();
         this.state.set(sale.state);
-        this.toast.success(this.t('saved'));
 
-        if (!this.isEdit()) {
+        const saved = (all: boolean) => {
+          this.submitting.set(false);
+          if (all) this.toast.success(this.t('saved'));
+        };
 
-          void this.router.navigate(['/admin/flash-sales', sale.id]);
-
+        const products = this.products();
+        if (products) {
+          products.saveEdits().subscribe(saved);
+          return;
         }
+
+        saved(true);
+        void this.router.navigate(['/admin/flash-sales', sale.id], { fragment: 'products' });
 
       },
 
@@ -421,13 +332,8 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
 
 
 
-  private toDateInput(iso: string): string {
-    return iso.slice(0, 10);
-  }
-
-  onImageSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file || !this.flashSaleId) return;
+  uploadImage(file: File): void {
+    if (!this.flashSaleId) return;
 
     this.uploadingImage.set(true);
     this.mediaApi.uploadFlashSaleImage(this.flashSaleId, file).subscribe({
@@ -440,7 +346,6 @@ export class AdminFlashSaleFormComponent extends UnsavedChangesForm implements O
         this.uploadingImage.set(false);
       },
     });
-    (event.target as HTMLInputElement).value = '';
   }
 
   cancel(): void {

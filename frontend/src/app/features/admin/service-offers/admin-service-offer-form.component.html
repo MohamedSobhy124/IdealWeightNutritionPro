@@ -15,68 +15,40 @@
     <ui-load-error [title]="error()!" (retry)="retry()" />
   </div>
 } @else {
-  <form class="admin-form" (ngSubmit)="submit()" novalidate>
-    <ui-error-summary class="admin-form-span" [errors]="saveError() ? [{ message: saveError()! }] : []" />
+  <form class="product-editor" (ngSubmit)="submit()" novalidate>
+    <ui-error-summary class="product-editor__full" [errors]="saveError() ? [{ message: saveError()! }] : []" />
 
-    <ui-card [heading]="t('sectionBasicInfo')">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ui-form-field [label]="t('reviewService')" [required]="true">
-          <select class="ui-select" [(ngModel)]="serviceSubscriptionId" name="serviceSubscriptionId" required>
-            <option [ngValue]="null">{{ t('selectService') }}</option>
-            @for (service of services(); track service.id) {
-              <option [ngValue]="service.id">{{ serviceLabel(service) }}</option>
-            }
-          </select>
-        </ui-form-field>
-        <ui-form-field [label]="t('promoCodeOptional')" [hint]="t('serviceOfferCodeHint')">
-          <select class="ui-select" [(ngModel)]="promoCodeId" name="promoCodeId">
-            <option [ngValue]="null">{{ t('none') }}</option>
-            @for (promo of promos(); track promo.id) {
-              <option [ngValue]="promo.id">{{ promo.code }} — {{ promo.description }}</option>
-            }
-          </select>
-        </ui-form-field>
-      </div>
-    </ui-card>
+    <div class="product-editor__main">
+      <ui-card [heading]="t('sectionBasicInfo')">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ui-form-field [label]="t('reviewService')" [required]="true">
+            <select class="ui-select" [(ngModel)]="serviceSubscriptionId" name="serviceSubscriptionId" required>
+              <option [ngValue]="null">{{ t('selectService') }}</option>
+              @for (service of services(); track service.id) {
+                <option [ngValue]="service.id">{{ serviceLabel(service) }}</option>
+              }
+            </select>
+          </ui-form-field>
+          <ui-form-field [label]="t('promoCodeOptional')" [hint]="t('serviceOfferCodeHint')">
+            <select class="ui-select" [(ngModel)]="promoCodeId" name="promoCodeId">
+              <option [ngValue]="null">{{ t('none') }}</option>
+              @for (promo of promos(); track promo.id) {
+                <option [ngValue]="promo.id">{{ promo.code }} — {{ promo.description }}</option>
+              }
+            </select>
+          </ui-form-field>
+        </div>
+      </ui-card>
 
-    <ui-card [heading]="t('sectionPricing')">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ui-form-field [label]="t('promoDiscountType')">
-          <select class="ui-select" [(ngModel)]="discountType" name="discountType">
-            <option value="Percentage">{{ t('discountPercentage') }}</option>
-            <option value="FixedAmount">{{ t('discountFixed') }}</option>
-          </select>
-        </ui-form-field>
-        <ui-form-field [label]="t('promoDiscountValue')" [required]="true">
-          <input
-            class="ui-input"
-            type="number"
-            [(ngModel)]="discountValue"
-            name="discountValue"
-            min="0"
-            step="0.01"
-            required
-          />
-        </ui-form-field>
-      </div>
-    </ui-card>
+      <ui-card [heading]="t('discount')">
+        <admin-discount-fields [(type)]="discountType" [(value)]="discountValue" />
+      </ui-card>
+    </div>
 
-    <ui-card [heading]="t('sectionSchedule')">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ui-form-field [label]="t('promoStartDate')" [required]="true">
-          <input class="ui-input" type="date" [(ngModel)]="startDate" name="startDate" required />
-        </ui-form-field>
-        <ui-form-field [label]="t('promoEndDate')" [hint]="t('campaignEndHint')" [required]="true">
-          <input class="ui-input" type="date" [(ngModel)]="endDate" name="endDate" required />
-        </ui-form-field>
-      </div>
-      <label class="mt-4 flex items-center gap-2 text-sm text-ink-700">
-        <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
-        {{ t('active') }}
-      </label>
-    </ui-card>
+    <div class="product-editor__side">
+      <admin-offer-schedule [(start)]="startDate" [(end)]="endDate" [(active)]="isActive" />
+    </div>
 
-
-    <ui-form-bar [dirty]="hasUnsavedChanges()" [saving]="submitting()" (cancel)="cancel()" />
+    <ui-form-bar class="product-editor__full" [dirty]="hasUnsavedChanges()" [saving]="submitting()" (cancel)="cancel()" />
   </form>
 }

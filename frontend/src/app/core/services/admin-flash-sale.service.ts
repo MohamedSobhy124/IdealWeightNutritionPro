@@ -6,6 +6,7 @@ import {
   AdminFlashSaleDetail,
   AdminFlashSaleItem,
   AdminFlashSaleListItem,
+  UpdateAdminFlashSaleItemRequest,
   UpsertAdminFlashSaleRequest,
 } from '../models/admin-flash-sale.models';
 
@@ -59,6 +60,12 @@ export class AdminFlashSaleService {
       request,
       { withCredentials: true }
     );
+  }
+
+  updateItem(itemId: number, request: UpdateAdminFlashSaleItemRequest) {
+    return this.http.put<AdminFlashSaleItem>(`${this.baseUrl}/admin/flash-sales/items/${itemId}`, request, {
+      withCredentials: true,
+    });
   }
 
   removeItem(itemId: number) {

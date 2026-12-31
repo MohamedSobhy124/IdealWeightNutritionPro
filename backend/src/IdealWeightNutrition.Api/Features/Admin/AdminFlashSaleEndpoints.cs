@@ -209,6 +209,37 @@ public sealed class AddAdminFlashSaleItemEndpoint : Endpoint<AddAdminFlashSaleIt
     }
 }
 
+public sealed class UpdateAdminFlashSaleItemEndpoint : Endpoint<UpdateAdminFlashSaleItemRequest, AdminFlashSaleItemDto>
+{
+    private readonly IAdminFlashSaleService _flashSales;
+
+    public UpdateAdminFlashSaleItemEndpoint(IAdminFlashSaleService flashSales) => _flashSales = flashSales;
+
+    public override void Configure()
+    {
+        Put("admin/flash-sales/items/{itemId}");
+        Policies(AuthPolicies.Admin);
+    }
+
+    public override async Task HandleAsync(UpdateAdminFlashSaleItemRequest req, CancellationToken ct)
+    {
+        if (!int.TryParse(Route<string>("itemId"), out var id) || id <= 0)
+        {
+            ThrowError("Invalid item id.", StatusCodes.Status400BadRequest);
+            return;
+        }
+
+        try
+        {
+            await Send.OkAsync(await _flashSales.UpdateItemAsync(id, req, ct), ct);
+        }
+        catch (InvalidOperationException ex) when (ex.IsForCaller())
+        {
+            ThrowError(ex.Message, StatusCodes.Status400BadRequest);
+        }
+    }
+}
+
 public sealed class RemoveAdminFlashSaleItemEndpoint : EndpointWithoutRequest
 {
     private readonly IAdminFlashSaleService _flashSales;

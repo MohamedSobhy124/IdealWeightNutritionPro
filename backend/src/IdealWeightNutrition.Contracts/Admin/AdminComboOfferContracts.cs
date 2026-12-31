@@ -34,6 +34,7 @@ public sealed class AdminComboOfferItemDto
     public string? VariantNameAr { get; init; }
     /// <summary>Today's price of one piece outside the combo; the cheapest variant's when none is named.</summary>
     public decimal? NormalPrice { get; init; }
+    public string? ImageUrl { get; init; }
     public required int Quantity { get; init; }
     public required bool IsRequired { get; init; }
     public required int DisplayOrder { get; init; }

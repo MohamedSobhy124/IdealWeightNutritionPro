@@ -1,0 +1,100 @@
+<ui-card [heading]="t('comboItemsTitle')" [subheading]="t('comboProductsHint')">
+  @if (items().length) {
+    <span card-actions class="ui-badge-brand shrink-0">{{ items().length }}</span>
+  }
+
+  <admin-offer-product-picker #picker [taken]="items()" anyVariant="noSpecificVariant" [busy]="adding()" (choice)="addError.set(null)">
+    <ng-template>
+      <div class="op-fields">
+        <label>
+          <span class="ui-label">{{ t('flashSaleQty') }}</span>
+          <input class="ui-input" type="number" inputmode="numeric" min="1" step="1" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" [ngModelOptions]="alone" (keydown.enter)="onEnter($event, add.bind(this))" />
+        </label>
+        <label class="op-switch">
+          <input type="checkbox" class="ui-switch" [ngModel]="required()" (ngModelChange)="required.set($event)" [ngModelOptions]="alone" />
+          {{ t('comboRequiredProduct') }}
+        </label>
+        <button type="button" class="ui-btn-primary" (click)="add()" [disabled]="adding() || !picker.product()">
+          @if (adding()) {
+            <ui-spinner size="sm" [label]="t('add')" />
+          } @else {
+            <span class="material-icons !text-[18px]" aria-hidden="true">add</span>
+          }
+          {{ t('comboAddToCombo') }}
+        </button>
+      </div>
+      @if (addError()) {
+        <p class="ui-error m-0" role="alert">{{ addError() }}</p>
+      }
+    </ng-template>
+  </admin-offer-product-picker>
+
+  @if (items().length === 0) {
+    @if (!picker.term()) {
+      <div class="op-empty">
+        <span class="material-icons" aria-hidden="true">redeem</span>
+        <p>{{ t('noComboItems') }}</p>
+        <button type="button" class="ui-btn-secondary ui-btn-sm" (click)="picker.focus()">{{ t('flashSaleFindProduct') }}</button>
+      </div>
+    }
+  } @else {
+    <h4 class="op-heading">{{ t('comboInComboTitle') }}</h4>
+    <p class="op-hint">{{ t('comboRequiredHint') }}</p>
+    <ul class="op-items">
+      @for (item of sorted(); track item.id) {
+        @let name = title(item);
+        @let busy = busyIds().has(item.id);
+        <li [class.is-changed]="isChanged(item)" data-offer-item>
+          <span class="admin-thumb">
+            @if (picture(item.imageUrl); as src) {
+              <img [src]="src" alt="" loading="lazy" />
+            } @else {
+              <span class="material-icons" aria-hidden="true">inventory_2</span>
+            }
+          </span>
+          <div class="op-item__text">
+            <p class="op-title">{{ name }}</p>
+            @if (item.productVariantId) {
+              <p class="op-variant">{{ variantName(item) }}</p>
+            }
+            <p class="op-meta">
+              @if (item.normalPrice) {
+                <span>{{ t('normalPrice') }}: {{ item.normalPrice | iwnCurrency }}</span>
+              }
+            </p>
+          </div>
+          <div class="op-item__fields op-item__fields--3">
+            <label>
+              <span class="op-small">{{ t('flashSaleQty') }}</span>
+              <input class="ui-input" type="number" inputmode="numeric" min="1" step="1" [disabled]="busy" [attr.aria-label]="t('flashSaleQty') + ': ' + name" [ngModel]="edit(item).quantity" (ngModelChange)="change(item, { quantity: $event })" [ngModelOptions]="alone" (keydown.enter)="onEnter($event, save.bind(this, item))" />
+            </label>
+            <label>
+              <span class="op-small">{{ t('comboItemOrder') }}</span>
+              <input class="ui-input" type="number" inputmode="numeric" min="0" step="1" [disabled]="busy" [attr.aria-label]="t('comboItemOrder') + ': ' + name" [ngModel]="edit(item).displayOrder" (ngModelChange)="change(item, { displayOrder: $event })" [ngModelOptions]="alone" (keydown.enter)="onEnter($event, save.bind(this, item))" />
+            </label>
+            <label>
+              <span class="op-small">{{ t('comboRequiredShort') }}</span>
+              <span class="op-switch">
+                <input type="checkbox" class="ui-switch" [disabled]="busy" [attr.aria-label]="t('comboRequiredProduct') + ': ' + name" [ngModel]="edit(item).isRequired" (ngModelChange)="change(item, { isRequired: $event })" [ngModelOptions]="alone" />
+              </span>
+            </label>
+          </div>
+          <div class="op-item__actions">
+            @if (isChanged(item)) {
+              <button type="button" class="admin-icon-btn admin-icon-btn--save" (click)="save(item)" [disabled]="busy" [attr.aria-label]="t('save') + ': ' + name" [title]="t('save')">
+                <span class="material-icons" aria-hidden="true">check</span>
+              </button>
+              <button type="button" class="admin-icon-btn" (click)="undo(item)" [disabled]="busy" [attr.aria-label]="t('undoChange') + ': ' + name" [title]="t('undoChange')">
+                <span class="material-icons" aria-hidden="true">undo</span>
+              </button>
+            } @else {
+              <button type="button" class="admin-icon-btn admin-icon-btn--remove" (click)="remove(item)" [disabled]="busy" [attr.aria-label]="t('remove') + ': ' + name" [title]="t('remove')">
+                <span class="material-icons" aria-hidden="true">delete_outline</span>
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</ui-card>

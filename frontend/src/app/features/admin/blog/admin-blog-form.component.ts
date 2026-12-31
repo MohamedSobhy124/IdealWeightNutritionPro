@@ -6,7 +6,6 @@ import { UnsavedChangesForm } from '../../../core/guards/unsaved-changes-form';
 import { UpsertAdminBlogPostRequest } from '../../../core/models/admin-blog.models';
 import { AdminBlogService } from '../../../core/services/admin-blog.service';
 import { AdminMediaService } from '../../../core/services/admin-service.service';
-import { CatalogueService } from '../../../core/services/catalogue.service';
 import { LocaleService } from '../../../core/services/locale.service';
 import { UiToastService } from '../../../shared/ui/ui-toast.service';
 import { RichTextEditorComponent } from '../../../shared/components/rich-text-editor/rich-text-editor.component';
@@ -20,12 +19,15 @@ import {
   UiFormBarComponent,
 } from '../../../shared/ui';
 import { apiErrorMessage } from '../../../core/utils/api-error';
+import { localDateInput, toDateInput } from '../../../core/utils/date-input';
 import { isNotFound } from '../../../core/utils/load-failure';
+import { PictureCardComponent } from '../picture-card.component';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    PictureCardComponent,
     UiErrorSummaryComponent,
     UiFormBarComponent,
     FormsModule,
@@ -46,7 +48,6 @@ import { isNotFound } from '../../../core/utils/load-failure';
 export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit {
   private readonly blogApi = inject(AdminBlogService);
   private readonly mediaApi = inject(AdminMediaService);
-  readonly catalogue = inject(CatalogueService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly locale = inject(LocaleService);
@@ -164,7 +165,7 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
 
     } else {
 
-      this.publishedDate = this.toDateInput(new Date().toISOString());
+      this.publishedDate = localDateInput();
 
       this.loading.set(false);
 
@@ -228,7 +229,7 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
 
     this.authorAr = post.authorAr;
 
-    this.publishedDate = this.toDateInput(post.publishedDate);
+    this.publishedDate = toDateInput(post.publishedDate);
 
     this.readTime = post.readTime;
 
@@ -394,13 +395,8 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
 
 
 
-  private toDateInput(iso: string): string {
-    return iso.slice(0, 10);
-  }
-
-  onImageSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file || !this.blogId) return;
+  uploadImage(file: File): void {
+    if (!this.blogId) return;
 
     this.uploadingImage.set(true);
     this.mediaApi.uploadBlogPostImage(this.blogId, file).subscribe({
@@ -413,7 +409,6 @@ export class AdminBlogFormComponent extends UnsavedChangesForm implements OnInit
         this.uploadingImage.set(false);
       },
     });
-    (event.target as HTMLInputElement).value = '';
   }
 
   private hasContent(html: string): boolean {
