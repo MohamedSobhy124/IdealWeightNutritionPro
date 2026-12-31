@@ -23,6 +23,7 @@ import { StorefrontNavService } from '../core/services/storefront-nav.service';
 import { WishlistService } from '../core/services/wishlist.service';
 import { signedInView } from '../core/utils/signed-in-view';
 import { NotificationBellComponent } from '../shared/notification-bell/notification-bell.component';
+import { StaffChatAlertComponent } from '../shared/chat/staff-chat-alert.component';
 import { CartBumpDirective } from '../shared/ui/cart-bump.directive';
 import { UiThemeToggleComponent } from '../shared/ui/ui-theme-toggle.component';
 import { CustomerMegaMenuComponent } from './customer-mega-menu.component';
@@ -39,6 +40,7 @@ import { CustomerShellState } from './customer-shell.state';
     RouterLink,
     RouterLinkActive,
     NotificationBellComponent,
+    StaffChatAlertComponent,
     UiThemeToggleComponent,
     CustomerMegaMenuComponent,
     CustomerSearchSuggestComponent,

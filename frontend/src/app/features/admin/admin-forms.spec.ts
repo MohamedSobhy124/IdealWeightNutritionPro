@@ -304,7 +304,7 @@ describe('Admin content and frame', () => {
     const shell = create(AdminShellComponent);
     const alert = () => {
       shell.detectChanges();
-      return (shell.nativeElement as HTMLElement).querySelector('#admin-chat-alert')!;
+      return (shell.nativeElement as HTMLElement).querySelector('#staff-chat-alert')!;
     };
     expect(alert().getAttribute('aria-label')).toBe('Live chat');
     expect(alert().getAttribute('href')).toBe('/admin/live-chat');
@@ -312,7 +312,7 @@ describe('Admin content and frame', () => {
     TestBed.inject(AdminChatService).unread.set(3);
     expect(alert().getAttribute('aria-label')).toBe('New chat messages: 3');
     expect(alert().textContent).toContain('3');
-    expect(alert().classList).toContain('admin-chat-alert--new');
+    expect(alert().classList).toContain('is-new');
     shell.destroy();
   });
 });

@@ -65,6 +65,7 @@ export class AdminChatService {
   readonly live = this.connection.live;
 
   private poll: ReturnType<typeof setInterval> | undefined;
+  private countPoll: ReturnType<typeof setInterval> | undefined;
   private counting: ReturnType<typeof setTimeout> | undefined;
   private audio: AudioContext | undefined;
 
@@ -83,6 +84,21 @@ export class AdminChatService {
     clearTimeout(this.counting);
     this.poll = undefined;
     this.unread.set(0);
+  }
+
+  /** Only the count, for staff looking at the shop: customers do not see them online there. Returns how to stop. */
+  watchCount(): () => void {
+    if (!this.browser) return () => undefined;
+    clearInterval(this.countPoll);
+    const poll = setInterval(() => {
+      if (!document.hidden) this.count();
+    }, POLL_MS);
+    this.countPoll = poll;
+    this.count();
+    return () => {
+      clearInterval(poll);
+      if (this.countPoll === poll) this.countPoll = undefined;
+    };
   }
 
   list(filter: ChatFilter, search: string, page: number): Observable<PagedResult<ChatConversation>> {
@@ -137,7 +153,7 @@ export class AdminChatService {
 
   private count(): void {
     this.http.get<{ count: number }>(`${this.url}/unread`, { context: quietly() }).subscribe({
-      next: (result) => this.poll && this.unread.set(result.count),
+      next: (result) => (this.poll || this.countPoll) && this.unread.set(result.count),
       error: () => undefined,
     });
   }

@@ -30,6 +30,7 @@ import { AdminChatService } from '../../core/services/admin-chat.service';
 import { AuthService } from '../../core/services/auth.service';
 import { LocaleService } from '../../core/services/locale.service';
 import { NotificationBellComponent } from '../../shared/notification-bell/notification-bell.component';
+import { StaffChatAlertComponent } from '../../shared/chat/staff-chat-alert.component';
 import { UiThemeToggleComponent } from '../../shared/ui/ui-theme-toggle.component';
 
 interface NavItem {
@@ -66,6 +67,7 @@ interface PaletteItem {
     RouterLinkActive,
     FormsModule,
     NotificationBellComponent,
+    StaffChatAlertComponent,
     UiThemeToggleComponent,
     A11yModule,
     CdkMenu,
@@ -87,8 +89,6 @@ export class AdminShellComponent implements OnInit {
     () => this.auth.profile()?.roles.includes('Admin') ?? false
   );
   readonly profile = this.auth.profile;
-  /** Chats with a customer message nobody has read. */
-  readonly unreadChats = this.chats.unread;
 
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);

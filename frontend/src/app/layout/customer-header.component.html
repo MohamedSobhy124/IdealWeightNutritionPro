@@ -3,7 +3,7 @@
   [class.app-header--scrolled]="headerScrolled()"
   (mouseleave)="scheduleMegaClose()"
 >
-  <div class="app-header__bar container flex items-center gap-1.5 sm:gap-3">
+  <div class="app-header__bar container flex items-center gap-1.5 sm:gap-3" [class]="shell.isStaff() ? 'max-[359px]:!gap-0' : ''">
     <button
       type="button"
       class="ui-btn-icon lg:hidden"
@@ -43,12 +43,18 @@
         <span class="material-icons !text-[22px]" aria-hidden="true">search</span>
       </button>
 
-      <ui-theme-toggle class="max-[359px]:hidden" [ariaLabel]="t('themeToggle')" />
+      <!-- Staff have one more icon; on small phones this one is in the menu. -->
+      <ui-theme-toggle class="max-[359px]:hidden" [class]="shell.isStaff() ? 'max-[429px]:hidden' : ''" [ariaLabel]="t('themeToggle')" />
       <button type="button" class="ui-btn-icon" (click)="locale.toggle()" [attr.aria-label]="t('language')">
         <span class="text-sm font-bold">{{ locale.isArabic() ? 'EN' : 'ع' }}</span>
       </button>
 
       @if (auth.isAuthenticated()) {
+        @defer (when shell.isStaff()) {
+          @if (shell.isStaff()) {
+            <app-staff-chat-alert inShop />
+          }
+        }
         <a routerLink="/wishlist" class="ui-btn-icon relative hidden lg:inline-flex" [attr.aria-label]="wishlistAriaLabel()">
           <span class="material-icons !text-[22px]" aria-hidden="true">favorite_border</span>
           @if (wishlist.count() > 0) {

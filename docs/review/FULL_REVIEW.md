@@ -1403,3 +1403,5 @@ Asked for by the owner. A chat icon stands beside the bell on every admin page a
 **API, database, settings, price and stock rules.** No change; it uses the unread count the live chat already had.
 
 **Verified.** 283 frontend tests (1 new) and the production build. The top bar from 320 to 1366 px, in Arabic and English, light and dark, with a pretend count. Not checked with a real message sent from the shop.
+
+**Also in the shop (31 December 2026).** Asked for by the owner. Admins and employees see the same chat icon in the shop header. It checks the unread count every ten seconds and does not make staff "online" for customers; that still needs the admin area open. Customers and guests do not get the icon. On phones under 430 px wide, the dark mode button leaves the header for staff only (it is also in the menu), so that the icons fit beside the back arrow. No change to the API or database. Verified: 285 frontend tests (2 new), the production build, and the header from 320 to 1366 px as staff and at 390 px as a guest, with a pretend count.
