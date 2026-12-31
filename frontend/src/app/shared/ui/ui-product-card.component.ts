@@ -60,7 +60,7 @@ export type ProductCardDensity = 'compact' | 'comfortable';
         @if (showQuickView()) {
           <button
             type="button"
-            class="product-card__peek absolute bottom-2.5 end-2.5 z-10 hidden sm:inline-flex"
+            class="product-card__peek absolute bottom-2.5 end-2.5 z-10"
             [disabled]="busy()"
             (click)="onQuickView($event)"
             [attr.aria-label]="quickViewLabel()"
@@ -247,6 +247,10 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       transform: scale(1.08);
     }
     .product-card__wish:active { transform: scale(0.92); }
+    /* Phones: no room next to the low-stock label; the picture opens the product. */
+    @media (max-width: 639.98px) {
+      .product-card__peek { display: none; }
+    }
     .product-card__wish--on {
       color: rgb(var(--rgb-danger));
       border-color: rgb(var(--rgb-danger) / 0.25);
@@ -282,19 +286,18 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       transition: color 0.15s ease;
     }
     .group:hover .product-card__title { color: rgb(var(--rgb-brand-600)); }
-    /* Option chips (e.g. flavours): one line, extra values folded into "+N". */
+    /* Option chips (e.g. flavours): one line of whole chips; one that does not fit wraps out of sight. */
     .product-card__opts {
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       gap: 0.25rem;
+      height: calc(1.19rem + 2px);
       margin-top: 0.35rem;
       overflow: hidden;
-      mask-image: linear-gradient(90deg, #000 85%, transparent);
     }
-    :host-context([dir='rtl']) .product-card__opts { mask-image: linear-gradient(270deg, #000 85%, transparent); }
     .product-card__opt {
       flex: none;
-      max-width: 7.5rem;
+      max-width: min(7.5rem, 100%);
       padding: 0.1rem 0.45rem;
       border-radius: 999px;
       background: rgb(var(--rgb-ink-100) / 0.8);
@@ -324,6 +327,17 @@ export type ProductCardDensity = 'compact' | 'comfortable';
       border-radius: 0.85rem;
     }
     .product-card__add:active { transform: scale(0.97); }
+    /* Narrow cards: the words on the button come before its icon and side space. */
+    .product-card__actions { container-type: inline-size; }
+    @container (max-width: 11rem) {
+      .product-card__add { gap: 0.3rem; padding-inline: 0.4rem; }
+    }
+    @container (max-width: 8.5rem) {
+      .product-card__add .material-icons { display: none; }
+    }
+    @container (max-width: 7rem) {
+      .product-card__add .truncate { white-space: normal; line-height: 1.2; }
+    }
     /* Low stock chip ("Only 3 left") from the real stock count. */
     .product-card__low {
       display: inline-flex;

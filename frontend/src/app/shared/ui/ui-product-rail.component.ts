@@ -72,7 +72,7 @@ import {
     .rail__track::-webkit-scrollbar { display: none; }
     .rail__track:focus-visible { outline: 2px solid rgb(var(--rgb-brand-500)); outline-offset: 4px; border-radius: 1rem; }
     .rail__track > ::ng-deep * {
-      flex: 0 0 calc((100% - 0.875rem * 1.2) / 2.2);
+      flex: 0 0 calc((100% - 0.875rem * 0.9) / 1.9);
       min-width: 0;
       scroll-snap-align: start;
       /* Equal-height cards: stretch every slide to the tallest one. A slide's own

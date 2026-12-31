@@ -17,6 +17,7 @@
 
 .bn__track {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   touch-action: pan-y;
 }
 
@@ -26,6 +27,8 @@
   isolation: isolate;
   display: flex;
   align-items: center;
+  /* Without a width, min-height and aspect-ratio make the slide wider than a phone card. */
+  width: 100%;
   min-height: 11rem;
   aspect-ratio: 16 / 7.4;
   overflow: hidden;
@@ -172,7 +175,8 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.bn__cta--ghost {
+/* Two classes, or .bn__cta below shows it again. Narrow phones have no room for a second row of buttons. */
+.bn__cta.bn__cta--ghost {
   display: none;
   background: rgb(255 255 255 / 0.12) !important;
   color: #fff !important;
@@ -199,7 +203,7 @@
 /* Floating real products on the store banner */
 .bn__stack {
   position: absolute;
-  inset-inline-end: 0.75rem;
+  inset-inline-end: 1.1rem;
   top: 50%;
   translate: 0 -50%;
   width: 34%;
@@ -441,12 +445,13 @@
   backdrop-filter: blur(6px);
   transition: background 0.2s ease, opacity 0.2s ease;
 }
+/* Below the product picture on phones and tablets, in the free top corner on desktop. */
 .bn__pause {
   display: grid;
-  top: 0.55rem;
-  inset-inline-end: 0.55rem;
-  width: 1.85rem;
-  height: 1.85rem;
+  bottom: 0.35rem;
+  inset-inline-end: 0.35rem;
+  width: 1.65rem;
+  height: 1.65rem;
 }
 .bn__pause .material-icons {
   font-size: 16px;
@@ -472,8 +477,8 @@
   opacity: 1;
 }
 
-@media (min-width: 400px) {
-  .bn__cta--ghost {
+@media (min-width: 480px) {
+  .bn__cta.bn__cta--ghost {
     display: inline-flex;
   }
 }
@@ -556,6 +561,13 @@
   }
   .bn__arrow {
     display: grid;
+  }
+  .bn__pause {
+    top: 0.55rem;
+    bottom: auto;
+    inset-inline-end: 0.55rem;
+    width: 1.85rem;
+    height: 1.85rem;
   }
   .bn__dots {
     bottom: 0.9rem;
