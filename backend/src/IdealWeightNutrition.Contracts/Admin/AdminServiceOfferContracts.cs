@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace IdealWeightNutrition.Contracts.Admin;
 
+[JsonConverter(typeof(JsonStringEnumConverter<AdminServiceDiscountType>))]
 public enum AdminServiceDiscountType
 {
     Percentage = 1,

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using IdealWeightNutrition.Contracts.Admin;
 using IdealWeightNutrition.Domain.Catalogue;
 using IdealWeightNutrition.Domain.Promotions;
 using IdealWeightNutrition.Domain.Services;
@@ -8,6 +10,21 @@ namespace IdealWeightNutrition.Application.Tests.Promotions;
 public sealed class OfferRulesTests
 {
     private static readonly DateTime Day = new(2026, 12, 31);
+
+    /// <summary>The admin forms send the kind of discount by name; the number is still read.</summary>
+    [Theory]
+    [InlineData("\"Percentage\"", 1)]
+    [InlineData("\"FixedAmount\"", 2)]
+    [InlineData("2", 2)]
+    public void The_admin_forms_can_send_the_kind_of_discount(string sent, int kind)
+    {
+        var promo = JsonSerializer.Deserialize<UpsertAdminPromoCodeRequest>(
+            $$"""{"code":"A","description":"A","discountType":{{sent}}}""", JsonSerializerOptions.Web)!;
+        var offer = JsonSerializer.Deserialize<UpsertAdminServiceOfferRequest>(
+            $$"""{"serviceSubscriptionId":1,"discountType":{{sent}},"discountValue":5,"startDate":"2026-12-31","endDate":"2026-12-31"}""", JsonSerializerOptions.Web)!;
+
+        Assert.Equal((kind, kind), ((int)promo.DiscountType, (int)offer.DiscountType));
+    }
 
     [Fact]
     public void An_offer_runs_until_the_end_of_its_last_day()
