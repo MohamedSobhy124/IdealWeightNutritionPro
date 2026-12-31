@@ -24,7 +24,7 @@ async function fetchJson<T>(path: string): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     let status = 0;
     try {
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8_000) });
       if (response.ok) return (await response.json()) as T;
       status = response.status;
     } catch {

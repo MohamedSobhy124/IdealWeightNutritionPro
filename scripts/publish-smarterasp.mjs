@@ -22,12 +22,18 @@ const front = value('--front', join(root, 'frontend'));
 const api = join(out, 'api');
 const web = join(out, 'web');
 
-const run = (command, cwd) => {
-  console.log(`\n> ${command}`);
-  try {
-    execSync(command, { cwd, stdio: 'inherit' });
-  } catch {
-    stop(`"${command}" failed, see above.`);
+const run = (command, cwd, tries = 1) => {
+  for (let attempt = 1; ; attempt++) {
+    console.log(`\n> ${command}`);
+    try {
+      execSync(command, { cwd, stdio: 'inherit' });
+      return;
+    } catch {
+      if (attempt >= tries) stop(`"${command}" failed, see above.`);
+      // One page that waits too long for the live API fails the whole build. The API's request limit starts afresh after a minute.
+      console.log(`\n"${command}" failed. Trying again in 65 seconds (${attempt + 1} of ${tries}) ...`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 65_000);
+    }
   }
 };
 function stop(message) {
@@ -50,7 +56,7 @@ if (!has('--skip-web')) {
 
   if (!existsSync(join(front, 'node_modules'))) run('npm ci', front);
 
-  run('npm run build:smarterasp', front);
+  run('npm run build:smarterasp', front, 3);
   run('npm run verify:prerender', front);
   const arabic = join(front, 'dist/ideal-weight-nutrition-web/browser');
   if (!existsSync(join(arabic, 'index.csr.html'))) stop('the build has no index.csr.html.');
@@ -61,7 +67,7 @@ if (!has('--skip-web')) {
   cpSync(join(front, 'deploy/smarterasp/web.config'), join(web, 'web.config'));
 
   if (!has('--skip-english')) {
-    run('npm run build:smarterasp:en', front);
+    run('npm run build:smarterasp:en', front, 3);
     run('npm run verify:prerender:en', front);
     const english = join(front, 'dist/ideal-weight-nutrition-web-en/browser');
     for (const file of readdirSync(english, { recursive: true, encoding: 'utf8' })) {
